@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   INSPECT_HOLD_MS,
   INSPECT_MOVE_TOLERANCE_PX,
+  INSPECT_TILT_RANGE_PX,
   initialInspect,
   reduceInspect,
-  tiltFromPoint,
   type InspectEvent,
   type InspectState,
 } from './card-inspect';
@@ -21,68 +21,101 @@ const run = (events: InspectEvent[], from: InspectState = initialInspect) =>
     { state: from, effects: [] as string[] },
   );
 
-const touchDown: InspectEvent = { type: 'down', x: 100, y: 100, pointerType: 'touch', reducedMotion: false };
+const touchDown = (x = 100, y = 100): InspectEvent => ({
+  type: 'down',
+  x,
+  y,
+  pointerType: 'touch',
+  reducedMotion: false,
+});
+const tiltOf = (state: InspectState) => (state.phase === 'open' ? state.tilt : null);
 
-describe('card inspect gesture', () => {
+/** Lifted and released: the card waits in the centre for the next touch. */
+const opened = run([touchDown(), { type: 'hold' }, { type: 'up' }]).state;
+
+describe('card inspect gesture: lifting', () => {
   it('a short tap stays a tap: no inspection, the click goes through', () => {
-    const { state, effects } = run([touchDown, { type: 'up' }]);
+    const { state, effects } = run([touchDown(), { type: 'up' }]);
     expect(state.phase).toBe('idle');
     expect(effects).toEqual([]);
   });
 
-  it(`holding still for ${INSPECT_HOLD_MS}ms enters inspection and vibrates once`, () => {
-    const { state, effects } = run([touchDown, { type: 'move', x: 102, y: 101 }, { type: 'hold' }]);
-    expect(state).toEqual({ phase: 'inspecting', x: 102, y: 101 });
+  it(`holding still for ${INSPECT_HOLD_MS}ms lifts the card, flat, and vibrates once`, () => {
+    const { state, effects } = run([touchDown(), { type: 'move', x: 102, y: 101 }, { type: 'hold' }]);
+    expect(state.phase).toBe('open');
+    expect(tiltOf(state)).toEqual({ x: 0.5, y: 0.5 });
     expect(effects).toEqual(['vibrate']);
   });
 
   it('moving past the tolerance before the hold is a swipe, never an inspection', () => {
     const past = 100 + INSPECT_MOVE_TOLERANCE_PX + 1;
-    const { state } = run([touchDown, { type: 'move', x: past, y: 100 }, { type: 'hold' }]);
+    const { state } = run([touchDown(), { type: 'move', x: past, y: 100 }, { type: 'hold' }]);
     expect(state.phase).toBe('idle');
-  });
-
-  it('while inspecting, the finger position is tracked anywhere on screen', () => {
-    const { state } = run([touchDown, { type: 'hold' }, { type: 'move', x: 300, y: 500 }]);
-    expect(state).toEqual({ phase: 'inspecting', x: 300, y: 500 });
-  });
-
-  it('releasing after inspecting ends it and swallows the click (no account opens)', () => {
-    const { state, effects } = run([touchDown, { type: 'hold' }, { type: 'up' }]);
-    expect(state.phase).toBe('idle');
-    expect(effects).toEqual(['vibrate', 'swallow']);
-  });
-
-  it('a system interruption ends the inspection like a release', () => {
-    const { state, effects } = run([touchDown, { type: 'hold' }, { type: 'cancel' }]);
-    expect(state.phase).toBe('idle');
-    expect(effects).toContain('swallow');
   });
 
   it('only touch inspects: mouse and pen keep the desktop behaviour', () => {
-    const { state } = run([{ ...touchDown, pointerType: 'mouse' }, { type: 'hold' }]);
+    const { state } = run([{ ...touchDown(), pointerType: 'mouse' } as InspectEvent, { type: 'hold' }]);
     expect(state.phase).toBe('idle');
   });
 
   it('with reduced motion there is no inspection', () => {
-    const { state } = run([{ ...touchDown, reducedMotion: true }, { type: 'hold' }]);
+    const { state } = run([{ ...touchDown(), reducedMotion: true } as InspectEvent, { type: 'hold' }]);
     expect(state.phase).toBe('idle');
   });
 });
 
-describe('tiltFromPoint', () => {
-  const rect = { left: 0, top: 0, width: 200, height: 100 };
-
-  it('the centre is flat', () => {
-    expect(tiltFromPoint(100, 50, rect)).toEqual({ rotateX: 0, rotateY: 0, x: 0.5, y: 0.5 });
+describe('card inspect gesture: while lifted', () => {
+  it('the finger that lifted it tilts it with a short drag, relative to where it was', () => {
+    const { state } = run([
+      touchDown(100, 100),
+      { type: 'hold' },
+      { type: 'move', x: 100 + INSPECT_TILT_RANGE_PX, y: 100 - INSPECT_TILT_RANGE_PX },
+    ]);
+    // A full range drag reaches the strongest tilt (the edge of the card).
+    expect(tiltOf(state)).toEqual({ x: 1, y: 0 });
   });
 
-  it('matches the desktop range at the corners (±7° and ±9°)', () => {
-    expect(tiltFromPoint(0, 0, rect)).toEqual({ rotateX: 7, rotateY: -9, x: 0, y: 0 });
-    expect(tiltFromPoint(200, 100, rect)).toEqual({ rotateX: -7, rotateY: 9, x: 1, y: 1 });
+  it('dragging further never overshoots the strongest tilt', () => {
+    const { state } = run([touchDown(), { type: 'hold' }, { type: 'move', x: 900, y: 900 }]);
+    expect(tiltOf(state)).toEqual({ x: 1, y: 1 });
   });
 
-  it('a finger outside the card keeps the strongest tilt instead of overshooting', () => {
-    expect(tiltFromPoint(-500, 900, rect)).toEqual({ rotateX: -7, rotateY: -9, x: 0, y: 1 });
+  it('releasing the finger that lifted it keeps the card up, tilt included, and swallows its click', () => {
+    const half = INSPECT_TILT_RANGE_PX / 2;
+    const { state, effects } = run([
+      touchDown(100, 100),
+      { type: 'hold' },
+      { type: 'move', x: 100 + half, y: 100 },
+      { type: 'up' },
+    ]);
+    expect(state.phase).toBe('open');
+    expect(tiltOf(state)).toEqual({ x: 0.75, y: 0.5 });
+    expect(effects).toContain('swallow');
+  });
+
+  it('a new drag tilts again from where the card was left, without closing it', () => {
+    const half = INSPECT_TILT_RANGE_PX / 2;
+    const { state } = run(
+      [touchDown(10, 10), { type: 'move', x: 10 - half, y: 10 + half }, { type: 'up' }],
+      opened,
+    );
+    expect(state.phase).toBe('open');
+    expect(tiltOf(state)).toEqual({ x: 0.25, y: 0.75 });
+  });
+
+  it('a tap, on the card or outside it, closes the inspection', () => {
+    const { state, effects } = run([touchDown(300, 700), { type: 'up' }], opened);
+    expect(state.phase).toBe('idle');
+    expect(effects).toEqual(['swallow']);
+  });
+
+  it('a tiny wobble during the tap still counts as a tap', () => {
+    const { state } = run([touchDown(300, 700), { type: 'move', x: 303, y: 702 }, { type: 'up' }], opened);
+    expect(state.phase).toBe('idle');
+  });
+
+  it('a system interruption closes it', () => {
+    const { state } = run([touchDown(), { type: 'hold' }, { type: 'cancel' }]);
+    expect(state.phase).toBe('idle');
   });
 });
