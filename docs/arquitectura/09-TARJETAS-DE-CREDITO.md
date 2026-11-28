@@ -1,7 +1,7 @@
 # 09 — Tarjetas de crédito (bimoneda, corte, pago mínimo)
 
 > Estado: **diseño aprobado** (decisiones del dueño en §8) · Fecha: 2026-11-28
-> Origen: caso real en producción. Una tarjeta Lafise bimoneda se registró como dos tarjetas independientes. Un pago del saldo en dólares hecho desde pesos dejó la tarjeta USD con saldo a favor, y la app lo mostró como disponible para gastar.
+> Origen: caso real en producción. Una tarjeta bimoneda se registró como dos tarjetas independientes. Un pago del saldo en dólares hecho desde pesos dejó la tarjeta USD con saldo a favor, y la app lo mostró como disponible para gastar.
 
 ## 1. Cómo funciona una tarjeta de crédito en RD
 
@@ -141,7 +141,7 @@ En la UI se elige **la tarjeta** y luego **la moneda** (RD$ / US$). La app usa l
 | T5 | Corte y pago mínimo desde el correo del banco | Ingesta (doc 06) |
 
 Datos del dueño:
-- Enlazar sus dos tarjetas Lafise (C4) cuando esté T1, con su autorización.
+- Enlazar sus dos tarjetas (C4) cuando esté T1, con su autorización.
 - La tarjeta USD ya se puso en 0 con un ajuste (2026-11-28).
 
 ## 8. Decisiones del dueño (2026-11-28)
