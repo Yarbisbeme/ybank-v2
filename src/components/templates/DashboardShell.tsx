@@ -57,6 +57,7 @@ export function DashboardShell({
   const pathname = usePathname();
   const router = useRouter();
   const isSettings = pathname === '/settings';
+  const showTopHeader = pathname === '/dashboard';
   const queryClient = useQueryClient();
   const openModal = useModalStore((state) => state.openModal);
   const setFilter = useFilterStore((state) => state.setFilter);
@@ -206,8 +207,14 @@ export function DashboardShell({
                   : 'flex-1 overflow-y-auto overflow-x-hidden px-5 md:px-6 lg:px-10 pt-4 md:pt-5 lg:pt-6 pb-24 lg:pb-12 flex flex-col'
               }
             >
-              {isSettings ? (
-                <div className="hidden md:flex lg:hidden fixed top-4 left-4 z-sticky">
+              {!showTopHeader ? (
+                <div
+                  className={
+                    isSettings
+                      ? 'hidden md:flex lg:hidden fixed top-4 left-4 z-sticky'
+                      : 'hidden md:flex lg:hidden mx-auto mb-3 w-full max-w-6xl items-center'
+                  }
+                >
                   <IconButton
                     variant="surface"
                     size="md"
