@@ -74,4 +74,22 @@ describe('resolveMovePresentation', () => {
     expect(result.items).toHaveLength(0);
     expect(result.itemCountLabel).toBeNull();
   });
+
+  it('appends account name to non-transfer subtitle when showAccountName is enabled', () => {
+    const expense: MoveRowData = {
+      id: 'tx-4',
+      type: 'expense',
+      description: 'Supermercado Bravo',
+      date: '2026-11-28',
+      amount: 1450,
+      account_id: 'acc-1',
+      category: { name: 'Supermercado' },
+      account: { name: 'Visa BHD', currency: 'DOP' },
+    };
+
+    expect(
+      resolveMovePresentation(expense, null, { showAccountName: true })
+        .subtitle,
+    ).toBe('Supermercado — Visa BHD');
+  });
 });

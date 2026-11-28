@@ -1,14 +1,28 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useFilterStore } from '@/store/useFilterStore';
+import { SearchSelect, type SearchSelectOption } from '@/components/molecules';
 import ClientTransactionTable from '@/components/Transactions/ClientTransactionTable';
 import TransactionFilterBar from '@/components/Transactions/TransactionFilterBar';
+import {
+  inferPeriodPreset,
+  resolvePeriodRange,
+  type PeriodPreset,
+} from '@/components/Transactions/transactions-ledger';
+
+const BASE_PERIOD_OPTIONS: SearchSelectOption[] = [
+  { id: 'all', label: 'Todo' },
+  { id: 'month', label: 'Este mes' },
+  { id: 'lastMonth', label: 'Mes pasado' },
+  { id: '7d', label: '7 días' },
+];
 
 export default function TransactionsLedgerPage() {
   const searchParams = useSearchParams();
-  const { setFilter, clearFilters } = useFilterStore();
+  const { startDate, endDate, setFilter, setFilters, clearFilters } =
+    useFilterStore();
 
   useEffect(() => {
     const tagId = searchParams.get('tagId');
@@ -38,18 +52,48 @@ export default function TransactionsLedgerPage() {
     };
   }, [searchParams, setFilter, clearFilters]);
 
+  const periodPreset = inferPeriodPreset(startDate, endDate);
+
+  const periodOptions = useMemo<SearchSelectOption[]>(() => {
+    if (periodPreset === 'custom') {
+      return [
+        ...BASE_PERIOD_OPTIONS,
+        { id: 'custom', label: 'Personalizado', disabled: true },
+      ];
+    }
+    return BASE_PERIOD_OPTIONS;
+  }, [periodPreset]);
+
+  const handlePeriodChange = (next: string) => {
+    if (!next || next === 'custom') {
+      return;
+    }
+    setFilters(resolvePeriodRange(next as PeriodPreset));
+  };
+
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1 border-b border-line pb-4">
+    <div className="flex flex-col gap-5">
+      <div className="flex items-center justify-between gap-3">
         <h1 className="title-l text-ink">Movimientos</h1>
-        <p className="small text-ink-2">
-          Consulta, filtra y selecciona tus ingresos, gastos y traspasos.
-        </p>
+
+        <div className="w-40">
+          <SearchSelect
+            aria-label="Período"
+            placeholder="Período..."
+            options={periodOptions}
+            value={periodPreset}
+            onChange={handlePeriodChange}
+          />
+        </div>
       </div>
 
-      <section aria-label="Listado de movimientos" className="flex flex-col gap-4">
-        <TransactionFilterBar />
-        <ClientTransactionTable />
+      <section aria-label="Listado de movimientos" className="flex flex-col gap-5">
+        <TransactionFilterBar variant="ledger" />
+        <ClientTransactionTable
+          groupByDay
+          showAccountName
+          showFilterSummary
+        />
       </section>
     </div>
   );
