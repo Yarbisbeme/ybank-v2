@@ -555,6 +555,7 @@ export type Database = {
         }
         Returns: string
       }
+      complete_onboarding: { Args: { p: Json }; Returns: string }
       delete_transaction: { Args: { p_id: string }; Returns: undefined }
       is_usable_category: {
         Args: { p_category_id: string }
