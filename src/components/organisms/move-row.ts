@@ -53,10 +53,15 @@ export interface MovePresentation {
   items: MoveSubItem[];
 }
 
+export interface MovePresentationOptions {
+  showAccountName?: boolean;
+}
+
 /** Computes display amount, sign, tone, and local date for a transaction row. */
 export function resolveMovePresentation(
   tx: MoveRowData,
   activeAccountId?: string | null,
+  options?: MovePresentationOptions,
 ): MovePresentation {
   const isSplitChild = Boolean(tx.is_split_child);
   const isTransfer = !isSplitChild && tx.type === 'transfer';
@@ -122,6 +127,10 @@ export function resolveMovePresentation(
     subtitle = 'Desglosado';
   } else if (isTransfer) {
     subtitle = 'Traspaso';
+  }
+
+  if (options?.showAccountName && !isTransfer && tx.account?.name) {
+    subtitle = `${subtitle} — ${tx.account.name}`;
   }
 
   return {

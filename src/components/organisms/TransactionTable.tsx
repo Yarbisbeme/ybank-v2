@@ -13,6 +13,7 @@ import {
   type ListMotionPlan,
   type ListSnapshot,
 } from './list-motion';
+import { formatDayGroupLabel } from '@/components/Transactions/transactions-ledger';
 
 /** How long a deleted row takes to fold away (the CSS keyframes follow this). */
 const ROW_COLLAPSE_MS = 200;
@@ -47,8 +48,11 @@ export interface TransactionTableProps {
   onRetry?: () => void;
   onSelectTransaction?: (tx: MoveRowData) => void;
   selectable?: boolean;
+  selectionActive?: boolean;
   selectedIds?: Set<string>;
   onToggleSelect?: (tx: MoveRowData) => void;
+  groupByDay?: boolean;
+  showAccountName?: boolean;
   emptyTitle?: string;
   emptyDescription?: string;
   emptyAction?: React.ReactNode;
@@ -67,7 +71,7 @@ export interface TransactionTableProps {
   isStale?: boolean;
 }
 
-/** Flat list of MoveRow items with explicit loading, error, empty, and pagination states. */
+/** Flat or day-grouped list of MoveRow items with explicit loading, error, empty, and pagination states. */
 export function TransactionTable({
   transactions,
   activeAccountId,
@@ -77,8 +81,11 @@ export function TransactionTable({
   onRetry,
   onSelectTransaction,
   selectable = false,
+  selectionActive = false,
   selectedIds,
   onToggleSelect,
+  groupByDay = false,
+  showAccountName = false,
   emptyTitle = 'No hay movimientos',
   emptyDescription = 'Cuando registres un ingreso, gasto o traspaso aparecerá aquí.',
   emptyAction,
@@ -222,6 +229,149 @@ export function TransactionTable({
     );
   }
 
+  const renderRow = (row: DisplayRow) => {
+    if (row.exiting) {
+      return (
+        <div
+          key={`exit-${row.id}`}
+          className="y2-row-collapse"
+          style={{ animationDuration: `${ROW_COLLAPSE_MS}ms` }}
+          aria-hidden
+        >
+          <div>
+            <MoveRow
+              transaction={row.tx}
+              activeAccountId={activeAccountId}
+              currency={currency}
+              showAccountName={showAccountName}
+              hideDateInSubtitle={groupByDay}
+            />
+          </div>
+        </div>
+      );
+    }
+
+    const { tx, id } = row;
+    const isSelected = Boolean(tx.id && selectedIds?.has(tx.id));
+    const rowMotion = motion.plan.rows.get(id);
+
+    return (
+      <div
+        // Keyed by query too: rows shared by the old and new results would
+        // otherwise keep their element and never replay their entrance.
+        key={`${motion.snapshot.key}|${motion.keys.get(id) ?? id}`}
+        className={cn(
+          rowMotion?.kind === 'enter' && 'y2-row-enter',
+          rowMotion?.kind === 'highlight' && 'y2-row-highlight',
+        )}
+        style={
+          rowMotion?.kind === 'enter'
+            ? { animationDelay: `${rowMotion.delayMs}ms` }
+            : undefined
+        }
+      >
+        <MoveRow
+          transaction={tx}
+          activeAccountId={activeAccountId}
+          currency={currency}
+          selectable={selectable}
+          selectionActive={selectionActive}
+          selected={isSelected}
+          showAccountName={showAccountName}
+          hideDateInSubtitle={groupByDay}
+          onToggleSelect={
+            onToggleSelect ? () => onToggleSelect(tx) : undefined
+          }
+          onSelect={
+            onSelectTransaction ? () => onSelectTransaction(tx) : undefined
+          }
+        />
+      </div>
+    );
+  };
+
+  const paginationFooter =
+    onPageChange && totalPages > 1 ? (
+      <div
+        className={cn(
+          'flex items-center justify-between gap-3 px-4 py-3',
+          !groupByDay && 'border-t border-line',
+        )}
+      >
+        <span className="small text-ink-2 tabular-nums">
+          Página {page} de {totalPages}
+          {typeof totalCount === 'number' ? ` · ${totalCount} en total` : ''}
+        </span>
+
+        <div className="flex items-center gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={page <= 1}
+            leftIcon={<ChevronLeft size={14} strokeWidth={2} />}
+            onClick={() => onPageChange(page - 1)}
+          >
+            Anterior
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={page >= totalPages}
+            rightIcon={<ChevronRight size={14} strokeWidth={2} />}
+            onClick={() => onPageChange(page + 1)}
+          >
+            Siguiente
+          </Button>
+        </div>
+      </div>
+    ) : null;
+
+  if (groupByDay) {
+    const groups: { dateKey: string; label: string; rows: DisplayRow[] }[] =
+      [];
+    const byDate = new Map<string, DisplayRow[]>();
+    for (const row of displayRows) {
+      const dateKey = row.tx.date.split('T')[0];
+      let bucket = byDate.get(dateKey);
+      if (!bucket) {
+        bucket = [];
+        byDate.set(dateKey, bucket);
+        groups.push({
+          dateKey,
+          label: formatDayGroupLabel(dateKey),
+          rows: bucket,
+        });
+      }
+      bucket.push(row);
+    }
+
+    return (
+      <div className={cn('flex flex-col gap-5', className)}>
+        <div
+          className={cn('flex flex-col gap-5', isStale && 'y2-list-stale')}
+          aria-busy={isStale}
+        >
+          {groups.map((group) => (
+            <div key={group.dateKey} className="flex flex-col gap-1.5">
+              <h2 className="px-0.5 small font-medium text-ink-2">
+                {group.label}
+              </h2>
+              <div className="rounded-panel border border-line bg-surface overflow-hidden">
+                {group.rows.map(renderRow)}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {paginationFooter ? (
+          <div className="rounded-panel border border-line bg-surface overflow-hidden">
+            {paginationFooter}
+          </div>
+        ) : null}
+      </div>
+    );
+  }
+
   return (
     <div
       className={cn(
@@ -232,92 +382,10 @@ export function TransactionTable({
       )}
     >
       <div className={cn(isStale && 'y2-list-stale')} aria-busy={isStale}>
-        {displayRows.map((row) => {
-          if (row.exiting) {
-            return (
-              <div
-                key={`exit-${row.id}`}
-                className="y2-row-collapse"
-                style={{ animationDuration: `${ROW_COLLAPSE_MS}ms` }}
-                aria-hidden
-              >
-                <div>
-                  <MoveRow
-                    transaction={row.tx}
-                    activeAccountId={activeAccountId}
-                    currency={currency}
-                  />
-                </div>
-              </div>
-            );
-          }
-
-          const { tx, id } = row;
-          const isSelected = Boolean(tx.id && selectedIds?.has(tx.id));
-          const rowMotion = motion.plan.rows.get(id);
-
-          return (
-            <div
-              // Keyed by query too: rows shared by the old and new results would
-              // otherwise keep their element and never replay their entrance.
-              key={`${motion.snapshot.key}|${motion.keys.get(id) ?? id}`}
-              className={cn(
-                rowMotion?.kind === 'enter' && 'y2-row-enter',
-                rowMotion?.kind === 'highlight' && 'y2-row-highlight',
-              )}
-              style={
-                rowMotion?.kind === 'enter'
-                  ? { animationDelay: `${rowMotion.delayMs}ms` }
-                  : undefined
-              }
-            >
-              <MoveRow
-                transaction={tx}
-                activeAccountId={activeAccountId}
-                currency={currency}
-                selectable={selectable}
-                selected={isSelected}
-                onToggleSelect={
-                  onToggleSelect ? () => onToggleSelect(tx) : undefined
-                }
-                onSelect={
-                  onSelectTransaction ? () => onSelectTransaction(tx) : undefined
-                }
-              />
-            </div>
-          );
-        })}
+        {displayRows.map(renderRow)}
       </div>
 
-      {onPageChange && totalPages > 1 ? (
-        <div className="flex items-center justify-between gap-3 border-t border-line px-4 py-3">
-          <span className="small text-ink-2 tabular-nums">
-            Página {page} de {totalPages}
-            {typeof totalCount === 'number' ? ` · ${totalCount} en total` : ''}
-          </span>
-
-          <div className="flex items-center gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={page <= 1}
-              leftIcon={<ChevronLeft size={14} strokeWidth={2} />}
-              onClick={() => onPageChange(page - 1)}
-            >
-              Anterior
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={page >= totalPages}
-              rightIcon={<ChevronRight size={14} strokeWidth={2} />}
-              onClick={() => onPageChange(page + 1)}
-            >
-              Siguiente
-            </Button>
-          </div>
-        </div>
-      ) : null}
+      {paginationFooter}
     </div>
   );
 }
