@@ -92,7 +92,7 @@ test.describe('Listas: solo se mueven cuando su contenido cambia por algo que hi
     // the order animationstart events arrive in is not guaranteed.
     const delays = [...new Set(enters.map((a) => Math.round(parseFloat(a.delay) * 1000)))]
       .sort((a, b) => a - b)
-    expect(delays.slice(0, 2)).toEqual([0, 30])
+    expect(delays.slice(0, 2), JSON.stringify(enters)).toEqual([0, 30])
   })
 
   test('registrar un movimiento resalta solo esa fila, una vez', async ({ page }) => {
