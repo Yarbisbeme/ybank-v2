@@ -808,6 +808,20 @@
   transition: opacity 150ms ease-out 150ms;
 }
 
+/*
+ * Card press: the face sinks like buttons do (97%) while its hit area is held.
+ * `scale` rather than `transform`, which the pointer tilt sets inline. Only the
+ * hit area counts, so the favourite star inside the card does not sink it.
+ */
+.y2-card-press:has(> .y2-card-hit:active) {
+  scale: 0.97;
+}
+
+/* Swiping the stack is not a press: the card keeps its size once it moves. */
+.y2-stack .stage.moved .y2-card-press {
+  scale: 1;
+}
+
 /* Toasts are app-level overlays: they stay above the shell layers too. */
 .y2-vt-toasts {
   view-transition-name: y2-toasts;
@@ -869,6 +883,10 @@
   .y2-row-highlight::after,
   .y2-row-collapse {
     animation: none !important;
+  }
+
+  .y2-card-press:has(> .y2-card-hit:active) {
+    scale: 1;
   }
 
   .y2-seg-wave,

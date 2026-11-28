@@ -204,3 +204,62 @@ test.describe('Pulsaciones: todo lo que se pulsa responde al instante', () => {
     expect(['none', '1']).toContain(scale)
   })
 })
+
+test.describe('Pulsaciones: las tarjetas', () => {
+  // Whichever card can be opened (the front of the stack on mobile).
+  const cardHit = (page: Page) =>
+    page.getByRole('button', { name: /^Abrir cuenta / }).locator('visible=true').first()
+
+  /** Releases the mouse away from what was pressed, so no click (and no data change) happens. */
+  const releaseWithoutClick = async (page: Page) => {
+    await page.mouse.move(1, 1)
+    await page.mouse.up()
+  }
+  /** The card face (article) that sinks; the hit button is an overlay inside it. */
+  const cardScale = (page: Page) =>
+    cardHit(page).evaluate((el) => getComputedStyle(el.closest('article')!).scale)
+
+  test('tocar una tarjeta la hunde al presionar, antes de soltar', async ({ page }) => {
+    await signIn(page)
+    await cardHit(page).hover()
+    await page.mouse.down()
+    await expect.poll(() => cardScale(page)).toBe('0.97')
+    await releaseWithoutClick(page)
+  })
+
+  test('pulsar la estrella de favorita no hunde la tarjeta', async ({ page }) => {
+    await signIn(page)
+    const star = page.getByRole('button', { name: /favorita/ }).locator('visible=true').first()
+    await star.hover()
+    await page.mouse.down()
+    const scale = await cardScale(page)
+    // Releasing elsewhere: a real click would change which card is the favorite.
+    await releaseWithoutClick(page)
+    expect(['none', '1']).toContain(scale)
+  })
+
+  test('arrastrar la pila para pasar de tarjeta no la hunde', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await signIn(page)
+    const box = (await cardHit(page).boundingBox())!
+    const y = box.y + box.height / 2
+    await page.mouse.move(box.x + box.width / 2, y)
+    await page.mouse.down()
+    await page.mouse.move(box.x + box.width / 2 - 40, y, { steps: 5 })
+    const pressedCard = page.locator('article').filter({ has: page.getByRole('button', { name: /^Abrir cuenta / }) }).locator('visible=true').first()
+    await expect.poll(() => pressedCard.evaluate((el) => getComputedStyle(el).scale)).toMatch(/^(none|1)$/)
+    // Back to the start before releasing, so the stack does not change card.
+    await page.mouse.move(box.x + box.width / 2, y, { steps: 5 })
+    await page.mouse.up()
+  })
+
+  test('con "reducir movimiento" la tarjeta no se hunde', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await signIn(page)
+    await cardHit(page).hover()
+    await page.mouse.down()
+    const scale = await cardScale(page)
+    await releaseWithoutClick(page)
+    expect(['none', '1']).toContain(scale)
+  })
+})
