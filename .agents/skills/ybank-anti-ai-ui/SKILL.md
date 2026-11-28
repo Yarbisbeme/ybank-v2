@@ -85,7 +85,7 @@ Construidos a medida con TypeScript estricto y `lucide-react` (`strokeWidth={2}`
 ## 5. Checklist de Verificación Pre-PR (UI/UX)
 
 - [ ] **Tokens y fuentes:** `tokens.css` y `globals.css` cargan `Bricolage Grotesque`, `Inter` y `JetBrains Mono` vía `next/font/google`.
-- [ ] **Anti-AI-UI:** Sin pills en botones/badges, sin glows/gradientes neón/glassmorphism, sin spinners de carga, sin card-dentro-de-card, sin labels en MAYÚSCULAS espaciadas, sin palabras retiradas (`nodo`, `telemetría`), sin datos/claims falsos.
+- [ ] **Anti-AI-UI:** Sin pills en botones/badges, sin glows/gradientes neón/glassmorphism, sin spinners de carga, sin card-dentro-de-card, sin labels en MAYÚSCULAS espaciadas, sin abuso de puntos medios (`·`) encadenando metadatos, sin palabras retiradas (`nodo`, `telemetría`), sin datos/claims falsos.
 - [ ] **Temas:** Contraste y filetes `1px` verificados en **Light** (`#f4f3ef`) y **Dark** (`#0e0e10`).
 - [ ] **Responsive:** Móvil (`390px` con `BottomNav`), Tablet (`768px–1023px` sin hueco de navegación) y Desktop (`1280px+` con `Sidebar` 240px).
 - [ ] **Accesibilidad:** `aria-label` en todo `IconButton`, `SearchSelect` con teclado + `listbox`/`option` (U3), `Sheet` con `Escape` + foco, `prefers-reduced-motion`, zoom móvil habilitado.
