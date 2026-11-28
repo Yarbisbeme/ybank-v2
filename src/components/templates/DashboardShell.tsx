@@ -21,6 +21,7 @@ import {
   type SidebarUser,
 } from '@/components/organisms';
 import { PageTransition } from './PageTransition';
+import { LICENSE_LABEL, SOURCE_CODE_LABEL, SOURCE_CODE_URL } from '@/shared/config/app';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -310,6 +311,15 @@ export function DashboardShell({
             <div className="flex items-center gap-2">
               <YMark size={16} tone="ink" />
               <span>YBank · Tus finanzas en DOP y USD</span>
+              <span aria-hidden="true">·</span>
+              <a
+                href={SOURCE_CODE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-ink transition-colors"
+              >
+                {SOURCE_CODE_LABEL} · {LICENSE_LABEL}
+              </a>
             </div>
 
             {installPrompt ? (
