@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { computeCardFrame, computeLiveDragOffset } from './card-stack';
+import {
+  classifyStackGesture,
+  computeCardFrame,
+  computeLiveDragOffset,
+} from './card-stack';
 
 describe('computeCardFrame', () => {
   const width = 290;
@@ -66,5 +70,18 @@ describe('computeLiveDragOffset', () => {
     const freeRight = computeLiveDragOffset(90, 290, 2, 3);
     const dampedRight = computeLiveDragOffset(90, 290, 0, 3);
     expect(dampedRight).toBeCloseTo(freeRight * 0.25);
+  });
+});
+
+describe('classifyStackGesture', () => {
+  it('keeps small thumb jitter pending so taps are not blocked', () => {
+    expect(classifyStackGesture(6, 4)).toBe('pending');
+    expect(classifyStackGesture(-8, 7)).toBe('pending');
+  });
+
+  it('classifies horizontal motion as drag and vertical motion as scroll', () => {
+    expect(classifyStackGesture(-14, 4)).toBe('drag');
+    expect(classifyStackGesture(12, 12)).toBe('drag');
+    expect(classifyStackGesture(4, -18)).toBe('scroll');
   });
 });

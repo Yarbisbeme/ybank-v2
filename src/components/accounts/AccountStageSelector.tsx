@@ -1,11 +1,20 @@
 'use client';
 
 import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
 import { useAccounts, useProfile } from '@/hooks/useCatalogs';
 import { useModalStore } from '@/store/useModalStore';
 import AccountCarousel from './AccountCarousel';
 import AccountInsightSection from './AccountInsightSection';
+
+function syncAccountUrl(accountId: string) {
+  if (typeof window !== 'undefined') {
+    window.history.replaceState(
+      null,
+      '',
+      `/accounts?accountId=${encodeURIComponent(accountId)}`,
+    );
+  }
+}
 
 /** Unified tonal-wash stage on /accounts pairing CardStack with AccountInsightSection. */
 export default function AccountStageSelector({
@@ -13,7 +22,6 @@ export default function AccountStageSelector({
 }: {
   initialAccountId?: string;
 }) {
-  const router = useRouter();
   const openModal = useModalStore((state) => state.openModal);
   const { data: accounts = [] } = useAccounts();
   const { data: profile } = useProfile();
@@ -25,17 +33,15 @@ export default function AccountStageSelector({
     if (accounts.length === 0 || initialAccountId || !targetId) {
       return;
     }
-    router.replace(`/accounts?accountId=${targetId}`, { scroll: false });
-  }, [accounts.length, initialAccountId, targetId, router]);
+    syncAccountUrl(targetId);
+  }, [accounts.length, initialAccountId, targetId]);
 
   return (
     <AccountCarousel
       activeAccountId={targetId}
-      // replace, not push: one history entry per swiped card would make Back
-      // walk through every card instead of leaving the page.
-      onActiveAccountChange={(acc) =>
-        router.replace(`/accounts?accountId=${acc.id}`, { scroll: false })
-      }
+      // replaceState, not router.replace: avoids an App Router RSC transition
+      // on every swiped card that blocks the first tap on BottomNav in mobile PWA.
+      onActiveAccountChange={(acc) => syncAccountUrl(acc.id)}
       onActiveCardClick={(acc) => openModal('account', { accountId: acc.id })}
       showFooterSummary={false}
       layoutMode="stack"

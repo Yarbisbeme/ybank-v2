@@ -1,3 +1,18 @@
+export const CARD_DRAG_THRESHOLD_PX = 12;
+
+export type StackGesture = 'pending' | 'drag' | 'scroll';
+
+/** Classifies touch/pointer movement so thumb jitter stays a tap and vertical motion scrolls. */
+export function classifyStackGesture(
+  deltaX: number,
+  deltaY: number,
+): StackGesture {
+  if (Math.hypot(deltaX, deltaY) < CARD_DRAG_THRESHOLD_PX) {
+    return 'pending';
+  }
+  return Math.abs(deltaX) >= Math.abs(deltaY) ? 'drag' : 'scroll';
+}
+
 export interface CardStackFrame {
   x: number;
   scale: number;

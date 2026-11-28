@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CreditCard, Plus, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Account } from '@/types';
@@ -8,7 +8,11 @@ import { Button } from '@/components/atoms';
 import { EmptyState } from '@/components/molecules';
 import { YCard } from './YCard';
 import { SharedCard } from './SharedCard';
-import { computeCardFrame, computeLiveDragOffset } from './card-stack';
+import {
+  classifyStackGesture,
+  computeCardFrame,
+  computeLiveDragOffset,
+} from './card-stack';
 import {
   getAccountCardStyle,
   hexToWash,
@@ -61,8 +65,24 @@ export function CardStack({
     null,
   );
   const containerRef = useRef<HTMLDivElement>(null);
+  const pointerRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    deltaX: number;
+    dragging: boolean;
+  } | null>(null);
   const didDragRef = useRef(false);
   const capturedPointerIdRef = useRef<number | null>(null);
+  const resetDragTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (resetDragTimerRef.current !== null) {
+        window.clearTimeout(resetDragTimerRef.current);
+      }
+    };
+  }, []);
 
   if (accounts.length === 0) {
     return (
@@ -121,6 +141,45 @@ export function CardStack({
     }
   };
 
+  const finishDrag = (target: HTMLDivElement, shouldCommit: boolean) => {
+    const active = pointerRef.current;
+    if (capturedPointerIdRef.current !== null) {
+      if (target.hasPointerCapture?.(capturedPointerIdRef.current) !== false) {
+        try {
+          target.releasePointerCapture?.(capturedPointerIdRef.current);
+        } catch {
+          // Capture may already be released by the browser on cancel/lostcapture.
+        }
+      }
+      capturedPointerIdRef.current = null;
+    }
+    pointerRef.current = null;
+
+    const delta = active?.deltaX ?? drag?.deltaX ?? 0;
+    const wasDragging = Boolean(active?.dragging || drag);
+    if (drag) {
+      setDrag(null);
+    }
+
+    if (shouldCommit && wasDragging) {
+      if (delta < -cardWidth * 0.18) {
+        goTo(safeIndex + 1);
+      } else if (delta > cardWidth * 0.18) {
+        goTo(safeIndex - 1);
+      }
+    }
+
+    if (didDragRef.current) {
+      if (resetDragTimerRef.current !== null) {
+        window.clearTimeout(resetDragTimerRef.current);
+      }
+      resetDragTimerRef.current = window.setTimeout(() => {
+        didDragRef.current = false;
+        resetDragTimerRef.current = null;
+      }, 0);
+    }
+  };
+
   const stageHeight = Math.round(cardWidth / 1.586) + 48;
   const liveOffset = computeLiveDragOffset(
     drag?.deltaX ?? 0,
@@ -144,48 +203,67 @@ export function CardStack({
           'stage',
           drag && 'dragging',
           // Past the tap threshold it is a swipe, not a press (no card sink).
-          drag && Math.abs(drag.deltaX) > 6 && 'moved',
+          drag && 'moved',
         )}
         style={{ height: `${stageHeight}px` }}
         onPointerDown={(e) => {
-          if (accounts.length <= 1) return;
+          if (accounts.length <= 1 || !e.isPrimary) return;
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+          const target = e.target as HTMLElement | null;
+          if (target?.closest('button:not(.y2-card-hit)')) return;
+          if (resetDragTimerRef.current !== null) {
+            window.clearTimeout(resetDragTimerRef.current);
+            resetDragTimerRef.current = null;
+          }
           didDragRef.current = false;
           capturedPointerIdRef.current = null;
-          setDrag({ startX: e.clientX, deltaX: 0 });
+          pointerRef.current = {
+            pointerId: e.pointerId,
+            startX: e.clientX,
+            startY: e.clientY,
+            deltaX: 0,
+            dragging: false,
+          };
         }}
         onPointerMove={(e) => {
-          if (!drag) return;
-          const deltaX = e.clientX - drag.startX;
-          if (Math.abs(deltaX) > 6) {
+          const active = pointerRef.current;
+          if (!active || e.pointerId !== active.pointerId) return;
+          const deltaX = e.clientX - active.startX;
+          const deltaY = e.clientY - active.startY;
+          if (!active.dragging) {
+            const gesture = classifyStackGesture(deltaX, deltaY);
+            if (gesture === 'pending') return;
+            if (gesture === 'scroll') {
+              pointerRef.current = null;
+              return;
+            }
+            active.dragging = true;
             didDragRef.current = true;
             if (capturedPointerIdRef.current === null) {
               e.currentTarget.setPointerCapture?.(e.pointerId);
               capturedPointerIdRef.current = e.pointerId;
             }
           }
-          setDrag({ startX: drag.startX, deltaX });
+          active.deltaX = deltaX;
+          setDrag({ startX: active.startX, deltaX });
         }}
         onPointerUp={(e) => {
-          if (capturedPointerIdRef.current !== null) {
-            e.currentTarget.releasePointerCapture?.(capturedPointerIdRef.current);
-            capturedPointerIdRef.current = null;
-          }
-          if (drag) {
-            const delta = drag.deltaX;
-            setDrag(null);
-            if (delta < -cardWidth * 0.18) {
-              goTo(safeIndex + 1);
-            } else if (delta > cardWidth * 0.18) {
-              goTo(safeIndex - 1);
-            }
+          if (pointerRef.current?.pointerId === e.pointerId) {
+            finishDrag(e.currentTarget, true);
           }
         }}
         onPointerCancel={(e) => {
-          if (capturedPointerIdRef.current !== null) {
-            e.currentTarget.releasePointerCapture?.(capturedPointerIdRef.current);
-            capturedPointerIdRef.current = null;
+          if (pointerRef.current?.pointerId === e.pointerId) {
+            finishDrag(e.currentTarget, false);
           }
-          setDrag(null);
+        }}
+        onLostPointerCapture={(e) => {
+          if (
+            capturedPointerIdRef.current === e.pointerId ||
+            pointerRef.current?.pointerId === e.pointerId
+          ) {
+            finishDrag(e.currentTarget, false);
+          }
         }}
       >
         {accounts.map((acc, k) => {
