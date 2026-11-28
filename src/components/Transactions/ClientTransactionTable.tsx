@@ -75,7 +75,17 @@ export default function ClientTransactionTable({
     isLoading: isLoadingTx,
     isError,
     refetch,
+    isPlaceholderData,
   } = useTransactionsList(currentPage);
+
+  // The query the rows on screen answer. While the next query loads, React Query
+  // keeps showing the previous rows (placeholder), so the key only moves once the
+  // new rows arrive: that is when they stagger in (TransactionTable).
+  const requestedListKey = `${filterSignature}|${currentPage}`;
+  const [shownListKey, setShownListKey] = useState(requestedListKey);
+  if (!isPlaceholderData && !isLoadingTx && shownListKey !== requestedListKey) {
+    setShownListKey(requestedListKey);
+  }
 
   const transactions = (data?.transactions ?? []) as MoveRowData[];
   const totalItems = data?.total ?? 0;
@@ -192,6 +202,8 @@ export default function ClientTransactionTable({
       emptyDescription={emptyDescription}
       emptyAction={emptyAction}
       bare={bare}
+      listKey={shownListKey}
+      isStale={isPlaceholderData}
     />
   );
 
@@ -219,6 +231,8 @@ export default function ClientTransactionTable({
               emptyDescription={emptyDescription}
               emptyAction={emptyAction}
               bare={bare}
+              listKey={shownListKey}
+              isStale={isPlaceholderData}
             />
           </div>
         </>
