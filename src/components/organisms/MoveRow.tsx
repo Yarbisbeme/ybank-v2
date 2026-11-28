@@ -1,12 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import { cn, getCategoryIcon } from '@/lib/utils';
 import { IconButton, Money, type CurrencyCode } from '@/components/atoms';
 import { resolveMovePresentation, type MoveRowData } from './move-row';
-
-const LONG_PRESS_MS = 420;
 
 export interface MoveRowProps {
   transaction: MoveRowData;
@@ -37,8 +35,6 @@ export function MoveRow({
   className,
 }: MoveRowProps) {
   const [isExpanded, setIsExpanded] = useState(false);
-  const pressTimerRef = useRef<number | null>(null);
-  const didLongPressRef = useRef(false);
 
   const presentation = resolveMovePresentation(transaction, activeAccountId, {
     showAccountName,
@@ -48,35 +44,7 @@ export function MoveRow({
   const canSelect = Boolean(onToggleSelect) || selectable;
   const showCheckbox = selectionActive || selected;
 
-  const clearPressTimer = () => {
-    if (pressTimerRef.current !== null) {
-      window.clearTimeout(pressTimerRef.current);
-      pressTimerRef.current = null;
-    }
-  };
-
-  useEffect(() => clearPressTimer, []);
-
-  const handleRowPointerDown = (event: React.PointerEvent<HTMLButtonElement>) => {
-    if (!onToggleSelect) {
-      return;
-    }
-    if (event.pointerType === 'mouse' && event.button !== 0) {
-      return;
-    }
-    clearPressTimer();
-    didLongPressRef.current = false;
-    pressTimerRef.current = window.setTimeout(() => {
-      didLongPressRef.current = true;
-      onToggleSelect();
-    }, LONG_PRESS_MS);
-  };
-
   const handleRowClick = () => {
-    if (didLongPressRef.current) {
-      didLongPressRef.current = false;
-      return;
-    }
     if (selectionActive && onToggleSelect) {
       onToggleSelect();
       return;
@@ -102,7 +70,7 @@ export function MoveRow({
         className,
       )}
     >
-      <div className="group/row flex items-center gap-3 px-3 sm:px-4 py-3">
+      <div className="flex items-center gap-3 px-3 sm:px-4 py-3">
         {canSelect && onToggleSelect ? (
           <button
             type="button"
@@ -118,7 +86,7 @@ export function MoveRow({
                 'absolute inset-0 flex items-center justify-center rounded-tile bg-surface-sunk text-ink-2 transition-opacity duration-150',
                 showCheckbox
                   ? 'opacity-0 pointer-events-none'
-                  : '[@media(hover:hover)]:group-hover/row:opacity-0 group-focus-visible/check:opacity-0',
+                  : '[@media(hover:hover)]:group-hover/check:opacity-0 group-focus-visible/check:opacity-0',
               )}
             >
               {getCategoryIcon(transaction.category?.icon)}
@@ -130,7 +98,7 @@ export function MoveRow({
                 'absolute inset-0 flex items-center justify-center transition-opacity duration-150',
                 showCheckbox
                   ? 'opacity-100'
-                  : 'opacity-0 [@media(hover:hover)]:group-hover/row:opacity-100 group-focus-visible/check:opacity-100',
+                  : 'opacity-0 [@media(hover:hover)]:group-hover/check:opacity-100 group-focus-visible/check:opacity-100',
               )}
             >
               <span
@@ -156,10 +124,6 @@ export function MoveRow({
 
         <button
           type="button"
-          onPointerDown={handleRowPointerDown}
-          onPointerUp={clearPressTimer}
-          onPointerLeave={clearPressTimer}
-          onPointerCancel={clearPressTimer}
           onClick={handleRowClick}
           disabled={!rowInteractive}
           className={cn(

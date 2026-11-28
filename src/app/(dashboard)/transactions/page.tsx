@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useFilterStore } from '@/store/useFilterStore';
+import { SearchSelect, type SearchSelectOption } from '@/components/molecules';
 import ClientTransactionTable from '@/components/Transactions/ClientTransactionTable';
 import TransactionFilterBar from '@/components/Transactions/TransactionFilterBar';
 import {
@@ -10,6 +11,13 @@ import {
   resolvePeriodRange,
   type PeriodPreset,
 } from '@/components/Transactions/transactions-ledger';
+
+const BASE_PERIOD_OPTIONS: SearchSelectOption[] = [
+  { id: 'all', label: 'Todo' },
+  { id: 'month', label: 'Este mes' },
+  { id: 'lastMonth', label: 'Mes pasado' },
+  { id: '7d', label: '7 días' },
+];
 
 export default function TransactionsLedgerPage() {
   const searchParams = useSearchParams();
@@ -46,9 +54,21 @@ export default function TransactionsLedgerPage() {
 
   const periodPreset = inferPeriodPreset(startDate, endDate);
 
-  const handlePeriodChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
-    const next = event.target.value as PeriodPreset;
-    setFilters(resolvePeriodRange(next));
+  const periodOptions = useMemo<SearchSelectOption[]>(() => {
+    if (periodPreset === 'custom') {
+      return [
+        ...BASE_PERIOD_OPTIONS,
+        { id: 'custom', label: 'Personalizado', disabled: true },
+      ];
+    }
+    return BASE_PERIOD_OPTIONS;
+  }, [periodPreset]);
+
+  const handlePeriodChange = (next: string) => {
+    if (!next || next === 'custom') {
+      return;
+    }
+    setFilters(resolvePeriodRange(next as PeriodPreset));
   };
 
   return (
@@ -56,22 +76,15 @@ export default function TransactionsLedgerPage() {
       <div className="flex items-center justify-between gap-3">
         <h1 className="title-l text-ink">Movimientos</h1>
 
-        <select
-          aria-label="Período"
-          value={periodPreset}
-          onChange={handlePeriodChange}
-          className="h-9 rounded-control border border-line bg-surface px-3 small font-medium text-ink transition-colors hover:border-line-strong focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2 cursor-pointer"
-        >
-          <option value="all">Todo</option>
-          <option value="month">Este mes</option>
-          <option value="lastMonth">Mes pasado</option>
-          <option value="7d">7 días</option>
-          {periodPreset === 'custom' ? (
-            <option value="custom" disabled>
-              Personalizado
-            </option>
-          ) : null}
-        </select>
+        <div className="w-40">
+          <SearchSelect
+            aria-label="Período"
+            placeholder="Período..."
+            options={periodOptions}
+            value={periodPreset}
+            onChange={handlePeriodChange}
+          />
+        </div>
       </div>
 
       <section aria-label="Listado de movimientos" className="flex flex-col gap-5">
