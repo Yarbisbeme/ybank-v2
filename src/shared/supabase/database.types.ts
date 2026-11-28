@@ -513,6 +513,24 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      account_balance_check: {
+        Args: { p_account_id?: string }
+        Returns: {
+          account_id: string
+          adjustments: number
+          computed_balance: number
+          currency: string
+          current_balance: number
+          difference: number
+          initial_balance: number
+          last_movement: string
+          movements: number
+          name: string
+          received_without_target: number
+          transfers_without_tax_item: number
+          type: string
+        }[]
+      }
       account_month_metrics: {
         Args: { p_account_id: string; p_month?: string }
         Returns: {
@@ -544,6 +562,10 @@ export type Database = {
       owns_transaction: {
         Args: { p_transaction_id: string }
         Returns: boolean
+      }
+      set_account_available: {
+        Args: { p_account_id: string; p_available: number }
+        Returns: string
       }
       set_account_balance: {
         Args: { p_account_id: string; p_target: number }
