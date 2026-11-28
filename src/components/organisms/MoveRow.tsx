@@ -65,7 +65,8 @@ export function MoveRow({
           onClick={onSelect}
           disabled={!onSelect}
           className={cn(
-            'flex flex-1 min-w-0 items-center justify-between gap-3 rounded-control py-0.5 text-left focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
+            // Rows span the full width: a lighter press than buttons (0.985 vs 0.97).
+            'flex flex-1 min-w-0 items-center justify-between gap-3 rounded-control py-0.5 text-left transition-[opacity,scale] duration-150 motion-safe:enabled:active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
             onSelect ? 'cursor-pointer hover:opacity-90' : 'cursor-default',
           )}
         >

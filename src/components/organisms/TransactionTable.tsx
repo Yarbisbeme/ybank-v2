@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AlertTriangle, ChevronLeft, ChevronRight, Receipt } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
@@ -13,6 +13,9 @@ import {
   type ListMotionPlan,
   type ListSnapshot,
 } from './list-motion';
+
+/** How long a deleted row takes to fold away (the CSS keyframes follow this). */
+const ROW_COLLAPSE_MS = 200;
 
 const rowId = (tx: MoveRowData, index: number) =>
   tx.id ?? `${tx.date}-${index}`;
@@ -31,6 +34,8 @@ interface ListMotionState {
   rows: MoveRowData[];
   plan: ListMotionPlan;
   exiting: ExitingRow[];
+  /** React key per row id: an optimistic row keeps its key once it gets its real id. */
+  keys: Map<string, string>;
 }
 
 export interface TransactionTableProps {
@@ -97,6 +102,7 @@ export function TransactionTable({
     rows: transactions,
     plan: planListMotion(null, snapshot),
     exiting: [],
+    keys: new Map(),
   }));
 
   // Adjusting state during render (not in an effect) so a changed list paints
@@ -110,16 +116,35 @@ export function TransactionTable({
           const tx = prevById.get(id);
           return tx ? [{ id, index, tx }] : [];
         });
+    const replacedBy = new Map(plan.replaced.map(({ from, to }) => [to, from]));
+    const keys = new Map<string, string>();
+    for (const id of snapshot.ids) {
+      const previousId = replacedBy.get(id) ?? id;
+      keys.set(id, motion.keys.get(previousId) ?? previousId);
+    }
     setMotion({
       snapshot,
       rows: transactions,
       plan,
       exiting: [...motion.exiting.filter((e) => !snapshot.ids.includes(e.id)), ...leaving],
+      keys,
     });
   }
 
-  const finishExit = (id: string) =>
-    setMotion((m) => ({ ...m, exiting: m.exiting.filter((e) => e.id !== id) }));
+  // Folded rows are dropped on a timer, not on animationend: a table hidden with
+  // display:none (the mobile list on desktop, and vice versa) never runs the
+  // animation, and its ghost rows would otherwise stay forever.
+  const exitingIds = motion.exiting.map((e) => e.id).join('|');
+  useEffect(() => {
+    if (!exitingIds) {
+      return;
+    }
+    const done = new Set(exitingIds.split('|'));
+    const timer = window.setTimeout(() => {
+      setMotion((m) => ({ ...m, exiting: m.exiting.filter((e) => !done.has(e.id)) }));
+    }, ROW_COLLAPSE_MS);
+    return () => window.clearTimeout(timer);
+  }, [exitingIds]);
 
   if (isLoading) {
     return (
@@ -213,12 +238,8 @@ export function TransactionTable({
               <div
                 key={`exit-${row.id}`}
                 className="y2-row-collapse"
+                style={{ animationDuration: `${ROW_COLLAPSE_MS}ms` }}
                 aria-hidden
-                onAnimationEnd={(event) => {
-                  if (event.animationName === 'y2-row-collapse') {
-                    finishExit(row.id);
-                  }
-                }}
               >
                 <div>
                   <MoveRow
@@ -237,7 +258,7 @@ export function TransactionTable({
 
           return (
             <div
-              key={id}
+              key={motion.keys.get(id) ?? id}
               className={cn(
                 rowMotion?.kind === 'enter' && 'y2-row-enter',
                 rowMotion?.kind === 'highlight' && 'y2-row-highlight',

@@ -51,18 +51,45 @@ describe('planListMotion', () => {
     expect(plan.exiting).toEqual([{ id: 'b', index: 1 }]);
   });
 
+  it('a new movement on a full page highlights it; the row pushed off the end just leaves', () => {
+    const page = ['a', 'b', 'c', 'd'];
+    const plan = planListMotion(snap('all|1', page), snap('all|1', ['n', 'a', 'b', 'c']));
+    expect([...plan.rows.entries()]).toEqual([['n', { kind: 'highlight' }]]);
+    expect(plan.exiting).toEqual([]);
+  });
+
+  it('after a deletion, the row pulled up from the next page is not "new"', () => {
+    // Optimistic delete first (collapse), then the server refills the page.
+    const plan = planListMotion(snap('all|1', ['a', 'c', 'd']), snap('all|1', ['a', 'c', 'd', 'e']));
+    expect(plan.rows.size).toBe(0);
+    expect(plan.exiting).toEqual([]);
+  });
+
+  it('deleting the last row of the list still collapses it', () => {
+    const plan = planListMotion(snap('all|1', ['a', 'b', 'c']), snap('all|1', ['a', 'b']));
+    expect(plan.exiting).toEqual([{ id: 'c', index: 2 }]);
+  });
+
+  it('a movement dated in the middle of the list is still highlighted', () => {
+    const plan = planListMotion(snap('all|1', ['a', 'b', 'c']), snap('all|1', ['a', 'm', 'b', 'c']));
+    expect([...plan.rows.entries()]).toEqual([['m', { kind: 'highlight' }]]);
+  });
+
   it('a background refresh with the same rows animates nothing', () => {
     const plan = planListMotion(snap('all|1', ['a', 'b']), snap('all|1', ['a', 'b']));
     expect(plan.rows.size).toBe(0);
     expect(plan.exiting).toEqual([]);
   });
 
-  it('the server replacing an optimistic row is the same row: no second highlight, no collapse', () => {
+  it('the server replacing an optimistic row is the same row: it keeps its highlight, no collapse', () => {
     const plan = planListMotion(
       snap('all|1', ['temp-id-123', 'a']),
       snap('all|1', ['real-1', 'a']),
     );
-    expect(plan.rows.size).toBe(0);
+    // Reported so the table keeps the same element (its running highlight goes on
+    // instead of restarting or vanishing when the key changes).
+    expect(plan.replaced).toEqual([{ from: 'temp-id-123', to: 'real-1' }]);
+    expect([...plan.rows.entries()]).toEqual([['real-1', { kind: 'highlight' }]]);
     expect(plan.exiting).toEqual([]);
   });
 

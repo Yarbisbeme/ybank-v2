@@ -2,8 +2,8 @@ import { test, expect, type Page } from '@playwright/test'
 import { expectBalance, balanceOf, signIn } from './helpers'
 
 // Lists only move when their content changes because of something the user did;
-// everything pressable responds on press. Requires 01–03 (audit user with
-// "Audit ingreso" and "Audit traspaso").
+// everything pressable responds on press. Requires 01–02 (audit user with
+// movements of more than one type); does not depend on which ones.
 
 interface RowAnimation {
   name: string
@@ -28,6 +28,8 @@ async function recordRowAnimations(page: Page) {
       (event) => {
         if (!names.includes(event.animationName)) return
         const target = event.target as HTMLElement
+        // Marks the element, to check later that it was not replaced mid-animation.
+        if (event.animationName === 'y2-row-highlight') target.setAttribute('data-e2e-highlighted', '')
         window.__rowAnimations.push({
           name: event.animationName,
           delay: getComputedStyle(target).animationDelay,
@@ -44,10 +46,25 @@ const resetRows = (page: Page) => page.evaluate(() => { window.__rowAnimations =
 const filterTab = (page: Page, name: string) =>
   page.getByRole('radio', { name: new RegExp(`^${name}$`, 'i') }).first()
 
+// Rows of "Actividad reciente" (each row is a button whose name includes its amount).
+// Independent of which movements other specs created: only "the list changed".
+const rows = (page: Page) =>
+  page.getByRole('region', { name: 'Actividad reciente' }).getByRole('button', { name: /DOP|USD/ })
+const firstRow = (page: Page) => rows(page).first().getAttribute('aria-label').then(
+  async (label) => label ?? (await rows(page).first().innerText()),
+)
+
+/** Switches the type filter and waits until the list shows the new results. */
+async function switchFilter(page: Page, tab: string) {
+  const before = await firstRow(page)
+  await filterTab(page, tab).click()
+  await expect.poll(() => firstRow(page)).not.toBe(before)
+}
+
 async function signInOnInicio(page: Page) {
   await recordRowAnimations(page)
   await signIn(page)
-  await expect(page.getByText('Audit ingreso').first()).toBeVisible()
+  await expect(rows(page).first()).toBeVisible()
   await page.waitForLoadState('networkidle')
 }
 
@@ -59,12 +76,10 @@ test.describe('Listas: solo se mueven cuando su contenido cambia por algo que hi
 
   test('filtrar escalona las filas nuevas de arriba abajo', async ({ page }) => {
     await signInOnInicio(page)
-    await filterTab(page, 'Ingresos').click()
-    await expect(page.getByText('Audit traspaso')).toHaveCount(0)
+    await switchFilter(page, 'Ingresos')
     await resetRows(page)
 
-    await filterTab(page, 'Todos').click()
-    await expect(page.getByText('Audit traspaso').first()).toBeVisible()
+    await switchFilter(page, 'Todos')
     await expect.poll(async () => (await rowAnimations(page)).length).toBeGreaterThanOrEqual(2)
 
     const enters = (await rowAnimations(page)).filter((a) => a.name === 'y2-row-enter')
@@ -95,7 +110,13 @@ test.describe('Listas: solo se mueven cuando su contenido cambia por algo que hi
 
     const animations = await rowAnimations(page)
     expect(animations.map((a) => a.name)).toEqual(['y2-row-highlight'])
+    // Regression: the optimistic row showed "Movimiento" instead of the note.
     expect(animations[0].text).toContain('Lista gasto')
+    // Regression: when the server answered, the optimistic row was remounted under
+    // its real id and the highlight vanished. It must still be the same element.
+    await expect(
+      page.locator('[data-e2e-highlighted]', { hasText: 'Lista gasto' }),
+    ).toHaveCount(1)
   })
 
   test('eliminar un movimiento lo pliega', async ({ page }) => {
@@ -119,10 +140,8 @@ test.describe('Listas: solo se mueven cuando su contenido cambia por algo que hi
   test('con "reducir movimiento" no hay escalonado', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await signInOnInicio(page)
-    await filterTab(page, 'Ingresos').click()
-    await expect(page.getByText('Audit traspaso')).toHaveCount(0)
-    await filterTab(page, 'Todos').click()
-    await expect(page.getByText('Audit traspaso').first()).toBeVisible()
+    await switchFilter(page, 'Ingresos')
+    await switchFilter(page, 'Todos')
     expect(await rowAnimations(page)).toEqual([])
   })
 })
