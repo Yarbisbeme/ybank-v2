@@ -258,7 +258,9 @@ export function TransactionTable({
 
           return (
             <div
-              key={motion.keys.get(id) ?? id}
+              // Keyed by query too: rows shared by the old and new results would
+              // otherwise keep their element and never replay their entrance.
+              key={`${motion.snapshot.key}|${motion.keys.get(id) ?? id}`}
               className={cn(
                 rowMotion?.kind === 'enter' && 'y2-row-enter',
                 rowMotion?.kind === 'highlight' && 'y2-row-highlight',

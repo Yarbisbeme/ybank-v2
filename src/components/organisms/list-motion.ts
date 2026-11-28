@@ -5,7 +5,7 @@
  */
 
 /** Delay between consecutive rows when a new query's rows enter. */
-export const LIST_STAGGER_STEP_MS = 20;
+export const LIST_STAGGER_STEP_MS = 30;
 /** Rows past this one enter together with it, so long lists stay quick. */
 export const LIST_STAGGER_CAP = 8;
 

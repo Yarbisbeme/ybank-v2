@@ -84,9 +84,11 @@ test.describe('Listas: solo se mueven cuando su contenido cambia por algo que hi
 
     const enters = (await rowAnimations(page)).filter((a) => a.name === 'y2-row-enter')
     expect(enters.length).toBeGreaterThanOrEqual(2)
-    const delays = enters.map((a) => parseFloat(a.delay))
-    expect(delays[0]).toBe(0)
-    expect(delays[1]).toBeCloseTo(0.02, 3)
+    // Staggered: rows start at 0 and then one step later. Compared as a set, since
+    // the order animationstart events arrive in is not guaranteed.
+    const delays = [...new Set(enters.map((a) => Math.round(parseFloat(a.delay) * 1000)))]
+      .sort((a, b) => a - b)
+    expect(delays.slice(0, 2)).toEqual([0, 30])
   })
 
   test('registrar un movimiento resalta solo esa fila, una vez', async ({ page }) => {
