@@ -8,25 +8,25 @@ import {
   reduceInspect,
   type InspectEvent,
   type InspectState,
+  type TiltPoint,
 } from './card-inspect';
 
 /** What the overlay needs while (and just after) a card is being inspected. */
 export interface CardInspection {
   /** Where the card was on screen when it lifted: it travels from and back to here. */
   sourceRect: DOMRect;
-  /** Finger position, in viewport coordinates. */
-  x: number;
-  y: number;
-  /** Released: the overlay plays the way back, then unmounts. */
+  tilt: TiltPoint;
+  /** Closed: the overlay plays the way back, then unmounts. */
   closing: boolean;
 }
 
-/** How long the overlay takes to send the card back after release. */
-export const INSPECT_CLOSE_MS = 240;
+/** How long the card takes to travel to the centre and back. */
+export const INSPECT_TRAVEL_MS = 260;
 
 /**
  * Wires the inspect gesture (card-inspect.ts) to a card's root element. Returns
- * the handlers to spread on it and the current inspection for the overlay.
+ * the handlers to spread on it and the current inspection for the overlay. The
+ * overlay is a portal inside the card, so its touches arrive here too.
  */
 export function useCardInspect(enabled: boolean) {
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
@@ -38,7 +38,7 @@ export function useCardInspect(enabled: boolean) {
   const [inspection, setInspection] = useState<CardInspection | null>(null);
 
   const dispatch = (event: InspectEvent) => {
-    const wasInspecting = stateRef.current.phase === 'inspecting';
+    const wasOpen = stateRef.current.phase === 'open';
     const result = reduceInspect(stateRef.current, event);
     stateRef.current = result.state;
 
@@ -54,18 +54,18 @@ export function useCardInspect(enabled: boolean) {
     }
 
     const next = result.state;
-    if (next.phase === 'inspecting') {
+    if (next.phase === 'open') {
       const rect = rootRef.current?.getBoundingClientRect();
       setInspection((prev) =>
         prev && !prev.closing
-          ? { ...prev, x: next.x, y: next.y }
+          ? { ...prev, tilt: next.tilt }
           : rect
-            ? { sourceRect: rect, x: next.x, y: next.y, closing: false }
+            ? { sourceRect: rect, tilt: next.tilt, closing: false }
             : null,
       );
-    } else if (wasInspecting) {
+    } else if (wasOpen) {
       setInspection((prev) => (prev ? { ...prev, closing: true } : null));
-      window.setTimeout(() => setInspection(null), INSPECT_CLOSE_MS);
+      window.setTimeout(() => setInspection(null), INSPECT_TRAVEL_MS);
     }
     return next;
   };
@@ -75,15 +75,17 @@ export function useCardInspect(enabled: boolean) {
     holdTimer.current = undefined;
   };
 
-  // Scroll must stop while inspecting. touch-action is decided when the finger
-  // lands, so the only way to stop a pan mid-gesture is a non-passive touchmove.
+  // Scroll must stop while the finger that lifts the card is still down.
+  // touch-action is decided when the finger lands, so a pan can only be stopped
+  // mid-gesture by a non-passive touchmove. (Later touches land on the overlay,
+  // which has touch-action: none.)
   useEffect(() => {
     const root = rootRef.current;
     if (!root || !enabled) {
       return;
     }
     const blockScroll = (event: TouchEvent) => {
-      if (stateRef.current.phase === 'inspecting') {
+      if (stateRef.current.phase === 'open') {
         event.preventDefault();
       }
     };
@@ -93,9 +95,17 @@ export function useCardInspect(enabled: boolean) {
 
   useEffect(() => () => window.clearTimeout(holdTimer.current), []);
 
+  /** While the card is up, its touches are the overlay's alone, not the stack's below. */
+  const isolateWhileOpen = (event: React.SyntheticEvent, wasOpen: boolean) => {
+    if (wasOpen || stateRef.current.phase === 'open') {
+      event.stopPropagation();
+    }
+  };
+
   const handlers = enabled
     ? {
         onPointerDown: (event: React.PointerEvent<HTMLDivElement>) => {
+          const wasOpen = stateRef.current.phase === 'open';
           const next = dispatch({
             type: 'down',
             x: event.clientX,
@@ -103,6 +113,7 @@ export function useCardInspect(enabled: boolean) {
             pointerType: event.pointerType,
             reducedMotion: reduceMotion,
           });
+          isolateWhileOpen(event, wasOpen);
           if (next.phase !== 'pressing') {
             return;
           }
@@ -110,8 +121,8 @@ export function useCardInspect(enabled: boolean) {
           clearHold();
           holdTimer.current = window.setTimeout(() => {
             const held = dispatch({ type: 'hold' });
-            if (held.phase === 'inspecting' && pointerId.current !== null) {
-              // Keep receiving the finger even when it leaves the card.
+            if (held.phase === 'open' && pointerId.current !== null) {
+              // Keep receiving the lifting finger even when it leaves the card.
               rootRef.current?.setPointerCapture?.(pointerId.current);
             }
           }, INSPECT_HOLD_MS);
@@ -120,23 +131,24 @@ export function useCardInspect(enabled: boolean) {
           if (stateRef.current.phase === 'idle') {
             return;
           }
-          const inspecting = stateRef.current.phase === 'inspecting';
+          const wasOpen = stateRef.current.phase === 'open';
           const next = dispatch({ type: 'move', x: event.clientX, y: event.clientY });
           if (next.phase === 'idle') {
-            clearHold(); // it became a swipe
+            clearHold(); // it became a swipe of the stack
           }
-          if (inspecting) {
-            // The stack around the card must not read this as a swipe.
-            event.stopPropagation();
-          }
+          isolateWhileOpen(event, wasOpen);
         },
-        onPointerUp: () => {
+        onPointerUp: (event: React.PointerEvent<HTMLDivElement>) => {
+          const wasOpen = stateRef.current.phase === 'open';
           clearHold();
           dispatch({ type: 'up' });
+          isolateWhileOpen(event, wasOpen);
         },
-        onPointerCancel: () => {
+        onPointerCancel: (event: React.PointerEvent<HTMLDivElement>) => {
+          const wasOpen = stateRef.current.phase === 'open';
           clearHold();
           dispatch({ type: 'cancel' });
+          isolateWhileOpen(event, wasOpen);
         },
         onClickCapture: (event: React.MouseEvent) => {
           if (swallowClick.current) {
