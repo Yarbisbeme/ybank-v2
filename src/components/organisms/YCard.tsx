@@ -7,6 +7,8 @@ import { cn } from '@/lib/utils';
 import type { AccountType } from '@/types';
 import { IconButton, Money, type CurrencyCode } from '@/components/atoms';
 import { cardFace } from '@/lib/credit-card';
+import { CardInspectOverlay } from './CardInspectOverlay';
+import { useCardInspect } from './useCardInspect';
 import {
   CARD_METAL_HEX,
   YMARK_BIG_PATH,
@@ -48,6 +50,13 @@ export interface YCardProps {
   onToggleFavorite?: () => void;
   onClick?: () => void;
   className?: string;
+  /**
+   * Touch screens: holding the card lifts it to the centre to tilt it with the
+   * finger (useCardInspect). Off by default; for cards worth a closer look.
+   */
+  inspectable?: boolean;
+  /** Forces the tilt towards this normalised point (0..1), e.g. the lifted card. */
+  tiltPoint?: { x: number; y: number } | null;
 }
 
 const SHAPE_OPACITY: Record<0 | 1 | 2, number> = {
@@ -60,31 +69,37 @@ const SHAPE_OPACITY: Record<0 | 1 | 2, number> = {
  * YBank 2.0 5-layer ISO card component with pointer-driven 3D tilt, specular sheen,
  * auto-contrast ink, and clean borderless typography matching bundle.js.
  */
-export function YCard({
-  name,
-  balance,
-  creditLimit,
-  currency = 'DOP',
-  accountType = 'savings',
-  bankName,
-  bankLogoUrl,
-  last4,
-  network = '',
-  base = 'materia',
-  color,
-  secondaryColor,
-  shape = 'hojas',
-  shapeIntensity = 1,
-  finish = 'mate',
-  tilt = true,
-  active = false,
-  isFavorite = false,
-  onToggleFavorite,
-  onClick,
-  className,
-}: YCardProps) {
+export function YCard(props: YCardProps) {
+  const {
+    name,
+    balance,
+    creditLimit,
+    currency = 'DOP',
+    accountType = 'savings',
+    bankName,
+    bankLogoUrl,
+    last4,
+    network = '',
+    base = 'materia',
+    color,
+    secondaryColor,
+    shape = 'hojas',
+    shapeIntensity = 1,
+    finish = 'mate',
+    tilt = true,
+    active = false,
+    isFavorite = false,
+    onToggleFavorite,
+    onClick,
+    className,
+    inspectable = false,
+    tiltPoint = null,
+  } = props;
   const patternId = useId();
-  const [pointer, setPointer] = useState({ on: false, x: 0.3, y: 0.2 });
+  const [hover, setPointer] = useState({ on: false, x: 0.3, y: 0.2 });
+  const { rootRef, handlers: inspectHandlers, inspection } = useCardInspect(inspectable);
+  // A forced point (the lifted card) wins over the mouse.
+  const pointer = tiltPoint ? { on: true, ...tiltPoint } : hover;
 
   const effectiveBase: CardBase = finish === 'metal' ? 'materia' : base;
   const effectiveHex =
@@ -100,7 +115,10 @@ export function YCard({
 
   const px = Math.round(pointer.x * 100);
   const py = Math.round(pointer.y * 100);
-  const shouldTilt = tilt && effectiveBase !== 'plana' && pointer.on;
+  // Flat cards do not tilt on hover, but the lifted card tilts whatever its base:
+  // looking at it closely is the point of inspecting.
+  const shouldTilt =
+    Boolean(tiltPoint) || (tilt && effectiveBase !== 'plana' && pointer.on);
 
   const transformStyle = shouldTilt
     ? `rotateX(${((0.5 - pointer.y) * 14).toFixed(1)}deg) rotateY(${((pointer.x - 0.5) * 18).toFixed(1)}deg)`
@@ -111,9 +129,14 @@ export function YCard({
 
   return (
     <div
+      ref={rootRef}
       className={cn('y2-card-perspective w-full', className)}
-      onMouseMove={(e) => {
-        if (!tilt) {
+      {...inspectHandlers}
+      onPointerMove={(e) => {
+        inspectHandlers.onPointerMove?.(e);
+        // Hover tilt is for a mouse only. Touch used to go through emulated
+        // mouse events with no "leave", leaving the card tilted after a tap.
+        if (!tilt || e.pointerType !== 'mouse') {
           return;
         }
         const rect = e.currentTarget.getBoundingClientRect();
@@ -126,12 +149,30 @@ export function YCard({
           y: (e.clientY - rect.top) / rect.height,
         });
       }}
-      onMouseLeave={() => setPointer({ on: false, x: 0.3, y: 0.2 })}
+      onPointerLeave={() => setPointer({ on: false, x: 0.3, y: 0.2 })}
     >
+      {inspection ? (
+        <CardInspectOverlay
+          inspection={inspection}
+          renderCard={(point) => (
+            <YCard
+              {...props}
+              className={undefined}
+              active={false}
+              onClick={undefined}
+              onToggleFavorite={undefined}
+              inspectable={false}
+              tiltPoint={point}
+            />
+          )}
+        />
+      ) : null}
       <article
         style={{
           ...getCardBackgroundStyle({ base, color, secondaryColor, finish }),
           transform: transformStyle,
+          // The lifted copy is this card: leave its place empty meanwhile.
+          visibility: inspection ? 'hidden' : undefined,
         }}
         className={cn(
           'y2-card-press relative w-full aspect-iso-card rounded-card overflow-hidden select-none flex flex-col justify-between p-5 transition-transform duration-200',
