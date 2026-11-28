@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  approachTilt,
   INSPECT_HOLD_MS,
   INSPECT_MOVE_TOLERANCE_PX,
   INSPECT_TILT_RANGE_PX,
@@ -119,3 +120,28 @@ describe('card inspect gesture: while lifted', () => {
     expect(state.phase).toBe('idle');
   });
 });
+
+describe('approachTilt (smoothing between finger and card)', () => {
+  const flat = { x: 0.5, y: 0.5 }
+  const edge = { x: 1, y: 0.5 }
+
+  it('one frame moves part of the way: the card follows, it does not jump', () => {
+    const next = approachTilt(flat, edge, 16)
+    expect(next.x).toBeGreaterThan(0.5)
+    expect(next.x).toBeLessThan(0.8)
+  })
+
+  it('a longer frame moves further (smooth at any frame rate)', () => {
+    expect(approachTilt(flat, edge, 32).x).toBeGreaterThan(approachTilt(flat, edge, 16).x)
+  })
+
+  it('never overshoots the finger, even after a long pause', () => {
+    expect(approachTilt(flat, edge, 5000)).toEqual(edge)
+  })
+
+  it('settles exactly on the target instead of creeping forever', () => {
+    let current = flat
+    for (let i = 0; i < 120; i++) current = approachTilt(current, edge, 16)
+    expect(current).toEqual(edge)
+  })
+})

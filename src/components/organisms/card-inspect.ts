@@ -10,8 +10,19 @@
 export const INSPECT_HOLD_MS = 350;
 /** Movement allowed for a hold or a tap; beyond it the gesture is a drag. */
 export const INSPECT_MOVE_TOLERANCE_PX = 6;
-/** Drag distance that reaches the strongest tilt. */
-export const INSPECT_TILT_RANGE_PX = 80;
+/**
+ * Drag distance that reaches the strongest tilt. Long enough that the card
+ * turns in proportion to the finger instead of snapping to its limits.
+ */
+export const INSPECT_TILT_RANGE_PX = 140;
+/**
+ * Time constant of the smoothing between the finger and the card: after this
+ * long the card has covered ~63% of the remaining way. Short enough to feel
+ * attached to the finger, long enough to remove the jitter of raw touch input.
+ */
+const TILT_SMOOTHING_MS = 70;
+/** Close enough to call it there, so the animation can stop. */
+const TILT_SETTLE = 0.002;
 
 /** Tilt as a normalised point over the card: (0.5, 0.5) is flat, 0 or 1 an edge. */
 export interface TiltPoint {
@@ -56,6 +67,19 @@ const FLAT: TiltPoint = { x: 0.5, y: 0.5 };
 const idle = (): InspectState => ({ phase: 'idle' });
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const distance = (x1: number, y1: number, x2: number, y2: number) => Math.hypot(x2 - x1, y2 - y1);
+
+/**
+ * One animation frame of the card catching up with the finger (exponential
+ * smoothing, so it is frame-rate independent and never overshoots).
+ */
+export function approachTilt(current: TiltPoint, target: TiltPoint, dtMs: number): TiltPoint {
+  const k = 1 - Math.exp(-Math.max(0, dtMs) / TILT_SMOOTHING_MS);
+  const step = (from: number, to: number) => {
+    const next = from + (to - from) * k;
+    return Math.abs(to - next) < TILT_SETTLE ? to : next;
+  };
+  return { x: step(current.x, target.x), y: step(current.y, target.y) };
+}
 
 /** The tilt a drag gives: its offset over twice the range, added to where it started. */
 export function tiltFromDrag(base: TiltPoint, dx: number, dy: number): TiltPoint {

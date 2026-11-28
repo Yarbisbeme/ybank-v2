@@ -59,6 +59,15 @@ export interface YCardProps {
   tiltPoint?: { x: number; y: number } | null;
 }
 
+/** Hover tilt range (desktop). */
+const HOVER_MAX_ROTATE_X = 7;
+const HOVER_MAX_ROTATE_Y = 9;
+/** Lifted card tilt range (touch inspection). */
+const INSPECT_MAX_ROTATE_X = 12;
+const INSPECT_MAX_ROTATE_Y = 16;
+
+const noop = () => {};
+
 const SHAPE_OPACITY: Record<0 | 1 | 2, number> = {
   0: 0.12,
   1: 0.22,
@@ -120,8 +129,11 @@ export function YCard(props: YCardProps) {
   const shouldTilt =
     Boolean(tiltPoint) || (tilt && effectiveBase !== 'plana' && pointer.on);
 
+  // The lifted card is bigger and held in the hand: it turns further than on hover.
+  const maxRotateX = tiltPoint ? INSPECT_MAX_ROTATE_X : HOVER_MAX_ROTATE_X;
+  const maxRotateY = tiltPoint ? INSPECT_MAX_ROTATE_Y : HOVER_MAX_ROTATE_Y;
   const transformStyle = shouldTilt
-    ? `rotateX(${((0.5 - pointer.y) * 14).toFixed(1)}deg) rotateY(${((pointer.x - 0.5) * 18).toFixed(1)}deg)`
+    ? `rotateX(${((0.5 - pointer.y) * 2 * maxRotateX).toFixed(2)}deg) rotateY(${((pointer.x - 0.5) * 2 * maxRotateY).toFixed(2)}deg)`
     : 'none';
 
   const textureStyle = getCardTextureStyle(finish);
@@ -155,12 +167,13 @@ export function YCard(props: YCardProps) {
         <CardInspectOverlay
           inspection={inspection}
           renderCard={(point) => (
+            // Identical to this card (same star, labels, ring) so nothing shifts;
+            // only the actions go, and the overlay makes it unpressable.
             <YCard
               {...props}
               className={undefined}
-              active={false}
               onClick={undefined}
-              onToggleFavorite={undefined}
+              onToggleFavorite={props.onToggleFavorite ? noop : undefined}
               inspectable={false}
               tiltPoint={point}
             />
@@ -175,7 +188,10 @@ export function YCard(props: YCardProps) {
           visibility: inspection ? 'hidden' : undefined,
         }}
         className={cn(
-          'y2-card-press relative w-full aspect-iso-card rounded-card overflow-hidden select-none flex flex-col justify-between p-5 transition-transform duration-200',
+          'y2-card-press relative w-full aspect-iso-card rounded-card overflow-hidden select-none flex flex-col justify-between p-5',
+          // The lifted card is eased frame by frame (CardInspectOverlay); a CSS
+          // transition on top restarts on every touch event and makes it jerky.
+          tiltPoint ? 'transition-none' : 'transition-transform duration-200',
           effectiveBase === 'materia'
             ? 'y2-card-materia-shadow'
             : 'shadow-card-flat',

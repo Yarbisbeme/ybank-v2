@@ -95,8 +95,8 @@ test.describe('Inspeccionar una tarjeta en el móvil', () => {
       })
       .toBe(true)
 
-    // A short drag (40px, well inside the card) already gives most of the tilt.
-    await f.move(x, y, x + 40, y)
+    // Tilt is proportional to the drag: 70px (well inside the card) gives 3/4 of it.
+    await f.move(x, y, x + 70, y)
     await expect.poll(() => tiltX(page)).toBeGreaterThanOrEqual(0.75)
     await expect.poll(() => overlayTransform(page)).not.toBe('none')
     await f.up()
@@ -113,6 +113,39 @@ test.describe('Inspeccionar una tarjeta en el móvil', () => {
     await expect
       .poll(async () => (await overlayCard(page).boundingBox())!.width)
       .toBeGreaterThan(sourceLayoutWidth * 1.05)
+  })
+
+  test('la tarjeta levantada es idéntica: misma estrella y nada se desplaza', async ({ page }) => {
+    await signInOnMobile(page)
+    // Where the type label sits across the card, as a fraction of its width.
+    const labelPosition = async (article: ReturnType<Page['locator']>) => {
+      const card = (await article.boundingBox())!
+      const label = (await article.getByText('Ahorro', { exact: true }).boundingBox())!
+      return (label.x - card.x) / card.width
+    }
+    const source = openableCard(page).locator('xpath=ancestor::article[1]')
+    const before = await labelPosition(source)
+
+    await liftAndRelease(page)
+    await expect(overlay(page).locator('button[aria-label*="favorita"]')).toHaveCount(1)
+    // Measured flat, once the trip to the centre has ended.
+    await expect(overlay(page)).toHaveAttribute('data-shown-tilt', '0.50,0.50')
+    await expect.poll(() => labelPosition(overlayCard(page))).toBeCloseTo(before, 2)
+  })
+
+  test('la inclinación sigue al dedo de forma continua, sin transición que la entrecorte', async ({ page }) => {
+    await signInOnMobile(page)
+    const { x, y } = await centreOf(page)
+    const f = await finger(page)
+    await f.down(x, y)
+    await expect(overlayCard(page)).toBeVisible()
+    // A CSS transition restarting on each touch event is what made it jerky.
+    expect(await overlayCard(page).evaluate((el) => getComputedStyle(el).transitionDuration)).toBe('0s')
+
+    await f.move(x, y, x + 140, y, 1)
+    // The card eases into the finger's tilt and settles exactly on it.
+    await expect.poll(() => overlay(page).getAttribute('data-shown-tilt')).toBe('1.00,0.50')
+    await f.up()
   })
 
   test('al soltar se queda levantada; un toque sobre ella la devuelve sin abrir nada', async ({ page }) => {
