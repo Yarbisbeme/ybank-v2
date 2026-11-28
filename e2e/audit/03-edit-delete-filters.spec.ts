@@ -40,11 +40,10 @@ test('edit transfer amount updates the destination', async ({ page }) => {
   await snap(page, '22-after-edit-transfer', errors)
 })
 
-// Known bug B2, fixed in Phase 2.3 (atomic save_transaction): editing a transfer drops its
-// automatic items (and, for taxed kinds, the tax). This one is between own accounts, so the
-// correct result is amount = target = 2000 with a single "Monto Transferido" item.
-// test.fail: passes while the bug exists and turns red once it is fixed; then remove `.fail`.
-test.fail('KNOWN BUG B2: transfer edit keeps its automatic items', () => {
+// Regression B2 (fixed in 2.3d, save_transaction): editing a transfer used to drop its automatic
+// items (and, for taxed kinds, the tax). Own accounts: amount = target = 2000, one item.
+// Taxed edits are covered in supabase/tests/save_transaction.test.sql.
+test('B2: transfer edit keeps its automatic items', () => {
   expect(transferRow()).toBe('2000|2000|1')
 })
 
