@@ -9,6 +9,10 @@ interface RowAnimation {
   name: string
   delay: string
   text: string
+  /** Position among its sibling rows. */
+  index: number
+  /** False for rows of a list hidden with display:none (e.g. the mobile list). */
+  visible: boolean
 }
 
 declare global {
@@ -34,6 +38,8 @@ async function recordRowAnimations(page: Page) {
           name: event.animationName,
           delay: getComputedStyle(target).animationDelay,
           text: (target.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 60),
+          index: target.parentElement ? [...target.parentElement.children].indexOf(target) : -1,
+          visible: target.offsetParent !== null,
         })
       },
       true,
@@ -81,18 +87,17 @@ test.describe('Listas: solo se mueven cuando su contenido cambia por algo que hi
 
     await switchFilter(page, 'Todos')
     const entrances = async () =>
-      (await rowAnimations(page)).filter((a) => a.name === 'y2-row-enter')
-    // Wait for entrances specifically: other row animations (e.g. a background
-    // refresh) can arrive before the second row's staggered start.
+      (await rowAnimations(page)).filter((a) => a.name === 'y2-row-enter' && a.visible)
     await expect.poll(async () => (await entrances()).length).toBeGreaterThanOrEqual(2)
 
+    // Each row waits for its position: 30ms per row above it, capped at the 8th.
     const enters = await entrances()
-    expect(enters.length).toBeGreaterThanOrEqual(2)
-    // Staggered: rows start at 0 and then one step later. Compared as a set, since
-    // the order animationstart events arrive in is not guaranteed.
-    const delays = [...new Set(enters.map((a) => Math.round(parseFloat(a.delay) * 1000)))]
-      .sort((a, b) => a - b)
-    expect(delays.slice(0, 2), JSON.stringify(enters)).toEqual([0, 30])
+    const report = JSON.stringify(enters)
+    for (const row of enters) {
+      const expectedMs = Math.min(row.index, 7) * 30
+      expect(Math.round(parseFloat(row.delay) * 1000), report).toBe(expectedMs)
+    }
+    expect(enters.some((row) => row.index > 0), report).toBe(true)
   })
 
   test('registrar un movimiento resalta solo esa fila, una vez', async ({ page }) => {
