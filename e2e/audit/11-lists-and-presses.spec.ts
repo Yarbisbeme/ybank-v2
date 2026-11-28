@@ -80,9 +80,13 @@ test.describe('Listas: solo se mueven cuando su contenido cambia por algo que hi
     await resetRows(page)
 
     await switchFilter(page, 'Todos')
-    await expect.poll(async () => (await rowAnimations(page)).length).toBeGreaterThanOrEqual(2)
+    const entrances = async () =>
+      (await rowAnimations(page)).filter((a) => a.name === 'y2-row-enter')
+    // Wait for entrances specifically: other row animations (e.g. a background
+    // refresh) can arrive before the second row's staggered start.
+    await expect.poll(async () => (await entrances()).length).toBeGreaterThanOrEqual(2)
 
-    const enters = (await rowAnimations(page)).filter((a) => a.name === 'y2-row-enter')
+    const enters = await entrances()
     expect(enters.length).toBeGreaterThanOrEqual(2)
     // Staggered: rows start at 0 and then one step later. Compared as a set, since
     // the order animationstart events arrive in is not guaranteed.
