@@ -134,7 +134,7 @@ export function YCard({
           transform: transformStyle,
         }}
         className={cn(
-          'relative w-full aspect-iso-card rounded-card overflow-hidden select-none flex flex-col justify-between p-5 transition-transform duration-200',
+          'y2-card-press relative w-full aspect-iso-card rounded-card overflow-hidden select-none flex flex-col justify-between p-5 transition-transform duration-200',
           effectiveBase === 'materia'
             ? 'y2-card-materia-shadow'
             : 'shadow-card-flat',
@@ -180,7 +180,7 @@ export function YCard({
             type="button"
             onClick={onClick}
             aria-label={`Abrir cuenta ${name}`}
-            className="absolute inset-0 z-10 rounded-card cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+            className="y2-card-hit absolute inset-0 z-10 rounded-card cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
           />
         ) : null}
 
