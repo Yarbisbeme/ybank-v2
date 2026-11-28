@@ -73,12 +73,11 @@ export async function signInWithGoogle() {
   if (data.url) return redirect(data.url);
 }
 
-export async function completeOnboarding(input: {
-  fullName: string;
-  password?: string;
-  currency: string;
-  primaryAccountId?: string;
-}) {
+// Onboarding without half-saved states (audit A4: a failed attempt left its account behind and
+// a retry created another one). The password goes first, through Supabase Auth, before
+// anything is written; then complete_onboarding() creates the main account and completes the
+// profile in one transaction. A retry after success returns the existing account.
+export async function completeOnboarding(input: unknown) {
   const parsed = completeOnboardingSchema.safeParse(input)
   if (!parsed.success) return { success: false, error: getFirstError(parsed.error) }
 
@@ -88,40 +87,37 @@ export async function completeOnboarding(input: {
 
   if (!user) return { success: false, error: "Sesión no encontrada" };
 
-  // 1. Verificamos cómo se logueó el usuario
   const isGoogleUser = user.app_metadata?.provider === 'google';
 
-  // 2. 🔐 LÓGICA DE CONTRASEÑA (Mejorada)
-  if (formData.password && formData.password.length > 0) {
-    if (formData.password.length < 6) {
-      return { success: false, error: "La contraseña debe tener al menos 6 caracteres" };
-    }
-
-    const { error: pwdError } = await supabase.auth.updateUser({
-      password: formData.password
-    });
-
-    if (pwdError) {
+  if (formData.password) {
+    const { error: pwdError } = await supabase.auth.updateUser({ password: formData.password });
+    // A retry sends the password that is already set: that is not an error.
+    if (pwdError && pwdError.code !== 'same_password') {
       return { success: false, error: `Error de seguridad: ${pwdError.message}` };
     }
   } else if (isGoogleUser) {
     return { success: false, error: "Los usuarios de Google deben establecer una contraseña." };
   }
 
-  const { data: profileData, error: profileError } = await supabase.from('profiles').upsert({
-    id: user.id,
-    full_name: formData.fullName,
-    currency_preference: formData.currency,
-    onboarding_completed: true,
-    updated_at: new Date().toISOString(),
-    primary_account_id: formData.primaryAccountId,
-  })
-  .select(PROFILE_COLUMNS)
-  .single();
+  const { data: accountId, error } = await supabase.rpc('complete_onboarding', {
+    p: {
+      full_name: formData.fullName,
+      currency: formData.currency,
+      account_name: formData.accountName,
+      institution_id: formData.institutionId,
+      initial_balance: formData.initialBalance,
+    },
+  });
+  if (error) return { success: false, error: error.message };
 
+  const { data: profileData, error: profileError } = await supabase
+    .from('profiles')
+    .select(PROFILE_COLUMNS)
+    .eq('id', user.id)
+    .single();
   if (profileError) return { success: false, error: profileError.message };
 
-  return { success: true, data: profileData }; 
+  return { success: true, data: { ...profileData, primary_account_id: accountId } };
 }
 
 export async function signOut() {

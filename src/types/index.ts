@@ -1,3 +1,4 @@
+import type { CardBaseValue, CardFinishValue, CardNetworkValue, CardShapeIntensityValue } from "@/lib/validation";
 import { ReactNode } from "react";
 
 // ==========================================
@@ -114,6 +115,11 @@ export interface Account {
 
   // 💡 Corrección: punto y coma y tipos estrictos
   color: string;
+  color_secondary: string | null; // second card colour for gradients; null = derived by the UI
+  card_base: CardBaseValue;
+  card_shape_intensity: CardShapeIntensityValue;
+  card_finish: CardFinishValue;
+  network: CardNetworkValue | null;
   custom_pattern: CustomPattern;
   custom_text_theme: CustomTextTheme;
   
@@ -171,7 +177,8 @@ export interface Transaction {
   amount: number;
   target_amount?: number;
   exchange_rate?: number;
-  
+  is_balance_adjustment?: boolean; // "Ajuste de saldo": moves the balance, skipped by reports
+
   created_at: string;
 
   account?: Account;           
@@ -228,6 +235,11 @@ export interface EditCreateAccount {
   type: AccountType;
   currency: CurrencyCode;
   color: string;
+  color_secondary?: string | null;
+  card_base?: CardBaseValue;
+  card_shape_intensity?: CardShapeIntensityValue;
+  card_finish?: CardFinishValue;
+  network?: CardNetworkValue | null;
   custom_pattern: CustomPattern;
   custom_text_theme: CustomTextTheme;
   current_balance: number;
@@ -255,6 +267,11 @@ export interface CreateAccountInput {
   credit_limit?: number;
   
   color?: string;
+  color_secondary?: string | null;
+  card_base?: CardBaseValue;
+  card_shape_intensity?: CardShapeIntensityValue;
+  card_finish?: CardFinishValue;
+  network?: CardNetworkValue | null;
   custom_pattern?: CustomPattern; // 💡 Seguridad estricta
   custom_text_theme?: CustomTextTheme;
 
@@ -271,6 +288,11 @@ export interface UpdateAccountInput {
   is_active?: boolean;
   
   color?: string;
+  color_secondary?: string | null;
+  card_base?: CardBaseValue;
+  card_shape_intensity?: CardShapeIntensityValue;
+  card_finish?: CardFinishValue;
+  network?: CardNetworkValue | null;
   custom_pattern?: CustomPattern; // 💡 Seguridad estricta
   custom_text_theme?: CustomTextTheme;
 }

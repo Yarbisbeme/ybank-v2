@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { completeOnboardingSchema } from './validation'
+import { completeOnboardingSchema, createAccountSchema, CREDIT_LIMIT_REQUIRED } from './validation'
 
-const base = { fullName: 'Usuario', currency: 'DOP', primaryAccountId: '6f1c2d3e-4b5a-4c7d-8e9f-0a1b2c3d4e5f' }
+const base = {
+  fullName: 'Usuario',
+  currency: 'DOP',
+  accountName: 'Nómina',
+  institutionId: '6f1c2d3e-4b5a-4c7d-8e9f-0a1b2c3d4e5f',
+  initialBalance: '25000',
+}
 
 describe('completeOnboardingSchema', () => {
   // Regression: email sign-ups could never finish onboarding (found in the Phase 0.5 audit).
@@ -19,5 +25,54 @@ describe('completeOnboardingSchema', () => {
     const r = completeOnboardingSchema.safeParse({ ...base, password: '123' })
     expect(r.success).toBe(false)
     expect(!r.success && r.error.issues[0].message).toMatch(/al menos 6/)
+  })
+
+  it('carries the main account and reads the balance typed as text', () => {
+    const r = completeOnboardingSchema.safeParse(base)
+    expect(r.success && r.data.initialBalance).toBe(25000)
+    expect(completeOnboardingSchema.safeParse({ ...base, accountName: '  ' }).success).toBe(false)
+    expect(completeOnboardingSchema.safeParse({ ...base, institutionId: '' }).success).toBe(false)
+  })
+})
+
+describe('createAccountSchema card style', () => {
+  const account = { name: 'Nómina', type: 'savings', currency: 'DOP', initial_balance: 0, is_active: true }
+
+  it('accepts the stored (English) card style values', () => {
+    const r = createAccountSchema.safeParse({
+      ...account, color: '#1f4bff', color_secondary: '#0e0e10',
+      card_base: 'gradient', card_shape_intensity: 2, card_finish: 'metal', network: 'visa',
+    })
+    expect(r.success).toBe(true)
+  })
+
+  it('rejects the Spanish UI ids, so the UI must map them before saving', () => {
+    expect(createAccountSchema.safeParse({ ...account, card_base: 'degradado' }).success).toBe(false)
+    expect(createAccountSchema.safeParse({ ...account, card_finish: 'mate' }).success).toBe(false)
+  })
+
+  it('rejects out-of-range intensity and unknown networks', () => {
+    expect(createAccountSchema.safeParse({ ...account, card_shape_intensity: 3 }).success).toBe(false)
+    expect(createAccountSchema.safeParse({ ...account, network: 'VISA' }).success).toBe(false)
+  })
+
+  it('allows clearing the network and the secondary colour', () => {
+    expect(createAccountSchema.safeParse({ ...account, network: null, color_secondary: null }).success).toBe(true)
+  })
+})
+
+describe('credit card limit', () => {
+  const card = { name: 'Visa', type: 'credit_card', currency: 'DOP', initial_balance: 0, is_active: true }
+
+  it('requires a positive limit to create a credit card', () => {
+    const r = createAccountSchema.safeParse(card)
+    expect(r.success).toBe(false)
+    expect(r.error?.issues[0]?.message).toBe(CREDIT_LIMIT_REQUIRED)
+    expect(createAccountSchema.safeParse({ ...card, credit_limit: 0 }).success).toBe(false)
+    expect(createAccountSchema.safeParse({ ...card, credit_limit: 200, available_balance: 185 }).success).toBe(true)
+  })
+
+  it('does not ask other account types for a limit', () => {
+    expect(createAccountSchema.safeParse({ ...card, type: 'savings' }).success).toBe(true)
   })
 })

@@ -15,6 +15,7 @@ import { formatCurrency } from '@/lib/utils';
 import { useYBankStore } from '@/store/useYBankStore';
 import { storageService } from '@/lib/actions/storageService';
 import { transactionKeys, TRANSACTIONS_PAGE_SIZE } from '@/lib/transaction-keys';
+import { metricsKeys } from '@/lib/metrics-keys';
 
 const isOffline = () => typeof window !== 'undefined' && !navigator.onLine;
 
@@ -233,6 +234,9 @@ export function useSaveTransaction() {
         // 💡 OPTIMISTIC UPDATE: Aseguramos que la UI instantánea tampoco cambie de día
         const optimisticTx = {
           ...newTx,
+          // The form sends the note as `note`; rows read `description` (the server
+          // maps it). Without this the new row reads "Movimiento" until the refetch.
+          description: newTx.note ?? newTx.description,
           date: sanitizeDate(newTx.date),
           id: newTx.id || `temp-id-${Date.now()}`,
           status: 'pending', 
@@ -264,6 +268,7 @@ export function useSaveTransaction() {
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
       queryClient.invalidateQueries({ queryKey: ['accounts'] });
+      queryClient.invalidateQueries({ queryKey: metricsKeys.all });
     },
 
     onSuccess: () => {
@@ -315,6 +320,7 @@ export function useDeleteTransaction() {
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
       queryClient.invalidateQueries({ queryKey: ['accounts'] });
+      queryClient.invalidateQueries({ queryKey: metricsKeys.all });
     },
 
     onSuccess: () => {
@@ -336,6 +342,7 @@ export function useUpdateSubTransaction() {
       toast.success('Ítem actualizado correctamente');
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
       queryClient.invalidateQueries({ queryKey: ['accounts'] });
+      queryClient.invalidateQueries({ queryKey: metricsKeys.all });
     },
     onError: (error) => {
       toast.error(`Error al actualizar el ítem: ${error.message}`);
@@ -356,9 +363,16 @@ export function useSaveAccount() {
       if (!response.success) throw new Error(response.error);
       return response;
     },
-    onSuccess: () => {
+    onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: ['accounts'] });
-      toast.success('Nodo guardado con éxito');
+      queryClient.invalidateQueries({ queryKey: metricsKeys.all });
+      // A balance change creates an "Ajuste de saldo" movement.
+      if ('adjusted' in response && response.adjusted) {
+        queryClient.invalidateQueries({ queryKey: transactionKeys.all });
+        toast.success('Cuenta guardada. La diferencia de saldo se registró como "Ajuste de saldo".');
+      } else {
+        toast.success('Cuenta guardada');
+      }
     }
   });
 }

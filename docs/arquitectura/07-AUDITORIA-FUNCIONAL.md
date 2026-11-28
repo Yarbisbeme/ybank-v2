@@ -11,7 +11,7 @@
 | A1 | Landing carga sin errores de JS | ✅ | `01-landing` |
 | A2 | Registro con email | ✅ | Usuario creado; redirige a `/onboarding` |
 | A3 | **Onboarding de usuario registrado con email** | ❌ → ✅ **corregido** | El formulario enviaba `password: ''`; el esquema Zod (commit `fbc3085`, 27-jun) lo rechazaba y el botón quedaba en "Sincronizando..." para siempre. **Nadie que se registrara con email podía terminar el onboarding.** Corregido + test de regresión (`src/lib/validation.test.ts`). **Verificado también a mano en el Preview de Vercel contra la BD de producción.** |
-| A4 | Onboarding: reintento tras un error | ⚠️ | Cada intento crea **otra cuenta** (crear la cuenta y completar el perfil no es atómico). Se resuelve con una RPC atómica en la Fase 2. |
+| A4 | Onboarding: reintento tras un error | ✅ (2.4) | Antes cada intento creaba **otra cuenta**. Ahora la contraseña va primero y `complete_onboarding()` crea la cuenta y completa el perfil en una transacción; un reintento devuelve la cuenta existente. Verificado en `supabase/tests/complete_onboarding.test.sql` y E2E 01. |
 | A5 | Dashboard tras onboarding | ✅ | Capital, tarjetas, actividad semanal y lista coinciden con la BD |
 | T1 | Crear gasto | ✅ | 25,000 → 23,500 en la BD; aparece en la lista con su categoría |
 | T2 | Crear ingreso | ✅ | 23,500 → 26,500 |

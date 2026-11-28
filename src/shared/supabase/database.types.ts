@@ -16,7 +16,11 @@ export type Database = {
     Tables: {
       accounts: {
         Row: {
+          card_base: string
+          card_finish: string
+          card_shape_intensity: number
           color: string | null
+          color_secondary: string | null
           created_at: string | null
           credit_limit: number | null
           currency: Database["public"]["Enums"]["currency_code"] | null
@@ -41,7 +45,11 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          card_base?: string
+          card_finish?: string
+          card_shape_intensity?: number
           color?: string | null
+          color_secondary?: string | null
           created_at?: string | null
           credit_limit?: number | null
           currency?: Database["public"]["Enums"]["currency_code"] | null
@@ -66,7 +74,11 @@ export type Database = {
           user_id: string
         }
         Update: {
+          card_base?: string
+          card_finish?: string
+          card_shape_intensity?: number
           color?: string | null
+          color_secondary?: string | null
           created_at?: string | null
           credit_limit?: number | null
           currency?: Database["public"]["Enums"]["currency_code"] | null
@@ -260,6 +272,54 @@ export type Database = {
         }
         Relationships: []
       }
+      tax_rule_exemptions: {
+        Row: {
+          code: string
+          legal_ref: string
+          transfer_kind: string
+        }
+        Insert: {
+          code: string
+          legal_ref: string
+          transfer_kind: string
+        }
+        Update: {
+          code?: string
+          legal_ref?: string
+          transfer_kind?: string
+        }
+        Relationships: []
+      }
+      tax_rules: {
+        Row: {
+          code: string
+          created_at: string
+          effective_from: string
+          effective_to: string | null
+          id: string
+          legal_ref: string
+          rate: number
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          effective_from: string
+          effective_to?: string | null
+          id?: string
+          legal_ref: string
+          rate: number
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          effective_from?: string
+          effective_to?: string | null
+          id?: string
+          legal_ref?: string
+          rate?: number
+        }
+        Relationships: []
+      }
       transaction_items: {
         Row: {
           category_id: string | null
@@ -269,6 +329,7 @@ export type Database = {
           name: string
           quantity: number | null
           tax_amount: number | null
+          tax_rule_id: string | null
           tax_type: Database["public"]["Enums"]["tax_type"] | null
           total_price: number | null
           transaction_id: string
@@ -282,6 +343,7 @@ export type Database = {
           name: string
           quantity?: number | null
           tax_amount?: number | null
+          tax_rule_id?: string | null
           tax_type?: Database["public"]["Enums"]["tax_type"] | null
           total_price?: number | null
           transaction_id: string
@@ -295,6 +357,7 @@ export type Database = {
           name?: string
           quantity?: number | null
           tax_amount?: number | null
+          tax_rule_id?: string | null
           tax_type?: Database["public"]["Enums"]["tax_type"] | null
           total_price?: number | null
           transaction_id?: string
@@ -306,6 +369,13 @@ export type Database = {
             columns: ["category_id"]
             isOneToOne: false
             referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transaction_items_tax_rule_id_fkey"
+            columns: ["tax_rule_id"]
+            isOneToOne: false
+            referencedRelation: "tax_rules"
             referencedColumns: ["id"]
           },
           {
@@ -358,13 +428,16 @@ export type Database = {
           exchange_rate: number | null
           exclude_from_reports: boolean | null
           id: string
+          is_balance_adjustment: boolean
           match_key: string | null
           payment_method: Database["public"]["Enums"]["payment_method"] | null
           source_email_id: string | null
           status: Database["public"]["Enums"]["transaction_status"] | null
           target_amount: number | null
+          transfer_kind: string | null
           transfer_to_account_id: string | null
           type: Database["public"]["Enums"]["transaction_type"]
+          updated_at: string
           user_id: string
         }
         Insert: {
@@ -377,13 +450,16 @@ export type Database = {
           exchange_rate?: number | null
           exclude_from_reports?: boolean | null
           id?: string
+          is_balance_adjustment?: boolean
           match_key?: string | null
           payment_method?: Database["public"]["Enums"]["payment_method"] | null
           source_email_id?: string | null
           status?: Database["public"]["Enums"]["transaction_status"] | null
           target_amount?: number | null
+          transfer_kind?: string | null
           transfer_to_account_id?: string | null
           type: Database["public"]["Enums"]["transaction_type"]
+          updated_at?: string
           user_id: string
         }
         Update: {
@@ -396,13 +472,16 @@ export type Database = {
           exchange_rate?: number | null
           exclude_from_reports?: boolean | null
           id?: string
+          is_balance_adjustment?: boolean
           match_key?: string | null
           payment_method?: Database["public"]["Enums"]["payment_method"] | null
           source_email_id?: string | null
           status?: Database["public"]["Enums"]["transaction_status"] | null
           target_amount?: number | null
+          transfer_kind?: string | null
           transfer_to_account_id?: string | null
           type?: Database["public"]["Enums"]["transaction_type"]
+          updated_at?: string
           user_id?: string
         }
         Relationships: [
@@ -434,7 +513,90 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      account_balance_check: {
+        Args: { p_account_id?: string }
+        Returns: {
+          account_id: string
+          adjustments: number
+          computed_balance: number
+          currency: string
+          current_balance: number
+          difference: number
+          initial_balance: number
+          last_movement: string
+          movements: number
+          name: string
+          received_without_target: number
+          transfers_without_tax_item: number
+          type: string
+        }[]
+      }
+      account_month_metrics: {
+        Args: { p_account_id: string; p_month?: string }
+        Returns: {
+          first_uncategorized_id: string
+          last_date: string
+          last_description: string
+          month_count: number
+          month_inflow: number
+          month_income: number
+          month_outflow: number
+          month_spend: number
+          month_start: string
+          prev_month_spend: number
+          uncategorized_count: number
+        }[]
+      }
+      classify_transfer: {
+        Args: {
+          p_description: string
+          p_destination: string
+          p_type: Database["public"]["Enums"]["transaction_type"]
+        }
+        Returns: string
+      }
+      complete_onboarding: { Args: { p: Json }; Returns: string }
+      delete_transaction: { Args: { p_id: string }; Returns: undefined }
+      is_usable_category: {
+        Args: { p_category_id: string }
+        Returns: boolean
+      }
+      owns_transaction: {
+        Args: { p_transaction_id: string }
+        Returns: boolean
+      }
+      rebuild_transfer_items: {
+        Args: { p_clean_amount: number; p_tx_id: string }
+        Returns: undefined
+      }
+      save_transaction: { Args: { p_tx: Json }; Returns: string }
+      set_account_available: {
+        Args: { p_account_id: string; p_available: number }
+        Returns: string
+      }
+      set_account_balance: {
+        Args: { p_account_id: string; p_target: number }
+        Returns: string
+      }
+      spending_by_day: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          category_id: string
+          category_name: string
+          currency: string
+          day: string
+          source: string
+          total: number
+        }[]
+      }
+      today_rd: { Args: Record<PropertyKey, never>; Returns: string }
+      transfer_tax_rule: {
+        Args: { p_date: string; p_kind: string }
+        Returns: {
+          rate: number
+          rule_id: string
+        }[]
+      }
     }
     Enums: {
       account_type:
