@@ -36,6 +36,7 @@ export type Database = {
           institution_id: string | null
           is_active: boolean | null
           last_4_digits: string | null
+          linked_card_id: string | null
           name: string
           network: string | null
           payoff_day: number | null
@@ -65,6 +66,7 @@ export type Database = {
           institution_id?: string | null
           is_active?: boolean | null
           last_4_digits?: string | null
+          linked_card_id?: string | null
           name: string
           network?: string | null
           payoff_day?: number | null
@@ -94,6 +96,7 @@ export type Database = {
           institution_id?: string | null
           is_active?: boolean | null
           last_4_digits?: string | null
+          linked_card_id?: string | null
           name?: string
           network?: string | null
           payoff_day?: number | null
@@ -108,6 +111,13 @@ export type Database = {
             columns: ["institution_id"]
             isOneToOne: false
             referencedRelation: "institutions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "accounts_linked_card_id_fkey"
+            columns: ["linked_card_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
             referencedColumns: ["id"]
           },
         ]
@@ -556,10 +566,30 @@ export type Database = {
         Returns: string
       }
       complete_onboarding: { Args: { p: Json }; Returns: string }
+      create_credit_card: { Args: { p: Json }; Returns: string }
+      credit_card_summary: {
+        Args: { p_card_id: string; p_usd_rate?: number }
+        Returns: {
+          available: number
+          credit_limit: number
+          currency: string
+          debt_primary: number
+          debt_secondary: number
+          favor_primary: number
+          favor_secondary: number
+          primary_id: string
+          secondary_id: string
+          used_percent: number
+        }[]
+      }
       delete_transaction: { Args: { p_id: string }; Returns: undefined }
       is_usable_category: {
         Args: { p_category_id: string }
         Returns: boolean
+      }
+      link_credit_cards: {
+        Args: { p_primary: string; p_secondary: string }
+        Returns: undefined
       }
       owns_transaction: {
         Args: { p_transaction_id: string }
@@ -577,6 +607,15 @@ export type Database = {
       set_account_balance: {
         Args: { p_account_id: string; p_target: number }
         Returns: string
+      }
+      set_card_balances: {
+        Args: {
+          p_available: number
+          p_card_id: string
+          p_debt_secondary?: number
+          p_usd_rate?: number
+        }
+        Returns: undefined
       }
       spending_by_day: {
         Args: { p_from: string; p_to: string }

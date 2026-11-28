@@ -1,0 +1,153 @@
+# 09 — Tarjetas de crédito (bimoneda, corte, pago mínimo)
+
+> Estado: **diseño aprobado** (decisiones del dueño en §8) · Fecha: 2026-11-28
+> Origen: caso real en producción. Una tarjeta bimoneda se registró como dos tarjetas independientes. Un pago del saldo en dólares hecho desde pesos dejó la tarjeta USD con saldo a favor, y la app lo mostró como disponible para gastar.
+
+## 1. Cómo funciona una tarjeta de crédito en RD
+
+- **Un plástico, dos saldos.** Las tarjetas internacionales llevan un saldo en **pesos** y otro en **dólares**. Lo que se compra en USD (o en otra moneda extranjera, que el banco convierte a USD) va al saldo en dólares. El resto va al saldo en pesos.
+- **Límite compartido** (confirmado por el dueño para su tarjeta): un solo límite, en pesos. Lo gastado en dólares también lo consume, convertido a la tasa del banco. Otras tarjetas tienen **límites separados**; el modelo lo deja previsto (§4.1).
+- **Ciclo mensual:**
+  1. Día de **corte**: el banco "congela" el saldo y emite el estado de cuenta.
+  2. **Fecha límite de pago**: unos ~20 días después.
+  3. Si se paga el **balance al corte** completo antes de esa fecha, no hay intereses.
+  4. Si se paga menos (mínimo o más), se cobran intereses sobre lo pendiente en el corte siguiente.
+- **El saldo en dólares** se puede pagar en dólares (desde una cuenta USD) o en pesos. En pesos, el banco convierte a su tasa.
+
+## 2. Conceptos que la app debe mostrar
+
+| Concepto | En pesos | En dólares | De dónde sale |
+|---|---|---|---|
+| **Límite de crédito** | ✔ (compartido) | — | Lo ingresa el usuario |
+| **Saldo adeudado** (deuda actual) | ✔ | ✔ | **Calculado**: saldo de cada cuenta (negativo = deuda) |
+| **Saldo a favor** (sobrepago) | ✔ | ✔ | **Calculado**: saldo positivo. Se muestra aparte, **no** como "disponible" |
+| **Disponible para compras** | ✔ | — | **Calculado**: límite − deuda RD$ − deuda US$ × tasa |
+| **Balance al corte** (pago para no generar intereses) | ✔ | ✔ | **Calculado** del historial: saldo a la fecha del último corte |
+| **Pendiente del corte** | ✔ | ✔ | **Calculado**: balance al corte − pagos recibidos desde el corte |
+| **Pago mínimo** | ✔ | ✔ | **Lo ingresa el usuario** desde el estado de cuenta, o llegará por la ingesta de correos (doc 06). Cada banco lo calcula a su manera (porcentaje, intereses, cargos), así que la app no lo inventa |
+| **Fecha de corte / fecha límite** | — | — | El usuario ingresa el día de corte (`cutoff_day`, existe) y el día límite (`payoff_day`, **existe en la BD pero la app no lo usa**) |
+| **Días para pagar** | — | — | **Calculado** |
+| **Intereses y cargos** | ✔ | ✔ | Movimientos de gasto con categoría propia ("Intereses y cargos de tarjeta"). Hoy: a mano o con ajuste. Con la ingesta: desde el correo |
+
+> La **tasa** del disponible es la que la app ya usa (`getSmartRate`, márgenes por banco). Es una aproximación: la pantalla dice "≈". La exacta la aplica el banco.
+
+## 3. Casos de uso
+
+### 3.1 Crear la tarjeta
+
+| # | Caso | Qué pide la app | Qué crea |
+|---|---|---|---|
+| C1 | Tarjeta **solo en pesos** | Banco, nombre, últimos 4, red, **límite**, **día de corte**, **día límite**, **disponible hoy** | 1 cuenta `credit_card` DOP |
+| C2 | Tarjeta **bimoneda** (lo normal) | Lo de C1, más el interruptor "Tiene saldo en dólares" y **lo que debe hoy en US$** | 2 cuentas enlazadas: principal DOP (con el límite) + secundaria USD (sin límite) |
+| C3 | Tarjeta **solo en dólares** (poco común) | Como C1, en USD | 1 cuenta USD |
+| C4 | **Convertir** una tarjeta existente en bimoneda / **enlazar** dos existentes (el caso del dueño) | Elegir la tarjeta en pesos y la de dólares | Enlaza; el límite queda solo en la principal |
+| C5 | **Desenlazar / archivar** | — | Archivar la principal archiva las dos |
+
+Reglas:
+- Deuda inicial en pesos = límite − disponible − deuda US$ × tasa.
+- La apertura no es un gasto: se guarda como saldo inicial, como hoy.
+
+### 3.2 Gastar con la tarjeta
+
+| # | Caso | Cómo se registra |
+|---|---|---|
+| G1 | Compra en pesos | Gasto en la cuenta DOP de la tarjeta |
+| G2 | Compra en dólares o en otra moneda (online, viaje) | Gasto en la cuenta **USD**, por el monto que cobra el banco en US$ |
+| G3 | Avance de efectivo | Transferencia tarjeta → cuenta propia o efectivo, más el cargo por avance como gasto. Exenta del 0.15/0.20 % (retiro del titular, doc 03) |
+| G4 | Intereses, comisiones, seguros, ITBIS de cargos | Gasto con categoría "Intereses y cargos de tarjeta", en la moneda en que lo cobran |
+| G5 | Devolución del comercio | Reduce la deuda. **Decisión pendiente** (§8): cómo cuenta en los reportes |
+| G6 | Compras en cuotas o extrafinanciamiento | **Fuera de alcance** en esta etapa. Se registra la compra completa |
+
+En la UI se elige **la tarjeta** y luego **la moneda** (RD$ / US$). La app usa la cuenta correspondiente, y el usuario nunca ve "dos tarjetas".
+
+### 3.3 Pagarle a la tarjeta
+
+| # | Caso | Cómo se registra | Impuesto DGII |
+|---|---|---|---|
+| P1 | Pago del saldo en **pesos** desde cuenta en pesos | Pago → cuenta DOP de la tarjeta | Grava (pago de tarjeta propia) |
+| P2 | Pago del saldo en **dólares** desde cuenta en dólares | Pago → cuenta USD | Grava |
+| P3 | Pago del saldo en **dólares desde pesos** (el caso de hoy) | Sale RD$ (+ impuesto), llega US$ a la tasa del banco. **La tasa debe poder editarse** con la que aparece en el comprobante | Grava, en pesos |
+| P4 | Pago desde **otro banco** | Igual que P1–P3 | Grava |
+| P5 | Pago en **efectivo** en sucursal | Pago desde la cuenta de efectivo | **No grava** (no es transferencia electrónica). Hoy la app lo grava: hay que agregar la exención |
+| P6 | Atajos: **pagar mínimo / pagar balance al corte / pagar todo** | El formulario precarga el monto | — |
+| P7 | **Sobrepago** | Queda saldo a favor, se muestra como tal | — |
+
+### 3.4 Durante el mes
+
+- **Recordatorio:** "Tu pago vence en N días: RD$ X y US$ Y". Ya existe una alerta de corte básica.
+- **Después del corte:** el balance al corte se fija y se "consume" con los pagos que llegan.
+- **Conciliar con el banco:** si no cuadra, el usuario edita los saldos y se registra un "Ajuste de saldo" (ya existe).
+
+## 4. Modelo de datos propuesto
+
+### 4.1 Tarjeta bimoneda = dos cuentas enlazadas
+- `accounts.linked_card_id uuid` → apunta a la cuenta principal. La secundaria (USD) apunta a la principal (DOP).
+- Reglas en la BD: ambas `credit_card`, mismo usuario, monedas distintas, un solo nivel, como máximo una secundaria por moneda.
+- **Límite compartido:** solo la principal tiene `credit_limit`, y la secundaria lo tiene en NULL. El requisito "límite obligatorio" (#33) se exige solo a la principal. Para límites separados (otras tarjetas), la secundaria podría tener el suyo, y se decide con una columna `limit_mode` cuando haga falta. No ahora.
+
+**Por qué dos cuentas y no una cuenta con dos saldos:**
+- Todo el motor trabaja con una moneda por cuenta: saldos, impuesto, métricas, ajustes, `save_transaction`.
+- Con dos cuentas no se reescribe nada y cada movimiento sigue en su moneda.
+- La "tarjeta única" es una vista y una regla de negocio encima.
+
+### 4.2 Corte y pago mínimo
+- `payoff_day` ya existe: se usa como **día límite de pago**.
+- Nueva tabla `card_statements` (un registro por corte), con lo que la app **no puede calcular sola**:
+  `card_id, cutoff_date, due_date, minimum_payment_dop, minimum_payment_usd, statement_balance_dop?, statement_balance_usd?, source ('manual' | 'bank_email')`.
+  - Si el usuario o el correo dan el balance al corte, **manda el banco**. Si no, se calcula del historial.
+
+### 4.3 Funciones (en la BD, para web y móvil)
+- `credit_card_summary(card_id, usd_rate)` devuelve:
+  - deuda RD$ / US$ y saldo a favor RD$ / US$;
+  - límite, disponible ≈ RD$ y % usado;
+  - último corte, fecha límite, días restantes;
+  - balance al corte RD$ / US$ y pendiente RD$ / US$;
+  - pago mínimo RD$ / US$, si hay estado de cuenta.
+- `link_credit_cards(primary, secondary)` para el caso C4.
+- La creación de una tarjeta bimoneda (C2) va en una sola llamada atómica, que crea las dos cuentas y las enlaza.
+- La exención de impuesto para pagos desde efectivo (P5) va en `classify_transfer` / `tax_rule_exemptions`.
+
+## 5. Pantallas (para la sesión de UI)
+
+- **Tarjeta (frente):**
+  - "Disponible ≈ RD$ X" en grande.
+  - Debajo: "Debes RD$ A · US$ B".
+  - Si hay saldo a favor: "Saldo a favor US$ C".
+- **Resumen de la tarjeta:**
+  - Bloque **"Próximo pago"**: fecha límite y días restantes, balance al corte RD$ / US$, pendiente, pago mínimo RD$ / US$.
+  - Botones **Pagar mínimo / Pagar al corte / Pagar todo**.
+- **Crear / editar:**
+  - Límite, día de corte, día límite.
+  - Disponible RD$, más (si es bimoneda) deuda US$.
+  - Interruptor "Tiene saldo en dólares".
+- **Registrar gasto / pago:** al elegir una tarjeta bimoneda aparece el selector **RD$ / US$**. En pagos entre monedas, la **tasa se puede editar**.
+- **Estado de cuenta:** "Registrar corte": pago mínimo y balance al corte, opcionales, desde el estado de cuenta.
+
+## 6. Qué NO cubre esta etapa
+
+- Cuotas y extrafinanciamiento (G6).
+- Cálculo propio de intereses (los da el banco).
+- Tarjetas adicionales / suplementarias.
+- Varias monedas extranjeras: todo lo extranjero se trata como USD, como hacen los bancos.
+
+## 7. Fases
+
+| Fase | Qué | Quién |
+|---|---|---|
+| T1 | Enlace bimoneda + límite compartido + `credit_card_summary` (deudas, saldo a favor, disponible) + creación atómica + enlazar existentes (C4) | Backend |
+| T2 | Corte: `payoff_day` en uso, `card_statements`, balance al corte, pendiente, pago mínimo manual, atajos de pago | Backend |
+| T3 | Exención de impuesto para pagos desde efectivo (P5); tasa editable en pagos entre monedas (P3) | Backend |
+| T4 | Pantallas de §5 | UI |
+| T5 | Corte y pago mínimo desde el correo del banco | Ingesta (doc 06) |
+
+Datos del dueño:
+- Enlazar sus dos tarjetas (C4) cuando esté T1, con su autorización.
+- La tarjeta USD ya se puso en 0 con un ajuste (2026-11-28).
+
+## 8. Decisiones del dueño (2026-11-28)
+
+1. **Cashback:** cuenta como **ingreso** (dinero que entró) y se registra en la tarjeta, que baja la deuda. **Devolución de una compra** (sugerido, a confirmar): resta del gasto del mes, porque deshace una compra.
+2. **Pago en efectivo en sucursal:** **no lleva el impuesto**. Confirmado con la guía de la DGII: lo gravado es el "débito a cuenta para pago de tarjeta de crédito" (transferencias, cheques, débitos automáticos). Un pago en efectivo no debita ninguna cuenta. La misma guía confirma que los **consumos con tarjeta están exentos**. Fuente: [DGII, Guía 21 — Impuesto a la emisión de cheques](https://dgii.gov.do/publicacionesOficiales/bibliotecaVirtual/contribuyentes/Otros/Documents/1-Guia%2021-Impuesto%20a%20la%20emisi%C3%B3n%20de%20cheques.pdf). La tasa vigente es 0.20 % (Ley 30-26).
+3. **Fecha límite de pago:** el **mismo día cada mes** (`payoff_day`).
+4. **Tasa en pagos US$ desde pesos:** la app **propone** su tasa y el usuario **puede corregirla** con la del comprobante.
+5. **Orden:** T1 → T2 → T3 → T4.

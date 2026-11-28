@@ -106,7 +106,7 @@
   --z-modal: 80;
   --z-toast: 100;
 
-  /* Font Stacks (wired to next/font/google CSS variables) */
+  /* Font Stacks (wired to the next/font/local CSS variables in app/layout.tsx) */
   --font-display: var(--font-bricolage), system-ui, sans-serif;
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;

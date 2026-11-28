@@ -117,14 +117,22 @@ export async function updateAccount(accountId: string, input: any) {
   // The limit rule depends on the stored account (type and limit may come from either side).
   const { data: stored, error: storedError } = await supabase
     .from('accounts')
-    .select('type, credit_limit')
+    .select('type, credit_limit, current_balance, linked_card_id, institution_id')
     .eq('id', accountId)
     .single()
   if (storedError) return { success: false, error: storedError.message }
   const isCard = (fields.type ?? stored.type) === 'credit_card'
-  if (isCard && !(fields.credit_limit ?? stored.credit_limit)) {
+  // Dual-currency card (docs/arquitectura/09): the secondary side shares the primary's limit.
+  const isSecondary = Boolean(stored.linked_card_id)
+  const { count: secondaries } = await supabase
+    .from('accounts')
+    .select('id', { count: 'exact', head: true })
+    .eq('linked_card_id', accountId)
+  const isDualPrimary = (secondaries ?? 0) > 0
+  if (isCard && !isSecondary && !(fields.credit_limit ?? stored.credit_limit)) {
     return { success: false, error: CREDIT_LIMIT_REQUIRED }
   }
+  if (isSecondary) delete fields.credit_limit
 
   // updated_at is set by the DB trigger.
   if (Object.keys(fields).length > 0) {
@@ -134,17 +142,33 @@ export async function updateAccount(accountId: string, input: any) {
 
   // A changed balance is recorded as an adjustment movement; a no-op if unchanged. Cards are
   // set by their available balance (the DB derives the debt from the limit saved above).
+  // Dual cards: the available amount covers both currencies, so the DB needs the USD debt (kept
+  // as is here) and a rate to derive the peso debt. The secondary side's balance is edited
+  // from the card itself (T4), not from this form.
   let adjusted = false
-  const balanceChange =
-    isCard && available_balance !== undefined
-      ? supabase.rpc('set_account_available', { p_account_id: accountId, p_available: available_balance })
-      : current_balance !== undefined
-        ? supabase.rpc('set_account_balance', { p_account_id: accountId, p_target: current_balance })
-        : null
-  if (balanceChange) {
-    const { data: adjustmentId, error: adjustError } = await balanceChange
-    if (adjustError) return { success: false, error: adjustError.message }
-    adjusted = adjustmentId !== null
+  if (isCard && isDualPrimary && available_balance !== undefined) {
+    const rateInfo = await getSmartRate(stored.institution_id || '', Operation.SELL)
+    const { error: cardError } = await supabase.rpc('set_card_balances', {
+      p_card_id: accountId,
+      p_available: available_balance,
+      p_debt_secondary: null,
+      p_usd_rate: rateInfo?.rate ?? null,
+    })
+    if (cardError) return { success: false, error: cardError.message }
+    const { data: after } = await supabase.from('accounts').select('current_balance').eq('id', accountId).single()
+    adjusted = Number(after?.current_balance) !== Number(stored.current_balance)
+  } else if (!isSecondary) {
+    const balanceChange =
+      isCard && available_balance !== undefined
+        ? supabase.rpc('set_account_available', { p_account_id: accountId, p_available: available_balance })
+        : current_balance !== undefined
+          ? supabase.rpc('set_account_balance', { p_account_id: accountId, p_target: current_balance })
+          : null
+    if (balanceChange) {
+      const { data: adjustmentId, error: adjustError } = await balanceChange
+      if (adjustError) return { success: false, error: adjustError.message }
+      adjusted = adjustmentId !== null
+    }
   }
 
   const { data, error: readError } = await supabase
