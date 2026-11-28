@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 import { LeafWave } from './LeafWave';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 rounded-control font-sans whitespace-nowrap transition-colors duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
+  'inline-flex items-center justify-center gap-2 rounded-control font-sans whitespace-nowrap transition-[color,background-color,border-color,opacity,scale] duration-150 motion-safe:enabled:active:scale-[0.97] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
   {
     variants: {
       variant: {

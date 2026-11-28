@@ -234,6 +234,9 @@ export function useSaveTransaction() {
         // 💡 OPTIMISTIC UPDATE: Aseguramos que la UI instantánea tampoco cambie de día
         const optimisticTx = {
           ...newTx,
+          // The form sends the note as `note`; rows read `description` (the server
+          // maps it). Without this the new row reads "Movimiento" until the refetch.
+          description: newTx.note ?? newTx.description,
           date: sanitizeDate(newTx.date),
           id: newTx.id || `temp-id-${Date.now()}`,
           status: 'pending', 
