@@ -71,6 +71,7 @@ npm run db:types     # regenera src/shared/supabase/database.types.ts desde el p
 
 - **El esquema vive en `supabase/migrations/`.** Todo cambio de BD es una migración nueva; nunca SQL pegado en el dashboard, nunca editar una migración ya aplicada.
 - **Orden:** local → staging (`npx supabase db push --remote=xmnpqgcrinwuydamrshu`) → producción en el release.
+- **Antes de aplicar en producción:** mide agregados antes y después (cuentas, suma de saldos, movimientos, `account_balance_check()`) y deben coincidir. Un `UPDATE` sobre `transactions` dispara el trigger de saldos: producción tiene filas heredadas que staging no tiene (incidente del 2026-11-28, ver `20261128240000_balance_trigger_null_safe.sql`). Revisa esas filas con conteos de solo lectura antes del `db push`.
 - **Nunca escribas en producción sin autorización explícita del dueño.** Consultas de diagnóstico: `npx supabase db query --remote --read-only "…"`, preferiblemente agregadas (conteos, no montos ni datos de personas).
 - Pruebas de triggers/políticas: `supabase/tests/*.sql`, contra la BD **local**.
 - `supabase/seed.sql`: solo datos de referencia (bancos, categorías del sistema). Nunca datos de usuarios.
