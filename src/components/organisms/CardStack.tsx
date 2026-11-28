@@ -229,6 +229,7 @@ export function CardStack({
                 )}
                 active={false}
                 tilt={isActive}
+                inspectable={isActive}
                 isFavorite={favoriteAccountId === acc.id}
                 onToggleFavorite={
                   onToggleFavorite ? () => onToggleFavorite(acc.id) : undefined

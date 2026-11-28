@@ -340,6 +340,7 @@ export default function AccountFormWrapper({
                   shape={mapDbPatternToCardShape(accountData.custom_pattern)}
                   shapeIntensity={shapeIntensity}
                   finish={cardFinish}
+                  inspectable
                 />
               </div>
               <p className="small text-ink-2 text-center">{stageHint}</p>
