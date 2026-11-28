@@ -298,6 +298,7 @@
     opacity: 0;
     transform: translateY(4px) scale(0.92);
   }
+
   100% {
     opacity: 1;
     transform: translateY(0) scale(1);
@@ -305,11 +306,13 @@
 }
 
 @keyframes ymark-logro {
+
   0%,
   100% {
     color: inherit;
     transform: scale(1);
   }
+
   35% {
     color: var(--lime);
     transform: scale(1.06);
@@ -317,11 +320,13 @@
 }
 
 @keyframes ymark-loop {
+
   0%,
   100% {
     opacity: 1;
     transform: scale(1);
   }
+
   50% {
     opacity: 0.68;
     transform: scale(0.95);
@@ -332,16 +337,19 @@
   0% {
     transform: translateX(0);
   }
+
   100% {
     transform: translateX(-50%);
   }
 }
 
 @keyframes skeleton-shimmer {
+
   0%,
   100% {
     opacity: 0.55;
   }
+
   50% {
     opacity: 1;
   }
@@ -373,34 +381,28 @@
 
 /* YCard Surfaces & Finishes */
 .card-base-materia {
-  background-image: linear-gradient(
-    155deg,
-    rgba(255, 255, 255, 0.14) 0%,
-    rgba(255, 255, 255, 0) 48%,
-    rgba(0, 0, 0, 0.14) 100%
-  );
+  background-image: linear-gradient(155deg,
+      rgba(255, 255, 255, 0.14) 0%,
+      rgba(255, 255, 255, 0) 48%,
+      rgba(0, 0, 0, 0.14) 100%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), var(--shadow-card);
 }
 
 .card-finish-metal {
-  background-image: repeating-linear-gradient(
-    115deg,
-    rgba(255, 255, 255, 0.06) 0px,
-    rgba(255, 255, 255, 0.06) 1px,
-    transparent 1px,
-    transparent 3px
-  );
+  background-image: repeating-linear-gradient(115deg,
+      rgba(255, 255, 255, 0.06) 0px,
+      rgba(255, 255, 255, 0.06) 1px,
+      transparent 1px,
+      transparent 3px);
 }
 
 .card-finish-holo {
-  background-image: linear-gradient(
-    125deg,
-    rgba(255, 255, 255, 0) 15%,
-    rgba(198, 244, 50, 0.12) 38%,
-    rgba(124, 155, 255, 0.16) 52%,
-    rgba(255, 255, 255, 0.08) 65%,
-    rgba(255, 255, 255, 0) 85%
-  );
+  background-image: linear-gradient(125deg,
+      rgba(255, 255, 255, 0) 15%,
+      rgba(198, 244, 50, 0.12) 38%,
+      rgba(124, 155, 255, 0.16) 52%,
+      rgba(255, 255, 255, 0.08) 65%,
+      rgba(255, 255, 255, 0) 85%);
 }
 
 .rounded-t-sheet {
@@ -433,10 +435,12 @@
     transform: translateY(100%);
     opacity: 1;
   }
+
   70% {
     transform: translateY(0);
     opacity: 1;
   }
+
   100% {
     transform: translateY(0);
     opacity: 0;
@@ -585,7 +589,7 @@
   left: 50%;
   top: 10px;
   transform-origin: 50% 90%;
-  transition: transform 460ms cubic-bezier(.2,.9,.25,1.12), opacity 300ms cubic-bezier(.2,.8,.2,1);
+  transition: transform 460ms cubic-bezier(.2, .9, .25, 1.12), opacity 300ms cubic-bezier(.2, .8, .2, 1);
 }
 
 .y2-stack .stage.dragging .slot {
@@ -601,7 +605,7 @@
   border-radius: var(--radius-card);
   background: #0E0E10;
   pointer-events: none;
-  transition: opacity 300ms cubic-bezier(.2,.8,.2,1);
+  transition: opacity 300ms cubic-bezier(.2, .8, .2, 1);
 }
 
 .y2-stack .foot {
@@ -654,7 +658,7 @@
   height: 3px;
   border-radius: 1px;
   background: var(--line-strong);
-  transition: width 250ms cubic-bezier(.2,.8,.2,1), background 250ms;
+  transition: width 250ms cubic-bezier(.2, .8, .2, 1), background 250ms;
 }
 
 .y2-stack .segs span.on {
@@ -688,8 +692,7 @@
 }
 
 ::view-transition-new(.y2-page-enter) {
-  animation: y2-page-in var(--page-enter-duration) var(--ease-standard)
-    var(--page-exit-duration) both;
+  animation: y2-page-in var(--page-enter-duration) var(--ease-standard) var(--page-exit-duration) both;
 }
 
 /*
@@ -864,6 +867,39 @@
     opacity: 0;
     transform: translateY(8px);
   }
+}
+
+.y2-tab-panel {
+  animation: y2-page-in var(--duration-enter) var(--ease-standard);
+}
+
+@keyframes y2-theme-wave-rise {
+  from {
+    mask-position: 0% 0%;
+    -webkit-mask-position: 0% 0%;
+  }
+
+  to {
+    mask-position: 100% 100%;
+    -webkit-mask-position: 100% 100%;
+  }
+}
+
+html.y2-theme-transition::view-transition-old(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html.y2-theme-transition::view-transition-new(root) {
+  z-index: 9999;
+  mix-blend-mode: normal;
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 2400' preserveAspectRatio='none'%3E%3Cpath fill='%23fff' d='M0 1100 C34 1049 172 1051 200 1100 C234 1151 372 1149 400 1100 C434 1049 572 1051 600 1100 C634 1151 772 1149 800 1100 C834 1049 972 1051 1000 1100 C1034 1151 1172 1149 1200 1100 C1234 1049 1372 1051 1400 1100 C1434 1151 1572 1149 1600 1100 V2400 H0 Z'/%3E%3C/svg%3E");
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 2400' preserveAspectRatio='none'%3E%3Cpath fill='%23fff' d='M0 1100 C34 1049 172 1051 200 1100 C234 1151 372 1149 400 1100 C434 1049 572 1051 600 1100 C634 1151 772 1149 800 1100 C834 1049 972 1051 1000 1100 C1034 1151 1172 1149 1200 1100 C1234 1049 1372 1051 1400 1100 C1434 1151 1572 1149 1600 1100 V2400 H0 Z'/%3E%3C/svg%3E");
+  mask-size: 150% 250%;
+  -webkit-mask-size: 150% 250%;
+  mask-repeat: no-repeat;
+  -webkit-mask-repeat: no-repeat;
+  animation: y2-theme-wave-rise 780ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
