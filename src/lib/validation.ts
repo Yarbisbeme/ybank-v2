@@ -98,5 +98,8 @@ export const completeOnboardingSchema = z.object({
     z.string().min(6, 'La contraseña debe tener al menos 6 caracteres').optional(),
   ),
   currency: z.enum(['DOP', 'USD']),
-  primaryAccountId: z.string().uuid().optional(),
+  // The main account is created together with the profile (complete_onboarding).
+  accountName: z.string().trim().min(1, 'El nombre de la cuenta es requerido').max(50),
+  institutionId: z.string().uuid('Selecciona una institución financiera'),
+  initialBalance: z.coerce.number().finite('Monto inválido').default(0),
 })
