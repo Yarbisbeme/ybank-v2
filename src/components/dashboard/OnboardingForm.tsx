@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
 import type { CurrencyCode } from '@/types';
-import { createAccount } from '@/lib/actions/accounts';
 import { completeOnboarding } from '@/lib/actions/auth';
 import { cn } from '@/lib/utils';
 import { Button, IconButton } from '@/components/atoms';
@@ -50,36 +49,14 @@ export default function OnboardingForm({
   const handleSubmit = async () => {
     setLoading(true);
     try {
-      const accountResult = await createAccount({
-        institution_id: formData.institutionId,
-        name: formData.accountName,
-        type: 'savings',
-        initial_balance: Number(formData.initialBalance) || 0,
-        currency: formData.currency,
-        is_active: true,
-      });
-
-      if (!accountResult.success) {
-        throw new Error(
-          `Error creando tu cuenta. ${accountResult.error || ''}`,
-        );
-      }
-
-      const resultData = (accountResult as { success: true; data: { id: string } })
-        .data;
-      const newAccountId = resultData?.id;
-
-      if (!newAccountId) {
-        throw new Error(
-          'La cuenta se creó, pero no se pudo obtener su identificador.',
-        );
-      }
-
+      // One call: the main account and the profile are saved together (no duplicates on retry).
       const result = await completeOnboarding({
         fullName: formData.fullName,
         password: formData.password,
         currency: formData.currency,
-        primaryAccountId: newAccountId,
+        accountName: formData.accountName,
+        institutionId: formData.institutionId,
+        initialBalance: formData.initialBalance,
       });
 
       if (result.success) {

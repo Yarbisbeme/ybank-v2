@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { LICENSE_LABEL, SOURCE_CODE_LABEL, SOURCE_CODE_URL } from '@/shared/config/app';
 import { ArrowRight, CreditCard, Globe, ShieldCheck } from 'lucide-react';
 import { YMark } from '@/components/atoms';
 import { HealthMeter, MoveRow, YCard, type MoveRowData } from '@/components/organisms';
@@ -179,6 +180,14 @@ export function LandingTemplate() {
             <Link href="/sign-up" className="hover:text-ink transition-colors">
               Crear cuenta
             </Link>
+            <a
+              href={SOURCE_CODE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-ink transition-colors"
+            >
+              {SOURCE_CODE_LABEL} · {LICENSE_LABEL}
+            </a>
           </div>
         </div>
       </footer>

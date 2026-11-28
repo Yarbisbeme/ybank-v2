@@ -15,6 +15,7 @@ import {
 } from '@/hooks/useCatalogs';
 import { useModalStore } from '@/store/useModalStore';
 import { useYBankStore } from '@/store/useYBankStore';
+import { LICENSE_LABEL, SOURCE_CODE_LABEL, SOURCE_CODE_URL } from '@/shared/config/app';
 import { cn } from '@/lib/utils';
 import { Button, Money, Skeleton, formatMoney } from '@/components/atoms';
 import {
@@ -63,8 +64,6 @@ const LANGUAGE_OPTIONS: { value: string; label: string }[] = [
   { value: 'es', label: 'Español (DO)' },
   { value: 'en', label: 'English (US)' },
 ];
-
-const SOURCE_REPO_URL = 'https://github.com/Yarbisbeme/ybank-v2';
 
 /** Tabbed YBank 2.0 Settings studio replacing stacked cards with flush hero wash and live previews. */
 export default function PreferencesSection() {
@@ -674,15 +673,15 @@ export default function PreferencesSection() {
             <div className="border-t border-line pt-5 flex flex-wrap items-center justify-between gap-4">
               <div className="flex flex-col gap-0.5">
                 <p className="small font-semibold text-ink">
-                  YBank 2.0 es software libre (AGPL-3.0)
+                  YBank 2.0 es software libre ({LICENSE_LABEL})
                 </p>
                 <a
-                  href={SOURCE_REPO_URL}
+                  href={SOURCE_CODE_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="small font-medium text-action hover:underline self-start"
                 >
-                  Ver código fuente en GitHub
+                  {SOURCE_CODE_LABEL} en GitHub
                 </a>
               </div>
 

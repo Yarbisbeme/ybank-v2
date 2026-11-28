@@ -555,6 +555,8 @@ export type Database = {
         }
         Returns: string
       }
+      complete_onboarding: { Args: { p: Json }; Returns: string }
+      delete_transaction: { Args: { p_id: string }; Returns: undefined }
       is_usable_category: {
         Args: { p_category_id: string }
         Returns: boolean
@@ -563,6 +565,11 @@ export type Database = {
         Args: { p_transaction_id: string }
         Returns: boolean
       }
+      rebuild_transfer_items: {
+        Args: { p_clean_amount: number; p_tx_id: string }
+        Returns: undefined
+      }
+      save_transaction: { Args: { p_tx: Json }; Returns: string }
       set_account_available: {
         Args: { p_account_id: string; p_available: number }
         Returns: string

@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { completeOnboardingSchema, createAccountSchema, CREDIT_LIMIT_REQUIRED } from './validation'
 
-const base = { fullName: 'Usuario', currency: 'DOP', primaryAccountId: '6f1c2d3e-4b5a-4c7d-8e9f-0a1b2c3d4e5f' }
+const base = {
+  fullName: 'Usuario',
+  currency: 'DOP',
+  accountName: 'Nómina',
+  institutionId: '6f1c2d3e-4b5a-4c7d-8e9f-0a1b2c3d4e5f',
+  initialBalance: '25000',
+}
 
 describe('completeOnboardingSchema', () => {
   // Regression: email sign-ups could never finish onboarding (found in the Phase 0.5 audit).
@@ -19,6 +25,13 @@ describe('completeOnboardingSchema', () => {
     const r = completeOnboardingSchema.safeParse({ ...base, password: '123' })
     expect(r.success).toBe(false)
     expect(!r.success && r.error.issues[0].message).toMatch(/al menos 6/)
+  })
+
+  it('carries the main account and reads the balance typed as text', () => {
+    const r = completeOnboardingSchema.safeParse(base)
+    expect(r.success && r.data.initialBalance).toBe(25000)
+    expect(completeOnboardingSchema.safeParse({ ...base, accountName: '  ' }).success).toBe(false)
+    expect(completeOnboardingSchema.safeParse({ ...base, institutionId: '' }).success).toBe(false)
   })
 })
 

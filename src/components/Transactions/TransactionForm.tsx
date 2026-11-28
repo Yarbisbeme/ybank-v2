@@ -21,6 +21,7 @@ import {
 } from '@/components/molecules';
 import { ConfirmDialog } from '@/components/organisms';
 import ExpenseSplitSection from './ExpenseSplitSection';
+import { transferSourceAmount } from '@/lib/transfer-amount';
 
 type TxFormType = 'expense' | 'income' | 'transfer';
 
@@ -83,10 +84,8 @@ export default function TransactionForm({
   const { mutate: deleteTx, isPending: isDeleting } = useDeleteTransaction();
 
   const [type, setType] = useState<TxFormType>(getSafeType(initialData?.type));
-  const initialAmount =
-    initialData?.type === 'transfer'
-      ? initialData.target_amount || initialData.amount
-      : initialData?.amount;
+  // Transfers are edited by what was sent before tax (see transferSourceAmount).
+  const initialAmount = initialData ? transferSourceAmount(initialData) : undefined;
 
   const [amount, setAmount] = useState(
     initialAmount !== undefined ? String(initialAmount) : '',
