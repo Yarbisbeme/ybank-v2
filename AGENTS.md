@@ -52,7 +52,7 @@ npm run db:types     # regenera src/shared/supabase/database.types.ts desde el p
 
 ## 5. Arquitectura: reglas que no se negocian
 
-- **El dinero es lo primero.** Toda escritura que afecte saldos debe ser **atómica** y vivir en la base de datos (funciones SQL/RPC y triggers), no en componentes ni en varias llamadas sueltas desde TypeScript. Hoy hay escrituras no atómicas en `src/lib/actions/transactions.ts`: no copies ese patrón (doc 02, Fase 2).
+- **El dinero es lo primero.** Toda escritura que afecte saldos debe ser **atómica** y vivir en la base de datos (funciones SQL/RPC y triggers), no en componentes ni en varias llamadas sueltas desde TypeScript. Movimientos: `save_transaction` / `delete_transaction`; saldos: `set_account_balance` / `set_account_available`. Para verificar saldos contra el historial: `account_balance_check()`.
 - **Aritmética de dinero en Postgres (`numeric`).** En TypeScript solo se formatea para mostrar; nada de `parseFloat`/`toFixed` para calcular saldos.
 - **Sin lógica de negocio en el frontend.** Componentes y hooks: UI, validación de formularios y caché. Reglas de saldos, impuestos, tasas o ingesta: backend (doc 04).
 - **Server Actions solo para mutaciones**, no para lecturas que llama `useQuery`.

@@ -74,25 +74,15 @@ export const transactionItemSchema = z.object({
   category_id: z.string().uuid().nullable().optional(),
 })
 
-export const createTransactionSchema = z.object({
+// Create or edit (with id). save_transaction() replaces the whole movement, so an edit
+// carries the same fields as a creation. For transfers, amount is what was sent before tax.
+export const saveTransactionSchema = z.object({
+  id: z.string().uuid().optional(),
   type: z.enum(['income', 'expense', 'transfer', 'payment']),
   amount: z.coerce.number().positive('El monto debe ser positivo').finite(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}/, 'Fecha inválida (YYYY-MM-DD)'),
   note: z.string().max(500).optional(),
   accountId: z.string().uuid('Cuenta inválida'),
-  categoryId: z.string().uuid().nullable().optional(),
-  destinationAccountId: z.string().uuid().nullable().optional(),
-  paymentMethod: z.enum(['cash', 'card', 'transfer', 'mobile_pay', 'check', 'direct_debit', 'other']).optional(),
-  tagIds: z.array(z.string().uuid()).optional(),
-  items: z.array(transactionItemSchema).optional(),
-})
-
-export const updateTransactionSchema = z.object({
-  type: z.enum(['income', 'expense', 'transfer', 'payment']).optional(),
-  amount: z.coerce.number().positive().finite().optional(),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}/).optional(),
-  note: z.string().max(500).optional(),
-  accountId: z.string().uuid().optional(),
   categoryId: z.string().uuid().nullable().optional(),
   destinationAccountId: z.string().uuid().nullable().optional(),
   paymentMethod: z.enum(['cash', 'card', 'transfer', 'mobile_pay', 'check', 'direct_debit', 'other']).optional(),

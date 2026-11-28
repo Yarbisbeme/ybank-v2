@@ -44,6 +44,20 @@ Hay que confirmar contra la norma de la DGII y los estados de cuenta reales a qu
 | Índices | Faltan `transactions(user_id, date desc)`, `transactions(transfer_to_account_id)`, `transaction_items(transaction_id)`, `transaction_items(category_id)`. | Rendimiento al crecer. |
 | Sin `seed.sql` | Instituciones y categorías del sistema solo existen en producción. | Una base local arranca vacía. |
 
+## Estado (2026-11-28)
+
+| # | Estado | Dónde |
+|---|---|---|
+| B1 | ✅ Corregido | `20261125120100_fix_cross_currency_transfer_amount.sql`; `save_transaction` exige el monto de destino entre monedas |
+| B2 | ✅ Corregido | `save_transaction` reconstruye los ítems automáticos y recalcula el impuesto al editar (`20261128200000_save_transaction.sql`) |
+| B3 | ✅ Corregido | `save_transaction` trata `transfer` y `payment` igual al crear y al editar |
+| B4, B5 | ✅ Corregidos | Fase 1 / 2.1 |
+| Regla del 0.15 % | ✅ Fase 2.2 | `tax_rules` (doc 03) |
+| `updated_at` | ✅ Fase 2.1 | `deleted_at` queda para la sincronización offline |
+| Verificar saldos | ✅ Fase 2.3c | `account_balance_check()` (en lugar de `recalculate_account_balance`) |
+
+Los datos históricos dañados por estos bugs se corrigen en la Fase 2.5, con el dueño.
+
 ## Qué se corrige y dónde
 
 - **Fase 1 (seguridad):** B4 y B5.

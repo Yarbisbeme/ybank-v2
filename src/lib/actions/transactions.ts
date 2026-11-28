@@ -3,7 +3,7 @@
 import { createSupabaseClient } from '@/lib/supabase/createServerClient'
 import { getSmartRate } from '@/services/rates'
 import { ExtendedGetTransactionsParams } from '@/types/database.types'
-import { createTransactionSchema, updateTransactionSchema, getFirstError } from '@/lib/validation'
+import { saveTransactionSchema, getFirstError } from '@/lib/validation'
 import { Operation } from '@/types/index'
 
 // ==========================================
@@ -180,208 +180,67 @@ export async function getTransactionById(id: string) {
 }
 
 // ==========================================
-// 2. SAVE TRANSACTION
+// 2. SAVE TRANSACTION (create or edit)
 // ==========================================
-export async function saveTransaction(payload: any) {
-    const schema = payload.id ? updateTransactionSchema : createTransactionSchema
-    const parsed = schema.safeParse(payload)
+// One atomic call: public.save_transaction() classifies the transfer, computes the DGII tax,
+// writes the movement, rebuilds its automatic items and replaces the split and the tags.
+// Nothing is left half-saved. For transfers, `amount` is what was sent before tax.
+export async function saveTransaction(payload: unknown) {
+    const parsed = saveTransactionSchema.safeParse(payload)
     if (!parsed.success) return { success: false, error: getFirstError(parsed.error) }
 
     const v = parsed.data
-    const transactionInput: any = {
-        type: v.type,
-        amount: parseFloat(v.amount as any),
-        date: v.date,
-        description: v.note,
-        account_id: v.accountId,
-        category_id: v.categoryId || null,
-        transfer_to_account_id: v.destinationAccountId || null,
-        tags: v.tagIds || [],
-        items: v.items || [],
-    };
-
-    if (payload.id) {
-        return await updateTransaction(payload.id, transactionInput);
-    } else {
-        return await createTransaction(transactionInput);
-    }
-}
-
-// ==========================================
-// 3. CREATE TRANSACTION
-// ==========================================
-export async function createTransaction(input: any) {
     const supabase = await createSupabaseClient()
+    const isTransfer = v.type === 'transfer' || v.type === 'payment'
+    const destination = isTransfer ? v.destinationAccountId || null : null
 
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return { success: false, error: 'Usuario no autenticado' }
-
-    const cleanInput = { ...input }
-
-    const tagsIds = input.tags || []
-    let items = input.items || [] 
-    delete cleanInput.tags 
-    delete cleanInput.items 
-
-    const originalTransferAmount = parseFloat(input.amount);
-
-    if (input.type !== 'transfer') {
-        delete cleanInput.transfer_to_account_id
-        delete cleanInput.target_amount
-        delete cleanInput.exchange_rate
-    } else {
-        delete cleanInput.category_id 
-        cleanInput.amount = originalTransferAmount;
-        cleanInput.target_amount = originalTransferAmount;
-        items = []; 
-    }
-  
-  if (input.type === 'transfer' && input.transfer_to_account_id) {
-    const { data: accounts } = await supabase.from('accounts').select('id, currency, institution_id').in('id', [input.account_id, input.transfer_to_account_id])
-    if (accounts && accounts.length === 2) {
-      const sourceAcc = accounts.find(a => a.id === input.account_id)
-      const targetAcc = accounts.find(a => a.id === input.transfer_to_account_id)
-      if (sourceAcc && targetAcc && sourceAcc.currency !== targetAcc.currency) {
-        let operation: Operation = sourceAcc.currency === 'USD' && targetAcc.currency === 'DOP' ? Operation.BUY : Operation.SELL;
-        const rateInfo = await getSmartRate(sourceAcc.institution_id || '', operation)
-        if (rateInfo) {
-          cleanInput.exchange_rate = rateInfo.rate; 
-          cleanInput.target_amount = Number((operation === Operation.BUY ? originalTransferAmount * rateInfo.rate : originalTransferAmount / rateInfo.rate).toFixed(2));
-        }
-      }
-    }
-  }
-
-  // 1. INSERTAMOS LA TRANSACCIÓN PADRE
-  const { data: newTx, error } = await supabase
-    .from('transactions')
-    .insert({ user_id: user.id, ...cleanInput, status: 'posted' })
-    // 💡 MEJORA 2: Pedimos que nos devuelva el registro completo insertado
-    .select('*') 
-    .single()
-
-  if (error) return { success: false, error: error.message }
-
-  // 2. VINCULAMOS LOS TAGS
-  if (tagsIds.length > 0 && newTx) {
-    const tagInserts = tagsIds.map((tagId: string) => ({ transaction_id: newTx.id, tag_id: tagId }))
-    await supabase.from('transaction_tags').insert(tagInserts)
-  }
-
-  // 3. VINCULAMOS LOS ÍTEMS
-  if (items.length > 0 && newTx) {
-    const itemInserts = items.map((item: any) => ({
-      transaction_id: newTx.id,
-      name: item.name,
-      quantity: 1, 
-      unit_price: parseFloat(item.unit_price),
-      category_id: item.category_id || null
-    }))
-    
-    const { error: itemsError } = await supabase.from('transaction_items').insert(itemInserts)
-    
-    if (itemsError) {
-      console.error('Error insertando subtransacciones:', itemsError);
-      await supabase.from('transactions').delete().eq('id', newTx.id);
-      return { success: false, error: 'No se pudo guardar el desglose: ' + itemsError.message }
-    }
-  }
-
-  // 💡 Devolvemos la data real para que TanStack actualice su caché con el ID correcto
-  return { success: true, data: newTx }
-}
-
-// ==========================================
-// 4. UPDATE TRANSACTION
-// ==========================================
-export async function updateTransaction(id: string, input: any) {
-    const supabase = await createSupabaseClient();
-    
-    const cleanInput = { ...input };
-    
-    const tagsIds = cleanInput.tags; 
-    let items = cleanInput.items; 
-    
-    delete cleanInput.tags; 
-    delete cleanInput.items; 
-
-    const originalTransferAmount = parseFloat(input.amount);
-
-    if (input.type !== 'transfer' && input.type !== 'payment') {
-        delete cleanInput.transfer_to_account_id;
-        delete cleanInput.target_amount;
-        delete cleanInput.exchange_rate;
-    } else {
-        delete cleanInput.category_id;
-        cleanInput.amount = originalTransferAmount;
-        cleanInput.target_amount = originalTransferAmount;
-        items = []; 
-    }
-
-    if (cleanInput.type === 'transfer' && cleanInput.transfer_to_account_id) {
+    // Cross-currency transfers need the destination amount. The rate comes from the bank's
+    // margins (getSmartRate); the DB rejects the save if it is missing.
+    let targetAmount: number | null = null
+    let exchangeRate: number | null = null
+    if (destination) {
         const { data: accounts } = await supabase
             .from('accounts')
             .select('id, currency, institution_id')
-            .in('id', [cleanInput.account_id, cleanInput.transfer_to_account_id]);
-            
-        if (accounts && accounts.length === 2) {
-            const sourceAcc = accounts.find(a => a.id === cleanInput.account_id);
-            const targetAcc = accounts.find(a => a.id === cleanInput.transfer_to_account_id);
-
-            if (sourceAcc && targetAcc && sourceAcc.currency !== targetAcc.currency) {
-                let operation: Operation = sourceAcc.currency === 'USD' && targetAcc.currency === 'DOP' ? Operation.BUY : Operation.SELL;
-                const rateInfo = await getSmartRate(sourceAcc.institution_id || '', operation);
-                
-                if (rateInfo) {
-                    cleanInput.exchange_rate = rateInfo.rate;
-                    cleanInput.target_amount = Number((operation === Operation.BUY ? originalTransferAmount * rateInfo.rate : originalTransferAmount / rateInfo.rate).toFixed(2));
-                }
+            .in('id', [v.accountId, destination])
+        const source = accounts?.find((a) => a.id === v.accountId)
+        const target = accounts?.find((a) => a.id === destination)
+        if (source && target && source.currency !== target.currency) {
+            const operation: Operation = source.currency === 'USD' && target.currency === 'DOP' ? Operation.BUY : Operation.SELL
+            const rateInfo = await getSmartRate(source.institution_id || '', operation)
+            if (rateInfo) {
+                exchangeRate = rateInfo.rate
+                targetAmount = Number((operation === Operation.BUY ? v.amount * rateInfo.rate : v.amount / rateInfo.rate).toFixed(2))
             }
         }
     }
 
-    // 1. ACTUALIZAMOS LA TRANSACCIÓN PADRE
-    const { data: updatedTx, error } = await supabase
-      .from('transactions')
-      .update(cleanInput)
-      .eq('id', id)
-      .select('*') // 💡 Pedimos la data actualizada
-      .single();
+    const { data: id, error } = await supabase.rpc('save_transaction', {
+        p_tx: {
+            id: v.id ?? null,
+            type: v.type,
+            account_id: v.accountId,
+            transfer_to_account_id: destination,
+            amount: v.amount,
+            target_amount: targetAmount,
+            exchange_rate: exchangeRate,
+            category_id: isTransfer ? null : v.categoryId || null,
+            description: v.note ?? '',
+            date: v.date.slice(0, 10),
+            payment_method: v.paymentMethod ?? null,
+            tag_ids: v.tagIds ?? [],
+            items: isTransfer
+                ? []
+                : (v.items ?? []).map((item) => ({
+                      name: item.name ?? '',
+                      unit_price: item.unit_price,
+                      category_id: item.category_id || null,
+                  })),
+        },
+    })
 
-    if (error) return { success: false, error: error.message };
-
-    // 2. ACTUALIZAMOS LOS TAGS
-    if (tagsIds !== undefined) {
-        await supabase.from('transaction_tags').delete().eq('transaction_id', id);
-        if (tagsIds.length > 0) {
-            const tagInserts = tagsIds.map((tagId: string) => ({ transaction_id: id, tag_id: tagId }));
-            await supabase.from('transaction_tags').insert(tagInserts);
-        }
-    }
-
-    // 3. ACTUALIZAMOS EL DESGLOSE (ITEMS)
-    if (items !== undefined) {
-        await supabase.from('transaction_items').delete().eq('transaction_id', id);
-        
-        if (items.length > 0) {
-            const itemInserts = items.map((item: any) => ({
-                transaction_id: id,
-                name: item.name,
-                quantity: 1,
-                unit_price: parseFloat(item.unit_price),
-                category_id: item.category_id || null
-            }));
-            
-            const { error: itemsError } = await supabase.from('transaction_items').insert(itemInserts);
-            
-            if (itemsError) {
-                console.error('Error actualizando subtransacciones:', itemsError);
-                return { success: false, error: 'Transacción actualizada, pero falló el desglose de DGII.' };
-            }
-        }
-    }
-
-    return { success: true, data: updatedTx }; // 💡 Devolvemos la data
+    if (error) return { success: false, error: error.message }
+    return { success: true, data: { id } }
 }
 
 // ==========================================
@@ -413,15 +272,10 @@ export async function updateSubTransaction(itemId: string, input: {
 // ==========================================
 // 6. DELETE TRANSACTION
 // ==========================================
+// One statement in the DB: items and tags cascade, the balance trigger reverts the balances.
 export async function deleteTransaction(id: string) {
     const supabase = await createSupabaseClient()
-
-    await supabase.from('transaction_tags').delete().eq('transaction_id', id);
-    await supabase.from('transaction_items').delete().eq('transaction_id', id);
-
-    const { error } = await supabase.from('transactions').delete().eq('id', id)
-
+    const { error } = await supabase.rpc('delete_transaction', { p_id: id })
     if (error) return { success: false, error: error.message }
-
     return { success: true }
 }
