@@ -73,10 +73,10 @@ export default function TransactionsLedgerPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
         <h1 className="title-l text-ink">Movimientos</h1>
 
-        <div className="w-40">
+        <div className="w-full sm:w-44 shrink-0">
           <SearchSelect
             aria-label="Período"
             placeholder="Período..."
