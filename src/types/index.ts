@@ -132,6 +132,8 @@ export interface Account {
   expiry_date?: string | null;  // "12/28"
   credit_limit?: number | null;
   cutoff_day?: number | null;
+  // Dual-currency card: the secondary-currency side points to the primary (shared limit).
+  linked_card_id?: string | null;
   
   // Control de Estado (Borrado Lógico)
   is_active: boolean; 
@@ -252,6 +254,7 @@ export interface EditCreateAccount {
   credit_limit?: number | null;     // Para tarjetas de crédito
   cutoff_day?: number | null;       // Para tarjetas de crédito
   payoff_day?: number | null;       // Para tarjetas de crédito
+  linked_card_id?: string | null;   // Parte en otra moneda de una tarjeta bimoneda
   is_active?: boolean;
   created_at?: string;
   updated_at?: string;
