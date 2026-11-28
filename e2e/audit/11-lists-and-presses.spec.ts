@@ -61,10 +61,22 @@ const firstRow = (page: Page) => rows(page).first().getAttribute('aria-label').t
 )
 
 /** Switches the type filter and waits until the list shows the new results. */
+/**
+ * Switches the type filter and waits until the list shows the new results and
+ * their entrances have finished, so they cannot leak into the next recording
+ * (on a slow runner an entrance could start just after the first row changed).
+ */
 async function switchFilter(page: Page, tab: string) {
   const before = await firstRow(page)
   await filterTab(page, tab).click()
   await expect.poll(() => firstRow(page)).not.toBe(before)
+  // Finished entrances stay in getAnimations() (fill-mode both): wait for running ones.
+  await page.waitForFunction(
+    () =>
+      !document
+        .getAnimations()
+        .some((a) => (a as CSSAnimation).animationName === 'y2-row-enter' && a.playState !== 'finished'),
+  )
 }
 
 async function signInOnInicio(page: Page) {
@@ -88,7 +100,8 @@ test.describe('Listas: solo se mueven cuando su contenido cambia por algo que hi
     await switchFilter(page, 'Todos')
     const entrances = async () =>
       (await rowAnimations(page)).filter((a) => a.name === 'y2-row-enter' && a.visible)
-    await expect.poll(async () => (await entrances()).length).toBeGreaterThanOrEqual(2)
+    // Wait until a row below the first has started, i.e. the stagger is under way.
+    await expect.poll(async () => (await entrances()).some((row) => row.index > 0)).toBe(true)
 
     // Each row waits for its position: 30ms per row above it, capped at the 8th.
     const enters = await entrances()
