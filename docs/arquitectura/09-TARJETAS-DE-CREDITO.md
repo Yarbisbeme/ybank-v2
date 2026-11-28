@@ -1,6 +1,6 @@
 # 09 — Tarjetas de crédito (bimoneda, corte, pago mínimo)
 
-> Estado: **análisis y propuesta**, pendiente de decisiones del dueño (§8) · Fecha: 2026-11-28
+> Estado: **diseño aprobado** (decisiones del dueño en §8) · Fecha: 2026-11-28
 > Origen: caso real en producción. Una tarjeta Lafise bimoneda se registró como dos tarjetas independientes. Un pago del saldo en dólares hecho desde pesos dejó la tarjeta USD con saldo a favor, y la app lo mostró como disponible para gastar.
 
 ## 1. Cómo funciona una tarjeta de crédito en RD
@@ -144,10 +144,10 @@ Datos del dueño:
 - Enlazar sus dos tarjetas Lafise (C4) cuando esté T1, con su autorización.
 - La tarjeta USD ya se puso en 0 con un ajuste (2026-11-28).
 
-## 8. Decisiones pendientes del dueño
+## 8. Decisiones del dueño (2026-11-28)
 
-1. **Devoluciones del comercio (G5):** ¿cuentan como ingreso en los reportes o como una resta al gasto del mes?
-2. **Pagos en efectivo en sucursal (P5):** confirmar que no se grava (no es transferencia electrónica).
-3. **Día límite:** ¿fijo cada mes (ej. el 15) o "N días después del corte"? Hoy `payoff_day` es un día fijo.
-4. **Tasa en pagos USD desde pesos (P3):** ¿la app propone su tasa y la editas con la del comprobante, o la escribes siempre?
-5. **Orden:** T1 → T2 → T3 → T4, o adelantar T4 parcial (tarjeta unificada) apenas esté T1.
+1. **Cashback:** cuenta como **ingreso** (dinero que entró) y se registra en la tarjeta, que baja la deuda. **Devolución de una compra** (sugerido, a confirmar): resta del gasto del mes, porque deshace una compra.
+2. **Pago en efectivo en sucursal:** **no lleva el impuesto**. Confirmado con la guía de la DGII: lo gravado es el "débito a cuenta para pago de tarjeta de crédito" (transferencias, cheques, débitos automáticos). Un pago en efectivo no debita ninguna cuenta. La misma guía confirma que los **consumos con tarjeta están exentos**. Fuente: [DGII, Guía 21 — Impuesto a la emisión de cheques](https://dgii.gov.do/publicacionesOficiales/bibliotecaVirtual/contribuyentes/Otros/Documents/1-Guia%2021-Impuesto%20a%20la%20emisi%C3%B3n%20de%20cheques.pdf). La tasa vigente es 0.20 % (Ley 30-26).
+3. **Fecha límite de pago:** el **mismo día cada mes** (`payoff_day`).
+4. **Tasa en pagos US$ desde pesos:** la app **propone** su tasa y el usuario **puede corregirla** con la del comprobante.
+5. **Orden:** T1 → T2 → T3 → T4.
