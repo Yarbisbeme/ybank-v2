@@ -24,6 +24,7 @@ export {
 } from './search-select';
 export { Segmented, type SegmentedOption, type SegmentedProps } from './Segmented';
 export { SplitRow, type SplitRowItem, type SplitRowProps } from './SplitRow';
+export { Tabs, type TabOption, type TabsProps } from './Tabs';
 export {
   computeSplitSummary,
   formatItemCount,
