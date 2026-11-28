@@ -1,7 +1,7 @@
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 import { ThemeProvider } from "@/components/ui/ThemeProvider";
-import { Bricolage_Grotesque, Inter, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import { Metadata, Viewport } from "next";
 import Script from "next/script"; 
 
@@ -28,21 +28,25 @@ export const metadata: Metadata = {
   },
 };
 
-const bricolage = Bricolage_Grotesque({
-  subsets: ["latin"],
-  weight: ["400", "600", "800"],
+// Self-hosted (latin subset, from Google Fonts; SIL OFL 1.1, see src/app/fonts):
+// with next/font/google every build downloaded them, and a flaky connection
+// between the CI runner and Google failed whole builds. Also always available
+// offline for the PWA. Bricolage Grotesque and Inter are variable fonts.
+const bricolage = localFont({
+  src: "./fonts/bricolage-grotesque.woff2",
+  weight: "400 800",
   variable: "--font-bricolage",
 });
 
-const inter = Inter({ 
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-inter", 
+const inter = localFont({
+  src: "./fonts/inter.woff2",
+  weight: "400 600",
+  variable: "--font-inter",
 });
 
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["500"],
+const jetbrainsMono = localFont({
+  src: "./fonts/jetbrains-mono-500.woff2",
+  weight: "500",
   variable: "--font-jetbrains-mono",
 });
 
