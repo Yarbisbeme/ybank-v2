@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from '@teispace/next-themes';
 import { ChevronLeft, ChevronRight, CreditCard, Plus } from 'lucide-react';
 import type { Account } from '@/types';
@@ -69,6 +69,7 @@ export default function AccountCarousel({
   layoutMode = 'responsive',
   sideContent,
 }: AccountCarouselProps = {}) {
+  const pathname = usePathname();
   const router = useRouter();
   const scrollRef = useRef<HTMLDivElement>(null);
   const openModal = useModalStore((state) => state.openModal);
@@ -263,8 +264,12 @@ export default function AccountCarousel({
   // Cuentas always names its active card (any arrival may pair with it); Inicio
   // names only the tapped card, or the one returning from Cuentas.
   const sharedId = isStackOnly
-    ? activeAccount.id
-    : (openingAccountId ?? focusedAccountId);
+    ? pathname === '/accounts'
+      ? activeAccount.id
+      : null
+    : pathname === '/dashboard'
+      ? (openingAccountId ?? focusedAccountId)
+      : null;
   const desktopSharedId = isDesktop ? sharedId : null;
   const mobileSharedId = isDesktop ? null : sharedId;
 

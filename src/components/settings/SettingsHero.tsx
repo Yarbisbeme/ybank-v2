@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Image from 'next/image';
+import { usePathname } from 'next/navigation';
 import { Camera, Check, ChevronDown, Plus } from 'lucide-react';
 import { useTheme } from '@teispace/next-themes';
 import type { Account, CurrencyCode } from '@/types';
@@ -50,6 +51,7 @@ export function SettingsHero({
   onEditCard,
   onAddAccount,
 }: SettingsHeroProps) {
+  const isSettingsRoute = usePathname() === '/settings';
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [canShareOut, setCanShareOut] = useState(false);
@@ -70,10 +72,10 @@ export function SettingsHero({
   }, [clearOpening]);
 
   useEffect(() => {
-    if (canShareOut) {
+    if (canShareOut && isSettingsRoute) {
       setFocused(primaryAccountIdForShare);
     }
-  }, [canShareOut, primaryAccountIdForShare, setFocused]);
+  }, [canShareOut, isSettingsRoute, primaryAccountIdForShare, setFocused]);
 
   const activeColor = primaryAccount
     ? primaryAccount.color || primaryAccount.institution?.brand_color_primary
@@ -192,7 +194,11 @@ export function SettingsHero({
           {primaryAccount ? (
             <>
               <div className="w-full max-w-84">
-                <SharedCard accountId={canShareOut ? primaryAccount.id : null}>
+                <SharedCard
+                  accountId={
+                    canShareOut && isSettingsRoute ? primaryAccount.id : null
+                  }
+                >
                   <YCard
                     name={primaryAccount.name}
                     balance={primaryAccount.current_balance}
