@@ -154,15 +154,17 @@ export function buildAccountDetailMetrics(
   account: Account,
   row: AccountMonthMetricsRow | null,
   referenceDate: Date = new Date(),
+  cardSummary: { credit_limit: number | null; available: number | null } | null = null,
 ): AccountDetailMetrics {
   const m = row ?? EMPTY_ROW;
   const curMonth = referenceDate.getMonth();
   const prevMonthDate = new Date(referenceDate.getFullYear(), curMonth - 1, 1);
 
-  const barModel = computeAccountBarModel(account, {
-    monthSpend: m.month_spend,
-    monthCount: m.month_count,
-  });
+  const barModel = computeAccountBarModel(
+    account,
+    { monthSpend: m.month_spend, monthCount: m.month_count },
+    cardSummary,
+  );
   const savingsDeltaPct =
     m.prev_month_spend > 0 && m.month_spend < m.prev_month_spend
       ? Math.round(((m.prev_month_spend - m.month_spend) / m.prev_month_spend) * 100)

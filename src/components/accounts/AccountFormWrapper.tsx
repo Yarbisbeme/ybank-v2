@@ -275,6 +275,7 @@ export default function AccountFormWrapper({
         custom_text_theme: accountData.custom_text_theme,
         expiry_date: accountData.expiry_date || undefined,
         cutoff_day: accountData.cutoff_day || undefined,
+        payoff_day: accountData.payoff_day || undefined,
         ...toDbCardStyle(
           {
             base: cardBase,

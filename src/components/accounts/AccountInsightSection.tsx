@@ -3,7 +3,8 @@
 import { useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useAccounts, useProfile } from '@/hooks/useCatalogs';
-import { useAccountMonthMetrics } from '@/hooks/useMetrics';
+import { useAccountMonthMetrics, useCreditCardSummaries } from '@/hooks/useMetrics';
+import { NextPaymentBlock } from './NextPaymentBlock';
 import { useModalStore } from '@/store/useModalStore';
 import { cn } from '@/lib/utils';
 import {
@@ -51,13 +52,20 @@ export default function AccountInsightSection() {
   }, [sortedAccounts, urlAccountId]);
 
   const { data: metricsRow, isLoading: isLoadingMetrics } = useAccountMonthMetrics(activeAccount?.id);
+  const isCard = activeAccount?.type === 'credit_card';
+  const cardList = useMemo(() => (activeAccount && isCard ? [activeAccount] : []), [activeAccount, isCard]);
+  const { summaries } = useCreditCardSummaries(cardList);
+  const cardSummary = activeAccount ? summaries.get(activeAccount.id) ?? null : null;
+  // Dollar side of a dual card, if any (its figures come inside the card's summary and cycle).
+  const secondaryCurrency =
+    (activeAccount && accounts.find((a) => a.linked_card_id === activeAccount.id)?.currency) || null;
 
   const metrics = useMemo(() => {
     if (!activeAccount) {
       return null;
     }
-    return buildAccountDetailMetrics(activeAccount, metricsRow ?? null);
-  }, [activeAccount, metricsRow]);
+    return buildAccountDetailMetrics(activeAccount, metricsRow ?? null, new Date(), cardSummary);
+  }, [activeAccount, metricsRow, cardSummary]);
 
   if (isLoadingAccounts || (isLoadingMetrics && !metricsRow)) {
     return (
@@ -227,7 +235,34 @@ export default function AccountInsightSection() {
       )}
 
       <div className="flex flex-col border-t border-line pt-3.5 min-h-24 justify-start lg:min-h-22">
-        {hasAttentionItems ? (
+        {isCard ? (
+          <>
+            <NextPaymentBlock
+              card={activeAccount}
+              summary={cardSummary}
+              secondaryCurrency={secondaryCurrency}
+            />
+            {metrics.uncategorizedCount > 0 && metrics.firstUncategorizedId ? (
+              <div className="mt-2 flex min-h-10 items-center justify-between gap-3 border-t border-line pt-2">
+                <span className="body-strong text-ink">
+                  Categorizar {metrics.uncategorizedCount}{' '}
+                  {metrics.uncategorizedCount === 1 ? 'movimiento' : 'movimientos'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const id = metrics.firstUncategorizedId;
+                    if (!id) return;
+                    openModal('transaction', { transactionId: id, accountId: activeAccount.id });
+                  }}
+                  className="small text-action hover:underline cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+                >
+                  Revisar
+                </button>
+              </div>
+            ) : null}
+          </>
+        ) : hasAttentionItems ? (
           <>
             <h3 className="label text-ink-2 pb-1.5">Requiere tu atención</h3>
 

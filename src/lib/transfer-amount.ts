@@ -29,3 +29,19 @@ export function transferSourceAmount(tx: TransferLike): number {
   if (!tx.exchange_rate && tx.target_amount != null) return Number(tx.target_amount) || amount
   return amount
 }
+
+/**
+ * What leaves the source account so that `destinationAmount` arrives, at `rate` (DOP per USD,
+ * as on the bank's receipt). Used when people choose how much a card payment should cover
+ * (e.g. US$ 140 of the dollar balance, paid from pesos). Rounded to the cent like the bank.
+ */
+export function sourceAmountForDestination(
+  destinationAmount: number,
+  rate: number,
+  sourceCurrency: string,
+  destinationCurrency: string,
+): number {
+  if (sourceCurrency === destinationCurrency) return destinationAmount
+  const raw = sourceCurrency === 'USD' ? destinationAmount / rate : destinationAmount * rate
+  return Math.round(raw * 100) / 100
+}

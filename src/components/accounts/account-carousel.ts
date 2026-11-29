@@ -41,12 +41,18 @@ export function sortAccountsByPrimary(
 export function computeAccountBarModel(
   account: Account,
   summary: AccountMonthSummary,
+  /** credit_card_summary of the card: its "available" includes the dollar debt (dual cards). */
+  cardSummary?: { credit_limit: number | null; available: number | null } | null,
 ): AccountBarModel {
   const creditLimit = Number(account.credit_limit) || 0;
   const isCreditCard = account.type === 'credit_card' && creditLimit > 0;
-  const creditUsed = isCreditCard
-    ? Math.abs(Math.min(0, Number(account.current_balance) || 0))
-    : 0;
+  const summaryAvailable =
+    cardSummary && cardSummary.available !== null ? Number(cardSummary.available) : null;
+  const creditUsed = !isCreditCard
+    ? 0
+    : summaryAvailable !== null
+      ? Math.max(0, creditLimit - summaryAvailable)
+      : Math.abs(Math.min(0, Number(account.current_balance) || 0));
   const creditAvailable = isCreditCard
     ? Math.max(0, creditLimit - creditUsed)
     : 0;

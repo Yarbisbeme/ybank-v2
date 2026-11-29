@@ -779,6 +779,18 @@
   }
 }
 
+/* A figure that changed because of something the user did (ChangedValue): it settles in place. */
+.y2-value-change {
+  animation: y2-value-change 320ms var(--ease-standard) both;
+}
+
+@keyframes y2-value-change {
+  from {
+    opacity: 0.25;
+    transform: translateY(4px);
+  }
+}
+
 /* A deleted movement folds away so the rows below slide up instead of jumping. */
 .y2-row-collapse {
   display: grid;

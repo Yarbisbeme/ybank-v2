@@ -73,6 +73,15 @@ describe('sortAccountsByPrimary', () => {
 });
 
 describe('computeAccountBarModel', () => {
+  // A dual-currency card: the dollar debt also uses the shared limit. Postgres already
+  // converted it into "available" (credit_card_summary); the bar must agree with the card face.
+  it('uses the card summary when there is one, so dollar debt counts', () => {
+    const dual = makeAccount({ type: 'credit_card', credit_limit: 10000, current_balance: -2000 });
+    expect(
+      computeAccountBarModel(dual, { monthSpend: 0, monthCount: 0 }, { credit_limit: 10000, available: 6500 }),
+    ).toMatchObject({ creditUsed: 3500, creditAvailable: 6500, percent: 35, creditTone: 'pending' });
+  });
+
   it('computes available limit, cutoff day, clamped utilization, and semantic tones', () => {
     const low = makeAccount({
       type: 'credit_card',
