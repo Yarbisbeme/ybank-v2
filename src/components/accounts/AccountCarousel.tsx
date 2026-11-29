@@ -10,7 +10,8 @@ import {
   useProfile,
   useUpdateProfile,
 } from '@/hooks/useCatalogs';
-import { useAccountMonthMetrics } from '@/hooks/useMetrics';
+import { useAccountMonthMetrics, useCreditCardSummaries } from '@/hooks/useMetrics';
+import { visibleCards } from '@/lib/credit-card';
 import { useMediaQuery, MD_UP } from '@/hooks/useMediaQuery';
 import { useModalStore } from '@/store/useModalStore';
 import { useCardContinuityStore } from '@/store/useCardContinuityStore';
@@ -124,10 +125,12 @@ export default function AccountCarousel({
 
   const primaryAccountId = profile?.primary_account_id;
 
+  // A dual-currency card is shown once: its dollar side lives inside the primary.
   const sortedAccounts = useMemo(
-    () => sortAccountsByPrimary(accounts, primaryAccountId),
+    () => sortAccountsByPrimary(visibleCards(accounts), primaryAccountId),
     [accounts, primaryAccountId],
   );
+  const { faces: creditFaces } = useCreditCardSummaries(sortedAccounts);
 
   const safeIndex = resolveCarouselIndex(sortedAccounts, selection.selectedId);
   const activeAccount = sortedAccounts[safeIndex];
@@ -284,19 +287,22 @@ export default function AccountCarousel({
     favoriteAccountId: profile?.primary_account_id,
     onToggleFavorite: handleToggleFavorite,
     onAddAccount: () => openModal('account'),
+    creditFaces,
   };
 
   const isStackOnly = layoutMode === 'stack';
   // Cuentas always names its active card (any arrival may pair with it); Inicio
   // names only the tapped card, the one returning from Cuentas/Settings, or
   // the focused favorite card when navigating directly to /settings.
-  const sharedId = isStackOnly
-    ? pathname === '/accounts'
-      ? activeAccount.id
-      : null
-    : pathname === '/dashboard'
-      ? (openingAccountId ?? focusedAccountId)
-      : null;
+  const sharedId = !isHydrated
+    ? null
+    : isStackOnly
+      ? pathname === '/accounts'
+        ? activeAccount.id
+        : null
+      : pathname === '/dashboard'
+        ? (openingAccountId ?? focusedAccountId)
+        : null;
   const desktopSharedId = isDesktop ? sharedId : null;
   const mobileSharedId = isDesktop ? null : sharedId;
 
@@ -304,6 +310,7 @@ export default function AccountCarousel({
     <>
       <section
         aria-label="Tus tarjetas"
+        data-tour={isStackOnly ? 'accounts-stage' : undefined}
       style={{
         backgroundColor: hexToWash(activeColor ?? '', getCardWashAlpha(isDark)),
       }}
@@ -375,6 +382,7 @@ export default function AccountCarousel({
                     name={acc.name}
                     balance={acc.current_balance}
                     creditLimit={acc.credit_limit}
+                    creditFace={creditFaces.get(acc.id) ?? null}
                     currency={acc.currency}
                     accountType={acc.type}
                     bankName={acc.institution?.name}
@@ -415,16 +423,12 @@ export default function AccountCarousel({
           }
         >
           <div className={sideContent ? 'lg:col-span-7' : 'w-full'}>
-            <div className="hidden md:block">
+            <div className="-mx-5 md:mx-0">
               <CardStack
                 {...sharedStackProps}
-                cardWidth={310}
-                sharedAccountId={desktopSharedId}
+                cardWidth={isDesktop ? 310 : 290}
+                sharedAccountId={sharedId}
               />
-            </div>
-
-            <div className="md:hidden -mx-5">
-              <CardStack {...sharedStackProps} sharedAccountId={mobileSharedId} />
             </div>
           </div>
 

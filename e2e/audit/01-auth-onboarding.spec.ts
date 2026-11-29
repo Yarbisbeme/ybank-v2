@@ -33,6 +33,11 @@ test('sign up with email → onboarding → dashboard', async ({ page }) => {
   // button" while step 3 was on screen pressed step 3's "next" again).
   await page.getByRole('button', { name: /entrar a ybank/i }).click()
   await page.waitForURL(/dashboard/, { timeout: 30_000 })
+  const skipTour = page.getByRole('button', { name: 'Saltar' })
+  if (await skipTour.isVisible().catch(() => false)) {
+    await skipTour.click()
+    await expect(skipTour).toBeHidden()
+  }
   await snap(page, '05-dashboard-first-load', errors)
   expect(page.url()).toMatch(/dashboard/)
 })

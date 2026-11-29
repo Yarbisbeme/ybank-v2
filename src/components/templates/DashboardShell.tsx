@@ -14,6 +14,7 @@ import { useFilterStore } from '@/store/useFilterStore';
 import { useModalStore } from '@/store/useModalStore';
 import { Button, IconButton, YMark } from '@/components/atoms';
 import {
+  AppTour,
   BottomNav,
   CommandPalette,
   MobileNavDrawer,
@@ -426,6 +427,8 @@ export function DashboardShell({
           router.push(`/transactions?tagId=${tag.id}`);
         }}
       />
+
+      <AppTour />
     </div>
   );
 }
