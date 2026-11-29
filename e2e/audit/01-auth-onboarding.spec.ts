@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { newAuditEmail, saveAuditUser, snap, watch } from './helpers'
+import { newAuditEmail, saveAuditUser, snap, sql, watch } from './helpers'
 
 // Creates the user the later specs share ("Nómina" = 25,000 DOP + default "Efectivo").
 
@@ -33,11 +33,16 @@ test('sign up with email → onboarding → dashboard', async ({ page }) => {
   // button" while step 3 was on screen pressed step 3's "next" again).
   await page.getByRole('button', { name: /entrar a ybank/i }).click()
   await page.waitForURL(/dashboard/, { timeout: 30_000 })
+  // A new user gets the tour, which covers the whole screen. It opens once the profile loads,
+  // so wait for it: an instant isVisible() check missed it and left it blocking every later spec.
   const skipTour = page.getByRole('button', { name: 'Saltar' })
-  if (await skipTour.isVisible().catch(() => false)) {
-    await skipTour.click()
-    await expect(skipTour).toBeHidden()
-  }
+  await expect(skipTour).toBeVisible({ timeout: 15_000 })
+  await skipTour.click()
+  await expect(skipTour).toBeHidden()
+  // Persisted, so later specs (new sessions of the same user) don't get it again.
+  await expect
+    .poll(() => sql(`select p.tour_completed from profiles p join auth.users u on u.id = p.id where u.email = '${email}'`))
+    .toBe('t')
   await snap(page, '05-dashboard-first-load', errors)
   expect(page.url()).toMatch(/dashboard/)
 })
