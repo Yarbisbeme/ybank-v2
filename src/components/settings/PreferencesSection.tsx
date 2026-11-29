@@ -25,7 +25,10 @@ import {
   TextInput,
   type TabOption,
 } from '@/components/molecules';
-import type { AppearancePreviewMode } from '@/components/organisms';
+import {
+  startAppTour,
+  type AppearancePreviewMode,
+} from '@/components/organisms';
 import { AppearanceTabPanel } from './AppearanceTabPanel';
 import { SettingsHero } from './SettingsHero';
 
@@ -668,6 +671,23 @@ export default function PreferencesSection() {
                   toast.info('Idioma guardado localmente. Multiidioma completo en camino.');
                 }}
               />
+            </div>
+
+            <div className="border-t border-line pt-5 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="title-s text-ink">Guía rápida</h2>
+                <p className="small text-ink-2">
+                  Recorre las 4 pantallas clave de YBank en cinco pasos.
+                </p>
+              </div>
+
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => startAppTour()}
+              >
+                Ver guía rápida
+              </Button>
             </div>
 
             <div className="border-t border-line pt-5 flex flex-wrap items-center justify-between gap-4">

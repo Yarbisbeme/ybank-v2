@@ -41,6 +41,10 @@ export async function updateProfile(payload: ProfileUpdateInput) {
     updateData.primary_account_id = payload.primary_account_id;
   }
 
+  if (payload.tour_completed !== undefined) {
+    updateData.tour_completed = payload.tour_completed;
+  }
+
   const { data, error } = await supabase
     .from('profiles')
     .update(updateData) // Pasamos el objeto limpio

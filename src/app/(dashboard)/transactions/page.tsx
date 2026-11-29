@@ -42,7 +42,11 @@ export default function TransactionsLedgerPage() {
     <div className="flex flex-col gap-5">
       <h1 className="title-l text-ink">Movimientos</h1>
 
-      <section aria-label="Listado de movimientos" className="flex flex-col gap-5">
+      <section
+        aria-label="Listado de movimientos"
+        data-tour="transactions-ledger"
+        className="flex flex-col gap-5"
+      >
         <TransactionFilterBar variant="ledger" />
         <ClientTransactionTable
           groupByDay

@@ -1,3 +1,13 @@
+export { AppTour } from './AppTour';
+export {
+  APP_TOUR_STEPS,
+  START_APP_TOUR_EVENT,
+  computeTourCardPlacement,
+  startAppTour,
+  type TourPlacement,
+  type TourRect,
+  type TourStepDefinition,
+} from './app-tour';
 export { BottomNav, type BottomNavProps } from './BottomNav';
 export { CardStack, type CardStackProps } from './CardStack';
 export { CommandPalette, type CommandPaletteProps } from './CommandPalette';
