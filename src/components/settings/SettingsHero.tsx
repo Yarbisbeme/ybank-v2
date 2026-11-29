@@ -78,7 +78,7 @@ export function SettingsHero({
       className="w-full px-5 md:px-6 lg:px-10 pt-9 pb-6 md:pt-14 md:pb-7 lg:py-8 transition-colors duration-250"
     >
       <div className="mx-auto max-w-6xl grid grid-cols-1 gap-6 items-start md:flex md:flex-row md:items-center md:justify-center md:gap-10 lg:grid lg:grid-cols-12 lg:gap-10 lg:items-start">
-        <div className="w-full max-w-84 mx-auto md:w-auto md:max-w-64 md:mx-0 md:shrink-0 lg:w-full lg:max-w-none lg:col-span-7 flex flex-row md:flex-col lg:flex-row items-center lg:items-start md:text-center lg:text-left gap-4 lg:gap-5">
+        <div className="w-fit max-w-84 mx-auto md:w-auto md:max-w-64 md:mx-0 md:shrink-0 lg:w-full lg:max-w-none lg:col-span-7 flex flex-row md:flex-col lg:flex-row items-center lg:items-start md:text-center lg:text-left gap-3.5 md:gap-4 lg:gap-5">
           <button
             type="button"
             disabled={isUploading}
@@ -86,7 +86,7 @@ export function SettingsHero({
               isUploading ? 'Subiendo foto de perfil' : 'Cambiar foto de perfil'
             }
             onClick={() => fileInputRef.current?.click()}
-            className="group relative h-24 w-24 md:h-28 md:w-28 shrink-0 overflow-hidden rounded-tile border border-line-strong bg-surface flex items-center justify-center cursor-pointer disabled:cursor-wait focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+            className="group relative h-20 w-20 md:h-28 md:w-28 shrink-0 overflow-hidden rounded-tile border border-line-strong bg-surface flex items-center justify-center cursor-pointer disabled:cursor-wait focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
           >
             {avatarUrl ? (
               <Image
@@ -98,7 +98,7 @@ export function SettingsHero({
                 className="h-full w-full object-cover"
               />
             ) : (
-              <span className="title-l text-ink">{initials}</span>
+              <span className="title md:title-l text-ink">{initials}</span>
             )}
 
             <span
@@ -114,7 +114,7 @@ export function SettingsHero({
             {!isUploading ? (
               <span
                 aria-hidden="true"
-                className="absolute bottom-1.5 right-1.5 flex h-7 w-7 items-center justify-center rounded-chip border border-line bg-surface text-ink transition-opacity duration-150 group-hover:opacity-0"
+                className="absolute bottom-1 right-1 md:bottom-1.5 md:right-1.5 flex h-6 w-6 md:h-7 md:w-7 items-center justify-center rounded-chip border border-line bg-surface text-ink transition-opacity duration-150 group-hover:opacity-0"
               >
                 <Camera size={14} strokeWidth={2} />
               </span>
@@ -135,9 +135,9 @@ export function SettingsHero({
             className="hidden"
           />
 
-          <div className="flex-1 md:flex-none lg:flex-1 w-full min-w-0 flex flex-col gap-3 md:items-center lg:items-start">
+          <div className="w-auto md:w-full md:flex-none lg:flex-1 min-w-0 flex flex-col gap-2 md:gap-3 md:items-center lg:items-start">
             <div className="w-full min-w-0">
-              <h1 className="title-l text-ink truncate">
+              <h1 className="title md:title-l text-ink truncate">
                 {fullName || 'Usuario'}
               </h1>
               {email ? (
@@ -145,7 +145,7 @@ export function SettingsHero({
               ) : null}
             </div>
 
-            <div className="flex flex-wrap items-baseline justify-start md:justify-center lg:justify-start gap-x-6 gap-y-2">
+            <div className="flex flex-wrap items-baseline justify-start md:justify-center lg:justify-start gap-x-5 md:gap-x-6 gap-y-1.5 md:gap-y-2">
               <div className="flex flex-col md:items-center lg:items-start">
                 <span className="label text-ink-2">Cuentas</span>
                 <span className="body-strong text-ink tabular-nums">
