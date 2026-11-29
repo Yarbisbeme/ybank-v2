@@ -108,8 +108,10 @@ npm run db:types     # regenera src/shared/supabase/database.types.ts desde el p
 
 ## 10. UI / UX
 
-- Componentes base en `src/components/ui` (shadcn + Tailwind 4 + `cva`).
-- Accesibilidad: controles interactivos con su rol (`button`, `option`…), operables con teclado. Hoy `SearchableDropdown` no lo es (auditoría U3).
+**Antes de diseñar o tocar interfaz, lee la skill de diseño [`.claude/skills/ybank-design/`](.claude/skills/ybank-design/SKILL.md)**: meta de la app, roles, prioridades, proceso (escenarios BDD aprobados antes del código), movimiento, honestidad de los datos, anti-patrones de UI generada por IA, tokens, componentes y las decisiones ya tomadas por el dueño.
+
+- Componentes propios en `src/components/` (`atoms`, `molecules`, `organisms`, `templates`; Tailwind 4 + `cva`). Tokens en `src/styles/tokens.css`.
+- Accesibilidad: controles interactivos con su rol (`button`, `option`…), operables con teclado.
 - Estados vacíos y de error explícitos: nunca un spinner que pueda quedar girando para siempre (ver arreglos en `CreditHealthBento` y `ClientTransactionTable`).
 - La app no es un banco: nada de textos que lo sugieran ("fondos asegurados", "tarjetas físicas").
 - Iconos: preferir `lucide-react` (Iconify descarga iconos en runtime y falla offline).

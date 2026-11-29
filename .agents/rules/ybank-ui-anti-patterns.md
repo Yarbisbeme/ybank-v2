@@ -4,6 +4,8 @@ trigger: always_on
 
 # Regla UI/UX — Estándar Anti-Patrones IA YBank 2.0 ("Control con juego")
 
+> **Lee también la skill compartida [`.claude/skills/ybank-design/`](../../.claude/skills/ybank-design/SKILL.md)** (meta, roles, prioridades, proceso BDD → aprobación → TDD, movimiento y decisiones del dueño). Si algo choca, manda ella.
+
 Toda modificación de interfaz en YBank v2 debe seguir estrictamente el sistema de diseño **YBank 2.0 ("Control con juego")**: software financiero personal plano, nítido, directo y con personalidad propia nacida del usuario (su tarjeta) y de la marca (la Y de dos hojas). Queda estrictamente prohibido generar UI genérica con estética "AI slop".
 
 ---
