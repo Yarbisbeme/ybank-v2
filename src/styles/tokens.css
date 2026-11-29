@@ -856,6 +856,15 @@
   animation: none;
 }
 
+/* When navigating to/from a route without the top header, fade it with the page instead of freezing on top. */
+::view-transition-old(y2-header):only-child {
+  animation: y2-page-out var(--page-exit-duration) ease-in both;
+}
+
+::view-transition-new(y2-header):only-child {
+  animation: y2-page-in var(--page-enter-duration) var(--ease-standard) var(--page-exit-duration) both;
+}
+
 @keyframes y2-page-out {
   to {
     opacity: 0;

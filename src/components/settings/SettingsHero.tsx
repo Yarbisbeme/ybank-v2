@@ -77,24 +77,65 @@ export function SettingsHero({
       }}
       className="w-full px-5 md:px-6 lg:px-10 py-6 md:pt-14 md:pb-7 lg:py-8 transition-colors duration-250"
     >
-      <div className="mx-auto max-w-6xl grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-10 items-center">
-        <div className="md:col-span-6 lg:col-span-7 flex flex-col gap-5">
-          <div className="flex items-center gap-4">
-            <div className="relative h-16 w-16 md:h-20 md:w-20 shrink-0 overflow-hidden rounded-tile border border-line-strong bg-surface flex items-center justify-center">
-              {avatarUrl ? (
-                <Image
-                  src={avatarUrl}
-                  alt={fullName || 'Avatar'}
-                  width={80}
-                  height={80}
-                  unoptimized
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <span className="title text-ink">{initials}</span>
-              )}
-            </div>
+      <div className="mx-auto max-w-6xl grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-10 items-start">
+        <div className="md:col-span-6 lg:col-span-7 flex items-start gap-4 md:gap-5">
+          <button
+            type="button"
+            disabled={isUploading}
+            aria-label={
+              isUploading ? 'Subiendo foto de perfil' : 'Cambiar foto de perfil'
+            }
+            onClick={() => fileInputRef.current?.click()}
+            className="group relative h-24 w-24 md:h-28 md:w-28 shrink-0 overflow-hidden rounded-tile border border-line-strong bg-surface flex items-center justify-center cursor-pointer disabled:cursor-wait focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+          >
+            {avatarUrl ? (
+              <Image
+                src={avatarUrl}
+                alt={fullName || 'Avatar'}
+                width={112}
+                height={112}
+                unoptimized
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <span className="title-l text-ink">{initials}</span>
+            )}
 
+            <span
+              aria-hidden="true"
+              className={cn(
+                'absolute inset-0 flex items-center justify-center bg-ink/75 text-canvas label transition-opacity duration-150',
+                isUploading ? 'opacity-100' : 'opacity-0 group-hover:opacity-100',
+              )}
+            >
+              {isUploading ? 'Subiendo...' : 'Cambiar'}
+            </span>
+
+            {!isUploading ? (
+              <span
+                aria-hidden="true"
+                className="absolute bottom-1.5 right-1.5 flex h-7 w-7 items-center justify-center rounded-chip border border-line bg-surface text-ink transition-opacity duration-150 group-hover:opacity-0"
+              >
+                <Camera size={14} strokeWidth={2} />
+              </span>
+            ) : null}
+          </button>
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/png, image/jpeg, image/webp"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) {
+                onAvatarFileSelect(file);
+              }
+              event.target.value = '';
+            }}
+            className="hidden"
+          />
+
+          <div className="flex-1 min-w-0 flex flex-col gap-3">
             <div className="min-w-0">
               <h1 className="title-l text-ink truncate">
                 {fullName || 'Usuario'}
@@ -103,56 +144,29 @@ export function SettingsHero({
                 <p className="small text-ink-2 truncate">{email}</p>
               ) : null}
             </div>
-          </div>
 
-          <div className="flex flex-wrap items-baseline gap-x-7 gap-y-2">
-            <div className="flex flex-col">
-              <span className="label text-ink-2">Cuentas</span>
-              <span className="body-strong text-ink tabular-nums">
-                {accounts.length} {accounts.length === 1 ? 'activa' : 'activas'}
-              </span>
-            </div>
-
-            <div className="flex flex-col">
-              <span className="label text-ink-2">Moneda</span>
-              <span className="body-strong text-ink">{activeCurrency}</span>
-            </div>
-
-            {monthlyGoal > 0 ? (
+            <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
               <div className="flex flex-col">
-                <span className="label text-ink-2">Meta mensual</span>
+                <span className="label text-ink-2">Cuentas</span>
                 <span className="body-strong text-ink tabular-nums">
-                  {formatMoney(monthlyGoal, { currency: activeCurrency })}
+                  {accounts.length} {accounts.length === 1 ? 'activa' : 'activas'}
                 </span>
               </div>
-            ) : null}
-          </div>
 
-          <div className="flex items-center gap-2.5">
-            <Button
-              variant="secondary"
-              size="sm"
-              loading={isUploading}
-              loadingLabel="Subiendo..."
-              leftIcon={<Camera size={14} strokeWidth={2} />}
-              onClick={() => fileInputRef.current?.click()}
-            >
-              Cambiar foto
-            </Button>
+              <div className="flex flex-col">
+                <span className="label text-ink-2">Moneda</span>
+                <span className="body-strong text-ink">{activeCurrency}</span>
+              </div>
 
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/png, image/jpeg, image/webp"
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (file) {
-                  onAvatarFileSelect(file);
-                }
-                event.target.value = '';
-              }}
-              className="hidden"
-            />
+              {monthlyGoal > 0 ? (
+                <div className="flex flex-col">
+                  <span className="label text-ink-2">Meta mensual</span>
+                  <span className="body-strong text-ink tabular-nums">
+                    {formatMoney(monthlyGoal, { currency: activeCurrency })}
+                  </span>
+                </div>
+              ) : null}
+            </div>
           </div>
         </div>
 
