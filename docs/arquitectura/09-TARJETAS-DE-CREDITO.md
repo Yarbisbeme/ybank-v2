@@ -134,8 +134,8 @@ En la UI se elige **la tarjeta** y luego **la moneda** (RD$ / US$). La app usa l
 
 | Fase | Qué | Quién |
 |---|---|---|
-| T1 | Enlace bimoneda + límite compartido + `credit_card_summary` (deudas, saldo a favor, disponible) + creación atómica + enlazar existentes (C4) | Backend |
-| T2 | Corte: `payoff_day` en uso, `card_statements`, balance al corte, pendiente, pago mínimo manual, atajos de pago | Backend |
+| T1 ✅ | Enlace bimoneda + límite compartido + `credit_card_summary` (deudas, saldo a favor, disponible) + creación atómica + enlazar existentes (C4) | Backend (`20261129100000_dual_currency_cards.sql`) |
+| T2 ✅ | Corte: `payoff_day` en uso, `card_statements`, balance al corte, pendiente, pago mínimo manual (`credit_card_cycle`, `record_card_statement`). Los atajos de pago van en T4 | Backend (`20261129120000_card_statement_cycle.sql`) |
 | T3 | Exención de impuesto para pagos desde efectivo (P5); tasa editable en pagos entre monedas (P3) | Backend |
 | T4 | Pantallas de §5 | UI |
 | T5 | Corte y pago mínimo desde el correo del banco | Ingesta (doc 06) |
