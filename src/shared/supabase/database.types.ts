@@ -619,6 +619,7 @@ export type Database = {
         Args: {
           p_description: string
           p_destination: string
+          p_source: string
           p_type: Database["public"]["Enums"]["transaction_type"]
         }
         Returns: string
