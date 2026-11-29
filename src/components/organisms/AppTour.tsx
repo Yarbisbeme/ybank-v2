@@ -12,6 +12,7 @@ import {
   APP_TOUR_STEPS,
   START_APP_TOUR_EVENT,
   computeTourCardPlacement,
+  padTourTargetRect,
   type TourRect,
 } from './app-tour';
 
@@ -20,7 +21,6 @@ interface TourProfileShape {
   tour_completed?: boolean | null;
 }
 
-const TARGET_PADDING_PX = 10;
 const ROUTE_SETTLE_DELAY_MS = 220;
 
 function findVisibleTarget(selector: string): HTMLElement | null {
@@ -32,25 +32,6 @@ function findVisibleTarget(selector: string): HTMLElement | null {
     }
   }
   return null;
-}
-
-function padRect(rect: DOMRect, viewport: { width: number; height: number }): TourRect {
-  const left = Math.max(8, Math.round(rect.left - TARGET_PADDING_PX));
-  const top = Math.max(8, Math.round(rect.top - TARGET_PADDING_PX));
-  const right = Math.min(
-    viewport.width - 8,
-    Math.round(rect.right + TARGET_PADDING_PX),
-  );
-  const bottom = Math.min(
-    viewport.height - 8,
-    Math.round(rect.bottom + TARGET_PADDING_PX),
-  );
-  return {
-    left,
-    top,
-    width: Math.max(0, right - left),
-    height: Math.max(0, bottom - top),
-  };
 }
 
 /** Interactive 5-step multi-screen spotlight tour persisted via profiles.tour_completed. */
@@ -233,7 +214,7 @@ export function AppTour() {
         }
       }
 
-      setTargetRect(padRect(targetEl.getBoundingClientRect(), vp));
+      setTargetRect(padTourTargetRect(targetEl.getBoundingClientRect(), vp));
 
       if (isRouteSettling && settleTimerId === 0) {
         settleTimerId = window.setTimeout(
@@ -242,7 +223,7 @@ export function AppTour() {
             const settledEl = findVisibleTarget(step.target);
             if (settledEl) {
               setTargetRect(
-                padRect(settledEl.getBoundingClientRect(), {
+                padTourTargetRect(settledEl.getBoundingClientRect(), {
                   width: window.innerWidth,
                   height: window.innerHeight,
                 }),

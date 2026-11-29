@@ -67,6 +67,54 @@ export const APP_TOUR_STEPS: TourStepDefinition[] = [
 
 const VIEWPORT_MARGIN_PX = 16;
 const TARGET_GAP_PX = 14;
+const EDGE_MARGIN_PX = 3;
+const COMPACT_TARGET_MAX_PX = 120;
+
+export interface RawBoundingRect {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Expands a target bounding rect for the spotlight halo while keeping padding
+ * symmetric around compact controls near viewport edges (e.g. mobile BottomNav +).
+ */
+export function padTourTargetRect(
+  rect: RawBoundingRect,
+  viewport: { width: number; height: number },
+  padding = 10,
+): TourRect {
+  const availLeft = rect.left - EDGE_MARGIN_PX;
+  const availRight = viewport.width - EDGE_MARGIN_PX - rect.right;
+  const availTop = rect.top - EDGE_MARGIN_PX;
+  const availBottom = viewport.height - EDGE_MARGIN_PX - rect.bottom;
+
+  const isCompact =
+    rect.width <= COMPACT_TARGET_MAX_PX && rect.height <= COMPACT_TARGET_MAX_PX;
+
+  const padX = isCompact
+    ? Math.max(0, Math.floor(Math.min(padding, availLeft, availRight, availTop, availBottom)))
+    : Math.max(0, Math.floor(Math.min(padding, availLeft, availRight)));
+  const padY = isCompact
+    ? padX
+    : Math.max(0, Math.floor(Math.min(padding, availTop, availBottom)));
+
+  const left = Math.max(EDGE_MARGIN_PX, Math.round(rect.left - padX));
+  const top = Math.max(EDGE_MARGIN_PX, Math.round(rect.top - padY));
+  const right = Math.min(viewport.width - EDGE_MARGIN_PX, Math.round(rect.right + padX));
+  const bottom = Math.min(viewport.height - EDGE_MARGIN_PX, Math.round(rect.bottom + padY));
+
+  return {
+    left,
+    top,
+    width: Math.max(0, right - left),
+    height: Math.max(0, bottom - top),
+  };
+}
 
 /** Computes a clamped floating card position below, above, or centered over the target. */
 export function computeTourCardPlacement(
