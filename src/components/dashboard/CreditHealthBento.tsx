@@ -5,6 +5,8 @@ import { useAccounts } from '@/hooks/useCatalogs';
 import { useModalStore } from '@/store/useModalStore';
 import { useYBankStore } from '@/store/useYBankStore';
 import { HealthMeter } from '@/components/organisms';
+import { useCreditCardSummaries } from '@/hooks/useMetrics';
+import { visibleCards } from '@/lib/credit-card';
 
 /** Connects active credit card utilization and currency conversion state to HealthMeter ink block. */
 export default function CreditHealthBento() {
@@ -12,15 +14,22 @@ export default function CreditHealthBento() {
   const { data: accounts = [], isLoading } = useAccounts();
   const openModal = useModalStore((state) => state.openModal);
 
+  // One entry per card: the dollar side of a dual card is inside its summary.
   const cards = useMemo(
-    () => accounts.filter((a) => a.type === 'credit_card' && a.is_active),
+    () => visibleCards(accounts.filter((a) => a.type === 'credit_card' && a.is_active)),
     [accounts],
   );
+  const { summaries } = useCreditCardSummaries(cards);
 
-  const hasMixedCurrencies = cards.some((c) => c.currency !== currency);
   const hasRate = Boolean(preferredRate?.rate);
-  const isWaitingForRate = hasMixedCurrencies && !hasRate && isCalculatingRate;
-  const isRateUnavailable = hasMixedCurrencies && !hasRate && !isCalculatingRate;
+  // A rate is needed to convert dollar debt into the shared limit, or a card in
+  // another currency into the one shown.
+  const needsRate = cards.some(
+    (card) =>
+      card.currency !== currency || (summaries.get(card.id)?.debt_secondary ?? 0) > 0,
+  );
+  const isWaitingForRate = needsRate && !hasRate && isCalculatingRate;
+  const isRateUnavailable = needsRate && !hasRate && !isCalculatingRate;
   const isActuallyLoading = (isLoading && accounts.length === 0) || isWaitingForRate;
 
   const creditStats = useMemo(() => {
@@ -32,22 +41,23 @@ export default function CreditHealthBento() {
     let totalUsed = 0;
 
     for (const card of cards) {
+      const summary = summaries.get(card.id);
+      // Cards without a limit have no "used" share (only debt): left out of the meter.
+      if (!summary || summary.available === null || !summary.credit_limit) {
+        continue;
+      }
       let rateMultiplier = 1;
       if (preferredRate && preferredRate.rate) {
-        if (currency === 'DOP' && card.currency === 'USD') {
+        if (currency === 'DOP' && summary.currency === 'USD') {
           rateMultiplier = preferredRate.rate;
-        } else if (currency === 'USD' && card.currency === 'DOP') {
+        } else if (currency === 'USD' && summary.currency === 'DOP') {
           rateMultiplier = 1 / preferredRate.rate;
         }
       }
-
-      const limit = Number(card.credit_limit) || 0;
+      const limit = Number(summary.credit_limit);
+      // Postgres already converted the dollar debt into "available".
       totalLimit += limit * rateMultiplier;
-
-      const balance = Number(card.current_balance) || 0;
-      if (balance < 0) {
-        totalUsed += Math.abs(balance) * rateMultiplier;
-      }
+      totalUsed += Math.max(0, limit - Number(summary.available)) * rateMultiplier;
     }
 
     const today = new Date().getDate();
@@ -62,7 +72,7 @@ export default function CreditHealthBento() {
       totalUsed,
       nearestCutoff,
     };
-  }, [cards, currency, preferredRate, isWaitingForRate, isRateUnavailable]);
+  }, [cards, summaries, currency, preferredRate, isWaitingForRate, isRateUnavailable]);
 
   return (
     <HealthMeter

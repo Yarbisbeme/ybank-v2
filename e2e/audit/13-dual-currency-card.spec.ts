@@ -29,7 +29,7 @@ test('dual-currency card: one shared limit, edits keep the other currency', asyn
   await signIn(page)
 
   // Peso side: the bank shows RD$ 16,000 available. The USD debt (10) must stay as it is.
-  let editor = await openEditor(page, dop, 'Bimoneda RD')
+  const editor = await openEditor(page, dop, 'Bimoneda RD')
   await editor.locator('#acc-available').fill('16000')
   await editor.getByRole('button', { name: /guardar cambios/i }).click()
   await expect.poll(() => sql(`select current_balance from accounts where id = '${dop}'`)).not.toBe('-3000')
@@ -41,10 +41,10 @@ test('dual-currency card: one shared limit, edits keep the other currency', asyn
   expect(sql(`select count(*) from public.account_balance_check() where account_id in ('${dop}', '${usd}') and abs(difference) > 0.005`)).toBe('0')
   await snap(page, '60-dual-card-edit', errors)
 
-  // Dollar side: no limit asked, a note explains it; other fields still save.
-  editor = await openEditor(page, usd, 'Bimoneda US')
-  await expect(editor.getByText(/parte en USD de una tarjeta bimoneda/i)).toBeVisible()
-  await editor.getByRole('button', { name: /guardar cambios/i }).click()
-  await expect(editor).toBeHidden()
+  // The dollar side is not a card of its own (T4a): a link to it opens the peso card, whose
+  // editor kept the dollar debt above. Editing the dollar debt comes with the unified editor (T4d).
+  await page.goto(`/accounts?accountId=${usd}`)
+  await page.waitForURL(new RegExp(`accountId=${dop}`))
+  await expect(page.getByRole('button', { name: 'Abrir cuenta Bimoneda US' })).toHaveCount(0)
   expect(sql(`select current_balance || ' ' || coalesce(credit_limit::text, 'none') from accounts where id = '${usd}'`)).toBe('-10 none')
 })

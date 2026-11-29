@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAccounts, useProfile } from '@/hooks/useCatalogs';
 import { useModalStore } from '@/store/useModalStore';
+import { primaryCardIdOf, visibleCards } from '@/lib/credit-card';
 import AccountCarousel from './AccountCarousel';
 import AccountInsightSection from './AccountInsightSection';
 
@@ -18,11 +19,13 @@ export default function AccountStageSelector({
   const { data: accounts = [] } = useAccounts();
   const { data: profile } = useProfile();
 
-  const targetId =
-    initialAccountId || profile?.primary_account_id || accounts[0]?.id || null;
+  const requestedId =
+    initialAccountId || profile?.primary_account_id || visibleCards(accounts)[0]?.id || null;
+  // A link to the dollar side of a dual card opens the card it belongs to.
+  const targetId = requestedId ? primaryCardIdOf(requestedId, accounts) : null;
 
   useEffect(() => {
-    if (accounts.length === 0 || initialAccountId || !targetId) {
+    if (accounts.length === 0 || !targetId || initialAccountId === targetId) {
       return;
     }
     router.replace(`/accounts?accountId=${targetId}`, { scroll: false });
