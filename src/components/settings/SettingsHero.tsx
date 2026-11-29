@@ -77,8 +77,8 @@ export function SettingsHero({
       }}
       className="w-full px-5 md:px-6 lg:px-10 py-6 md:pt-14 md:pb-7 lg:py-8 transition-colors duration-250"
     >
-      <div className="mx-auto max-w-6xl grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-10 items-start">
-        <div className="md:col-span-6 lg:col-span-7 flex items-start gap-4 md:gap-5">
+      <div className="mx-auto max-w-6xl grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-10 items-start md:items-center lg:items-start">
+        <div className="w-full max-w-84 mx-auto md:max-w-none md:mx-0 md:col-span-6 lg:col-span-7 flex flex-row md:flex-col lg:flex-row items-start md:items-center lg:items-start md:text-center lg:text-left gap-4 lg:gap-5">
           <button
             type="button"
             disabled={isUploading}
@@ -135,8 +135,8 @@ export function SettingsHero({
             className="hidden"
           />
 
-          <div className="flex-1 min-w-0 flex flex-col gap-3">
-            <div className="min-w-0">
+          <div className="flex-1 md:flex-none lg:flex-1 w-full min-w-0 flex flex-col gap-3 md:items-center lg:items-start">
+            <div className="w-full min-w-0">
               <h1 className="title-l text-ink truncate">
                 {fullName || 'Usuario'}
               </h1>
@@ -145,21 +145,21 @@ export function SettingsHero({
               ) : null}
             </div>
 
-            <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
-              <div className="flex flex-col">
+            <div className="flex flex-wrap items-baseline justify-start md:justify-center lg:justify-start gap-x-6 gap-y-2">
+              <div className="flex flex-col md:items-center lg:items-start">
                 <span className="label text-ink-2">Cuentas</span>
                 <span className="body-strong text-ink tabular-nums">
                   {accounts.length} {accounts.length === 1 ? 'activa' : 'activas'}
                 </span>
               </div>
 
-              <div className="flex flex-col">
+              <div className="flex flex-col md:items-center lg:items-start">
                 <span className="label text-ink-2">Moneda</span>
                 <span className="body-strong text-ink">{activeCurrency}</span>
               </div>
 
               {monthlyGoal > 0 ? (
-                <div className="flex flex-col">
+                <div className="flex flex-col md:items-center lg:items-start">
                   <span className="label text-ink-2">Meta mensual</span>
                   <span className="body-strong text-ink tabular-nums">
                     {formatMoney(monthlyGoal, { currency: activeCurrency })}
