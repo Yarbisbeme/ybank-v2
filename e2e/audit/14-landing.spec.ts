@@ -52,7 +52,8 @@ test.describe('Portada', () => {
     await page.goto('/')
     const before = await background(page)
 
-    await designer(page).getByRole('button', { name: 'Color coral' }).click()
+    // Any colour other than the one it starts with.
+    await designer(page).getByRole('button', { name: 'Color menta' }).click()
     await expect.poll(() => background(page)).not.toBe(before)
     await designer(page).getByRole('radio', { name: 'Degradado' }).click()
     await designer(page).getByRole('radio', { name: 'Metálico' }).click()
