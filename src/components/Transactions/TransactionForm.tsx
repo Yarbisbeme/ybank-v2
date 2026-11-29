@@ -9,7 +9,17 @@ import {
   useSaveTag,
   useSaveTransaction,
 } from '@/hooks/useCatalogs';
-import { Button, IconButton } from '@/components/atoms';
+import { Button, IconButton, Money, type CurrencyCode } from '@/components/atoms';
+import { useTransferTaxRate } from '@/hooks/useMetrics';
+import { useYBankStore } from '@/store/useYBankStore';
+import { visibleCards } from '@/lib/credit-card';
+import {
+  accountForSide,
+  arrivingAmount,
+  cardSideOf,
+  sidesOf,
+  type CardSideKey,
+} from '@/lib/card-currency';
 import {
   AmountInput,
   DatePicker,
@@ -90,15 +100,32 @@ export default function TransactionForm({
   const [amount, setAmount] = useState(
     initialAmount !== undefined ? String(initialAmount) : '',
   );
-  const [accountId, setAccountId] = useState(
-    initialData?.account_id || defaultAccountId || '',
-  );
+  // People pick the card, then its currency: a movement stored on the dollar side of a dual
+  // card opens as that card with USD chosen (doc 09 §3.2).
+  const initialSource = cardSideOf(initialData?.account_id || defaultAccountId || '', accounts);
+  const [accountId, setAccountIdRaw] = useState(initialSource.cardId);
+  const [accountSide, setAccountSide] = useState<CardSideKey>(initialSource.side);
+  const setAccountId = (next: string) => {
+    setAccountIdRaw(next);
+    setAccountSide('primary');
+  };
   const [note, setNote] = useState(
     initialData?.description || initialData?.note || '',
   );
   const [categoryId, setCategoryId] = useState(initialData?.category_id || '');
-  const [destinationAccountId, setDestinationAccountId] = useState(
-    initialData?.transfer_to_account_id || '',
+  const initialDestination = cardSideOf(initialData?.transfer_to_account_id || '', accounts);
+  const [destinationAccountId, setDestinationAccountIdRaw] = useState(initialDestination.cardId);
+  const [destinationSide, setDestinationSide] = useState<CardSideKey>(initialDestination.side);
+  const setDestinationAccountId = (next: string) => {
+    setDestinationAccountIdRaw(next);
+    setDestinationSide('primary');
+  };
+
+  // Rate for transfers between currencies (DOP per USD). null = untouched: shows the stored
+  // one when editing, else the app's. Whatever is shown is what gets saved.
+  const appRate = useYBankStore((s) => s.preferredRate?.rate ?? null);
+  const [rateText, setRateText] = useState<string | null>(
+    initialData?.exchange_rate ? String(initialData.exchange_rate) : null,
   );
 
   const [isSplit, setIsSplit] = useState(
@@ -148,10 +175,32 @@ export default function TransactionForm({
     }
   };
 
-  const selectedAccount = accounts.find((acc) => acc.id === accountId);
+  const sourceSides = sidesOf(accountId, accounts);
+  const destinationSides = sidesOf(destinationAccountId, accounts);
+  // The accounts the movement is really saved to.
+  const sourceAccountId = accountForSide(accountId, accountSide, accounts);
+  const targetAccountId = accountForSide(destinationAccountId, destinationSide, accounts);
+  const selectedAccount = accounts.find((acc) => acc.id === sourceAccountId);
+  const targetAccount = accounts.find((acc) => acc.id === targetAccountId);
   const activeCurrency = selectedAccount?.currency ?? 'DOP';
 
-  const accountOptions = accounts.map((acc) => ({
+  const isTransfer = type === 'transfer';
+  const crossCurrency = Boolean(
+    isTransfer && selectedAccount && targetAccount && selectedAccount.currency !== targetAccount.currency,
+  );
+  const shownRate = rateText ?? (appRate ? String(appRate) : '');
+  const rate = Number(shownRate) > 0 ? Number(shownRate) : null;
+  const arriving =
+    crossCurrency && rate !== null && Number(amount) > 0 && selectedAccount && targetAccount
+      ? arrivingAmount(Number(amount), rate, selectedAccount.currency, targetAccount.currency)
+      : null;
+  const { data: taxRate, isSuccess: taxKnown } = useTransferTaxRate(
+    isTransfer && sourceAccountId ? sourceAccountId : null,
+    isTransfer && targetAccountId ? targetAccountId : null,
+  );
+
+  // A dual card is listed once; its dollar side is chosen with DOP | USD.
+  const accountOptions = visibleCards(accounts).map((acc) => ({
     id: acc.id,
     label: acc.name,
     subLabel: acc.institution?.name || 'Efectivo',
@@ -203,10 +252,15 @@ export default function TransactionForm({
       }
     }
 
+    if (crossCurrency && rate === null) {
+      toast.error('Escribe la tasa de cambio del comprobante.');
+      return;
+    }
+
     const payload: Record<string, unknown> = {
       id: initialData?.id,
       type,
-      accountId: accountId || null,
+      accountId: sourceAccountId || null,
       date,
       note,
       tagIds: selectedTags,
@@ -214,7 +268,10 @@ export default function TransactionForm({
     };
 
     if (type === 'transfer') {
-      payload.destinationAccountId = destinationAccountId || null;
+      payload.destinationAccountId = targetAccountId || null;
+      if (crossCurrency && rate !== null) {
+        payload.exchangeRate = rate;
+      }
       payload.categoryId = null;
       payload.items = [];
     } else {
@@ -291,6 +348,17 @@ export default function TransactionForm({
               onChange={setAccountId}
               placeholder="Seleccionar cuenta..."
             />
+            {sourceSides.length > 1 ? (
+              <Segmented<CardSideKey>
+                aria-label="Moneda de la cuenta"
+                size="sm"
+                fullWidth
+                className="mt-2"
+                value={accountSide}
+                onChange={setAccountSide}
+                options={sourceSides.map((s) => ({ value: s.side, label: s.currency }))}
+              />
+            ) : null}
           </Field>
 
           {type === 'transfer' ? (
@@ -302,6 +370,17 @@ export default function TransactionForm({
                 onChange={setDestinationAccountId}
                 placeholder="Seleccionar destino..."
               />
+              {destinationSides.length > 1 ? (
+                <Segmented<CardSideKey>
+                  aria-label="Moneda del destino"
+                  size="sm"
+                  fullWidth
+                  className="mt-2"
+                  value={destinationSide}
+                  onChange={setDestinationSide}
+                  options={destinationSides.map((s) => ({ value: s.side, label: s.currency }))}
+                />
+              ) : null}
             </Field>
           ) : (
             <div className="flex flex-col gap-1.5">
@@ -337,6 +416,48 @@ export default function TransactionForm({
               )}
             </div>
           )}
+
+          {crossCurrency ? (
+            <Field
+              label="Tasa (DOP por USD)"
+              htmlFor="tx-rate"
+              hint="La del comprobante del banco, si la tienes."
+              required
+              className="md:col-span-2"
+            >
+              <TextInput
+                id="tx-rate"
+                inputMode="decimal"
+                value={shownRate}
+                invalid={rate === null}
+                onChange={(e) => setRateText(e.target.value.replace(/[^\d.]/g, ''))}
+              />
+            </Field>
+          ) : null}
+
+          {isTransfer && (arriving !== null || taxKnown) ? (
+            <div className="md:col-span-2 flex flex-col gap-1 small text-ink-2" aria-live="polite">
+              {arriving !== null && targetAccount ? (
+                <span>
+                  Llega ≈{' '}
+                  <Money
+                    value={arriving}
+                    currency={targetAccount.currency as CurrencyCode}
+                    size="small"
+                    className="text-ink font-semibold"
+                  />{' '}
+                  a {targetAccount.name}
+                </span>
+              ) : null}
+              {taxKnown ? (
+                taxRate ? (
+                  <span>Más la comisión DGII ({(taxRate * 100).toFixed(2)} %)</span>
+                ) : (
+                  <span>Sin comisión DGII</span>
+                )
+              ) : null}
+            </div>
+          ) : null}
 
           <Field label="Fecha" htmlFor="tx-date">
             <DatePicker
