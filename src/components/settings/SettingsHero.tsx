@@ -1,12 +1,14 @@
 'use client';
 
-import { useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Image from 'next/image';
 import { Camera, Check, ChevronDown, Plus } from 'lucide-react';
 import { useTheme } from '@teispace/next-themes';
 import type { Account, CurrencyCode } from '@/types';
 import { cn } from '@/lib/utils';
+import { useCardContinuityStore } from '@/store/useCardContinuityStore';
 import { Button, formatMoney } from '@/components/atoms';
+import { SharedCard } from '@/components/organisms/SharedCard';
 import {
   YCard,
   getAccountCardStyle,
@@ -50,12 +52,28 @@ export function SettingsHero({
 }: SettingsHeroProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
+  const [canShareOut, setCanShareOut] = useState(false);
   const { resolvedTheme } = useTheme();
   const isHydrated = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const isDark = isHydrated && resolvedTheme === 'dark';
+  const clearOpening = useCardContinuityStore((s) => s.clearOpening);
+  const setFocused = useCardContinuityStore((s) => s.setFocused);
 
   const primaryAccount =
     accounts.find((acc) => acc.id === primaryAccountId) ?? accounts[0] ?? null;
+  const primaryAccountIdForShare = primaryAccount?.id ?? null;
+
+  useEffect(() => {
+    clearOpening();
+    const frame = window.requestAnimationFrame(() => setCanShareOut(true));
+    return () => window.cancelAnimationFrame(frame);
+  }, [clearOpening]);
+
+  useEffect(() => {
+    if (canShareOut) {
+      setFocused(primaryAccountIdForShare);
+    }
+  }, [canShareOut, primaryAccountIdForShare, setFocused]);
 
   const activeColor = primaryAccount
     ? primaryAccount.color || primaryAccount.institution?.brand_color_primary
@@ -174,24 +192,26 @@ export function SettingsHero({
           {primaryAccount ? (
             <>
               <div className="w-full max-w-84">
-                <YCard
-                  name={primaryAccount.name}
-                  balance={primaryAccount.current_balance}
-                  creditLimit={primaryAccount.credit_limit}
-                  currency={primaryAccount.currency}
-                  accountType={primaryAccount.type}
-                  bankName={primaryAccount.institution?.name}
-                  bankLogoUrl={primaryAccount.institution?.logo_url}
-                  last4={primaryAccount.last_4_digits}
-                  color={activeColor}
-                  {...getAccountCardStyle(primaryAccount)}
-                  shape={mapDbPatternToCardShape(
-                    primaryAccount.custom_pattern ||
-                    primaryAccount.institution?.card_pattern,
-                  )}
-                  isFavorite={primaryAccountId === primaryAccount.id}
-                  onClick={() => onEditCard(primaryAccount.id)}
-                />
+                <SharedCard accountId={canShareOut ? primaryAccount.id : null}>
+                  <YCard
+                    name={primaryAccount.name}
+                    balance={primaryAccount.current_balance}
+                    creditLimit={primaryAccount.credit_limit}
+                    currency={primaryAccount.currency}
+                    accountType={primaryAccount.type}
+                    bankName={primaryAccount.institution?.name}
+                    bankLogoUrl={primaryAccount.institution?.logo_url}
+                    last4={primaryAccount.last_4_digits}
+                    color={activeColor}
+                    {...getAccountCardStyle(primaryAccount)}
+                    shape={mapDbPatternToCardShape(
+                      primaryAccount.custom_pattern ||
+                      primaryAccount.institution?.card_pattern,
+                    )}
+                    isFavorite={primaryAccountId === primaryAccount.id}
+                    onClick={() => onEditCard(primaryAccount.id)}
+                  />
+                </SharedCard>
               </div>
 
               {accounts.length > 1 ? (
