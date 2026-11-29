@@ -138,8 +138,34 @@ export default function AccountCarousel({
   useEffect(() => {
     if (layoutMode === 'stack') {
       setFocused(activeAccountIdInHand);
+      return;
     }
-  }, [layoutMode, activeAccountIdInHand, setFocused]);
+
+    if (
+      pathname !== '/dashboard' ||
+      !primaryAccountId ||
+      activeAccountIdInHand !== primaryAccountId
+    ) {
+      return;
+    }
+
+    const handleSettingsNav = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('a[href="/settings"]')) {
+        markOpening(activeAccountIdInHand);
+      }
+    };
+
+    document.addEventListener('click', handleSettingsNav, true);
+    return () => document.removeEventListener('click', handleSettingsNav, true);
+  }, [
+    layoutMode,
+    pathname,
+    primaryAccountId,
+    activeAccountIdInHand,
+    setFocused,
+    markOpening,
+  ]);
 
   // Complete monthly figures from Postgres (the table only holds one page of movements).
   const { data: activeMetrics } = useAccountMonthMetrics(activeAccount?.id);
@@ -261,18 +287,15 @@ export default function AccountCarousel({
   };
 
   const isStackOnly = layoutMode === 'stack';
-  const favoriteFocusedId =
-    primaryAccountId && activeAccount.id === primaryAccountId
-      ? activeAccount.id
-      : null;
   // Cuentas always names its active card (any arrival may pair with it); Inicio
-  // names the tapped/returning card or the focused favorite card.
+  // names only the tapped card, the one returning from Cuentas/Settings, or
+  // the focused favorite card when navigating directly to /settings.
   const sharedId = isStackOnly
     ? pathname === '/accounts'
       ? activeAccount.id
       : null
     : pathname === '/dashboard'
-      ? (openingAccountId ?? focusedAccountId ?? favoriteFocusedId)
+      ? (openingAccountId ?? focusedAccountId)
       : null;
   const desktopSharedId = isDesktop ? sharedId : null;
   const mobileSharedId = isDesktop ? null : sharedId;
