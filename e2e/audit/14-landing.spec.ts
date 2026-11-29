@@ -38,7 +38,8 @@ test.describe('Portada', () => {
 
   test('la tarjeta del inicio es real y responde al cursor', async ({ page }) => {
     await page.goto('/')
-    const hero = page.getByRole('region', { name: 'Presentación' }).locator('article').first()
+    // The card in front of the visible stack (there is one stack per layout).
+    const hero = page.getByRole('region', { name: 'Presentación' }).locator('article').locator('visible=true').first()
     const box = (await hero.boundingBox())!
     await page.mouse.move(box.x + 12, box.y + 12)
     await expect.poll(() => hero.evaluate((el) => getComputedStyle(el).transform)).not.toBe('none')
@@ -63,7 +64,7 @@ test.describe('Portada', () => {
 
   test('la demo del Inicio usa datos de ejemplo, marcados como tal', async ({ page }) => {
     await page.goto('/')
-    const demo = page.getByRole('region', { name: 'Tu mes de un vistazo' })
+    const demo = page.getByRole('region', { name: 'Tu mes, al centavo' })
     await expect(demo.getByText('Ejemplo', { exact: true })).toBeVisible()
     await expect(demo.getByText(/DOP/).first()).toBeVisible()
     await expect(demo.getByText(/USD/).first()).toBeVisible()

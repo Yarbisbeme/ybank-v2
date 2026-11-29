@@ -8,13 +8,14 @@ import {
   CARD_PALETTE,
   YCard,
   getCardTextTone,
+  hexToWash,
   type CardBase,
   type CardColorKey,
   type CardFinish,
 } from '@/components/organisms';
 
 /** A short, varied pick of the real palette: enough to play, not the whole editor. */
-const COLORS: CardColorKey[] = ['ultramar', 'coral', 'menta', 'uva', 'oro', 'tinta'];
+const COLORS: CardColorKey[] = ['coral', 'ultramar', 'menta', 'uva', 'oro', 'tinta'];
 
 const BASES: { value: CardBase; label: string }[] = [
   { value: 'plana', label: 'Plana' },
@@ -28,40 +29,35 @@ const FINISHES: { value: CardFinish; label: string }[] = [
   { value: 'holo', label: 'Holográfico' },
 ];
 
+/** The whole section takes the colour you pick, as the app does with the card in front. */
+const SECTION_WASH_ALPHA = 0.2;
+
 /**
- * The card designer of the app, playable without an account. It only changes
- * local state: nothing is saved or sent anywhere.
+ * "Hazla tuya": the app's card designer, playable without an account. Local
+ * state only: nothing is saved or sent.
  */
 export function LandingCardDesigner() {
   const [color, setColor] = useState<CardColorKey>('coral');
   const [base, setBase] = useState<CardBase>('degradado');
   const [finish, setFinish] = useState<CardFinish>('mate');
+  const hex = CARD_PALETTE[color];
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-      <div className="lg:col-span-6 max-w-md w-full mx-auto">
-        <YCard
-          name="Tu tarjeta"
-          balance={18500}
-          currency="DOP"
-          accountType="checking"
-          bankName="Tu banco"
-          last4="2025"
-          color={CARD_PALETTE[color]}
-          secondaryColor={CARD_PALETTE.tinta}
-          base={base}
-          finish={finish}
-          shape="hojas"
-          inspectable
-        />
-      </div>
+    <section
+      aria-label="Diseña tus tarjetas"
+      style={{ backgroundColor: hexToWash(hex, SECTION_WASH_ALPHA) }}
+      className="transition-colors duration-500"
+    >
+      <div className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8 py-16 sm:py-20 grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
+        <div className="flex flex-col gap-6 order-2 lg:order-1">
+          <div className="flex flex-col gap-2">
+            <h2 className="title-l text-ink">Hazla tuya</h2>
+            <p className="title-s text-ink">Color, base y acabado. Pruébalo.</p>
+          </div>
 
-      <div className="lg:col-span-6 flex flex-col gap-5">
-        <div className="flex flex-col gap-2">
-          <span className="label text-ink-2">Color</span>
-          <div className="flex flex-wrap gap-2.5">
+          <div className="flex flex-wrap gap-3" role="group" aria-label="Color de la tarjeta">
             {COLORS.map((key) => {
-              const hex = CARD_PALETTE[key];
+              const swatch = CARD_PALETTE[key];
               const selected = key === color;
               return (
                 <button
@@ -70,27 +66,24 @@ export function LandingCardDesigner() {
                   aria-label={`Color ${key}`}
                   aria-pressed={selected}
                   onClick={() => setColor(key)}
-                  style={{ backgroundColor: hex }}
+                  style={{ backgroundColor: swatch }}
                   className={cn(
-                    'h-10 w-10 flex items-center justify-center rounded-control cursor-pointer transition-[scale] duration-150 motion-safe:active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
-                    selected ? 'border-2 border-ink' : 'border border-line-strong',
+                    'h-11 w-11 flex items-center justify-center rounded-full cursor-pointer transition-[scale] duration-150 motion-safe:active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
+                    selected ? 'ring-2 ring-ink ring-offset-2 ring-offset-transparent' : 'ring-1 ring-black/10',
                   )}
                 >
                   {selected ? (
                     <Check
-                      size={16}
+                      size={18}
                       strokeWidth={2.5}
-                      className={getCardTextTone(hex) === 'dark' ? 'text-lime-ink' : 'text-white'}
+                      className={getCardTextTone(swatch) === 'dark' ? 'text-lime-ink' : 'text-white'}
                     />
                   ) : null}
                 </button>
               );
             })}
           </div>
-        </div>
 
-        <div className="flex flex-col gap-2">
-          <span className="label text-ink-2">Base</span>
           <Segmented<CardBase>
             aria-label="Base de la tarjeta"
             options={BASES}
@@ -98,10 +91,6 @@ export function LandingCardDesigner() {
             onChange={setBase}
             fullWidth
           />
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <span className="label text-ink-2">Acabado</span>
           <Segmented<CardFinish>
             aria-label="Acabado de la tarjeta"
             options={FINISHES}
@@ -111,10 +100,23 @@ export function LandingCardDesigner() {
           />
         </div>
 
-        <p className="small text-ink-2">
-          Así se ven en tu Inicio y en Cuentas. Esto es solo para probar: no se guarda nada.
-        </p>
+        <div className="order-1 lg:order-2 w-full max-w-md mx-auto">
+          <YCard
+            name="Tu tarjeta"
+            balance={18500}
+            currency="DOP"
+            accountType="checking"
+            bankName="Tu banco"
+            last4="2025"
+            color={hex}
+            secondaryColor={CARD_PALETTE.tinta}
+            base={base}
+            finish={finish}
+            shape="curve"
+            inspectable
+          />
+        </div>
       </div>
-    </div>
+    </section>
   );
 }
