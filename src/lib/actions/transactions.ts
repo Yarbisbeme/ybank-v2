@@ -194,8 +194,9 @@ export async function saveTransaction(payload: unknown) {
     const isTransfer = v.type === 'transfer' || v.type === 'payment'
     const destination = isTransfer ? v.destinationAccountId || null : null
 
-    // Cross-currency transfers need the destination amount. The rate comes from the bank's
-    // margins (getSmartRate); the DB rejects the save if it is missing.
+    // Cross-currency transfers need the destination amount. The app proposes a rate from the bank's
+    // margins (getSmartRate); a rate sent by the user (from the bank's receipt) wins. The DB rejects
+    // the save if the destination amount is missing.
     let targetAmount: number | null = null
     let exchangeRate: number | null = null
     if (destination) {
@@ -207,10 +208,10 @@ export async function saveTransaction(payload: unknown) {
         const target = accounts?.find((a) => a.id === destination)
         if (source && target && source.currency !== target.currency) {
             const operation: Operation = source.currency === 'USD' && target.currency === 'DOP' ? Operation.BUY : Operation.SELL
-            const rateInfo = await getSmartRate(source.institution_id || '', operation)
-            if (rateInfo) {
-                exchangeRate = rateInfo.rate
-                targetAmount = Number((operation === Operation.BUY ? v.amount * rateInfo.rate : v.amount / rateInfo.rate).toFixed(2))
+            const rate = v.exchangeRate ?? (await getSmartRate(source.institution_id || '', operation))?.rate
+            if (rate) {
+                exchangeRate = rate
+                targetAmount = Number((operation === Operation.BUY ? v.amount * rate : v.amount / rate).toFixed(2))
             }
         }
     }
