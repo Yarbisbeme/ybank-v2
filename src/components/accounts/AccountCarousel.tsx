@@ -277,7 +277,7 @@ export default function AccountCarousel({
       }}
       className={
         isStackOnly
-          ? '-mx-5 md:-mx-6 lg:mx-0 overflow-hidden rounded-none lg:rounded-panel px-5 py-4 md:px-6 md:py-5 flex flex-col gap-3 md:gap-4 transition-colors duration-250'
+          ? '-mx-5 md:-mx-6 lg:mx-0 overflow-hidden rounded-none lg:rounded-panel px-5 pt-7 pb-5 md:px-6 md:py-5 flex flex-col gap-3 md:gap-4 transition-colors duration-250'
           : '-mx-5 md:-mx-6 lg:mx-0 overflow-hidden rounded-none lg:rounded-panel px-5 py-4 md:px-0 md:py-5 flex flex-col gap-3 md:gap-4 transition-colors duration-250'
       }
     >

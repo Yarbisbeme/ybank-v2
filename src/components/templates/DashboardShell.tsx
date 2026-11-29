@@ -57,7 +57,9 @@ export function DashboardShell({
   const pathname = usePathname();
   const router = useRouter();
   const isSettings = pathname === '/settings';
-  const showTopHeader = pathname === '/dashboard';
+  const isAccounts = pathname === '/accounts';
+  const isHome = pathname === '/dashboard';
+  const showTopHeader = isHome || isAccounts;
   const queryClient = useQueryClient();
   const openModal = useModalStore((state) => state.openModal);
   const setFilter = useFilterStore((state) => state.setFilter);
@@ -204,7 +206,9 @@ export function DashboardShell({
               className={
                 isSettings
                   ? 'flex-1 overflow-y-auto overflow-x-hidden px-0 pt-0 pb-24 lg:pb-12 flex flex-col'
-                  : 'flex-1 overflow-y-auto overflow-x-hidden px-5 md:px-6 lg:px-10 pt-4 md:pt-5 lg:pt-6 pb-24 lg:pb-12 flex flex-col'
+                  : isAccounts
+                    ? 'flex-1 overflow-y-auto overflow-x-hidden px-5 md:px-6 lg:px-10 pt-0 md:pt-5 lg:pt-6 pb-24 lg:pb-12 flex flex-col'
+                    : 'flex-1 overflow-y-auto overflow-x-hidden px-5 md:px-6 lg:px-10 pt-4 md:pt-5 lg:pt-6 pb-24 lg:pb-12 flex flex-col'
               }
             >
               {!showTopHeader ? (
@@ -225,7 +229,11 @@ export function DashboardShell({
                   </IconButton>
                 </div>
               ) : (
-              <header className="y2-vt-header mx-auto mb-3 md:mb-7 flex w-full max-w-6xl flex-wrap items-center justify-between gap-4">
+              <header
+                className={`y2-vt-header mx-auto mb-3 md:mb-7 ${
+                  isAccounts ? 'hidden md:flex' : 'flex'
+                } w-full max-w-6xl flex-wrap items-center justify-between gap-4`}
+              >
                 <div className="flex items-center gap-3 min-w-0">
                   <IconButton
                     variant="surface"
