@@ -11,27 +11,56 @@ export interface MoveRowProps {
   activeAccountId?: string | null;
   currency?: CurrencyCode;
   selectable?: boolean;
+  selectionActive?: boolean;
   selected?: boolean;
+  showAccountName?: boolean;
+  hideDateInSubtitle?: boolean;
   onToggleSelect?: () => void;
   onSelect?: () => void;
   className?: string;
 }
 
-/** Accessible transaction row with tabular money formatting and expandable receipt split. */
+/** Accessible transaction row with tabular money formatting, in-place selection, and split items. */
 export function MoveRow({
   transaction,
   activeAccountId,
   currency,
   selectable = false,
+  selectionActive = false,
   selected = false,
+  showAccountName = false,
+  hideDateInSubtitle = false,
   onToggleSelect,
   onSelect,
   className,
 }: MoveRowProps) {
   const [isExpanded, setIsExpanded] = useState(false);
-  const presentation = resolveMovePresentation(transaction, activeAccountId);
+
+  const presentation = resolveMovePresentation(transaction, activeAccountId, {
+    showAccountName,
+  });
   const rowCurrency = currency ?? presentation.displayCurrency;
   const hasSplitItems = presentation.items.length > 0;
+  const canSelect = Boolean(onToggleSelect) || selectable;
+  const showCheckbox = selectionActive || selected;
+
+  const handleRowClick = () => {
+    if (selectionActive && onToggleSelect) {
+      onToggleSelect();
+      return;
+    }
+    onSelect?.();
+  };
+
+  const subtitleText = hideDateInSubtitle
+    ? presentation.itemCountLabel
+      ? `${presentation.subtitle} — ${presentation.itemCountLabel}`
+      : presentation.subtitle
+    : presentation.itemCountLabel
+      ? `${presentation.subtitle} · ${presentation.formattedDate} · ${presentation.itemCountLabel}`
+      : `${presentation.subtitle} · ${presentation.formattedDate}`;
+
+  const rowInteractive = Boolean(onSelect) || Boolean(selectionActive && onToggleSelect);
 
   return (
     <div
@@ -41,54 +70,73 @@ export function MoveRow({
         className,
       )}
     >
-      <div className="flex items-center gap-2 px-3 sm:px-4 py-3">
-        {selectable && onToggleSelect ? (
+      <div className="flex items-center gap-3 px-3 sm:px-4 py-3">
+        {canSelect && onToggleSelect ? (
           <button
             type="button"
             role="checkbox"
             aria-checked={selected}
             aria-label={`Seleccionar ${transaction.description || 'movimiento'}`}
             onClick={onToggleSelect}
-            className={cn(
-              'flex h-5 w-5 shrink-0 items-center justify-center rounded-chip border transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
-              selected
-                ? 'border-action bg-action text-action-ink'
-                : 'border-line-strong bg-surface hover:border-action',
-            )}
+            className="group/check relative h-9 w-9 shrink-0 rounded-tile cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
           >
-            {selected ? <Check size={12} strokeWidth={2.5} /> : null}
-          </button>
-        ) : null}
-
-        <button
-          type="button"
-          onClick={onSelect}
-          disabled={!onSelect}
-          className={cn(
-            // Rows span the full width: a lighter press than buttons (0.985 vs 0.97).
-            'flex flex-1 min-w-0 items-center justify-between gap-3 rounded-control py-0.5 text-left transition-[opacity,scale] duration-150 motion-safe:enabled:active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
-            onSelect ? 'cursor-pointer hover:opacity-90' : 'cursor-default',
-          )}
-        >
-          <div className="flex items-center gap-3 min-w-0">
             <span
               aria-hidden="true"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-tile bg-surface-sunk text-ink-2"
+              className={cn(
+                'absolute inset-0 flex items-center justify-center rounded-tile bg-surface-sunk text-ink-2 transition-opacity duration-150',
+                showCheckbox
+                  ? 'opacity-0 pointer-events-none'
+                  : '[@media(hover:hover)]:group-hover/check:opacity-0 group-focus-visible/check:opacity-0',
+              )}
             >
               {getCategoryIcon(transaction.category?.icon)}
             </span>
 
-            <div className="min-w-0">
-              <p className="body-strong text-ink truncate">
-                {transaction.description || 'Movimiento'}
-              </p>
-              <p className="small text-ink-2 truncate">
-                {presentation.subtitle} · {presentation.formattedDate}
-                {presentation.itemCountLabel
-                  ? ` · ${presentation.itemCountLabel}`
-                  : ''}
-              </p>
-            </div>
+            <span
+              aria-hidden="true"
+              className={cn(
+                'absolute inset-0 flex items-center justify-center transition-opacity duration-150',
+                showCheckbox
+                  ? 'opacity-100'
+                  : 'opacity-0 [@media(hover:hover)]:group-hover/check:opacity-100 group-focus-visible/check:opacity-100',
+              )}
+            >
+              <span
+                className={cn(
+                  'flex h-4.5 w-4.5 items-center justify-center rounded-chip border transition-colors duration-150',
+                  selected
+                    ? 'border-action bg-action text-action-ink'
+                    : 'border-line-strong bg-surface hover:border-action',
+                )}
+              >
+                {selected ? <Check size={12} strokeWidth={2.5} /> : null}
+              </span>
+            </span>
+          </button>
+        ) : (
+          <span
+            aria-hidden="true"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-tile bg-surface-sunk text-ink-2"
+          >
+            {getCategoryIcon(transaction.category?.icon)}
+          </span>
+        )}
+
+        <button
+          type="button"
+          onClick={handleRowClick}
+          disabled={!rowInteractive}
+          className={cn(
+            // Rows span the full width: a lighter press than buttons (0.985 vs 0.97).
+            'flex flex-1 min-w-0 items-center justify-between gap-3 rounded-control py-0.5 text-left transition-[opacity,scale] duration-150 motion-safe:enabled:active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2 select-none',
+            rowInteractive ? 'cursor-pointer hover:opacity-90' : 'cursor-default',
+          )}
+        >
+          <div className="min-w-0">
+            <p className="body-strong text-ink truncate">
+              {transaction.description || 'Movimiento'}
+            </p>
+            <p className="small text-ink-2 truncate">{subtitleText}</p>
           </div>
 
           <Money

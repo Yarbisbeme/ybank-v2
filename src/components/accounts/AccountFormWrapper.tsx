@@ -245,7 +245,8 @@ export default function AccountFormWrapper({
       return;
     }
 
-    if (accountData.type === 'credit_card' && !(Number(accountData.credit_limit) > 0)) {
+    // The other-currency side of a dual card shares the main card's limit.
+    if (accountData.type === 'credit_card' && !accountData.linked_card_id && !(Number(accountData.credit_limit) > 0)) {
       toast.error('Ingresa el límite de crédito de la tarjeta.');
       setActiveTab('datos');
       return;
@@ -340,6 +341,7 @@ export default function AccountFormWrapper({
                   shape={mapDbPatternToCardShape(accountData.custom_pattern)}
                   shapeIntensity={shapeIntensity}
                   finish={cardFinish}
+                  inspectable
                 />
               </div>
               <p className="small text-ink-2 text-center">{stageHint}</p>
@@ -422,7 +424,11 @@ export default function AccountFormWrapper({
                           />
                         </Field>
 
-                        {accountData.type === 'credit_card' ? (
+                        {accountData.type === 'credit_card' && accountData.linked_card_id ? (
+                          <p className="small text-ink-2">
+                            Esta es la parte en {accountData.currency} de una tarjeta bimoneda: usa el límite de la tarjeta principal y su saldo se edita desde la tarjeta.
+                          </p>
+                        ) : accountData.type === 'credit_card' ? (
                           <div className="flex flex-col gap-1.5">
                             <div className="grid grid-cols-2 gap-3">
                               <Field label="Límite de crédito *" htmlFor="acc-credit-limit">

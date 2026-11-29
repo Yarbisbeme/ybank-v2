@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Calculator, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { TRANSACTIONS_PAGE_SIZE } from '@/lib/transaction-keys';
 import { useAccounts, useTransactionsList } from '@/hooks/useCatalogs';
 import { useFilterStore } from '@/store/useFilterStore';
@@ -12,32 +12,32 @@ import { useYBankStore } from '@/store/useYBankStore';
 import { Button, IconButton, Money } from '@/components/atoms';
 import { formatItemCount } from '@/components/molecules';
 import { TransactionTable, type MoveRowData } from '@/components/organisms';
-
-interface SelectedRowShape {
-  id?: string;
-  amount?: number | string;
-  type?: string;
-  is_split_child?: boolean;
-}
+import { summarizeByCurrency } from './transactions-ledger';
 
 export interface ClientTransactionTableProps {
   compactMobileLimit?: number;
   bare?: boolean;
+  groupByDay?: boolean;
+  showAccountName?: boolean;
+  showFilterSummary?: boolean;
 }
 
-/** Connects TransactionTable organism to React Query pagination, filters, and multi-selection summary. */
+/** Connects TransactionTable organism to React Query pagination, filters, and direct multi-selection. */
 export default function ClientTransactionTable({
   compactMobileLimit,
   bare = false,
+  groupByDay = false,
+  showAccountName = false,
+  showFilterSummary = false,
 }: ClientTransactionTableProps = {}) {
   const searchParams = useSearchParams();
   const openModal = useModalStore((state) => state.openModal);
 
   const {
-    isSelectionMode,
     selectedTx,
     setSelectedTx,
     toggleSingleTx,
+    clearSelection,
     setTotalItemsInView,
   } = useSelectionStore();
 
@@ -87,7 +87,10 @@ export default function ClientTransactionTable({
     setShownListKey(requestedListKey);
   }
 
-  const transactions = (data?.transactions ?? []) as MoveRowData[];
+  const transactions = useMemo(
+    () => (data?.transactions ?? []) as MoveRowData[],
+    [data?.transactions],
+  );
   const totalItems = data?.total ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalItems / TRANSACTIONS_PAGE_SIZE));
   const isQueryLoading =
@@ -102,35 +105,69 @@ export default function ClientTransactionTable({
     if (Object.keys(state.selectedTx).length > 0 || state.isSelectionMode) {
       state.clearSelection();
     }
-  }, [filters.type, filters.categoryId, filters.startDate, filters.endDate]);
+  }, [
+    filters.type,
+    filters.categoryId,
+    filters.startDate,
+    filters.endDate,
+    filters.tagId,
+    filters.search,
+  ]);
 
   const selectedIds = useMemo(
     () => new Set(Object.keys(selectedTx)),
     [selectedTx],
   );
+  const selectionActive = selectedIds.size > 0;
 
-  const selectionSummary = useMemo(() => {
-    const values = Object.values(selectedTx) as SelectedRowShape[];
-    if (values.length === 0) {
-      return { count: 0, total: 0 };
+  useEffect(() => {
+    if (!selectionActive) {
+      return;
     }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        clearSelection();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectionActive, clearSelection]);
 
-    const total = values.reduce((sum, tx) => {
-      const amount = Number(tx.amount) || 0;
-      if (tx.is_split_child) {
-        return sum - amount;
-      }
-      if (tx.type === 'income') {
-        return sum + amount;
-      }
-      if (tx.type === 'expense') {
-        return sum - amount;
-      }
-      return sum;
-    }, 0);
+  const selectionSummary = useMemo(
+    () => summarizeByCurrency(Object.values(selectedTx) as MoveRowData[], currency),
+    [selectedTx, currency],
+  );
 
-    return { count: values.length, total };
-  }, [selectedTx]);
+  const filterSummary = useMemo(
+    () => summarizeByCurrency(transactions, currency),
+    [transactions, currency],
+  );
+
+  const selectableVisible = useMemo(
+    () => transactions.filter((tx) => Boolean(tx.id)),
+    [transactions],
+  );
+  const allVisibleSelected =
+    selectableVisible.length > 0 &&
+    selectableVisible.every((tx) => selectedIds.has(tx.id as string));
+
+  const handleToggleAllVisible = () => {
+    const nextMap = { ...selectedTx };
+    if (allVisibleSelected) {
+      for (const tx of selectableVisible) {
+        if (tx.id) {
+          delete nextMap[tx.id];
+        }
+      }
+    } else {
+      for (const tx of selectableVisible) {
+        if (tx.id) {
+          nextMap[tx.id] = tx;
+        }
+      }
+    }
+    setSelectedTx(nextMap);
+  };
 
   const hasActiveFilters = Boolean(
     filters.type ||
@@ -186,7 +223,7 @@ export default function ClientTransactionTable({
       onRetry={() => {
         void refetch();
       }}
-      selectable={isSelectionMode}
+      selectionActive={selectionActive}
       selectedIds={selectedIds}
       onToggleSelect={(tx) => {
         if (tx.id) {
@@ -194,6 +231,8 @@ export default function ClientTransactionTable({
         }
       }}
       onSelectTransaction={handleSelectTransaction}
+      groupByDay={groupByDay}
+      showAccountName={showAccountName}
       page={currentPage}
       totalPages={totalPages}
       totalCount={totalItems}
@@ -209,6 +248,45 @@ export default function ClientTransactionTable({
 
   return (
     <div className="relative flex flex-col gap-4">
+      {showFilterSummary &&
+      hasActiveFilters &&
+      !isQueryLoading &&
+      !isError &&
+      transactions.length > 0 ? (
+        <div
+          aria-live="polite"
+          className="flex flex-wrap items-baseline justify-between gap-3 border-b border-line pb-3 small text-ink-2"
+        >
+          <span className="tabular-nums">
+            {totalItems === 1 ? '1 movimiento' : `${totalItems} movimientos`}
+          </span>
+
+          <div className="flex flex-wrap items-baseline gap-3">
+            {filterSummary.currencies.map((entry) =>
+              entry.net !== 0 ? (
+                <Money
+                  key={entry.currency}
+                  value={entry.net}
+                  currency={entry.currency}
+                  size="small"
+                  sign="auto"
+                  tone={entry.net > 0 ? 'income' : 'expense'}
+                />
+              ) : (
+                <Money
+                  key={entry.currency}
+                  value={entry.transfer}
+                  currency={entry.currency}
+                  size="small"
+                  sign="none"
+                  tone="muted"
+                />
+              ),
+            )}
+          </div>
+        </div>
+      ) : null}
+
       {typeof compactMobileLimit === 'number' ? (
         <>
           <div className="hidden md:block">{fullTable}</div>
@@ -240,33 +318,56 @@ export default function ClientTransactionTable({
         fullTable
       )}
 
-      {isSelectionMode && selectionSummary.count > 0 ? (
+      {selectionActive ? (
         <div
           role="region"
           aria-label="Resumen de movimientos seleccionados"
-          className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-sticky flex items-center gap-3 rounded-panel border border-line-strong bg-surface-raised px-4 py-2.5 shadow-overlay"
+          className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-sticky flex items-center gap-3 rounded-panel border border-line-strong bg-surface-raised px-4 py-2.5 shadow-overlay max-w-[calc(100vw-24px)]"
         >
-          <span className="inline-flex items-center gap-1.5 rounded-chip bg-surface-sunk px-2.5 py-1 label text-ink">
-            <Calculator size={14} strokeWidth={2} className="text-ink-2" />
+          <span className="inline-flex items-center rounded-chip bg-surface-sunk px-2.5 py-1 label text-ink shrink-0">
             {formatItemCount(selectionSummary.count)}
           </span>
 
-          <div className="flex flex-col border-l border-line pl-3">
-            <span className="nav text-ink-2">Total seleccionado</span>
-            <Money
-              value={selectionSummary.total}
-              currency={currency}
-              size="amount"
-              sign="auto"
-              tone={selectionSummary.total >= 0 ? 'income' : 'expense'}
-            />
+          <div className="flex flex-wrap items-baseline gap-3 border-l border-line pl-3">
+            {selectionSummary.currencies.map((entry) =>
+              entry.net !== 0 ? (
+                <Money
+                  key={entry.currency}
+                  value={entry.net}
+                  currency={entry.currency}
+                  size="amount"
+                  sign="auto"
+                  tone={entry.net > 0 ? 'income' : 'expense'}
+                />
+              ) : (
+                <Money
+                  key={entry.currency}
+                  value={entry.transfer}
+                  currency={entry.currency}
+                  size="amount"
+                  sign="none"
+                  tone="muted"
+                />
+              ),
+            )}
           </div>
+
+          {selectableVisible.length > 0 ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleToggleAllVisible}
+              className="shrink-0"
+            >
+              {allVisibleSelected ? 'Ninguno' : 'Todos'}
+            </Button>
+          ) : null}
 
           <IconButton
             size="sm"
             variant="ghost"
             aria-label="Limpiar selección"
-            onClick={() => setSelectedTx({})}
+            onClick={clearSelection}
           >
             <X size={16} strokeWidth={2} />
           </IconButton>

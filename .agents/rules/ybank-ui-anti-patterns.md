@@ -36,6 +36,8 @@ Toda modificación de interfaz en YBank v2 debe seguir estrictamente el sistema 
     - Prohibido `window.confirm()`, `window.alert()`, `window.prompt()` (usar `Sheet` / `ConfirmDialog`), botones placeholder tipo `PasskeyButton` en flujos principales, y animaciones 3D gratuitas (`rotateY`/`rotateX` en auth).
 13. **Valores arbitrarios en JSX:**
     - Prohibido usar `text-[7px]–text-[10px]`, `rounded-[Npx]`, `z-[9999]` o colores HEX crudos fuera de `tokens.css` y de las propiedades configurables de la tarjeta del usuario (`YCard`).
+14. **Abuso del punto medio (`·`) como separador genérico:**
+    - Evitar encadenar etiquetas, contadores o metadatos con puntos medios por defecto (ej. `"4 tarjetas · Moneda DOP · Activo"`). Reservarlo solo cuando aporte brevedad real en una misma línea técnica (como monto y fecha en una fila densa); en el resto de la interfaz usar redacción natural, jerarquía tipográfica, espacio o columnas separadas.
 
 ---
 

@@ -32,6 +32,7 @@ export interface FilterBarProps {
   title?: string;
   hideControls?: boolean;
   bare?: boolean;
+  ledger?: boolean;
   className?: string;
 }
 
@@ -62,6 +63,7 @@ export function FilterBar({
   title,
   hideControls = false,
   bare = false,
+  ledger = false,
   className,
 }: FilterBarProps) {
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -70,6 +72,10 @@ export function FilterBar({
     { id: '', label: 'Todas las categorías' },
     ...categoryOptions,
   ];
+  const ledgerFilterCount =
+    (type ? 1 : 0) +
+    (categoryId && type !== 'transfer' ? 1 : 0) +
+    (startDate || endDate ? 1 : 0);
   const advancedFilterCount =
     (categoryId && type !== 'transfer' ? 1 : 0) +
     (startDate || endDate ? 1 : 0) +
@@ -84,6 +90,86 @@ export function FilterBar({
       onChange={(next) => onTypeChange(next === 'all' ? null : next)}
     />
   );
+
+  if (ledger) {
+    return (
+      <div className={cn('flex flex-col gap-3', className)}>
+        <div className="flex items-center gap-2">
+          {onSearchChange ? (
+            <div className="relative flex-1 min-w-0">
+              <Search
+                size={16}
+                strokeWidth={2}
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-2"
+              />
+              <TextInput
+                value={search ?? ''}
+                placeholder="Buscar..."
+                aria-label="Buscar movimientos"
+                onChange={(e) => onSearchChange(e.target.value)}
+                className="pl-9"
+              />
+            </div>
+          ) : null}
+
+          <Button
+            variant={
+              showAdvanced || ledgerFilterCount > 0 ? 'secondary' : 'ghost'
+            }
+            size="sm"
+            leftIcon={<SlidersHorizontal size={14} strokeWidth={2} />}
+            aria-expanded={showAdvanced}
+            onClick={() => setShowAdvanced((prev) => !prev)}
+          >
+            {ledgerFilterCount > 0
+              ? `Filtros (${ledgerFilterCount})`
+              : 'Filtros'}
+          </Button>
+        </div>
+
+        {showAdvanced ? (
+          <div className="flex flex-wrap items-center gap-2.5 border-t border-line pt-3">
+            {typeSegmented}
+
+            {type !== 'transfer' ? (
+              <div className="w-full sm:w-52">
+                <SearchSelect
+                  options={categorySelectOptions}
+                  value={categoryId ?? ''}
+                  placeholder="Categoría..."
+                  aria-label="Filtrar por categoría"
+                  onChange={(val) => onCategoryChange(val || null)}
+                />
+              </div>
+            ) : null}
+
+            <div className="w-full sm:w-52">
+              <DatePicker
+                mode="range"
+                startDate={startDate}
+                endDate={endDate}
+                placeholder="Rango de fechas"
+                aria-label="Filtrar por rango de fechas"
+                onRangeChange={onDateRangeChange}
+              />
+            </div>
+
+            {hasActiveFilters ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                leftIcon={<RotateCcw size={14} strokeWidth={2} />}
+                onClick={onClearFilters}
+              >
+                Limpiar
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+    );
+  }
 
   if (bare) {
     if (hideControls) {

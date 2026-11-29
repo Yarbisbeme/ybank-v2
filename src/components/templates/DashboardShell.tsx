@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTheme } from '@teispace/next-themes';
 import { Download, Menu, Moon, Search, Sun } from 'lucide-react';
@@ -54,7 +54,12 @@ export function DashboardShell({
   initialData,
   children,
 }: DashboardShellProps) {
+  const pathname = usePathname();
   const router = useRouter();
+  const isSettings = pathname === '/settings';
+  const isAccounts = pathname === '/accounts';
+  const isHome = pathname === '/dashboard';
+  const showTopHeader = isHome || isAccounts;
   const queryClient = useQueryClient();
   const openModal = useModalStore((state) => state.openModal);
   const setFilter = useFilterStore((state) => state.setFilter);
@@ -197,8 +202,38 @@ export function DashboardShell({
       </div>
 
       <div className="flex flex-1 min-w-0 flex-col h-full">
-            <main className="flex-1 overflow-y-auto overflow-x-hidden px-5 md:px-6 lg:px-10 pt-4 md:pt-5 lg:pt-6 pb-24 lg:pb-12 flex flex-col">
-              <header className="y2-vt-header mx-auto mb-3 md:mb-7 flex w-full max-w-6xl flex-wrap items-center justify-between gap-4">
+            <main
+              className={
+                isSettings
+                  ? 'flex-1 overflow-y-auto overflow-x-hidden px-0 pt-0 pb-24 lg:pb-12 flex flex-col'
+                  : isAccounts
+                    ? 'flex-1 overflow-y-auto overflow-x-hidden px-5 md:px-6 lg:px-10 pt-0 md:pt-5 lg:pt-6 pb-24 lg:pb-12 flex flex-col'
+                    : 'flex-1 overflow-y-auto overflow-x-hidden px-5 md:px-6 lg:px-10 pt-4 md:pt-5 lg:pt-6 pb-24 lg:pb-12 flex flex-col'
+              }
+            >
+              {!showTopHeader ? (
+                <div
+                  className={
+                    isSettings
+                      ? 'hidden md:flex lg:hidden fixed top-4 left-4 z-sticky'
+                      : 'hidden md:flex lg:hidden mx-auto mb-3 w-full max-w-6xl items-center'
+                  }
+                >
+                  <IconButton
+                    variant="surface"
+                    size="md"
+                    aria-label="Abrir menú"
+                    onClick={() => setIsDrawerOpen(true)}
+                  >
+                    <Menu size={20} strokeWidth={2} />
+                  </IconButton>
+                </div>
+              ) : (
+              <header
+                className={`y2-vt-header mx-auto mb-3 md:mb-7 ${
+                  isAccounts ? 'hidden md:flex' : 'flex'
+                } w-full max-w-6xl flex-wrap items-center justify-between gap-4`}
+              >
                 <div className="flex items-center gap-3 min-w-0">
                   <IconButton
                     variant="surface"
@@ -302,37 +337,42 @@ export function DashboardShell({
             </Link>
           </div>
         </header>
+              )}
 
           {/* The footer moves with the page height, so it transitions with it. */}
           <PageTransition>
-          <div className="mx-auto w-full max-w-6xl flex-1">{children}</div>
+          <div className={isSettings ? 'w-full flex-1' : 'mx-auto w-full max-w-6xl flex-1'}>
+            {children}
+          </div>
 
-          <footer className="mx-auto mt-10 hidden md:flex md:flex-row w-full max-w-6xl items-center justify-between gap-3 border-t border-line pt-5 small text-ink-2">
-            <div className="flex items-center gap-2">
-              <YMark size={16} tone="ink" />
-              <span>YBank · Tus finanzas en DOP y USD</span>
-              <span aria-hidden="true">·</span>
-              <a
-                href={SOURCE_CODE_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-ink transition-colors"
-              >
-                {SOURCE_CODE_LABEL} · {LICENSE_LABEL}
-              </a>
-            </div>
+          <div className={isSettings ? 'px-5 md:px-6 lg:px-10 w-full' : 'w-full'}>
+            <footer className="mx-auto mt-10 hidden md:flex md:flex-row w-full max-w-6xl items-center justify-between gap-3 border-t border-line pt-5 small text-ink-2">
+              <div className="flex items-center gap-2">
+                <YMark size={16} tone="ink" />
+                <span>YBank · Tus finanzas en DOP y USD</span>
+                <span aria-hidden="true">·</span>
+                <a
+                  href={SOURCE_CODE_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-ink transition-colors"
+                >
+                  {SOURCE_CODE_LABEL} · {LICENSE_LABEL}
+                </a>
+              </div>
 
-            {installPrompt ? (
-              <Button
-                variant="secondary"
-                size="sm"
-                leftIcon={<Download size={14} strokeWidth={2} />}
-                onClick={handleInstallApp}
-              >
-                Instalar app
-              </Button>
-            ) : null}
-          </footer>
+              {installPrompt ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  leftIcon={<Download size={14} strokeWidth={2} />}
+                  onClick={handleInstallApp}
+                >
+                  Instalar app
+                </Button>
+              ) : null}
+            </footer>
+          </div>
           </PageTransition>
         </main>
       </div>

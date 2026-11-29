@@ -1,190 +1,171 @@
 import Link from 'next/link';
+import {
+  ArrowRight,
+  ArrowRightLeft,
+  Coins,
+  CreditCard,
+  Eye,
+  KeyRound,
+  Landmark,
+  Mail,
+  PieChart,
+  Receipt,
+  Sparkles,
+} from 'lucide-react';
 import { LICENSE_LABEL, SOURCE_CODE_LABEL, SOURCE_CODE_URL } from '@/shared/config/app';
-import { ArrowRight, CreditCard, Globe, ShieldCheck } from 'lucide-react';
-import { YMark } from '@/components/atoms';
-import { HealthMeter, MoveRow, YCard, type MoveRowData } from '@/components/organisms';
+import { Money, YMark } from '@/components/atoms';
+import { MoveRow } from '@/components/organisms';
+import { LandingCardDesigner } from './LandingCardDesigner';
+import { LandingHero } from './LandingHero';
+import { SAMPLE_MOVES } from './landing-samples';
 
-const SAMPLE_MOVES: MoveRowData[] = [
-  {
-    id: 'demo-1',
-    type: 'expense',
-    description: 'Supermercado Bravo',
-    date: '2026-11-24',
-    amount: 3420,
-    account_id: 'demo-acc',
-    category: { name: 'Alimentación', icon: 'mdi-cart' },
-    account: { name: 'Ahorro principal', currency: 'DOP' },
-    items: [
-      { id: 'd1', name: 'Frutas y vegetales', unit_price: 1280, category: { name: 'Mercado' } },
-      { id: 'd2', name: 'Despensa', unit_price: 2140, category: { name: 'Hogar' } },
-    ],
-  },
-  {
-    id: 'demo-2',
-    type: 'income',
-    description: 'Nómina quincenal',
-    date: '2026-11-22',
-    amount: 42500,
-    account_id: 'demo-acc',
-    category: { name: 'Salario', icon: 'mdi-cash' },
-    account: { name: 'Ahorro principal', currency: 'DOP' },
-  },
-  {
-    id: 'demo-3',
-    type: 'expense',
-    description: 'Café Santo Domingo',
-    date: '2026-11-21',
-    amount: 385,
-    account_id: 'demo-acc',
-    category: { name: 'Cafetería', icon: 'mdi-food' },
-    account: { name: 'Ahorro principal', currency: 'DOP' },
-  },
+/** What YBank does today: only features verified end to end (E2E suite, doc 07). */
+const FEATURES = [
+  { icon: Receipt, label: 'Saldos al centavo' },
+  { icon: Coins, label: 'Pesos y dólares' },
+  { icon: CreditCard, label: 'Crédito sin sorpresas' },
+  { icon: ArrowRightLeft, label: 'Impuesto DGII ya calculado' },
+  { icon: PieChart, label: 'Tu mes completo' },
 ];
 
-/** Honest YBank 2.0 public landing page without PII or unverified product claims (U4). */
+const TRUST = [
+  { icon: Landmark, label: 'No es un banco' },
+  { icon: KeyRound, label: 'No pide la clave de tu banco' },
+  { icon: Eye, label: 'Tus datos, solo tuyos' },
+  { icon: Sparkles, label: 'Gratis y de código abierto' },
+];
+
+const SAMPLE_CREDIT_USED_PCT = 22;
+
+/**
+ * Public landing page, built as scenes rather than sections: each one shows a
+ * part of the real product with a few words, in the app's own visual language
+ * (colour washes that follow the card, the 3D stack, big type). Speaks first to
+ * a friend in the Dominican Republic. Signed-in visitors never see it
+ * (route-gate sends them to Inicio).
+ */
 export function LandingTemplate() {
   return (
-    <div className="min-h-screen bg-canvas text-ink flex flex-col">
-      <header className="sticky top-0 z-sticky border-b border-line bg-surface">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-canvas text-ink flex flex-col overflow-x-hidden">
+      <header className="sticky top-0 z-sticky bg-canvas/85 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-6 lg:px-8">
           <Link
             href="/"
             aria-label="YBank Inicio"
             className="inline-flex items-center rounded-control focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
           >
-            <YMark lockup size={26} />
+            <YMark lockup size={28} />
           </Link>
-
-          <nav aria-label="Acceso" className="flex items-center gap-2 sm:gap-3">
+          <nav aria-label="Acceso">
             <Link
               href="/sign-in"
-              className="inline-flex h-9 items-center justify-center rounded-control border border-line-strong bg-surface px-3.5 small text-ink hover:bg-surface-sunk transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+              className="inline-flex h-10 items-center rounded-control px-3 body-strong text-ink transition-[background-color,scale] duration-150 hover:bg-black/5 motion-safe:active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
             >
               Iniciar sesión
-            </Link>
-            <Link
-              href="/sign-up"
-              className="inline-flex h-9 items-center justify-center rounded-control bg-action px-3.5 small text-action-ink hover:bg-action-press transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
-            >
-              Crear cuenta
             </Link>
           </nav>
         </div>
       </header>
 
       <main className="flex-1">
-        <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-          <div className="max-w-2xl flex flex-col gap-5">
-            <h1 className="display text-ink">
-              Tus cuentas y gastos, claros y sin ruido.
-            </h1>
-            <p className="body text-ink-2 max-w-xl">
-              Lleva tus cuentas de ahorro, tarjetas y efectivo en DOP y USD en un solo
-              lugar. Sabe exactamente cuánto tienes disponible hoy y en qué se va tu mes.
-            </p>
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              <Link
-                href="/sign-up"
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-control bg-action px-5 body-strong text-action-ink hover:bg-action-press transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
-              >
-                <span>Crear cuenta gratis</span>
-                <ArrowRight size={16} strokeWidth={2} />
-              </Link>
-              <Link
-                href="/sign-in"
-                className="inline-flex h-12 items-center justify-center rounded-control px-4 body-strong text-ink-2 hover:bg-surface-sunk hover:text-ink transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
-              >
-                Ya tengo cuenta
-              </Link>
+        <LandingHero />
+
+        {/* Scene: your month, with the real list and amounts. */}
+        <section aria-label="Tu mes, al centavo">
+          <div className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8 py-16 sm:py-20 grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
+            <div className="flex flex-col gap-4">
+              <span className="self-start label rounded-chip bg-ink px-2.5 py-1 text-canvas">Ejemplo</span>
+              <h2 className="title-l text-ink">Tu mes, al centavo</h2>
+              <div className="flex flex-col gap-1 pt-2">
+                <Money value={48250} currency="DOP" size="hero" className="whitespace-nowrap" />
+                <p className="title-s text-ink tabular-nums">
+                  + <Money value={1200} currency="USD" size="amount" />
+                </p>
+              </div>
+              <div className="flex flex-col gap-2 max-w-sm pt-2">
+                <div className="flex items-baseline justify-between body text-ink">
+                  <span>Crédito usado</span>
+                  <span className="body-strong tabular-nums">{SAMPLE_CREDIT_USED_PCT}%</span>
+                </div>
+                <div className="h-2 rounded-chip bg-black/10 overflow-hidden" aria-hidden>
+                  <div className="h-full bg-credit" style={{ width: `${SAMPLE_CREDIT_USED_PCT}%` }} />
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-col">
+              {SAMPLE_MOVES.map((move) => (
+                <MoveRow key={move.id} transaction={move} activeAccountId="sample-nomina" />
+              ))}
             </div>
           </div>
+        </section>
 
-          <div className="mt-12 grid grid-cols-1 lg:grid-cols-12 gap-6 rounded-panel border border-line bg-surface p-5 sm:p-6">
-            <div className="lg:col-span-5 flex flex-col gap-4">
-              <YCard
-                name="Ahorro principal"
-                balance={48250}
-                currency="DOP"
-                accountType="savings"
-                bankName="Banco Ejemplo"
-                last4="4821"
-                color="ultramar"
-                base="materia"
-                shape="hojas"
-              />
-              <HealthMeter
-                totalLimit={120000}
-                totalUsed={26400}
-                currency="DOP"
-                nearestCutoffDays={11}
-              />
-            </div>
+        <LandingCardDesigner />
 
-            <div className="lg:col-span-7 flex flex-col border-t lg:border-t-0 lg:border-l border-line pt-5 lg:pt-0 lg:pl-6">
-              <div className="flex items-baseline justify-between gap-2 pb-3 border-b border-line">
-                <h2 className="title-s text-ink">Movimientos recientes</h2>
-                <span className="small text-ink-2">Ejemplo en DOP</span>
-              </div>
-              <div className="flex-1">
-                {SAMPLE_MOVES.map((move) => (
-                  <MoveRow key={move.id} transaction={move} activeAccountId="demo-acc" />
-                ))}
-              </div>
-            </div>
+        {/* What it does today, in a few words each; the rest, honestly labelled. */}
+        <section aria-label="Qué hace YBank hoy">
+          <div className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8 py-16 sm:py-20 flex flex-col gap-8">
+            <h2 className="title-l text-ink">Lo que ya hace</h2>
+            <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-5">
+              {FEATURES.map(({ icon: Icon, label }) => (
+                <li key={label} className="flex items-center gap-3 title-s text-ink">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-action/10 text-action">
+                    <Icon size={20} strokeWidth={2} aria-hidden />
+                  </span>
+                  {label}
+                </li>
+              ))}
+              <li className="flex items-center gap-3 title-s text-ink">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-black/5 text-ink">
+                  <Mail size={20} strokeWidth={2} aria-hidden />
+                </span>
+                <span className="flex flex-col">
+                  <span className="label text-action">Próximamente</span>
+                  <span>Desde los correos de tu banco</span>
+                </span>
+              </li>
+            </ul>
           </div>
+        </section>
 
-          <div className="mt-14 grid grid-cols-1 md:grid-cols-3 gap-8 border-t border-line pt-10">
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center gap-2 text-ink">
-                <Globe size={18} strokeWidth={2} className="text-action shrink-0" />
-                <h2 className="title-s">DOP y USD en un solo lugar</h2>
-              </div>
-              <p className="small text-ink-2">
-                Consulta tus balances en pesos y dólares con la tasa configurada para cada
-                banco.
-              </p>
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center gap-2 text-ink">
-                <CreditCard size={18} strokeWidth={2} className="text-action shrink-0" />
-                <h2 className="title-s">Tus tarjetas, a tu manera</h2>
-              </div>
-              <p className="small text-ink-2">
-                Distingue cuentas de ahorro, corriente, efectivo y crédito de un vistazo,
-                sin confusiones.
-              </p>
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center gap-2 text-ink">
-                <ShieldCheck size={18} strokeWidth={2} className="text-action shrink-0" />
-                <h2 className="title-s">Uso de crédito sin sorpresas</h2>
-              </div>
-              <p className="small text-ink-2">
-                Vigila tu porcentaje de utilización y tus días al corte antes de pasarte del
-                límite recomendado.
-              </p>
-            </div>
+        {/* Trust is the first objection with money: four plain answers. */}
+        <section aria-label="Por qué puedes confiar" className="bg-ink text-canvas">
+          <div className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8 py-16 sm:py-20 flex flex-col gap-10">
+            <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {TRUST.map(({ icon: Icon, label }) => (
+                <li key={label} className="flex flex-col gap-3">
+                  <Icon size={26} strokeWidth={2} aria-hidden />
+                  <span className="title-s">{label}</span>
+                </li>
+              ))}
+            </ul>
+            <Link
+              href="/sign-up"
+              className="self-start inline-flex h-12 items-center justify-center gap-2 rounded-control bg-canvas px-6 body-strong text-ink transition-[opacity,scale] duration-150 hover:opacity-90 motion-safe:active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-canvas focus-visible:outline-offset-2"
+            >
+              <span>Crear cuenta gratis</span>
+              <ArrowRight size={18} strokeWidth={2} />
+            </Link>
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-line bg-surface">
-        <div className="mx-auto flex max-w-6xl flex-col sm:flex-row items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 py-6 small text-ink-2">
-          <p>© 2026 YBank · App personal de finanzas en DOP y USD</p>
-          <div className="flex items-center gap-5">
-            <Link href="/sign-in" className="hover:text-ink transition-colors">
+      <footer className="bg-ink text-canvas/80 border-t border-white/10">
+        <div className="mx-auto flex max-w-6xl flex-col sm:flex-row items-center justify-between gap-4 px-5 sm:px-6 lg:px-8 py-6 body">
+          <p>© 2026 YBank</p>
+          <div className="flex flex-wrap items-center justify-center gap-5">
+            <Link href="/sign-in" className="hover:text-canvas transition-colors">
               Iniciar sesión
             </Link>
-            <Link href="/sign-up" className="hover:text-ink transition-colors">
+            <Link href="/sign-up" className="hover:text-canvas transition-colors">
               Crear cuenta
             </Link>
             <a
               href={SOURCE_CODE_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-ink transition-colors"
+              className="hover:text-canvas transition-colors"
             >
               {SOURCE_CODE_LABEL} · {LICENSE_LABEL}
             </a>

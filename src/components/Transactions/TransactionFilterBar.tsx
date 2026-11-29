@@ -1,53 +1,37 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
-import { CheckSquare, MousePointerSquareDashed, Square, X } from 'lucide-react';
-import { toast } from 'sonner';
-import { getTransactions } from '@/lib/actions/transactions';
+import { useMemo } from 'react';
 import { useCategories, useTransactionsList } from '@/hooks/useCatalogs';
 import { useFilterStore } from '@/store/useFilterStore';
 import { useSelectionStore } from '@/store/useSelectionStore';
-import { Button } from '@/components/atoms';
 import type { SearchSelectOption } from '@/components/molecules';
-import { FilterBar, type MoveRowData } from '@/components/organisms';
+import { FilterBar } from '@/components/organisms';
 
 export interface TransactionFilterBarProps {
   bare?: boolean;
+  variant?: 'default' | 'ledger';
   title?: string;
 }
 
-/** Connects FilterBar organism to Zustand filter/selection stores and full-account selection. */
+/** Connects FilterBar organism to Zustand filter store and category tree. */
 export default function TransactionFilterBar({
   bare = false,
+  variant = 'default',
   title,
 }: TransactionFilterBarProps = {}) {
-  const searchParams = useSearchParams();
   const {
     type,
     categoryId,
     startDate,
     endDate,
+    tagId,
     search,
     setFilter,
     clearFilters,
   } = useFilterStore();
   const { data: categoriesTree = [] } = useCategories();
   const { data: txData, isLoading: isLoadingTx } = useTransactionsList();
-
-  const {
-    isSelectionMode,
-    setIsSelectionMode,
-    selectedTx,
-    setSelectedTx,
-    clearSelection,
-    totalItemsInView,
-  } = useSelectionStore();
-  const [isFetchingAll, setIsFetchingAll] = useState(false);
-
-  const urlAccountId = searchParams.get('accountId');
-  const activeAccountId =
-    !urlAccountId || urlAccountId === 'global' ? null : urlAccountId;
+  const totalItemsInView = useSelectionStore((state) => state.totalItemsInView);
 
   const categoryOptions: SearchSelectOption[] = useMemo(() => {
     const result: SearchSelectOption[] = [];
@@ -71,100 +55,11 @@ export default function TransactionFilterBar({
   }, [categoriesTree, type]);
 
   const hasActiveFilters = Boolean(
-    type || categoryId || startDate || endDate || search,
+    type || categoryId || startDate || endDate || tagId || search,
   );
   const totalCount = txData?.total ?? totalItemsInView;
   const hideControls =
     bare && !isLoadingTx && totalCount === 0 && !hasActiveFilters;
-  const isAllSelected =
-    totalItemsInView > 0 &&
-    Object.keys(selectedTx).length === totalItemsInView;
-
-  const handleSelectAllInAccount = async () => {
-    if (isFetchingAll) {
-      return;
-    }
-
-    if (isAllSelected) {
-      clearSelection();
-      setIsSelectionMode(false);
-      return;
-    }
-
-    setIsFetchingAll(true);
-    try {
-      const activeFilters = {
-        ...(type && { type }),
-        ...(categoryId && { categoryId }),
-        ...(startDate && { startDate }),
-        ...(endDate && { endDate }),
-        ...(search && { search }),
-      };
-
-      const res = await getTransactions({
-        accountId: activeAccountId || undefined,
-        pageSize: 5000,
-        page: 1,
-        filters: activeFilters,
-      });
-
-      const nextMap: Record<string, MoveRowData> = {};
-      for (const tx of (res.transactions ?? []) as MoveRowData[]) {
-        if (tx.id) {
-          nextMap[tx.id] = tx;
-        }
-      }
-      setSelectedTx(nextMap);
-    } catch {
-      toast.error('Necesitas conexión para cargar todos los movimientos filtrados.');
-    } finally {
-      setIsFetchingAll(false);
-    }
-  };
-
-  const selectionControls = !isSelectionMode ? (
-    <Button
-      variant={bare ? 'ghost' : 'secondary'}
-      size="sm"
-      leftIcon={<MousePointerSquareDashed size={14} strokeWidth={2} />}
-      aria-label="Seleccionar movimientos"
-      onClick={() => setIsSelectionMode(true)}
-    >
-      {bare ? <span className="hidden sm:inline">Seleccionar</span> : 'Seleccionar'}
-    </Button>
-  ) : (
-    <div className="flex items-center gap-2">
-      <Button
-        variant={isAllSelected ? 'danger' : 'secondary'}
-        size="sm"
-        loading={isFetchingAll}
-        loadingLabel="Cargando..."
-        leftIcon={
-          isAllSelected ? (
-            <Square size={14} strokeWidth={2} />
-          ) : (
-            <CheckSquare size={14} strokeWidth={2} />
-          )
-        }
-        onClick={() => {
-          void handleSelectAllInAccount();
-        }}
-      >
-        {isAllSelected ? 'Deseleccionar' : 'Seleccionar todo'}
-      </Button>
-      <Button
-        variant="ghost"
-        size="sm"
-        leftIcon={<X size={14} strokeWidth={2} />}
-        onClick={() => {
-          clearSelection();
-          setIsSelectionMode(false);
-        }}
-      >
-        Cancelar
-      </Button>
-    </div>
-  );
 
   return (
     <FilterBar
@@ -183,10 +78,10 @@ export default function TransactionFilterBar({
       onSearchChange={(q) => setFilter('search', q.trim() ? q : null)}
       onClearFilters={clearFilters}
       hasActiveFilters={hasActiveFilters}
-      extraActions={selectionControls}
       title={title}
       hideControls={hideControls}
       bare={bare}
+      ledger={variant === 'ledger'}
     />
   );
 }

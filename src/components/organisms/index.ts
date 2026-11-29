@@ -15,6 +15,11 @@ export {
   type CreditHealthLevel,
   type CreditHealthResult,
 } from './health-meter';
+export {
+  HomePreviewSkeleton,
+  type AppearancePreviewMode,
+  type HomePreviewSkeletonProps,
+} from './HomePreviewSkeleton';
 export { MobileNavDrawer, type MobileNavDrawerProps } from './MobileNavDrawer';
 export { MoveRow, type MoveRowProps } from './MoveRow';
 export {

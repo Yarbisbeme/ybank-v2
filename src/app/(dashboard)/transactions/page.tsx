@@ -39,17 +39,16 @@ export default function TransactionsLedgerPage() {
   }, [searchParams, setFilter, clearFilters]);
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1 border-b border-line pb-4">
-        <h1 className="title-l text-ink">Movimientos</h1>
-        <p className="small text-ink-2">
-          Consulta, filtra y selecciona tus ingresos, gastos y traspasos.
-        </p>
-      </div>
+    <div className="flex flex-col gap-5">
+      <h1 className="title-l text-ink">Movimientos</h1>
 
-      <section aria-label="Listado de movimientos" className="flex flex-col gap-4">
-        <TransactionFilterBar />
-        <ClientTransactionTable />
+      <section aria-label="Listado de movimientos" className="flex flex-col gap-5">
+        <TransactionFilterBar variant="ledger" />
+        <ClientTransactionTable
+          groupByDay
+          showAccountName
+          showFilterSummary
+        />
       </section>
     </div>
   );

@@ -140,7 +140,12 @@ export function CardStack({
       className={cn('y2 y2-stack w-full focus-visible:outline-none', className)}
     >
       <div
-        className={cn('stage', drag && 'dragging')}
+        className={cn(
+          'stage',
+          drag && 'dragging',
+          // Past the tap threshold it is a swipe, not a press (no card sink).
+          drag && Math.abs(drag.deltaX) > 6 && 'moved',
+        )}
         style={{ height: `${stageHeight}px` }}
         onPointerDown={(e) => {
           if (accounts.length <= 1) return;
@@ -224,6 +229,7 @@ export function CardStack({
                 )}
                 active={false}
                 tilt={isActive}
+                inspectable={isActive}
                 isFavorite={favoriteAccountId === acc.id}
                 onToggleFavorite={
                   onToggleFavorite ? () => onToggleFavorite(acc.id) : undefined
