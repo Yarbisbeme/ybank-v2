@@ -5,6 +5,8 @@ description: Guía completa del sistema de diseño YBank 2.0 ("Control con juego
 
 # YBank 2.0 — Sistema de Diseño "Control con juego"
 
+> **Fuente compartida por todos los agentes:** [`.claude/skills/ybank-design/`](../../../.claude/skills/ybank-design/SKILL.md) — meta de la app, roles, prioridades, proceso (escenarios BDD aprobados antes del código), reglas de movimiento ("se anima un cambio, nunca una presencia"), honestidad de los datos y el registro de decisiones del dueño. Si algo de este archivo choca con ella, manda ella.
+
 Guía operativa para portar y construir toda la interfaz de **YBank v2** bajo los principios de **YBank 2.0**: finanzas personales en DOP y USD para República Dominicana, con un dashboard neutro, plano y rápido donde **la tarjeta del usuario es la protagonista**.
 
 ---
@@ -39,7 +41,7 @@ Todos los tokens viven en `src/styles/tokens.css` y se mapean a Tailwind v4 en `
 ### Paleta de Tarjeta (`card-*`)
 12 colores (`ultramar`, `tinta`, `coral`, `lima`, `menta`, `marino`, `vino`, `rosa`, `hueso`, `turquesa`, `uva`, `oro`). El texto sobre la tarjeta alterna automáticamente entre blanco y `--ink` según luminancia (`> 150 → ink`).
 
-### Tipografía (`next/font/google` offline-ready)
+### Tipografía (autoalojada con `next/font/local`, `src/app/fonts/`)
 - `--font-display`: **Bricolage Grotesque** (pesos `400`, `600`, `800`) — títulos y cifras (`money-xl` 64px, `display` 48px, `money-l` 40px, `money-card` 30px, `title-l` 28px, `title` 20px, `title-s` 16px).
 - `--font-sans`: **Inter** (pesos `400`, `500`, `600`) — interfaz, tablas, etiquetas (`11px` nav, `12px` label, `13px` small, `15px` body/amount).
 - `--font-mono`: **JetBrains Mono** (peso `500`) — números de tarjeta (`card-number`) e IDs.
@@ -84,7 +86,7 @@ Construidos a medida con TypeScript estricto y `lucide-react` (`strokeWidth={2}`
 
 ## 5. Checklist de Verificación Pre-PR (UI/UX)
 
-- [ ] **Tokens y fuentes:** `tokens.css` y `globals.css` cargan `Bricolage Grotesque`, `Inter` y `JetBrains Mono` vía `next/font/google`.
+- [ ] **Tokens y fuentes:** `tokens.css` y `globals.css` cargan `Bricolage Grotesque`, `Inter` y `JetBrains Mono` autoalojadas (`next/font/local`).
 - [ ] **Anti-AI-UI:** Sin pills en botones/badges, sin glows/gradientes neón/glassmorphism, sin spinners de carga, sin card-dentro-de-card, sin labels en MAYÚSCULAS espaciadas, sin abuso de puntos medios (`·`) encadenando metadatos, sin palabras retiradas (`nodo`, `telemetría`), sin datos/claims falsos.
 - [ ] **Temas:** Contraste y filetes `1px` verificados en **Light** (`#f4f3ef`) y **Dark** (`#0e0e10`).
 - [ ] **Responsive:** Móvil (`390px` con `BottomNav`), Tablet (`768px–1023px` sin hueco de navegación) y Desktop (`1280px+` con `Sidebar` 240px).

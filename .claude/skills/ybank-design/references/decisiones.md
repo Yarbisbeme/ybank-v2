@@ -1,0 +1,49 @@
+# Decisiones de diseño del dueño
+
+Registro de lo que ya se decidió. **No se vuelve a discutir** salvo que el dueño lo pida. Al tomar
+una decisión nueva, se agrega aquí (fecha, decisión, por qué).
+
+## Movimiento
+
+| Fecha | Decisión | Por qué |
+|---|---|---|
+| 2026-11 | **Se anima un cambio, nunca una presencia.** Nada al cargar, navegar ni cambiar de tarjeta | Animar la presencia desinforma: parece que el dinero se movió |
+| 2026-11 | **Sin count-up** en saldos | Mostraba 180 → 0 → 180 al ir de Inicio a una cuenta |
+| 2026-11 | Cambio entre páginas suave, no abrupto (View Transitions) | El salto se sentía brusco |
+| 2026-11 | La tarjeta "vuela" entre Inicio y Cuentas (en ambos sentidos) | Continuidad: es el mismo objeto |
+| 2026-11 | Listas: filas que entran escalonadas, resaltado del movimiento nuevo, colapso al borrar; pulsación al 97 % en ambas pantallas | Aprobado en el Preview |
+| 2026-11 | Efecto en intensidad **media** | La sutil no se notaba en el Preview |
+| 2026-11 | Inspeccionar tarjeta en móvil: mantener pulsado, se agranda, se inclina con el dedo, se queda hasta tocar; tamaños y contenido no cambian; movimiento no mecánico | Historia de usuario del dueño y sus correcciones |
+
+## Pantallas y contenido
+
+| Fecha | Decisión | Por qué |
+|---|---|---|
+| 2026-11 | Un solo componente de tarjetas (`CardStack`) en Inicio y Cuentas | Antes se veían distintas |
+| 2026-11 | La raíz `/` es la portada pública; con sesión redirige a `/dashboard` | Portfolio público |
+| 2026-11 | Portada en **escenas** con el lenguaje visual de la app, frases cortas, tarjetas con curvas | La primera versión era sosa |
+| 2026-11 | Dejar `hojas` como forma por defecto en la app → `curve` (respetando las elegidas) | El patrón de logos recarga |
+| 2026-11 | Fuentes autoalojadas | Los builds fallaban al descargarlas |
+
+## Tarjetas de crédito (doc 09, T4)
+
+| Fecha | Decisión | Por qué |
+|---|---|---|
+| 2026-11-28 | Bimoneda = **una** tarjeta en la UI (dos cuentas enlazadas por debajo) | La persona tiene un plástico |
+| 2026-11-28 | "Disponible ≈" (con tasa); saldo a favor aparte, nunca como disponible | Caso real: un sobrepago se mostró como disponible |
+| 2026-11-28 | El pago mínimo **no se calcula**: lo anota la persona o llega por correo | Cada banco lo calcula a su manera |
+| 2026-11-28 | Pagos US$ desde pesos: la app propone la tasa y **se puede corregir** | La exacta está en el comprobante |
+| 2026-11-28 | Pago en efectivo en sucursal: sin comisión DGII | Guía 21 de la DGII |
+| 2026-11-29 | T4 en 4 PRs: T4a una tarjeta + cara · T4b próximo pago, Pagar, Registrar corte · T4c formulario de movimientos · T4d crear/editar/enlazar | Revisables y usables por separado |
+| 2026-11-29 | **Un botón "Pagar"** con hoja (Mínimo / Al corte / Todo), no tres botones | Menos decisiones a la vista; se ve el monto antes de confirmar |
+| 2026-11-29 | La hoja Pagar abre en **"Al corte"** | Es lo que evita intereses; "más profesional" |
+| 2026-11-29 | Enlazar dos tarjetas existentes (C4) entra en T4d | Amigos que ya las crearon por separado |
+| 2026-11-29 | La salud de crédito y la barra "Usado" cuentan la deuda en dólares (`credit_card_summary`) | Coherencia con la cara de la tarjeta |
+
+## Proceso
+
+| Fecha | Decisión |
+|---|---|
+| 2026-11 | Escenarios BDD por pantalla (con excepciones) y aprobación **antes** del código; luego TDD |
+| 2026-11 | La comodidad de la persona es la prioridad |
+| 2026-11 | No correr toda la suite E2E en cada iteración: specs afectados; la suite completa en CI |
