@@ -290,13 +290,15 @@ export default function AccountCarousel({
   // Cuentas always names its active card (any arrival may pair with it); Inicio
   // names only the tapped card, the one returning from Cuentas/Settings, or
   // the focused favorite card when navigating directly to /settings.
-  const sharedId = isStackOnly
-    ? pathname === '/accounts'
-      ? activeAccount.id
-      : null
-    : pathname === '/dashboard'
-      ? (openingAccountId ?? focusedAccountId)
-      : null;
+  const sharedId = !isHydrated
+    ? null
+    : isStackOnly
+      ? pathname === '/accounts'
+        ? activeAccount.id
+        : null
+      : pathname === '/dashboard'
+        ? (openingAccountId ?? focusedAccountId)
+        : null;
   const desktopSharedId = isDesktop ? sharedId : null;
   const mobileSharedId = isDesktop ? null : sharedId;
 
@@ -416,16 +418,12 @@ export default function AccountCarousel({
           }
         >
           <div className={sideContent ? 'lg:col-span-7' : 'w-full'}>
-            <div className="hidden md:block">
+            <div className="-mx-5 md:mx-0">
               <CardStack
                 {...sharedStackProps}
-                cardWidth={310}
-                sharedAccountId={desktopSharedId}
+                cardWidth={isDesktop ? 310 : 290}
+                sharedAccountId={sharedId}
               />
-            </div>
-
-            <div className="md:hidden -mx-5">
-              <CardStack {...sharedStackProps} sharedAccountId={mobileSharedId} />
             </div>
           </div>
 

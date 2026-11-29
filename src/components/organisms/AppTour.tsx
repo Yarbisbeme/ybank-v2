@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useProfile, useUpdateProfile } from '@/hooks/useCatalogs';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { useCardContinuityStore } from '@/store/useCardContinuityStore';
 import { Button } from '@/components/atoms';
 import {
   APP_TOUR_STEPS,
@@ -19,7 +20,8 @@ interface TourProfileShape {
   tour_completed?: boolean | null;
 }
 
-const TARGET_PADDING_PX = 8;
+const TARGET_PADDING_PX = 10;
+const ROUTE_SETTLE_DELAY_MS = 220;
 
 function findVisibleTarget(selector: string): HTMLElement | null {
   const nodes = document.querySelectorAll<HTMLElement>(selector);
@@ -65,6 +67,8 @@ export function AppTour() {
   const [manualStep, setManualStep] = useState<number | null>(null);
   const [autoStep, setAutoStep] = useState(0);
   const [dismissedInSession, setDismissedInSession] = useState(false);
+  const [isVisible, setIsVisible] = useState(false);
+  const [isRouteSettling, setIsRouteSettling] = useState(false);
 
   const [viewport, setViewport] = useState({ width: 1280, height: 800 });
   const [targetRect, setTargetRect] = useState<TourRect | null>(null);
@@ -78,12 +82,15 @@ export function AppTour() {
     profile?.tour_completed === false;
 
   const isOpen = manualStep !== null || isAutoActive;
+  const overlayVisible = isOpen && isVisible;
   const stepIndex = manualStep !== null ? manualStep : autoStep;
   const step = APP_TOUR_STEPS[stepIndex] ?? APP_TOUR_STEPS[0];
   const isLast = stepIndex === APP_TOUR_STEPS.length - 1;
 
   const finishTour = useCallback(
     (returnHome: boolean) => {
+      setIsVisible(false);
+      setIsRouteSettling(false);
       setDismissedInSession(true);
       setManualStep(null);
       setAutoStep(0);
@@ -105,6 +112,9 @@ export function AppTour() {
       }
       const nextStep = APP_TOUR_STEPS[nextIndex];
       if (nextStep.route !== pathname) {
+        useCardContinuityStore.getState().clearOpening();
+        useCardContinuityStore.getState().setFocused(null);
+        setIsRouteSettling(true);
         router.push(nextStep.route);
       }
       if (manualStep !== null) {
@@ -120,6 +130,9 @@ export function AppTour() {
     const handleStart = () => {
       const firstRoute = APP_TOUR_STEPS[0].route;
       if (pathname !== firstRoute) {
+        useCardContinuityStore.getState().clearOpening();
+        useCardContinuityStore.getState().setFocused(null);
+        setIsRouteSettling(true);
         router.push(firstRoute);
       }
       setManualStep(0);
@@ -128,6 +141,14 @@ export function AppTour() {
     window.addEventListener(START_APP_TOUR_EVENT, handleStart);
     return () => window.removeEventListener(START_APP_TOUR_EVENT, handleStart);
   }, [pathname, router]);
+
+  useEffect(() => {
+    if (!isOpen) {
+      return;
+    }
+    const frame = window.requestAnimationFrame(() => setIsVisible(true));
+    return () => window.cancelAnimationFrame(frame);
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -161,6 +182,7 @@ export function AppTour() {
     }
 
     let rafId = 0;
+    let settleTimerId = 0;
     let attempts = 0;
     let scrolledTarget: HTMLElement | null = null;
     let resizeObserver: ResizeObserver | null = null;
@@ -180,16 +202,17 @@ export function AppTour() {
       }
 
       if (pathname !== step.route) {
-        setTargetRect(null);
         return;
       }
 
       const targetEl = findVisibleTarget(step.target);
       if (!targetEl) {
-        setTargetRect(null);
         if (attempts < 45) {
           attempts += 1;
           rafId = window.requestAnimationFrame(measure);
+        } else {
+          setTargetRect(null);
+          setIsRouteSettling(false);
         }
         return;
       }
@@ -211,6 +234,25 @@ export function AppTour() {
       }
 
       setTargetRect(padRect(targetEl.getBoundingClientRect(), vp));
+
+      if (isRouteSettling && settleTimerId === 0) {
+        settleTimerId = window.setTimeout(
+          () => {
+            settleTimerId = 0;
+            const settledEl = findVisibleTarget(step.target);
+            if (settledEl) {
+              setTargetRect(
+                padRect(settledEl.getBoundingClientRect(), {
+                  width: window.innerWidth,
+                  height: window.innerHeight,
+                }),
+              );
+            }
+            setIsRouteSettling(false);
+          },
+          reduceMotion ? 0 : ROUTE_SETTLE_DELAY_MS,
+        );
+      }
     };
 
     rafId = window.requestAnimationFrame(measure);
@@ -219,11 +261,14 @@ export function AppTour() {
 
     return () => {
       window.cancelAnimationFrame(rafId);
+      if (settleTimerId !== 0) {
+        window.clearTimeout(settleTimerId);
+      }
       window.removeEventListener('resize', measure);
       window.removeEventListener('scroll', measure, true);
       resizeObserver?.disconnect();
     };
-  }, [isOpen, pathname, reduceMotion, step.route, step.target]);
+  }, [isOpen, isRouteSettling, pathname, reduceMotion, step.route, step.target]);
 
   if (!isOpen) {
     return null;
@@ -232,7 +277,13 @@ export function AppTour() {
   const placement = computeTourCardPlacement(targetRect, viewport, cardHeight);
 
   return (
-    <div className="fixed inset-0 z-modal">
+    <div
+      className={cn(
+        'fixed inset-0 z-modal transition-opacity ease-out',
+        reduceMotion ? 'duration-0' : 'duration-300',
+        overlayVisible ? 'opacity-100' : 'opacity-0',
+      )}
+    >
       <svg
         aria-hidden="true"
         className="fixed inset-0 h-full w-full pointer-events-none"
@@ -240,7 +291,7 @@ export function AppTour() {
         <defs>
           <mask id={maskId}>
             <rect width="100%" height="100%" fill="white" />
-            {targetRect ? (
+            {targetRect && !isRouteSettling ? (
               <rect
                 x={targetRect.left}
                 y={targetRect.top}
@@ -255,9 +306,12 @@ export function AppTour() {
         <rect
           width="100%"
           height="100%"
-          fillOpacity={0.5}
+          fillOpacity={0.28}
           mask={`url(#${maskId})`}
-          className="fill-black"
+          className={cn(
+            'fill-black transition-opacity ease-out',
+            reduceMotion ? 'duration-0' : 'duration-200',
+          )}
         />
       </svg>
 
@@ -270,7 +324,15 @@ export function AppTour() {
             width: targetRect.width,
             height: targetRect.height,
           }}
-          className="fixed pointer-events-none rounded-panel border-2 border-action transition-[top,left,width,height] duration-150"
+          className={cn(
+            'fixed pointer-events-none rounded-panel border border-action/70 ring-4 ring-action/15 ease-out',
+            reduceMotion
+              ? 'duration-0'
+              : isRouteSettling
+                ? 'transition-opacity duration-200'
+                : 'transition-[top,left,width,height,opacity] duration-300',
+            isRouteSettling ? 'opacity-0' : 'opacity-100',
+          )}
         />
       ) : null}
 
@@ -284,7 +346,17 @@ export function AppTour() {
           left: placement.left,
           width: placement.width,
         }}
-        className="fixed rounded-panel border border-line-strong bg-surface p-5 shadow-overlay flex flex-col gap-4 transition-[top,left] duration-150"
+        className={cn(
+          'fixed rounded-panel border border-line-strong bg-surface p-5 shadow-overlay flex flex-col gap-4 ease-out',
+          reduceMotion
+            ? 'duration-0'
+            : isRouteSettling
+              ? 'transition-[opacity,transform] duration-200'
+              : 'transition-[top,left,opacity,transform] duration-300',
+          isRouteSettling
+            ? 'opacity-0 translate-y-1 pointer-events-none'
+            : 'opacity-100 translate-y-0',
+        )}
       >
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
