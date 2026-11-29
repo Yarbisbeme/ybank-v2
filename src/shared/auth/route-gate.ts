@@ -48,7 +48,11 @@ export function decideRoute(input: { path: string; search: URLSearchParams; cook
     return { action: 'next', clearCookies: cookieNames.filter(isSupabaseAuthCookie) }
   }
 
-  if (hasSession && isAuthRoute) return { action: 'redirect', to: '/dashboard', clearCookies: [] }
+  // The landing page is for people who are not in yet; signed-in users who land
+  // on it (a shared link, a bookmark) go straight to their Inicio.
+  if (hasSession && (isAuthRoute || path === '/')) {
+    return { action: 'redirect', to: '/dashboard', clearCookies: [] }
+  }
   if (!hasSession && isProtected) return { action: 'redirect', to: '/sign-in', clearCookies: [] }
   return { action: 'next', clearCookies: [] }
 }

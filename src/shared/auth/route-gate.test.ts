@@ -52,8 +52,17 @@ describe('decideRoute', () => {
     expect(decide('/', [], 'code=abc-123')).toEqual({ action: 'redirect', to: '/auth/callback?code=abc-123', clearCookies: [] })
   })
 
-  it('leaves the home page alone without a code', () => {
+  it('shows the landing page to anonymous visitors', () => {
     expect(decide('/', [])).toMatchObject({ action: 'next' })
+    expect(decide('/', verifierOnly)).toMatchObject({ action: 'next' })
+  })
+
+  it('sends signed-in users from the landing page to their Inicio', () => {
+    expect(decide('/', session)).toEqual({ action: 'redirect', to: '/dashboard', clearCookies: [] })
+  })
+
+  it('still finishes a Google sign-in that lands on the home page with a session cookie', () => {
+    expect(decide('/', session, 'code=abc-123')).toMatchObject({ action: 'redirect', to: '/auth/callback?code=abc-123' })
   })
 
   it('does not treat lookalike paths as protected', () => {

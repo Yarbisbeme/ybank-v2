@@ -28,7 +28,8 @@
 | U1 | Cuenta creada como `savings` en el onboarding | ⚠️ | La tarjeta muestra "DEBIT" |
 | U2 | Contador de ítems del traspaso | ⚠️ | Errata visible: "2 ÍT_EMS" |
 | U3 | Desplegables (`SearchableDropdown`) | ⚠️ Accesibilidad | Las opciones son `div` con `onClick`: sin rol `option` y no se eligen con teclado |
-| U4 | Landing | ⚠️ Contenido | Muestra un nombre real ("YARBIS BELTRE") en una tarjeta de ejemplo y textos de marketing de banco ("fondos asegurados", "Tarjetas físicas y virtuales ilimitadas", "API First") que no corresponden a lo que hace la app |
+| U4 | Landing | ⚠️ → ✅ **rehecha** | Mostraba un nombre real en una tarjeta de ejemplo y textos de marketing de banco que no correspondían a la app. La portada nueva solo afirma funciones verificadas (las demás, como "Próximamente"), marca la demo como "Ejemplo" y no usa datos reales. E2E `14-landing`. |
+| C1 | Cuenta en USD: crear y ver su saldo | ✅ | Creada desde el editor en el Inicio: la BD guarda `USD` y el saldo, y el total la muestra aparte de los pesos. E2E `13-usd-accounts`. |
 | D1 | Trigger de cuenta de efectivo inicial | ⚠️ | Busca la institución `'Efectivo'`, pero se llama `'Efectivo / Cartera'`. Funciona solo porque el UUID de respaldo coincide (verificado). |
 
 ## Pendiente de verificar (❓)
@@ -38,7 +39,7 @@
 - **Desglose de recibo** (split) y su filtrado por categoría.
 - Filtros por categoría, fecha, etiqueta y búsqueda; **paginación** con más de 10 transacciones.
 - **Búsqueda global** (⌘K).
-- **Moneda USD**: cambio de moneda global, tasas y transferencias entre monedas desde la UI.
+- **Moneda USD**: cambio de moneda global, tasas y transferencias entre monedas desde la UI (crear y ver una cuenta en USD ya está verificado: C1).
 - Tarjetas de crédito y **Score Shield**.
 - ~~Login con Google~~ verificado en el Preview (S3).
 - **PWA**: instalación y **uso sin conexión**.
