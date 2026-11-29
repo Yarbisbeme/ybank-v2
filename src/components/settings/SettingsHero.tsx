@@ -64,6 +64,9 @@ export function SettingsHero({
   const primaryAccount =
     accounts.find((acc) => acc.id === primaryAccountId) ?? accounts[0] ?? null;
   const primaryAccountIdForShare = primaryAccount?.id ?? null;
+  const isFavoritePrimary = Boolean(
+    primaryAccount && primaryAccountId && primaryAccount.id === primaryAccountId,
+  );
 
   useEffect(() => {
     clearOpening();
@@ -196,7 +199,9 @@ export function SettingsHero({
               <div className="w-full max-w-84">
                 <SharedCard
                   accountId={
-                    canShareOut && isSettingsRoute ? primaryAccount.id : null
+                    isSettingsRoute && (isFavoritePrimary || canShareOut)
+                      ? primaryAccount.id
+                      : null
                   }
                 >
                   <YCard

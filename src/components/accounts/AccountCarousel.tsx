@@ -261,14 +261,18 @@ export default function AccountCarousel({
   };
 
   const isStackOnly = layoutMode === 'stack';
+  const favoriteFocusedId =
+    primaryAccountId && activeAccount.id === primaryAccountId
+      ? activeAccount.id
+      : null;
   // Cuentas always names its active card (any arrival may pair with it); Inicio
-  // names only the tapped card, or the one returning from Cuentas.
+  // names the tapped/returning card or the focused favorite card.
   const sharedId = isStackOnly
     ? pathname === '/accounts'
       ? activeAccount.id
       : null
     : pathname === '/dashboard'
-      ? (openingAccountId ?? focusedAccountId)
+      ? (openingAccountId ?? focusedAccountId ?? favoriteFocusedId)
       : null;
   const desktopSharedId = isDesktop ? sharedId : null;
   const mobileSharedId = isDesktop ? null : sharedId;
