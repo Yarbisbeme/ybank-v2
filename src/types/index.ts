@@ -403,6 +403,7 @@ export interface ProfileUpdateInput {
   monthly_savings_goal?: string | number;
   theme?: CustomTextTheme | 'auto';
   onboarding_completed?: boolean;
+  tour_completed?: boolean;
 }
 
 export interface TransactionItem {

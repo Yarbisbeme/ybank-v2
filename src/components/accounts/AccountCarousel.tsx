@@ -304,6 +304,7 @@ export default function AccountCarousel({
     <>
       <section
         aria-label="Tus tarjetas"
+        data-tour={isStackOnly ? 'accounts-stage' : undefined}
       style={{
         backgroundColor: hexToWash(activeColor ?? '', getCardWashAlpha(isDark)),
       }}
