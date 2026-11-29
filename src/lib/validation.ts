@@ -47,6 +47,8 @@ const accountFieldsSchema = z.object({
   network: z.enum(CARD_NETWORKS).nullable().optional(),
   expiry_date: z.string().optional(),
   cutoff_day: z.coerce.number().int().min(1).max(31).optional(),
+  // Payment due day (doc 09 §8): with the cutoff day it gives the card's "Próximo pago".
+  payoff_day: z.coerce.number().int().min(1).max(31).optional(),
   is_active: z.boolean(),
 })
 
@@ -79,7 +81,11 @@ export const transactionItemSchema = z.object({
 export const saveTransactionSchema = z.object({
   id: z.string().uuid().optional(),
   type: z.enum(['income', 'expense', 'transfer', 'payment']),
-  amount: z.coerce.number().positive('El monto debe ser positivo').finite(),
+  // What leaves the source account. Optional only when destinationAmount says what must arrive.
+  amount: z.coerce.number().positive('El monto debe ser positivo').finite().optional(),
+  // Transfers only: what must ARRIVE (e.g. US$ 140 of a card's dollar balance paid from pesos).
+  // The server derives what leaves at the rate (doc 09 P3, T4b).
+  destinationAmount: z.coerce.number().positive('El monto debe ser positivo').finite().optional(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}/, 'Fecha inválida (YYYY-MM-DD)'),
   note: z.string().max(500).optional(),
   accountId: z.string().uuid('Cuenta inválida'),
@@ -91,7 +97,30 @@ export const saveTransactionSchema = z.object({
   paymentMethod: z.enum(['cash', 'card', 'transfer', 'mobile_pay', 'check', 'direct_debit', 'other']).optional(),
   tagIds: z.array(z.string().uuid()).optional(),
   items: z.array(transactionItemSchema).optional(),
+}).superRefine((v, ctx) => {
+  if (v.amount === undefined && v.destinationAmount === undefined) {
+    ctx.addIssue({ code: 'custom', path: ['amount'], message: 'El monto debe ser positivo' })
+  }
+  if (v.destinationAmount !== undefined && !v.destinationAccountId) {
+    ctx.addIssue({ code: 'custom', path: ['destinationAccountId'], message: 'Elige la cuenta destino' })
+  }
 })
+
+// "Registrar corte" (doc 09 §4.2): figures from the bank's statement for the last cutoff.
+// Every figure is optional; what is left out keeps its recorded or computed value.
+const statementFigure = z.coerce.number().nonnegative('El monto no puede ser negativo').finite().optional()
+export const recordCardStatementSchema = z
+  .object({
+    cardId: z.string().uuid('Tarjeta inválida'),
+    minimumPrimary: statementFigure,
+    minimumSecondary: statementFigure,
+    statementPrimary: statementFigure,
+    statementSecondary: statementFigure,
+  })
+  .refine(
+    (v) => [v.minimumPrimary, v.minimumSecondary, v.statementPrimary, v.statementSecondary].some((x) => x !== undefined),
+    { message: 'Anota al menos un monto del estado de cuenta' },
+  )
 
 export const completeOnboardingSchema = z.object({
   fullName: z.string().min(1, 'El nombre es requerido').max(100),

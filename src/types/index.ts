@@ -132,6 +132,8 @@ export interface Account {
   expiry_date?: string | null;  // "12/28"
   credit_limit?: number | null;
   cutoff_day?: number | null;
+  // Payment due day, the same every month (doc 09 §8).
+  payoff_day?: number | null;
   // Dual-currency card: the secondary-currency side points to the primary (shared limit).
   linked_card_id?: string | null;
   

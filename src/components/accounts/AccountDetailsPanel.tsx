@@ -17,14 +17,9 @@ export default function AccountDetailsPanel({
 }: AccountDetailsPanelProps) {
   const isCreditCard = data.type === 'credit_card';
 
-  const handleCutoffChange = (raw: string) => {
+  const dayFrom = (raw: string): number | null => {
     const digits = raw.replace(/\D/g, '');
-    if (digits === '') {
-      onChange({ cutoff_day: null });
-      return;
-    }
-    const clamped = Math.min(Math.max(parseInt(digits, 10), 1), 31);
-    onChange({ cutoff_day: clamped });
+    return digits === '' ? null : Math.min(Math.max(parseInt(digits, 10), 1), 31);
   };
 
   if (!isCreditCard && !(isEditing && data.created_at && data.updated_at)) {
@@ -43,7 +38,21 @@ export default function AccountDetailsPanel({
               maxLength={2}
               value={data.cutoff_day ? String(data.cutoff_day) : ''}
               placeholder="Ej. 15"
-              onChange={(e) => handleCutoffChange(e.target.value)}
+              onChange={(e) => onChange({ cutoff_day: dayFrom(e.target.value) })}
+            />
+          </Field>
+          <Field
+            label="Día límite de pago (1–31)"
+            htmlFor="acc-payoff-day"
+            hint="El mismo cada mes. Con el corte, te avisamos cuándo pagar."
+          >
+            <TextInput
+              id="acc-payoff-day"
+              inputMode="numeric"
+              maxLength={2}
+              value={data.payoff_day ? String(data.payoff_day) : ''}
+              placeholder="Ej. 5"
+              onChange={(e) => onChange({ payoff_day: dayFrom(e.target.value) })}
             />
           </Field>
         </div>

@@ -5,6 +5,7 @@ import { getSmartRate } from '@/services/rates'
 import { ExtendedGetTransactionsParams } from '@/types/database.types'
 import { saveTransactionSchema, getFirstError } from '@/lib/validation'
 import { Operation } from '@/types/index'
+import { sourceAmountForDestination } from '@/lib/transfer-amount'
 
 // ==========================================
 // 1. GET TRANSACTIONS (Con Filtros y Paginación)
@@ -197,6 +198,9 @@ export async function saveTransaction(payload: unknown) {
     // Cross-currency transfers need the destination amount. The app proposes a rate from the bank's
     // margins (getSmartRate); a rate sent by the user (from the bank's receipt) wins. The DB rejects
     // the save if the destination amount is missing.
+    // A card payment may say what must ARRIVE (destinationAmount); then what leaves is derived
+    // at the same rate (doc 09 P3).
+    let amount = v.amount ?? null
     let targetAmount: number | null = null
     let exchangeRate: number | null = null
     if (destination) {
@@ -211,9 +215,19 @@ export async function saveTransaction(payload: unknown) {
             const rate = v.exchangeRate ?? (await getSmartRate(source.institution_id || '', operation))?.rate
             if (rate) {
                 exchangeRate = rate
-                targetAmount = Number((operation === Operation.BUY ? v.amount * rate : v.amount / rate).toFixed(2))
+                if (v.destinationAmount !== undefined) {
+                    targetAmount = v.destinationAmount
+                    amount = sourceAmountForDestination(v.destinationAmount, rate, source.currency, target.currency)
+                } else if (amount !== null) {
+                    targetAmount = Number((operation === Operation.BUY ? amount * rate : amount / rate).toFixed(2))
+                }
             }
+        } else if (v.destinationAmount !== undefined) {
+            amount = v.destinationAmount
         }
+    }
+    if (amount === null) {
+        return { success: false, error: 'No hay tasa de cambio: escribe la del comprobante.' }
     }
 
     const { data: id, error } = await supabase.rpc('save_transaction', {
@@ -222,7 +236,7 @@ export async function saveTransaction(payload: unknown) {
             type: v.type,
             account_id: v.accountId,
             transfer_to_account_id: destination,
-            amount: v.amount,
+            amount,
             target_amount: targetAmount,
             exchange_rate: exchangeRate,
             category_id: isTransfer ? null : v.categoryId || null,

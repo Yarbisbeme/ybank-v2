@@ -8,6 +8,7 @@ import type { AccountMonthMetricsRow } from '@/components/accounts/account-detai
 import { useYBankStore } from '@/store/useYBankStore';
 import { creditFaceFromSummary, type CardSummaryRow, type CreditFace } from '@/lib/credit-card';
 import type { Account } from '@/types';
+import type { CardCycleRow } from '@/lib/card-payment';
 
 /** Monthly metrics of one account, computed in Postgres over all of its movements. */
 export function useAccountMonthMetrics(accountId: string | null | undefined) {
@@ -90,4 +91,54 @@ export function useCreditCardSummaries(cards: Account[]) {
     }
   });
   return { summaries, faces, hasRate: usdRate !== null };
+}
+
+/**
+ * credit_card_cycle (Postgres) of one card: cutoff, due date, statement, what is left and the
+ * minimum, per currency. Keyed by day because the due countdown changes daily.
+ */
+export function useCreditCardCycle(cardId: string | null | undefined) {
+  const day = toIsoDate(new Date());
+  return useQuery({
+    queryKey: metricsKeys.cardCycle(cardId ?? '', day),
+    enabled: Boolean(cardId),
+    queryFn: async (): Promise<CardCycleRow | null> => {
+      const { data, error } = await getSupabaseBrowserClient().rpc('credit_card_cycle', {
+        p_card_id: cardId as string,
+      });
+      if (error) throw new Error(error.message);
+      return ((data as CardCycleRow[] | null) ?? [])[0] ?? null;
+    },
+  });
+}
+
+/**
+ * DGII rate (a fraction, e.g. 0.002) that the database will apply to a transfer between two
+ * accounts, or null when it is exempt (a cash payment, doc 09 P5). The rule lives in Postgres
+ * (classify_transfer + transfer_tax_rule); the UI only shows it.
+ */
+export function useTransferTaxRate(sourceId: string | null, destinationId: string | null) {
+  const day = toIsoDate(new Date());
+  return useQuery({
+    queryKey: metricsKeys.transferTax(sourceId ?? '', destinationId ?? '', day),
+    enabled: Boolean(sourceId && destinationId),
+    queryFn: async (): Promise<number | null> => {
+      const supabase = getSupabaseBrowserClient();
+      const { data: kind, error } = await supabase.rpc('classify_transfer', {
+        p_type: 'transfer',
+        p_description: '',
+        p_source: sourceId as string,
+        p_destination: destinationId as string,
+      });
+      if (error) throw new Error(error.message);
+      if (!kind) return null;
+      const { data: rule, error: ruleError } = await supabase.rpc('transfer_tax_rule', {
+        p_date: day,
+        p_kind: kind,
+      });
+      if (ruleError) throw new Error(ruleError.message);
+      const rate = (rule as { rate: number }[] | null)?.[0]?.rate;
+      return rate ? Number(rate) : null;
+    },
+  });
 }
