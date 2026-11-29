@@ -8,6 +8,7 @@ import { Button } from '@/components/atoms';
 import { EmptyState } from '@/components/molecules';
 import { YCard } from './YCard';
 import { SharedCard } from './SharedCard';
+import type { CreditFace } from '@/lib/credit-card';
 import { computeCardFrame, computeLiveDragOffset } from './card-stack';
 import {
   getAccountCardStyle,
@@ -31,6 +32,8 @@ export interface CardStackProps {
    * (see SharedCard). Only the visible stack may set it: names must be unique.
    */
   sharedAccountId?: string | null;
+  /** Credit cards: what each face shows (credit_card_summary), by account id. */
+  creditFaces?: Map<string, CreditFace>;
 }
 
 /**
@@ -51,6 +54,7 @@ export function CardStack({
   bare = false,
   className,
   sharedAccountId = null,
+  creditFaces,
 }: CardStackProps) {
   const initialIndex = Math.max(
     0,
@@ -217,6 +221,7 @@ export function CardStack({
                 name={acc.name}
                 balance={acc.current_balance}
                 creditLimit={acc.credit_limit}
+                creditFace={creditFaces?.get(acc.id) ?? null}
                 currency={acc.currency}
                 accountType={acc.type}
                 bankName={acc.institution?.name}

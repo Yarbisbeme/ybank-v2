@@ -85,6 +85,9 @@ export const saveTransactionSchema = z.object({
   accountId: z.string().uuid('Cuenta inválida'),
   categoryId: z.string().uuid().nullable().optional(),
   destinationAccountId: z.string().uuid().nullable().optional(),
+  // Cross-currency transfers: the rate on the bank's receipt (DOP per USD) when the user corrects
+  // the one the app proposes (doc 09 §8).
+  exchangeRate: z.coerce.number().positive('La tasa debe ser mayor que 0').finite().optional(),
   paymentMethod: z.enum(['cash', 'card', 'transfer', 'mobile_pay', 'check', 'direct_debit', 'other']).optional(),
   tagIds: z.array(z.string().uuid()).optional(),
   items: z.array(transactionItemSchema).optional(),

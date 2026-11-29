@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { completeOnboardingSchema, createAccountSchema, CREDIT_LIMIT_REQUIRED } from './validation'
+import { completeOnboardingSchema, createAccountSchema, CREDIT_LIMIT_REQUIRED, saveTransactionSchema } from './validation'
 
 const base = {
   fullName: 'Usuario',
@@ -74,5 +74,19 @@ describe('credit card limit', () => {
 
   it('does not ask other account types for a limit', () => {
     expect(createAccountSchema.safeParse({ ...card, type: 'savings' }).success).toBe(true)
+  })
+})
+
+describe('saveTransactionSchema exchange rate', () => {
+  const base = { type: 'transfer', amount: 1000, date: '2026-11-28', accountId: '6f1c2d3e-4b5a-4c7d-8e9f-0a1b2c3d4e5f' }
+
+  it('accepts the rate the user corrects (as typed text too)', () => {
+    const r = saveTransactionSchema.safeParse({ ...base, exchangeRate: '60.5' })
+    expect(r.success && r.data.exchangeRate).toBe(60.5)
+  })
+
+  it('is optional and must be positive', () => {
+    expect(saveTransactionSchema.safeParse(base).success).toBe(true)
+    expect(saveTransactionSchema.safeParse({ ...base, exchangeRate: 0 }).success).toBe(false)
   })
 })

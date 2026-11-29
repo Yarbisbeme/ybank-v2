@@ -1,10 +1,13 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { getSupabaseBrowserClient } from '@/shared/supabase/browser';
 import { metricsKeys } from '@/lib/metrics-keys';
 import { dashboardWindow, toIsoDate, type SpendingRow } from '@/lib/spending';
 import type { AccountMonthMetricsRow } from '@/components/accounts/account-detail';
+import { useYBankStore } from '@/store/useYBankStore';
+import { creditFaceFromSummary, type CardSummaryRow, type CreditFace } from '@/lib/credit-card';
+import type { Account } from '@/types';
 
 /** Monthly metrics of one account, computed in Postgres over all of its movements. */
 export function useAccountMonthMetrics(accountId: string | null | undefined) {
@@ -52,4 +55,39 @@ function normalizeNumbers(row: AccountMonthMetricsRow): AccountMonthMetricsRow {
     prev_month_spend: Number(row.prev_month_spend) || 0,
     uncategorized_count: Number(row.uncategorized_count) || 0,
   };
+}
+
+/**
+ * credit_card_summary (Postgres) for each credit card shown, with the app's
+ * exchange rate (DOP per USD) for the approximate "available". Pass the visible
+ * cards only: the summary of a dual card already includes its dollar side.
+ */
+export function useCreditCardSummaries(cards: Account[]) {
+  const usdRate = useYBankStore((s) => s.preferredRate?.rate ?? null);
+  const creditCards = cards.filter((card) => card.type === 'credit_card');
+
+  const results = useQueries({
+    queries: creditCards.map((card) => ({
+      queryKey: metricsKeys.card(card.id, usdRate),
+      queryFn: async (): Promise<CardSummaryRow | null> => {
+        const { data, error } = await getSupabaseBrowserClient().rpc('credit_card_summary', {
+          p_card_id: card.id,
+          ...(usdRate ? { p_usd_rate: usdRate } : {}),
+        });
+        if (error) throw new Error(error.message);
+        return ((data as CardSummaryRow[] | null) ?? [])[0] ?? null;
+      },
+    })),
+  });
+
+  const summaries = new Map<string, CardSummaryRow>();
+  const faces = new Map<string, CreditFace>();
+  creditCards.forEach((card, index) => {
+    const row = results[index]?.data;
+    if (row) {
+      summaries.set(card.id, row);
+      faces.set(card.id, creditFaceFromSummary(row, usdRate !== null));
+    }
+  });
+  return { summaries, faces, hasRate: usdRate !== null };
 }

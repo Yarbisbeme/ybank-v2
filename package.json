@@ -49,6 +49,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.1.2",
+    "fast-check": "^4.11.0",
     "supabase": "^3.4.0",
     "tailwindcss": "^4",
     "tsx": "^4.19.2",

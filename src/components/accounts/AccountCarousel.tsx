@@ -10,7 +10,8 @@ import {
   useProfile,
   useUpdateProfile,
 } from '@/hooks/useCatalogs';
-import { useAccountMonthMetrics } from '@/hooks/useMetrics';
+import { useAccountMonthMetrics, useCreditCardSummaries } from '@/hooks/useMetrics';
+import { visibleCards } from '@/lib/credit-card';
 import { useMediaQuery, MD_UP } from '@/hooks/useMediaQuery';
 import { useModalStore } from '@/store/useModalStore';
 import { useCardContinuityStore } from '@/store/useCardContinuityStore';
@@ -124,10 +125,12 @@ export default function AccountCarousel({
 
   const primaryAccountId = profile?.primary_account_id;
 
+  // A dual-currency card is shown once: its dollar side lives inside the primary.
   const sortedAccounts = useMemo(
-    () => sortAccountsByPrimary(accounts, primaryAccountId),
+    () => sortAccountsByPrimary(visibleCards(accounts), primaryAccountId),
     [accounts, primaryAccountId],
   );
+  const { faces: creditFaces } = useCreditCardSummaries(sortedAccounts);
 
   const safeIndex = resolveCarouselIndex(sortedAccounts, selection.selectedId);
   const activeAccount = sortedAccounts[safeIndex];
@@ -284,6 +287,7 @@ export default function AccountCarousel({
     favoriteAccountId: profile?.primary_account_id,
     onToggleFavorite: handleToggleFavorite,
     onAddAccount: () => openModal('account'),
+    creditFaces,
   };
 
   const isStackOnly = layoutMode === 'stack';
@@ -378,6 +382,7 @@ export default function AccountCarousel({
                     name={acc.name}
                     balance={acc.current_balance}
                     creditLimit={acc.credit_limit}
+                    creditFace={creditFaces.get(acc.id) ?? null}
                     currency={acc.currency}
                     accountType={acc.type}
                     bankName={acc.institution?.name}

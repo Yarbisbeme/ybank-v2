@@ -5,8 +5,8 @@ import Image from 'next/image';
 import { Star } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { AccountType } from '@/types';
-import { IconButton, Money, type CurrencyCode } from '@/components/atoms';
-import { cardFace } from '@/lib/credit-card';
+import { IconButton, Money, formatMoney, type CurrencyCode } from '@/components/atoms';
+import { cardFace, type CreditFace } from '@/lib/credit-card';
 import { CardInspectOverlay } from './CardInspectOverlay';
 import { useCardInspect } from './useCardInspect';
 import {
@@ -32,6 +32,11 @@ export interface YCardProps {
   balance: number | string;
   /** Credit cards: with a limit the face shows what is left instead of the debt. */
   creditLimit?: number | null;
+  /**
+   * Credit cards: what the face shows, from credit_card_summary (one card even
+   * when it has a dollar side). Takes over from creditLimit when given.
+   */
+  creditFace?: CreditFace | null;
   currency?: CurrencyCode;
   accountType?: AccountType | string;
   bankName?: string | null;
@@ -83,6 +88,7 @@ export function YCard(props: YCardProps) {
     name,
     balance,
     creditLimit,
+    creditFace = null,
     currency = 'DOP',
     accountType = 'savings',
     bankName,
@@ -293,12 +299,16 @@ export function YCard(props: YCardProps) {
 
         <div className="relative z-10 my-auto flex flex-col gap-0.5 pointer-events-none">
           <p className={cn('title-s truncate', mutedInkClass)}>{name}</p>
-          <Money
-            value={face.amount}
-            currency={currency}
-            size="card"
-            className="text-inherit block truncate"
-          />
+          {creditFace ? (
+            <CreditFaceAmounts face={creditFace} mutedInkClass={mutedInkClass} />
+          ) : (
+            <Money
+              value={face.amount}
+              currency={currency}
+              size="card"
+              className="text-inherit block truncate"
+            />
+          )}
         </div>
 
         <div className="relative z-10 flex items-end justify-between gap-3 pointer-events-none">
@@ -320,6 +330,51 @@ export function YCard(props: YCardProps) {
         </div>
       </article>
     </div >
+  );
+}
+
+const SECONDARY_CURRENCY: CurrencyCode = 'USD';
+
+/**
+ * Credit card face from credit_card_summary: one big number ("how much can I
+ * spend?") and the debts per currency under it. Money in favour is its own line,
+ * never part of "available" (doc 09 §2).
+ */
+function CreditFaceAmounts({ face, mutedInkClass }: { face: CreditFace; mutedInkClass: string }) {
+  const currency = face.currency as CurrencyCode;
+  const debts = [
+    face.debtPrimary > 0 ? formatMoney(face.debtPrimary, { currency }) : null,
+    face.hasSecondary && face.debtSecondary > 0
+      ? formatMoney(face.debtSecondary, { currency: SECONDARY_CURRENCY })
+      : null,
+  ].filter(Boolean);
+  const favors = [
+    face.favorPrimary > 0 ? formatMoney(face.favorPrimary, { currency }) : null,
+    face.favorSecondary > 0 ? formatMoney(face.favorSecondary, { currency: SECONDARY_CURRENCY }) : null,
+  ].filter(Boolean);
+
+  const lead =
+    face.kind === 'available'
+      ? { label: 'Disponible ≈', value: face.available, currency }
+      : { label: 'Debes', value: face.debtPrimary, currency };
+  const detail =
+    face.kind === 'available'
+      ? debts.length > 0
+        ? `Debes ${debts.join(' · ')}`
+        : 'Sin deuda'
+      : face.hasSecondary && face.debtSecondary > 0
+        ? `+ ${formatMoney(face.debtSecondary, { currency: SECONDARY_CURRENCY })}`
+        : null;
+
+  return (
+    <div className="flex flex-col gap-0.5 min-w-0">
+      <span className={cn('nav', mutedInkClass)}>{lead.label}</span>
+      <Money value={lead.value} currency={lead.currency} size="card" className="text-inherit block truncate" />
+      {detail ? <span className={cn('nav truncate', mutedInkClass)}>{detail}</span> : null}
+      {favors.length > 0 ? (
+        <span className={cn('nav truncate', mutedInkClass)}>A favor {favors.join(' · ')}</span>
+      ) : null}
+    </div>
   );
 }
 
