@@ -95,6 +95,7 @@ export function SettingsHero({
   return (
     <section
       aria-label="Identidad y cuenta principal"
+      data-tour="settings-hero"
       style={{
         backgroundColor: hexToWash(activeColor ?? '', getCardWashAlpha(isDark)),
       }}

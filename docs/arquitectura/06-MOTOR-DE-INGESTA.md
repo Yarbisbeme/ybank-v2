@@ -59,6 +59,31 @@ pg_cron (cada minuto) ──► Edge Function `process-emails`
 - **Nada se pierde:** el correo crudo queda guardado antes de cualquier procesamiento.
 - **Reprocesar es gratis:** cuando un adaptador mejora, se vuelven a encolar los `failed`/`needs_review`, o todo un banco o rango de fechas. Idempotente por `message_id`.
 
+### 3.1 Implementación en la BD (I2, `20261129180000_ingestion_pipeline.sql`) ✅
+
+| Pieza | Quién la llama | Qué hace |
+|---|---|---|
+| `ingestion_addresses` + `my_ingestion_address()` | usuario | Alias aleatorio de 12 caracteres por usuario (`<alias>@<dominio>`); así se sabe de quién es cada correo sin revelar nada de la persona. |
+| `inbound_emails` | — | Bandeja: una fila por correo, pase lo que pase. Única por `(user_id, dedupe_key)` (Message-ID, o `sha256:` del crudo si no tiene). El usuario solo la lee (RLS) y no ve la ruta del `.eml`. |
+| Bucket `inbound-emails` | service role | `.eml` crudo, privado, sin políticas. |
+| `ingestion_receive()` | Edge Function | Alias → dueño; inserta y encola. Entrega repetida = misma fila, sin reencolar. Alias desconocido = sin fila. |
+| `ingestion_read_batch()` | Edge Function | Lote de pgmq con *visibility timeout*; más de N intentos → `failed` (dead letter). |
+| `ingest_bank_transaction()` | Edge Function | Guarda el `ParseResult`. Si es `parsed`, registra **con `save_transaction()` como el dueño** (mismas reglas de saldos, DGII y propiedad). Si no se puede registrar sin ambigüedad → `needs_review` con el motivo. Idempotente (bloqueo de fila) y confirma el mensaje de la cola en la misma transacción. |
+| `requeue_inbound_emails()` | operador | Reprocesa pendientes; nunca los `recorded`/`dismissed`. |
+| `confirm_inbound_email()` / `dismiss_inbound_email()` | usuario | Cola de revisión: confirmar (o corregir) registra con los permisos del usuario; descartar. Dos confirmaciones del mismo correo: la segunda falla y se deshace. |
+
+**Cuenta del evento:** se busca la cuenta activa del usuario con esos 4 últimos dígitos **y esa moneda**; debe ser exactamente una. Una débito en pesos usada afuera avisa en US$ pero descuenta pesos: va a revisión, nunca se registra con el monto equivocado. Las tarjetas de dos monedas comparten dígitos y se distinguen por la moneda.
+
+| `eventType` | Movimiento |
+|---|---|
+| `purchase` / `fee` | gasto |
+| `transfer_in` / `reversal` | ingreso |
+| `transfer_out` | transferencia (a una cuenta propia si reconoce la contraparte; si no, a terceros, con DGII) |
+| `card_payment` | transferencia a la tarjeta (el correo puede venir de la tarjeta o del banco) |
+| `informative` | no se registra solo |
+
+Pruebas: `supabase/tests/ingestion_pipeline.test.sql` (58 comprobaciones).
+
 ## 4. Etapas del parser (`ingestion-core`)
 
 | # | Etapa | Qué hace | Por qué |
