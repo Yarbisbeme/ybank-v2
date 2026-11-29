@@ -1,0 +1,21 @@
+// Cloudflare Email Worker for bank email ingestion (doc 06 §3). Deploy:
+//   npx wrangler deploy --config workers/email-ingest/wrangler.jsonc --env staging
+//   npx wrangler secret put INGEST_WEBHOOK_SECRET --config workers/email-ingest/wrangler.jsonc --env staging
+// The secret must equal the INGEST_WEBHOOK_SECRET of that environment's Supabase functions.
+// Project refs are public (AGENTS.md §6); no secrets in this file.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "ybank-email-ingest",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "observability": { "enabled": true },
+  "env": {
+    "staging": {
+      "vars": { "RECEIVE_URL": "https://xmnpqgcrinwuydamrshu.supabase.co/functions/v1/receive-email" }
+    },
+    "production": {
+      "vars": { "RECEIVE_URL": "https://cizbokgdcvvapncempdu.supabase.co/functions/v1/receive-email" }
+    }
+  }
+}

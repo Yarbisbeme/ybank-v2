@@ -450,7 +450,9 @@
   },
 
   "edge_runtime": {
-    "enabled": false, // Off until supabase/functions exists (email ingestion, doc 06).
+    // Off locally to save memory: the ingestion functions are tested with Vitest and `deno check`
+    // (supabase/functions/_shared/*.test.ts) and run on the hosted projects.
+    "enabled": false,
     // Supported request policies: `oneshot`, `per_worker`.
     // `per_worker` (default) — enables hot reload during local development.
     // `oneshot` — fallback mode if hot reload causes issues (e.g. in large repos or with symlinks).
@@ -463,6 +465,13 @@
     // "secrets": {
     //   "secret_key": "env(SECRET_VALUE)"
     // },
+  },
+
+  // Ingestion functions (doc 06 §3). They are not called with a Supabase user JWT: receive-email
+  // checks the Worker's HMAC signature, process-emails the cron's bearer secret.
+  "functions": {
+    "receive-email": { "verify_jwt": false },
+    "process-emails": { "verify_jwt": false }
   },
 
   "analytics": {

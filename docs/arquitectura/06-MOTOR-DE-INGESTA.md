@@ -84,6 +84,20 @@ pg_cron (cada minuto) ──► Edge Function `process-emails`
 
 Pruebas: `supabase/tests/ingestion_pipeline.test.sql` (58 comprobaciones).
 
+### 3.2 Recepción y proceso (I3)
+
+| Pieza | Dónde | Qué hace |
+|---|---|---|
+| `workers/email-ingest` | Cloudflare (Email Routing, regla *catch-all*) | Firma el correo crudo (HMAC) y lo envía a `receive-email`. Destinatario desconocido (404) → rebota. Otro fallo → error, el servidor de origen reintenta. |
+| `receive-email` | Edge Function | Verifica firma y antigüedad (5 min), guarda el `.eml` en `inbound-emails/<alias>/<sha256>.eml` y llama a `ingestion_receive()`. No parsea. |
+| `process-emails` | Edge Function | Lee un lote, parsea con `ingestion-core` y llama a `ingest_bank_transaction()`. Si un correo falla, lo reporta y sigue con los demás (vuelve tras el *visibility timeout*). |
+| `ingestion_tick()` + pg_cron | BD | Cada minuto; solo llama a `process-emails` si hay mensajes visibles. URL y credencial en Vault (`ingest_process_url`, `ingest_cron_secret`). |
+| `banks/index.ts` | `ingestion-core` | Registro de adaptadores. Hoy solo `gmail-forwarding`: el correo de confirmación de reenvío de Gmail queda `ignored` con motivo `gmail_forwarding_confirmation` (el código va en el asunto). |
+
+- La lógica vive en `supabase/functions/_shared/*.ts` (probada con Vitest); cada `index.ts` solo la conecta con Supabase. `ingestion-core` usa imports relativos con `.ts` para que Deno, Next y Vitest lean el mismo código (lo exige `purity.test.ts`).
+- **Secretos por entorno** (nunca en el repo): `INGEST_WEBHOOK_SECRET` (función `receive-email` + Worker) e `INGEST_CRON_SECRET` (función `process-emails` + Vault).
+- **Un solo dominio, un solo destino:** la regla *catch-all* de `ybankapp.com` apunta a un único Worker. Mientras la ingesta se prueba, apunta a **staging**; al pasar a producción, producción toma el dominio y staging pasa a un subdominio.
+
 ## 4. Etapas del parser (`ingestion-core`)
 
 | # | Etapa | Qué hace | Por qué |
