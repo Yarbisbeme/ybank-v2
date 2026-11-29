@@ -20,4 +20,14 @@ describe('ingestion-core purity', () => {
     const offenders = sourceFiles(ROOT).filter((f) => FORBIDDEN.test(readFileSync(f, 'utf8')))
     expect(offenders).toEqual([])
   })
+
+  it('writes relative imports with their .ts extension (Deno resolves nothing else)', () => {
+    const offenders = sourceFiles(ROOT).flatMap((f) =>
+      [...readFileSync(f, 'utf8').matchAll(/from\s+['"](\.{1,2}\/[^'"]+)['"]/g)]
+        .map((m) => m[1])
+        .filter((spec) => !spec.endsWith('.ts'))
+        .map((spec) => `${f}: ${spec}`),
+    )
+    expect(offenders).toEqual([])
+  })
 })

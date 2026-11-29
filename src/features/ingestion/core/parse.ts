@@ -1,7 +1,7 @@
-import { decodeEmail, type DecodedEmail } from './mime/decode'
-import { htmlToDocument, textToDocument, type EmailDocument } from './document/normalize'
-import { bankEventSchema, type ParseResult } from './schema'
-import type { BankAdapter } from './banks/adapter'
+import { decodeEmail, type DecodedEmail } from './mime/decode.ts'
+import { htmlToDocument, textToDocument, type EmailDocument } from './document/normalize.ts'
+import { bankEventSchema, type ParseResult } from './schema.ts'
+import type { BankAdapter } from './banks/adapter.ts'
 
 /**
  * Orchestrates the stages of doc 06 §4: decode -> normalise -> identify bank and template ->

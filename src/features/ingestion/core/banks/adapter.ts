@@ -1,6 +1,6 @@
-import type { DecodedEmail } from '../mime/decode'
-import type { EmailDocument } from '../document/normalize'
-import type { BankEvent, TraceEntry } from '../schema'
+import type { DecodedEmail } from '../mime/decode.ts'
+import type { EmailDocument } from '../document/normalize.ts'
+import type { BankEvent, TraceEntry } from '../schema.ts'
 
 /**
  * One adapter per bank (doc 06 §4, Strategy). Rules live per TEMPLATE, never globally: a rule
