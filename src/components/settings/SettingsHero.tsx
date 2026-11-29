@@ -77,8 +77,8 @@ export function SettingsHero({
       }}
       className="w-full px-5 md:px-6 lg:px-10 py-6 md:pt-14 md:pb-7 lg:py-8 transition-colors duration-250"
     >
-      <div className="mx-auto max-w-6xl grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-10 items-start md:items-center lg:items-start">
-        <div className="w-full max-w-84 mx-auto md:max-w-none md:mx-0 md:col-span-6 lg:col-span-7 flex flex-row md:flex-col lg:flex-row items-start md:items-center lg:items-start md:text-center lg:text-left gap-4 lg:gap-5">
+      <div className="mx-auto max-w-6xl grid grid-cols-1 gap-6 items-start md:flex md:flex-row md:items-center md:justify-center md:gap-10 lg:grid lg:grid-cols-12 lg:gap-10 lg:items-start">
+        <div className="w-full max-w-84 mx-auto md:w-auto md:max-w-64 md:mx-0 md:shrink-0 lg:w-full lg:max-w-none lg:col-span-7 flex flex-row md:flex-col lg:flex-row items-start md:items-center lg:items-start md:text-center lg:text-left gap-4 lg:gap-5">
           <button
             type="button"
             disabled={isUploading}
@@ -170,7 +170,7 @@ export function SettingsHero({
           </div>
         </div>
 
-        <div className="md:col-span-6 lg:col-span-5 flex flex-col items-center md:items-end gap-2.5">
+        <div className="md:w-84 md:shrink-0 lg:w-full lg:col-span-5 flex flex-col items-center lg:items-end gap-2.5">
           {primaryAccount ? (
             <>
               <div className="w-full max-w-84">
