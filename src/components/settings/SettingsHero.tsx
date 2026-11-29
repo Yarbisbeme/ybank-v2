@@ -1,12 +1,15 @@
 'use client';
 
-import { useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Image from 'next/image';
+import { usePathname } from 'next/navigation';
 import { Camera, Check, ChevronDown, Plus } from 'lucide-react';
 import { useTheme } from '@teispace/next-themes';
 import type { Account, CurrencyCode } from '@/types';
 import { cn } from '@/lib/utils';
+import { useCardContinuityStore } from '@/store/useCardContinuityStore';
 import { Button, formatMoney } from '@/components/atoms';
+import { SharedCard } from '@/components/organisms/SharedCard';
 import {
   YCard,
   getAccountCardStyle,
@@ -16,7 +19,7 @@ import {
   resolveCardHex,
 } from '@/components/organisms';
 
-const emptySubscribe = () => () => {};
+const emptySubscribe = () => () => { };
 
 export interface SettingsHeroProps {
   fullName: string;
@@ -48,14 +51,34 @@ export function SettingsHero({
   onEditCard,
   onAddAccount,
 }: SettingsHeroProps) {
+  const isSettingsRoute = usePathname() === '/settings';
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
+  const [canShareOut, setCanShareOut] = useState(false);
   const { resolvedTheme } = useTheme();
   const isHydrated = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const isDark = isHydrated && resolvedTheme === 'dark';
+  const clearOpening = useCardContinuityStore((s) => s.clearOpening);
+  const setFocused = useCardContinuityStore((s) => s.setFocused);
 
   const primaryAccount =
     accounts.find((acc) => acc.id === primaryAccountId) ?? accounts[0] ?? null;
+  const primaryAccountIdForShare = primaryAccount?.id ?? null;
+  const isFavoritePrimary = Boolean(
+    primaryAccount && primaryAccountId && primaryAccount.id === primaryAccountId,
+  );
+
+  useEffect(() => {
+    clearOpening();
+    const frame = window.requestAnimationFrame(() => setCanShareOut(true));
+    return () => window.cancelAnimationFrame(frame);
+  }, [clearOpening]);
+
+  useEffect(() => {
+    if (canShareOut && isSettingsRoute) {
+      setFocused(primaryAccountIdForShare);
+    }
+  }, [canShareOut, isSettingsRoute, primaryAccountIdForShare, setFocused]);
 
   const activeColor = primaryAccount
     ? primaryAccount.color || primaryAccount.institution?.brand_color_primary
@@ -75,109 +98,131 @@ export function SettingsHero({
       style={{
         backgroundColor: hexToWash(activeColor ?? '', getCardWashAlpha(isDark)),
       }}
-      className="w-full px-5 md:px-6 lg:px-10 py-6 md:pt-14 md:pb-7 lg:py-8 transition-colors duration-250"
+      className="w-full px-5 md:px-6 lg:px-10 pt-9 pb-6 md:pt-14 md:pb-7 lg:py-8 transition-colors duration-250"
     >
-      <div className="mx-auto max-w-6xl grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-10 items-center">
-        <div className="md:col-span-6 lg:col-span-7 flex flex-col gap-5">
-          <div className="flex items-center gap-4">
-            <div className="relative h-16 w-16 md:h-20 md:w-20 shrink-0 overflow-hidden rounded-tile border border-line-strong bg-surface flex items-center justify-center">
-              {avatarUrl ? (
-                <Image
-                  src={avatarUrl}
-                  alt={fullName || 'Avatar'}
-                  width={80}
-                  height={80}
-                  unoptimized
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <span className="title text-ink">{initials}</span>
-              )}
-            </div>
+      <div className="mx-auto max-w-6xl grid grid-cols-1 gap-6 items-start md:flex md:flex-row md:items-center md:justify-center md:gap-10 lg:gap-14">
+        <div className="w-fit max-w-84 mx-auto md:w-auto md:max-w-72 md:mx-0 md:shrink-0 flex flex-row md:flex-col items-center md:text-center gap-3.5 md:gap-4">
+          <button
+            type="button"
+            disabled={isUploading}
+            aria-label={
+              isUploading ? 'Subiendo foto de perfil' : 'Cambiar foto de perfil'
+            }
+            onClick={() => fileInputRef.current?.click()}
+            className="group relative h-20 w-20 md:h-28 md:w-28 shrink-0 overflow-hidden rounded-tile border border-line-strong bg-surface flex items-center justify-center cursor-pointer disabled:cursor-wait focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+          >
+            {avatarUrl ? (
+              <Image
+                src={avatarUrl}
+                alt={fullName || 'Avatar'}
+                width={112}
+                height={112}
+                unoptimized
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <span className="title md:title-l text-ink">{initials}</span>
+            )}
 
-            <div className="min-w-0">
-              <h1 className="title-l text-ink truncate">
+            <span
+              aria-hidden="true"
+              className={cn(
+                'absolute inset-0 flex items-center justify-center bg-ink/75 text-canvas label transition-opacity duration-150',
+                isUploading ? 'opacity-100' : 'opacity-0 group-hover:opacity-100',
+              )}
+            >
+              {isUploading ? 'Subiendo...' : 'Cambiar'}
+            </span>
+
+            {!isUploading ? (
+              <span
+                aria-hidden="true"
+                className="absolute bottom-1 right-1 md:bottom-1.5 md:right-1.5 flex h-6 w-6 md:h-7 md:w-7 items-center justify-center rounded-chip border border-line bg-surface text-ink transition-opacity duration-150 group-hover:opacity-0"
+              >
+                <Camera size={14} strokeWidth={2} />
+              </span>
+            ) : null}
+          </button>
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/png, image/jpeg, image/webp"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) {
+                onAvatarFileSelect(file);
+              }
+              event.target.value = '';
+            }}
+            className="hidden"
+          />
+
+          <div className="w-auto md:w-full md:flex-none min-w-0 flex flex-col gap-2 md:gap-3 md:items-center">
+            <div className="w-full min-w-0">
+              <h1 className="title md:title-l text-ink truncate">
                 {fullName || 'Usuario'}
               </h1>
               {email ? (
                 <p className="small text-ink-2 truncate">{email}</p>
               ) : null}
             </div>
-          </div>
 
-          <div className="flex flex-wrap items-baseline gap-x-7 gap-y-2">
-            <div className="flex flex-col">
-              <span className="label text-ink-2">Cuentas</span>
-              <span className="body-strong text-ink tabular-nums">
-                {accounts.length} {accounts.length === 1 ? 'activa' : 'activas'}
-              </span>
-            </div>
-
-            <div className="flex flex-col">
-              <span className="label text-ink-2">Moneda</span>
-              <span className="body-strong text-ink">{activeCurrency}</span>
-            </div>
-
-            {monthlyGoal > 0 ? (
-              <div className="flex flex-col">
-                <span className="label text-ink-2">Meta mensual</span>
+            <div className="flex flex-wrap items-baseline justify-start md:justify-center gap-x-5 md:gap-x-6 gap-y-1.5 md:gap-y-2">
+              <div className="flex flex-col md:items-center">
+                <span className="label text-ink-2">Cuentas</span>
                 <span className="body-strong text-ink tabular-nums">
-                  {formatMoney(monthlyGoal, { currency: activeCurrency })}
+                  {accounts.length} {accounts.length === 1 ? 'activa' : 'activas'}
                 </span>
               </div>
-            ) : null}
-          </div>
 
-          <div className="flex items-center gap-2.5">
-            <Button
-              variant="secondary"
-              size="sm"
-              loading={isUploading}
-              loadingLabel="Subiendo..."
-              leftIcon={<Camera size={14} strokeWidth={2} />}
-              onClick={() => fileInputRef.current?.click()}
-            >
-              Cambiar foto
-            </Button>
+              <div className="flex flex-col md:items-center">
+                <span className="label text-ink-2">Moneda</span>
+                <span className="body-strong text-ink">{activeCurrency}</span>
+              </div>
 
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/png, image/jpeg, image/webp"
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (file) {
-                  onAvatarFileSelect(file);
-                }
-                event.target.value = '';
-              }}
-              className="hidden"
-            />
+              {monthlyGoal > 0 ? (
+                <div className="flex flex-col md:items-center">
+                  <span className="label text-ink-2">Meta mensual</span>
+                  <span className="body-strong text-ink tabular-nums">
+                    {formatMoney(monthlyGoal, { currency: activeCurrency })}
+                  </span>
+                </div>
+              ) : null}
+            </div>
           </div>
         </div>
 
-        <div className="md:col-span-6 lg:col-span-5 flex flex-col items-center md:items-end gap-2.5">
+        <div className="md:w-84 md:shrink-0 flex flex-col items-center gap-2.5">
           {primaryAccount ? (
             <>
               <div className="w-full max-w-84">
-                <YCard
-                  name={primaryAccount.name}
-                  balance={primaryAccount.current_balance}
-                  creditLimit={primaryAccount.credit_limit}
-                  currency={primaryAccount.currency}
-                  accountType={primaryAccount.type}
-                  bankName={primaryAccount.institution?.name}
-                  bankLogoUrl={primaryAccount.institution?.logo_url}
-                  last4={primaryAccount.last_4_digits}
-                  color={activeColor}
-                  {...getAccountCardStyle(primaryAccount)}
-                  shape={mapDbPatternToCardShape(
-                    primaryAccount.custom_pattern ||
+                <SharedCard
+                  accountId={
+                    isSettingsRoute && (isFavoritePrimary || canShareOut)
+                      ? primaryAccount.id
+                      : null
+                  }
+                >
+                  <YCard
+                    name={primaryAccount.name}
+                    balance={primaryAccount.current_balance}
+                    creditLimit={primaryAccount.credit_limit}
+                    currency={primaryAccount.currency}
+                    accountType={primaryAccount.type}
+                    bankName={primaryAccount.institution?.name}
+                    bankLogoUrl={primaryAccount.institution?.logo_url}
+                    last4={primaryAccount.last_4_digits}
+                    color={activeColor}
+                    {...getAccountCardStyle(primaryAccount)}
+                    shape={mapDbPatternToCardShape(
+                      primaryAccount.custom_pattern ||
                       primaryAccount.institution?.card_pattern,
-                  )}
-                  isFavorite={primaryAccountId === primaryAccount.id}
-                  onClick={() => onEditCard(primaryAccount.id)}
-                />
+                    )}
+                    isFavorite={primaryAccountId === primaryAccount.id}
+                    onClick={() => onEditCard(primaryAccount.id)}
+                  />
+                </SharedCard>
               </div>
 
               {accounts.length > 1 ? (
