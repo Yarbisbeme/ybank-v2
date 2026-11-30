@@ -6,14 +6,17 @@ import { Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { IconButton } from '@/components/atoms';
 import { NAV_ITEMS, isRouteActive } from './nav-items';
+import { NavCount } from './NavCount';
 
 export interface BottomNavProps {
   onNewTransaction: () => void;
+  /** Counts of things waiting for the person, by route (e.g. emails to review). */
+  badges?: Partial<Record<string, number>>;
   className?: string;
 }
 
 /** Mobile bottom navigation bar matching YBank 2.0 spacing and active ink state. */
-export function BottomNav({ onNewTransaction, className }: BottomNavProps) {
+export function BottomNav({ onNewTransaction, badges, className }: BottomNavProps) {
   const pathname = usePathname();
   const leftItems = NAV_ITEMS.slice(0, 2);
   const rightItems = NAV_ITEMS.slice(2, 4);
@@ -40,7 +43,10 @@ export function BottomNav({ onNewTransaction, className }: BottomNavProps) {
                 active ? 'text-ink font-semibold' : 'text-ink-2 hover:text-ink',
               )}
             >
-              <Icon size={20} strokeWidth={2} />
+              <span className="relative">
+                <Icon size={20} strokeWidth={2} />
+                <NavCount count={badges?.[item.href]} className="absolute -top-2 -right-3" />
+              </span>
               <span className="truncate">{item.mobileLabel ?? item.label}</span>
             </Link>
           );
@@ -72,7 +78,10 @@ export function BottomNav({ onNewTransaction, className }: BottomNavProps) {
                 active ? 'text-ink font-semibold' : 'text-ink-2 hover:text-ink',
               )}
             >
-              <Icon size={20} strokeWidth={2} />
+              <span className="relative">
+                <Icon size={20} strokeWidth={2} />
+                <NavCount count={badges?.[item.href]} className="absolute -top-2 -right-3" />
+              </span>
               <span className="truncate">{item.mobileLabel ?? item.label}</span>
             </Link>
           );

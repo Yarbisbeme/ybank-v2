@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { useFilterStore } from '@/store/useFilterStore';
 import ClientTransactionTable from '@/components/Transactions/ClientTransactionTable';
 import TransactionFilterBar from '@/components/Transactions/TransactionFilterBar';
+import ReviewQueue from '@/components/Transactions/ReviewQueue';
 
 export default function TransactionsLedgerPage() {
   const searchParams = useSearchParams();
@@ -41,6 +42,8 @@ export default function TransactionsLedgerPage() {
   return (
     <div className="flex flex-col gap-5">
       <h1 className="title-l text-ink">Movimientos</h1>
+
+      <ReviewQueue />
 
       <section
         aria-label="Listado de movimientos"

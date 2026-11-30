@@ -7,6 +7,8 @@ import { saveTransactionSchema, getFirstError } from '@/lib/validation'
 import { Operation } from '@/types/index'
 import { sourceAmountForDestination } from '@/lib/transfer-amount'
 import { fetchTransactions } from '@/lib/queries/reads'
+import { z } from 'zod'
+import type { Json } from '@/shared/supabase/database.types'
 
 // ==========================================
 // 1. GET TRANSACTIONS (Con Filtros y Paginación)
@@ -41,8 +43,40 @@ export async function saveTransaction(payload: unknown) {
     const parsed = saveTransactionSchema.safeParse(payload)
     if (!parsed.success) return { success: false, error: getFirstError(parsed.error) }
 
-    const v = parsed.data
     const supabase = await createSupabaseClient()
+    const built = await buildTransaction(parsed.data, supabase)
+    if ('error' in built) return { success: false, error: built.error }
+
+    const { data: id, error } = await supabase.rpc('save_transaction', { p_tx: built.tx })
+    if (error) return { success: false, error: error.message }
+    return { success: true, data: { id } }
+}
+
+/**
+ * Review queue (doc 06 §3.3): records a bank email the app could not record by itself, with what
+ * the person confirmed or corrected. confirm_inbound_email() saves it through save_transaction()
+ * (same rules), marks the email as recorded and learns the card digits, in one transaction.
+ */
+export async function confirmInboundEmail(emailId: string, payload: unknown) {
+    if (!z.string().uuid().safeParse(emailId).success) return { success: false, error: 'Correo inválido' }
+    const parsed = saveTransactionSchema.safeParse(payload)
+    if (!parsed.success) return { success: false, error: getFirstError(parsed.error) }
+    if (parsed.data.id) return { success: false, error: 'Un correo crea un movimiento nuevo' }
+
+    const supabase = await createSupabaseClient()
+    const built = await buildTransaction(parsed.data, supabase)
+    if ('error' in built) return { success: false, error: built.error }
+
+    const { data: id, error } = await supabase.rpc('confirm_inbound_email', { p_email_id: emailId, p_tx: built.tx })
+    if (error) return { success: false, error: error.message }
+    return { success: true, data: { id } }
+}
+
+/** The p_tx jsonb that save_transaction() expects, from a validated form payload. */
+async function buildTransaction(
+    v: z.infer<typeof saveTransactionSchema>,
+    supabase: Awaited<ReturnType<typeof createSupabaseClient>>,
+): Promise<{ tx: Json } | { error: string }> {
     const isTransfer = v.type === 'transfer' || v.type === 'payment'
     const destination = isTransfer ? v.destinationAccountId || null : null
 
@@ -78,11 +112,11 @@ export async function saveTransaction(payload: unknown) {
         }
     }
     if (amount === null) {
-        return { success: false, error: 'No hay tasa de cambio: escribe la del comprobante.' }
+        return { error: 'No hay tasa de cambio: escribe la del comprobante.' }
     }
 
-    const { data: id, error } = await supabase.rpc('save_transaction', {
-        p_tx: {
+    return {
+        tx: {
             id: v.id ?? null,
             type: v.type,
             account_id: v.accountId,
@@ -103,10 +137,7 @@ export async function saveTransaction(payload: unknown) {
                       category_id: item.category_id || null,
                   })),
         },
-    })
-
-    if (error) return { success: false, error: error.message }
-    return { success: true, data: { id } }
+    }
 }
 
 // ==========================================

@@ -30,9 +30,10 @@ import {
   type AppearancePreviewMode,
 } from '@/components/organisms';
 import { AppearanceTabPanel } from './AppearanceTabPanel';
+import { BankEmailsTabPanel } from './BankEmailsTabPanel';
 import { SettingsHero } from './SettingsHero';
 
-type SettingsTabId = 'currency' | 'appearance' | 'goals' | 'profile';
+type SettingsTabId = 'currency' | 'appearance' | 'goals' | 'emails' | 'profile';
 
 interface ProfileRecord {
   id?: string;
@@ -60,6 +61,7 @@ const SETTINGS_TABS: TabOption<SettingsTabId>[] = [
   { value: 'currency', label: 'Moneda' },
   { value: 'appearance', label: 'Apariencia' },
   { value: 'goals', label: 'Metas' },
+  { value: 'emails', label: 'Correos del banco' },
   { value: 'profile', label: 'Perfil' },
 ];
 
@@ -568,6 +570,17 @@ export default function PreferencesSection() {
             </div>
           </div>
         ) : null}
+
+      {activeTab === 'emails' ? (
+        <div
+          id="settings-panel-emails"
+          role="tabpanel"
+          aria-labelledby="settings-emails"
+          className="y2-tab-panel w-full"
+        >
+          <BankEmailsTabPanel />
+        </div>
+      ) : null}
 
       {activeTab === 'profile' ? (
         <div

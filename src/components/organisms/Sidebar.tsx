@@ -6,6 +6,7 @@ import { Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button, YMark } from '@/components/atoms';
 import { NAV_ITEMS, isRouteActive } from './nav-items';
+import { NavCount } from './NavCount';
 
 export interface SidebarUser {
   name: string;
@@ -19,6 +20,8 @@ export interface SidebarProps {
   user?: SidebarUser;
   theme?: string;
   onToggleTheme?: () => void;
+  /** Counts of things waiting for the person, by route (e.g. emails to review). */
+  badges?: Partial<Record<string, number>>;
   className?: string;
 }
 
@@ -26,6 +29,7 @@ export interface SidebarProps {
 export function Sidebar({
   onNewTransaction,
   onSignOut,
+  badges,
   className,
 }: SidebarProps) {
   const pathname = usePathname();
@@ -67,6 +71,7 @@ export function Sidebar({
                 >
                   <Icon size={18} strokeWidth={2} className="shrink-0" />
                   <span>{item.label}</span>
+                  <NavCount count={badges?.[item.href]} className="ml-auto" />
                 </Link>
               );
             })}

@@ -31,6 +31,7 @@ export default function ModalProvider() {
           defaultAccountId={payload?.accountId}
           initialData={payload?.initialData}
           forceEditMode={payload?.forceEditMode}
+          reviewEmailId={payload?.reviewEmailId}
           accounts={accounts}
           tags={tags}
           categoriesTree={categoriesTree}
