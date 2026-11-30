@@ -247,8 +247,10 @@ Ninguna "enviada" trae el nombre legal del usuario. La señal útil en las envia
 
 - **R1. Señales de "el destino es mío"**, de mayor a menor fuerza:
   1. **Dígitos:** coinciden con una cuenta o un alias de dígitos del usuario (§5.4). Ya funciona.
-  2. **Nombre:** el nombre del destinatario u ordenante coincide con `profiles.full_name`. Se exige **nombre de pila y al menos un apellido**, sin importar tildes, mayúsculas ni orden. Un apellido solo **no** basta (puede ser un familiar).
-  3. **Alias de beneficiario** que el usuario marcó como suyo ("Mi Qik"). Se aprende al confirmar en la revisión, igual que los dígitos de débito, y es propio de cada usuario.
+  2. **Alias de beneficiario confirmado** (el usuario ya dijo que "yarbi qik" es su cuenta Qik): **se registra solo** como transferencia propia. Se aprende al confirmar en la revisión, junto con los 4 dígitos (§5.4), y es propio de cada usuario.
+  3. **Nombre probable:** el nombre del destinatario u ordenante contiene el **nombre de pila del usuario o su comienzo** (≥ 4 letras: "yarbi" de "Yarbis"), o coincide con nombre de pila + un apellido de `profiles.full_name`. Sin importar tildes ni mayúsculas. **Nunca registra solo:** deja la transferencia "por confirmar" (R2), porque otra persona puede tener un nombre parecido. Un apellido solo **no** cuenta.
+
+  **Dato del dueño (2026-11-30):** guarda sus cuentas propias como beneficiarios con **apodos**, del estilo "yarbi banco-x", nunca con el nombre legal. Por eso el alias confirmado (R1.2) es la señal principal desde el inicio, y el nombre probable (R1.3) solo sirve para preguntar la primera vez.
   4. **Sin señal:** transferencia **a terceros** con DGII (como hoy).
 - **R2. Con señal 2 o 3 y cuenta destino desconocida, se registra "por confirmar":**
   - la salida en la cuenta origen, **sin impuesto** (la señal dice que es propia);
@@ -285,10 +287,21 @@ Escenario: solo coincide el apellido
   Cuando llega "a la cuenta … de Pedro Demo"
   Entonces es una transferencia a terceros con impuesto DGII
 
-Escenario: alias de beneficiario aprendido
-  Dado que confirmé que "Mi Qik" es mi cuenta Qik
-  Cuando llega "a la cuenta …2172 de Mi Qik"
+Escenario: apodo nuevo con el comienzo de mi nombre (primera vez)
+  Dado que mi perfil se llama "Cliente Demo Prueba"
+  Y no tengo ninguna cuenta terminada en 4455 ni el apodo "clien banco-x"
+  Cuando llega "a la cuenta 9900114455 de clien banco-x"
+  Entonces queda "por confirmar", sin impuesto, y la revisión pregunta "¿Es tu cuenta?"
+
+Escenario: apodo aprendido
+  Dado que confirmé que "clien qik" es mi cuenta Qik
+  Cuando llega "a la cuenta …2172 de clien qik"
   Entonces se registra directo como transferencia propia
+
+Escenario: un nombre parecido de otra persona
+  Cuando llega "a la cuenta … de Clienta Ruiz" (empieza parecido, no es un apodo mío)
+  Entonces queda "por confirmar", nunca se registra sola como propia
+  Y si respondo "no es mía", se registra a terceros con DGII
 
 Escenario: unir en vez de crear
   Dado una transferencia "por confirmar" a …4455
@@ -324,7 +337,7 @@ Escenario: recibida desde una cuenta propia desconocida
 #### Pendientes antes de implementar
 
 1. **Muestras:** 2 o 3 transferencias a cuentas propias de cada banco, y alguna recibida donde el ordenante sea el dueño.
-2. **Pregunta al dueño:** ¿cómo están guardados los beneficiarios propios en las apps de los bancos? ¿Con el nombre completo o con apodos? Eso define si basta R1.2 o hace falta R1.3 desde el inicio.
+2. ~~**Pregunta al dueño:**~~ respondida: los beneficiarios propios se guardan con apodos ("yarbi banco-x") → alias confirmado (R1.2) desde el inicio.
 3. **El estado "por confirmar" en la BD:** cómo representar la salida sin destino ni impuesto, sin confundirla con "a terceros". Se diseña con la migración y su prueba.
 
 ## 6. IA: solo como asistente, nunca como fuente de verdad
