@@ -133,6 +133,10 @@ export async function fetchTransactions(supabase: SupabaseClient, { page = 1, pa
         .select(selectString, { count: 'exact' })
         .order('date', { ascending: false })
         .order('created_at', { ascending: false })
+        // Tiebreaker: movements saved in one statement share date and created_at, and without it
+        // Postgres may return them in a different order on each query, so a page could repeat or
+        // skip rows and a refetch could reorder the list (rows "leaving" and "entering").
+        .order('id', { ascending: false })
         .range(from, to)
     
     if (accountId) {
