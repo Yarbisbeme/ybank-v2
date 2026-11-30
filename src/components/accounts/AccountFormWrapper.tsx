@@ -131,7 +131,7 @@ export default function AccountFormWrapper({
         custom_pattern:
           initialData.custom_pattern ||
           initialData.institution?.card_pattern ||
-          'geometric',
+          'curve',
         custom_text_theme:
           initialData.custom_text_theme ||
           initialData.institution?.text_theme ||
@@ -144,7 +144,7 @@ export default function AccountFormWrapper({
       type: 'savings',
       currency: 'DOP',
       color: CARD_PALETTE.ultramar,
-      custom_pattern: 'geometric',
+      custom_pattern: 'curve',
       custom_text_theme: 'light',
       current_balance: 0,
       initial_balance: 0,

@@ -98,7 +98,7 @@ export function YCard(props: YCardProps) {
     base = 'materia',
     color,
     secondaryColor,
-    shape = 'hojas',
+    shape = 'curve',
     shapeIntensity = 1,
     finish = 'mate',
     tilt = true,

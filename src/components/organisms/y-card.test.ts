@@ -171,6 +171,20 @@ describe('YCard contrast and color helpers', () => {
     expect(mapDbPatternToCardShape('solid')).toBe('none');
     expect(mapDbPatternToCardShape('geometric')).toBe('geo');
     expect(mapDbPatternToCardShape('mesh')).toBe('malla');
-    expect(mapDbPatternToCardShape(undefined)).toBe('hojas');
+  });
+
+  // Owner's decision (2026-11): soft curves by default instead of the busy logo pattern; a
+  // shape someone chose is always kept.
+  it('a card without a stored shape gets curves, never the logo pattern', () => {
+    expect(mapDbPatternToCardShape(undefined)).toBe('curve');
+    expect(mapDbPatternToCardShape(null)).toBe('curve');
+    expect(mapDbPatternToCardShape('not-a-shape')).toBe('curve');
+  });
+
+  it('a chosen shape is kept', () => {
+    expect(mapDbPatternToCardShape('dots')).toBe('dots');
+    expect(mapDbPatternToCardShape('waves')).toBe('waves');
+    expect(mapDbPatternToCardShape('lines')).toBe('lines');
+    expect(mapDbPatternToCardShape('curve')).toBe('curve');
   });
 });

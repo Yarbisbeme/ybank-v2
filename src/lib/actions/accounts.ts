@@ -136,7 +136,7 @@ export async function createAccount(input: any) {
     ...(valid.card_base !== undefined && { card_base: valid.card_base }),
     ...(valid.card_shape_intensity !== undefined && { card_shape_intensity: valid.card_shape_intensity }),
     ...(valid.card_finish !== undefined && { card_finish: valid.card_finish }),
-    custom_pattern: valid.custom_pattern || 'geometric',
+    custom_pattern: valid.custom_pattern || 'curve',
     custom_text_theme: valid.custom_text_theme || 'light',
     is_active: valid.is_active
   })
