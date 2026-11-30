@@ -36,7 +36,8 @@ export default function MonthlyCategoryBreakdown() {
   const breakdown = useMemo(() => {
     const sorted = categoryBreakdown(spendingRows, spendWindow.monthStart, {
       currency,
-      rate: preferredRate?.rate || 1,
+      // No rate: the other currency is left out, never added 1:1.
+      rate: preferredRate?.rate ?? null,
     });
 
     const maxTotal = sorted[0]?.total || 1;

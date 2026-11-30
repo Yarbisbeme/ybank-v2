@@ -17,15 +17,19 @@ export interface SpendingRow {
 
 export interface DisplayCurrency {
   currency: CurrencyCode
-  /** DOP per USD. */
-  rate: number
+  /** DOP per USD; null without a real rate (then the other currency is left out, never 1:1). */
+  rate: number | null
 }
 
 export const UNCATEGORIZED_LABEL = 'Otros gastos'
 
+/** True when an amount in `from` cannot be shown in the display currency (no rate). */
+const leftOut = (from: string, { currency, rate }: DisplayCurrency) => from !== currency && !rate
+
 export function toDisplay(amount: number, from: string, { currency, rate }: DisplayCurrency): number {
   const value = Math.abs(Number(amount) || 0)
-  if (from === currency || !rate) return value
+  if (from === currency) return value
+  if (!rate) return 0
   if (currency === 'USD' && from === 'DOP') return value / rate
   if (currency === 'DOP' && from === 'USD') return value * rate
   return value
@@ -54,15 +58,20 @@ export function monthSpendTotals(
 ) {
   let current = 0
   let previous = 0
+  const excluded = new Set<string>()
   for (const r of rows) {
     if (r.source !== 'expense') continue
+    if (leftOut(r.currency, display)) {
+      if (r.day >= window.monthStart) excluded.add(r.currency)
+      continue
+    }
     const amount = toDisplay(r.total, r.currency, display)
     if (r.day >= window.monthStart) current += amount
     else if (r.day >= window.prevMonthStart) previous += amount
   }
   const savingsDeltaPct =
     previous > 0 && current < previous ? Math.round(((previous - current) / previous) * 100) : null
-  return { current, previous, savingsDeltaPct }
+  return { current, previous, savingsDeltaPct, excluded: [...excluded] }
 }
 
 /** Top categories of this month's expenses, largest first. */
@@ -74,7 +83,7 @@ export function categoryBreakdown(
 ) {
   const byName = new Map<string, number>()
   for (const r of rows) {
-    if (r.source !== 'expense' || r.day < monthStart) continue
+    if (r.source !== 'expense' || r.day < monthStart || leftOut(r.currency, display)) continue
     const name = r.category_name || UNCATEGORIZED_LABEL
     byName.set(name, (byName.get(name) ?? 0) + toDisplay(r.total, r.currency, display))
   }
