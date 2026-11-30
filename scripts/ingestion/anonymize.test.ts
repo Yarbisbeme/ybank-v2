@@ -53,6 +53,23 @@ describe('anonymizer', () => {
     expect(a.labelValue('Descripción', '')).toBe('')
   })
 
+  it('replaces the sender of money received ("por parte de", "Realizado por"), initials included', () => {
+    const a = anon()
+    const out = a.text('Has recibido RD$ 500.00 por parte de Pedro J Gómez Ruiz en tu Cuenta en pesos *1234.')
+    expect(out).not.toMatch(/Pedro|Gómez|Ruiz|\bJ\b/)
+    expect(out).toContain(`por parte de ${FAKE_PERSON} en tu Cuenta`)
+    expect(a.labelValue('Realizado por', 'Pedro J Gómez Ruiz')).toBe(FAKE_PERSON)
+    expect(a.text('Transferido por Ana María Peña')).toBe(`Transferido por ${FAKE_PERSON}`)
+  })
+
+  it('handles a name split from its cue across HTML nodes ("por parte de <b>Name</b>")', () => {
+    const a = anon()
+    expect(a.endsBeforePerson('Has recibido RD$ 500.00 por parte de ')).toBe(true)
+    expect(a.endsBeforePerson('Has recibido RD$ 500.00')).toBe(false)
+    expect(a.leadingPerson('Pedro J Gómez Ruiz')).toBe(FAKE_PERSON)
+    expect(a.leadingPerson(' Pedro Gómez en tu cuenta')).toBe(` ${FAKE_PERSON} en tu cuenta`)
+  })
+
   it('never hands out a real number as a fake one', () => {
     const a = createAnonymizer({ names: [], keepEmailDomains: [], random: () => 0.5 })
     const first = a.text('cuenta 5555')

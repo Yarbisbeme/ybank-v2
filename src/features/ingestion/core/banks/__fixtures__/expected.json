@@ -190,6 +190,21 @@
     "templateId": "card-transaction",
     "reason": "declined"
   },
+  "qik/04.eml": {
+    "status": "parsed",
+    "templateId": "toke-received",
+    "event": {
+      "bankId": "qik",
+      "templateId": "toke-received",
+      "eventType": "transfer_in",
+      "amount": "1228.29",
+      "currency": "DOP",
+      "occurredOn": "2026-11-30",
+      "accountLast4": "5661",
+      "counterpartyName": "Persona Demo",
+      "merchant": "Toke"
+    }
+  },
   "scotiabank/01.eml": {
     "status": "parsed",
     "templateId": "atm-withdrawal",

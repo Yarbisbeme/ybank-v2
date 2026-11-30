@@ -143,7 +143,7 @@ Pruebas: `supabase/tests/ingestion_pipeline.test.sql` (58 comprobaciones).
 | APAP | consumo con tarjeta, intereses de certificado, retiro de cajero, transferencia entrante | Intereses → `informative` (revisión: el neto cae en una cuenta que el correo no dice). |
 | BHD | pago de servicio recurrente, transferencia recibida | Montos sin moneda = pesos. |
 | LAFISE | consumo con tarjeta, pago a la tarjeta, transferencia entrante, transferencia enviada | Pago y transferencia enviada sin fecha en el cuerpo: se usa la cabecera en hora de RD. La transferencia enviada no dice la cuenta de origen → la única cuenta del usuario en LAFISE (§5.5). El aviso de horarios LBTR que acompaña cada Pago al Instante → `ignored` (`schedule_notice`). |
-| Qik | consumo, reverso, tarjeta declinada | Fechas MM-DD-YYYY. Declinada → `ignored` (`declined`). |
+| Qik | consumo, reverso, tarjeta declinada, Toke recibido | Dos remitentes: alertas de tarjeta (`qik.do`, fechas MM-DD-YYYY) y movimientos de cuenta (`qik.com.do`, fechas "30 de nov. 2026"). Declinada → `ignored` (`declined`). Toke recibido → ingreso en "tu Cuenta en pesos *1234". |
 | Scotiabank | retiro de cajero, Pago al Instante enviado, transferencia a terceros, depósito de nómina | La fecha sale de la cabecera; "$" solo = pesos. |
 
 ### 5.3 Transferencias entre cuentas propias (I4b, `20261130120000_ingest_pair_own_transfers.sql`) ✅

@@ -10,6 +10,7 @@
  */
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { randomBytes } from 'node:crypto'
 import PostalMime from 'postal-mime'
 import { parseDocument, DomUtils } from 'htmlparser2'
@@ -31,7 +32,7 @@ function cellText(el: Element): string {
   return DomUtils.textContent(el).replace(/\s+/g, ' ').trim()
 }
 
-function scrubHtml(a: Anonymizer, html: string): string {
+export function scrubHtml(a: Anonymizer, html: string): string {
   const dom = parseDocument(html, { decodeEntities: true })
 
   // Label/value rows: the value cell of a person label is replaced as a whole.
@@ -42,13 +43,19 @@ function scrubHtml(a: Anonymizer, html: string): string {
     if (filled.length >= 2 && a.labelValue(cellText(filled[0]), 'X Y') !== a.text('X Y')) personCells.add(filled[1])
   }
 
+  // Document order: "por parte de " in one node, the name in the next (often in <b>).
+  let personNext = false
   const walk = (nodes: ChildNode[], label: string | null) => {
     for (const node of [...nodes]) {
       if (node.type === 'comment') {
         DomUtils.removeElement(node)
       } else if (node.type === 'text') {
         const t = node as unknown as { data: string }
-        t.data = label !== null ? (t.data.trim() ? a.labelValue(label, t.data) : t.data) : scrubLine(a, t.data)
+        const original = t.data
+        if (!original.trim()) continue
+        if (personNext) t.data = a.leadingPerson(original)
+        else t.data = label !== null ? a.labelValue(label, original) : scrubLine(a, original)
+        personNext = a.endsBeforePerson(original)
       } else if (node.type === 'tag' || node.type === 'script' || node.type === 'style') {
         const el = node as Element
         if (el.name === 'script') {
@@ -69,6 +76,8 @@ function scrubHtml(a: Anonymizer, html: string): string {
           const labelCell = row.children.find((c): c is Element => c.type === 'tag' && cellText(c as Element) !== '' && c !== el)
           nextLabel = labelCell ? cellText(labelCell) : 'nombre'
           el.children = [{ type: 'text', data: a.labelValue(nextLabel, value) } as unknown as ChildNode]
+          // The name a cue announced ("Realizado por") was this cell: nothing pending after it.
+          personNext = false
           continue
         }
         walk(el.children, nextLabel)
@@ -168,8 +177,11 @@ async function main() {
   console.log(`anonymised ${report.length} emails (${perBank}); attachments dropped: ${dropped}; holder names detected: ${names.length}`)
 }
 
-main().catch((error) => {
-  // Message only: a stack could print email content.
-  console.error('anonymize failed:', error instanceof Error ? error.message : 'unknown error')
-  process.exit(1)
-})
+// Runs only as a script (the tests import scrubHtml).
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((error) => {
+    // Message only: a stack could print email content.
+    console.error('anonymize failed:', error instanceof Error ? error.message : 'unknown error')
+    process.exit(1)
+  })
+}
