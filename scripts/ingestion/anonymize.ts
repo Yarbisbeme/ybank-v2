@@ -12,6 +12,13 @@ export interface Anonymizer {
   labelValue(label: string, value: string): string
   /** Keeps only scheme + host of a URL (paths and query strings carry ids and tokens). */
   url(input: string): string
+  /**
+   * HTML splits sentences across nodes ("por parte de <b>Name</b>"). True when a piece of text
+   * ends right before a person's name, so the next piece must start with one.
+   */
+  endsBeforePerson(input: string): boolean
+  /** Replaces the name a piece of text starts with, then scrubs the rest. */
+  leadingPerson(input: string): string
 }
 
 export interface AnonymizerOptions {
@@ -44,12 +51,18 @@ const PROTECTED = new RegExp(
 // Free text the customer typed (motive, concept…) can name anyone: replaced as a whole.
 const FREE_TEXT_LABEL = /^(motivo|concepto|descripci[oó]n|comentario|referencia del cliente|nota para)/i
 // "a la cuenta 1234567890 de Juan", "a nombre de Juan Pérez": a person after an account.
-const PERSON_AFTER_ACCOUNT = /(\b(?:a la cuenta|cuenta)\s+[\d*Xx#-]{3,}\s+de\s+|\ba nombre de\s+)([\p{Lu}][\p{L}'-]+(?:\s+[\p{Lu}][\p{L}'-]+){0,3})/gu
+// …and after verbs of sending: "por parte de Juan A Pérez", "realizado por Juan" (single-letter
+// initials included, they are part of the name).
+const PERSON_CUE = String.raw`(?:\b[Aa] la cuenta\s+[\d*Xx#-]{3,}\s+de|\b[Cc]uenta\s+[\d*Xx#-]{3,}\s+de|\b[Aa] nombre de|\b[Pp]or parte de|\b(?:[Rr]ealizad[oa]|[Ee]nviad[oa]|[Pp]agad[oa]|[Tt]ransferid[oa]) por)`
+const PERSON_NAME = String.raw`[\p{Lu}][\p{L}'.-]*(?:\s+[\p{Lu}][\p{L}'.-]*){0,4}`
+const PERSON_AFTER_ACCOUNT = new RegExp(`(${PERSON_CUE}\\s+)(${PERSON_NAME})`, 'gu')
+const ENDS_BEFORE_PERSON = new RegExp(`${PERSON_CUE}\\s*$`, 'u')
+const LEADING_PERSON = new RegExp(`^(\\s*)(${PERSON_NAME})`, 'u')
 // "el motivo fue 'Envío a Juan'", "concepto: “Pago Juan”".
 const QUOTED_FREE_TEXT = /(\b(?:motivo|concepto|descripci[oó]n|comentario)(?:\s+fue)?\s*:?\s*)(['"“‘«])([^'"”’»]*)(['"”’»])/giu
 export const FAKE_FREE_TEXT = 'Detalle demo'
 
-const PERSON_LABEL = /(beneficiari|destinatari|titular|nombre|cliente|ordenante|remitente|enviado por|recibido de|de parte de|a favor de|pagador|deudor|socio|afiliado)/i
+const PERSON_LABEL = /(beneficiari|destinatari|titular|nombre|cliente|ordenante|remitente|enviado por|realizado por|recibido de|de parte de|por parte de|a favor de|pagador|deudor|socio|afiliado)/i
 const GREETING = /\b(Estimad[oa]s?|Apreciad[oa]s?|Querid[oa]s?|Hola|Sr\.?|Sra\.?|Srta\.?|Señor(?:a)?|Don|Doña)([\s,:]+)((?:[A-ZÁÉÍÓÚÑ][\p{L}'-]+)(?:\s+(?:de\s+(?:la\s+)?)?[A-ZÁÉÍÓÚÑ][\p{L}'-]+){0,4})/gu
 const EMAIL = /[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)/g
 // Mixed letter+digit codes (references, authorisations, tokens).
@@ -153,5 +166,15 @@ export function createAnonymizer(options: AnonymizerOptions): Anonymizer {
     return input.startsWith('#') ? input : ''
   }
 
-  return { text, labelValue, url }
+  function endsBeforePerson(input: string): boolean {
+    return ENDS_BEFORE_PERSON.test(input)
+  }
+
+  function leadingPerson(input: string): string {
+    const m = input.match(LEADING_PERSON)
+    if (!m) return text(input)
+    return `${m[1]}${FAKE_PERSON}${text(input.slice(m[0].length))}`
+  }
+
+  return { text, labelValue, url, endsBeforePerson, leadingPerson }
 }
