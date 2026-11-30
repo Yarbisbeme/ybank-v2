@@ -125,6 +125,31 @@ Pruebas: `supabase/tests/ingestion_pipeline.test.sql` (58 comprobaciones).
 6. **Cola de revisión en la UI:** lo que no tiene confianza alta **no se registra solo**. El usuario lo confirma o corrige en un clic, y la corrección se guarda como fixture candidato.
 7. **Nunca se descarta en silencio:** `ignored` también guarda el motivo (OTP, promoción…) y es auditable.
 
+### 5.1 Cómo se agrega un banco o una plantilla (I4)
+
+1. El dueño descarga los correos originales (Gmail → ⋮ → *Descargar mensaje*) a una carpeta **fuera del repo**, una subcarpeta por banco.
+2. Anonimizar en su máquina (solo imprime conteos):
+   ```
+   node --experimental-strip-types scripts/ingestion/anonymize-emails.ts <muestras> <muestras-anon> --name "Nombre Apellidos"
+   ```
+   Cambia montos, cuentas, tarjetas, referencias y teléfonos por valores ficticios del mismo formato (la misma cuenta, el mismo número falso en todos los correos), el titular y los nombres en campos de persona, frases como "a la cuenta … de *Nombre*" y textos libres (motivo, concepto); deja fechas, horas y comercios; descarta adjuntos, cabeceras técnicas y rastreo de enlaces. Escribe `NN.eml` + `NN.review.txt`.
+3. Comprobar que ningún número largo del original sobrevive y **revisar a mano** cada `review.txt`. Las reglas son heurísticas: en la primera tanda se escapó un nombre en una frase y se agregó la regla.
+4. Copiar los `.eml` a `src/features/ingestion/core/banks/__fixtures__/<banco>/`, escribir el adaptador (`banks/<banco>.ts`: una lista de plantillas con `matches` y `extract`, ver `kit.ts`) y fijar el resultado verificado campo a campo en `__fixtures__/expected.json` (`golden.test.ts`).
+
+### 5.2 Bancos cubiertos
+
+| Banco | Plantillas | Notas |
+|---|---|---|
+| APAP | consumo con tarjeta, intereses de certificado, retiro de cajero, transferencia entrante | Intereses → `informative` (revisión: el neto cae en una cuenta que el correo no dice). |
+| BHD | pago de servicio recurrente, transferencia recibida | Montos sin moneda = pesos. |
+| LAFISE | consumo con tarjeta, pago a la tarjeta, transferencia entrante, transferencia enviada | Pago y transferencia enviada sin fecha en el cuerpo: se usa la cabecera en hora de RD. La transferencia enviada no dice la cuenta de origen → revisión. |
+| Qik | consumo, reverso, tarjeta declinada | Fechas MM-DD-YYYY. Declinada → `ignored` (`declined`). |
+| Scotiabank | retiro de cajero, Pago al Instante enviado, transferencia a terceros, depósito de nómina | La fecha sale de la cabecera; "$" solo = pesos. |
+
+**Pendiente (I4b):**
+- Una transferencia entre cuentas propias de **bancos distintos** llega en dos correos: enviada en uno y recibida en el otro. Hay que emparejarlos para no contar el ingreso dos veces.
+- Un consumo con **tarjeta de débito** trae los 4 dígitos de la tarjeta, no los de la cuenta. Hay que aprender esa equivalencia cuando el usuario lo confirma en la revisión.
+
 ## 6. IA: solo como asistente, nunca como fuente de verdad
 
 - Opcional, en la capa gratuita de Gemini.

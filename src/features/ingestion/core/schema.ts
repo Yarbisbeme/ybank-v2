@@ -13,7 +13,9 @@ export const EVENT_TYPES = [
   'card_payment', // payment to a credit card
   'reversal', // refund / reversal of a purchase
   'fee', // bank charge, interest
-  'informative', // balance notice, statement ready… (recorded as ignored, never as a movement)
+  'bill_payment', // service or recurring payment debited from an account
+  'cash_withdrawal', // ATM withdrawal: money moves from the account to the user's cash
+  'informative', // interest paid, balance notice… (never recorded on its own: goes to review)
 ] as const
 export type EventType = (typeof EVENT_TYPES)[number]
 
