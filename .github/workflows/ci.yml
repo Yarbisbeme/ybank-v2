@@ -59,8 +59,22 @@ jobs:
 
       - run: npm ci
 
+      # Some runners come with port 54322 (local Postgres) already taken, and `supabase start`
+      # fails with "address already in use" (seen on PRs #81 and #87). Show who holds it, free it,
+      # and retry once.
       - name: Start local Supabase
-        run: npx supabase start
+        run: |
+          for port in 54321 54322 54323; do
+            if sudo lsof -i :$port -sTCP:LISTEN -t >/dev/null 2>&1; then
+              echo "port $port taken by:"; sudo lsof -i :$port -sTCP:LISTEN || true
+              sudo fuser -k $port/tcp || true
+            fi
+          done
+          npx supabase start || { echo "retrying supabase start"; npx supabase stop --no-backup || true; npx supabase start; }
+
+      # Balances, taxes, cards and ingestion live in SQL: their tests run on every PR.
+      - name: SQL tests
+        run: npm run test:sql
 
       - name: Install Chromium
         run: npx playwright install --with-deps chromium

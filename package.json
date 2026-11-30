@@ -10,6 +10,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:sql": "bash scripts/sql-tests.sh",
     "test:watch": "vitest",
     "db:types": "supabase gen types typescript --remote --schema public > src/shared/supabase/database.types.ts",
     "analyze:n8n": "tsx scripts/analyze-n8n.ts",
