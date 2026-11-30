@@ -76,5 +76,5 @@ Cinco capas independientes: **base** (plana, degradado, materia) · **color** ·
 metal, holo) · **detalles** (nombre, banco, red, últimos 4).
 
 - Tarjeta de crédito: la cara dice **"Disponible ≈"** grande y "Debes DOP · USD" debajo (de `credit_card_summary`). Una tarjeta bimoneda es **una** tarjeta: la parte en USD vive dentro de la principal.
-- La forma por defecto **va a ser `curve`** (decidido); hoy el código aún cae en `hojas` (`mapDbPatternToCardShape`, `YCard`). Respetar siempre la forma que eligió la persona.
+- La forma por defecto es **`curve`**: tarjeta sin forma guardada, tarjeta nueva en el editor y la de inicio de sesión. `hojas` (el patrón de la marca) solo si se pide explícitamente. Respetar siempre la forma que eligió la persona.
 - Nunca copiar el diseño de un banco real.
