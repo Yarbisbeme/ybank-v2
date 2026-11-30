@@ -1,23 +1,13 @@
 'use server'
 
-import { Tag } from '@/types'
 import { createSupabaseClient } from '@/lib/supabase/createServerClient'
+import { fetchTags } from '@/lib/queries/reads'
 
 // =========================================================
 // 1. GET TAGS
 // =========================================================
 export async function getTags() {
-  const supabase = await createSupabaseClient()
-  const { data, error } = await supabase
-    .from('tags')
-    .select('*')
-    .order('name', { ascending: true })
-
-  if (error) {
-    console.error('Error fetching tags:', error)
-    return []
-  }
-  return JSON.parse(JSON.stringify(data)) as Tag[]
+  return fetchTags(await createSupabaseClient())
 }
 
 // =========================================================

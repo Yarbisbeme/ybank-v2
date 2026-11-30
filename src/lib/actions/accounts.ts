@@ -5,38 +5,15 @@ import { createSupabaseClient } from '@/lib/supabase/createServerClient'
 import { getSmartRate } from '@/services/rates'
 import { createAccountSchema, updateAccountSchema, getFirstError, CREDIT_LIMIT_REQUIRED } from '@/lib/validation'
 import { planCardSave } from '@/lib/dual-card-form'
+import { ACCOUNT_SELECT_QUERY, fetchAccounts } from '@/lib/queries/reads'
 
-const ACCOUNT_SELECT_QUERY = `
-  *,
-  institution:institutions (
-    id, name, logo_url, brand_color_primary, brand_color_secondary,
-    card_pattern, text_theme, exchange_rate_adjustment
-  )
-`;
+
 
 // =========================================================
 // 1. GET ALL - Con Metadatos de Diseño
 // =========================================================
 export async function getAccounts() {
-  const supabase = await createSupabaseClient()
-
-  try {
-    const { data, error } = await supabase
-      .from('accounts')
-      .select(ACCOUNT_SELECT_QUERY)
-      .eq('is_active', true)
-      .order('created_at', { ascending: true })
-
-    if (error) {
-      console.error('Error al traer cuentas:', error);
-      throw new Error(error.message); // 💡 DEBE SER THROW
-    }
-    return JSON.parse(JSON.stringify(data)) as Account[]
-
-  } catch (error) {
-    console.error('Error de red/Supabase:', error);
-    throw error; // 💡 ESTO ES VITAL: Le dice a TanStack que la petición falló, para que conserve la caché
-  }
+  return fetchAccounts(await createSupabaseClient())
 }
 
 // =========================================================
