@@ -40,6 +40,7 @@ import {
   type CardNetwork,
 } from '@/components/organisms';
 import AccountDetailsPanel from './AccountDetailsPanel';
+import { CardDigitsField } from './CardDigitsField';
 
 type EditorTab = 'datos' | 'base' | 'color' | 'forma' | 'acabado';
 
@@ -620,6 +621,11 @@ export default function AccountFormWrapper({
                               />
                             </Field>
                           </div>
+                        ) : null}
+
+                        {/* Saved accounts only: the digits belong to an account id. */}
+                        {!isCash && isEditing && accountData.id ? (
+                          <CardDigitsField accountId={accountData.id} />
                         ) : null}
                       </div>
 

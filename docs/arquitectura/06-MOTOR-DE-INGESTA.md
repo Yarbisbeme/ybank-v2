@@ -98,6 +98,44 @@ Pruebas: `supabase/tests/ingestion_pipeline.test.sql` (58 comprobaciones).
 - **Secretos por entorno** (nunca en el repo): `INGEST_WEBHOOK_SECRET` (función `receive-email` + Worker) e `INGEST_CRON_SECRET` (función `process-emails` + Vault).
 - **Un solo dominio, un solo destino:** la regla *catch-all* de `ybankapp.com` apunta a un único Worker. Mientras la ingesta se prueba, apunta a **staging**; al pasar a producción, producción toma el dominio y staging pasa a un subdominio.
 
+### 3.3 Contrato para la UI (pantallas pendientes)
+
+El backend está listo. Estas tres pantallas faltan. Las cachés se invalidan con las factories. `DataVersionSync` ya refresca movimientos, cuentas y métricas cuando cambian datos desde fuera de la app.
+
+**1. "Tu correo de YBank"** (Preferencias o pantalla propia)
+
+- **La dirección:** `rpc('my_ingestion_address')` devuelve un alias de 12 caracteres y la dirección es `${alias}@ybankapp.com`. El alias se crea la primera vez.
+- **Guía:**
+  - Gmail → Configuración → Reenvío → Añadir dirección.
+  - Confirmar con el enlace de Gmail.
+  - Crear un filtro por los remitentes de los bancos → Reenviar a esa dirección.
+  - No marcar "aplicar a conversaciones existentes".
+- **La confirmación de Gmail:** llega como fila de `inbound_emails` con `reason = 'gmail_forwarding_confirmation'` (`ignored`). El enlace está en el cuerpo del correo, que hoy no se expone. Mostrar "Gmail mandó la confirmación". Si hace falta el enlace en la UI, se guarda en una columna (pedirlo al backend).
+
+**2. Cola de revisión**
+
+- **Lectura:** `SELECT` de `inbound_emails`. La RLS solo deja ver las filas del usuario, y `storage_path` no es legible.
+  - Pendientes: `status IN ('needs_review','unknown_template','failed')`. Sirve como contador para un badge.
+  - Columnas: `id, status, reason, bank_id, template_id, subject, from_address, received_at, event, transaction_id`.
+  - `event` (jsonb): `eventType, amount` (texto "1234.56"), `currency, occurredOn, occurredAt?, accountLast4?, counterpartyLast4?, counterpartyName?, merchant?, reference?, taxCharged?`.
+- **Confirmar:** `rpc('confirm_inbound_email', { p_email_id, p_tx })`. `p_tx` es el mismo jsonb que `save_transaction`.
+  - Crea el movimiento y marca `recorded`.
+  - Aprende los 4 dígitos para esa cuenta si coincide la moneda (§5.4).
+  - Prellenar el formulario con `event`. La cuenta sugerida es la que termina en `accountLast4`.
+- **Descartar:** `rpc('dismiss_inbound_email', { p_email_id })`.
+  - Error posible: "Este correo ya fue resuelto o no existe".
+- **Motivos (`reason`):**
+  - Los de la BD ya vienen en español (p. ej. "No encontramos una cuenta DOP terminada en 1234").
+  - Códigos que hay que traducir: `declined`, `schedule_notice`, `gmail_forwarding_confirmation`, `paired_with_existing_movement` (este aparece con `recorded`: "emparejado con un movimiento que ya existía").
+
+**3. Dígitos de tarjeta en el editor de cuenta**
+
+- **Lista:** `SELECT` de `account_digit_aliases` (`account_id, last4, source, created_at`). **Borrar:** `DELETE` directo (la RLS lo permite).
+- **Agregar:** `rpc('add_account_digits', { p_account_id, p_last4 })`. Devuelve cuántos correos se reprocesaron.
+  - Errores: "Otra cuenta en esa moneda ya termina en 1234", "Escribe los 4 últimos dígitos", "Cuenta no encontrada".
+
+`database.types.ts` aún no incluye `inbound_emails`, `account_digit_aliases` ni estas rpc. Hay que regenerarlos al empezar.
+
 ## 4. Etapas del parser (`ingestion-core`)
 
 | # | Etapa | Qué hace | Por qué |
@@ -209,8 +247,10 @@ Ninguna "enviada" trae el nombre legal del usuario. La señal útil en las envia
 
 - **R1. Señales de "el destino es mío"**, de mayor a menor fuerza:
   1. **Dígitos:** coinciden con una cuenta o un alias de dígitos del usuario (§5.4). Ya funciona.
-  2. **Nombre:** el nombre del destinatario u ordenante coincide con `profiles.full_name`. Se exige **nombre de pila y al menos un apellido**, sin importar tildes, mayúsculas ni orden. Un apellido solo **no** basta (puede ser un familiar).
-  3. **Alias de beneficiario** que el usuario marcó como suyo ("Mi Qik"). Se aprende al confirmar en la revisión, igual que los dígitos de débito, y es propio de cada usuario.
+  2. **Alias de beneficiario confirmado** (el usuario ya dijo que "yarbi qik" es su cuenta Qik): **se registra solo** como transferencia propia. Se aprende al confirmar en la revisión, junto con los 4 dígitos (§5.4), y es propio de cada usuario.
+  3. **Nombre probable:** el nombre del destinatario u ordenante contiene el **nombre de pila del usuario o su comienzo** (≥ 4 letras: "yarbi" de "Yarbis"), o coincide con nombre de pila + un apellido de `profiles.full_name`. Sin importar tildes ni mayúsculas. **Nunca registra solo:** deja la transferencia "por confirmar" (R2), porque otra persona puede tener un nombre parecido. Un apellido solo **no** cuenta.
+
+  **Dato del dueño (2026-11-30):** guarda sus cuentas propias como beneficiarios con **apodos**, del estilo "yarbi banco-x", nunca con el nombre legal. Por eso el alias confirmado (R1.2) es la señal principal desde el inicio, y el nombre probable (R1.3) solo sirve para preguntar la primera vez.
   4. **Sin señal:** transferencia **a terceros** con DGII (como hoy).
 - **R2. Con señal 2 o 3 y cuenta destino desconocida, se registra "por confirmar":**
   - la salida en la cuenta origen, **sin impuesto** (la señal dice que es propia);
@@ -247,10 +287,21 @@ Escenario: solo coincide el apellido
   Cuando llega "a la cuenta … de Pedro Demo"
   Entonces es una transferencia a terceros con impuesto DGII
 
-Escenario: alias de beneficiario aprendido
-  Dado que confirmé que "Mi Qik" es mi cuenta Qik
-  Cuando llega "a la cuenta …2172 de Mi Qik"
+Escenario: apodo nuevo con el comienzo de mi nombre (primera vez)
+  Dado que mi perfil se llama "Cliente Demo Prueba"
+  Y no tengo ninguna cuenta terminada en 4455 ni el apodo "clien banco-x"
+  Cuando llega "a la cuenta 9900114455 de clien banco-x"
+  Entonces queda "por confirmar", sin impuesto, y la revisión pregunta "¿Es tu cuenta?"
+
+Escenario: apodo aprendido
+  Dado que confirmé que "clien qik" es mi cuenta Qik
+  Cuando llega "a la cuenta …2172 de clien qik"
   Entonces se registra directo como transferencia propia
+
+Escenario: un nombre parecido de otra persona
+  Cuando llega "a la cuenta … de Clienta Ruiz" (empieza parecido, no es un apodo mío)
+  Entonces queda "por confirmar", nunca se registra sola como propia
+  Y si respondo "no es mía", se registra a terceros con DGII
 
 Escenario: unir en vez de crear
   Dado una transferencia "por confirmar" a …4455
@@ -286,7 +337,7 @@ Escenario: recibida desde una cuenta propia desconocida
 #### Pendientes antes de implementar
 
 1. **Muestras:** 2 o 3 transferencias a cuentas propias de cada banco, y alguna recibida donde el ordenante sea el dueño.
-2. **Pregunta al dueño:** ¿cómo están guardados los beneficiarios propios en las apps de los bancos? ¿Con el nombre completo o con apodos? Eso define si basta R1.2 o hace falta R1.3 desde el inicio.
+2. ~~**Pregunta al dueño:**~~ respondida: los beneficiarios propios se guardan con apodos ("yarbi banco-x") → alias confirmado (R1.2) desde el inicio.
 3. **El estado "por confirmar" en la BD:** cómo representar la salida sin destino ni impuesto, sin confundirla con "a terceros". Se diseña con la migración y su prueba.
 
 ## 6. IA: solo como asistente, nunca como fuente de verdad

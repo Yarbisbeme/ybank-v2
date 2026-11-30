@@ -13,6 +13,8 @@ export interface TransactionModalWrapperProps {
   defaultAccountId?: string | null;
   initialData?: TransactionFormData | null;
   forceEditMode?: boolean;
+  /** Confirming a bank email from the review queue: the form starts pre-filled from it. */
+  reviewEmailId?: string | null;
   accounts: Account[];
   tags: Tag[];
   categoriesTree: CategoryTree[];
@@ -25,6 +27,7 @@ export default function TransactionModalWrapper({
   defaultAccountId,
   initialData: passedInitialData,
   forceEditMode = false,
+  reviewEmailId = null,
   accounts,
   tags,
   categoriesTree,
@@ -80,7 +83,9 @@ export default function TransactionModalWrapper({
 
   const title = isLoading
     ? 'Cargando...'
-    : !data
+    : reviewEmailId
+      ? 'Registrar desde el correo'
+      : !data
       ? 'Nuevo movimiento'
       : hasSplitItems
         ? 'Detalle del movimiento'
@@ -107,6 +112,7 @@ export default function TransactionModalWrapper({
           categories={flatCategories}
           initialData={data}
           defaultAccountId={defaultAccountId}
+          reviewEmailId={reviewEmailId}
           onSuccess={onClose}
         />
       )}

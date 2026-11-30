@@ -11,6 +11,7 @@ import type { Account, Category, Tag, Transaction } from '@/types';
 import { signOut } from '@/lib/actions/auth';
 import { useAccounts, useCategories, useGlobalSearch, useTags } from '@/hooks/useCatalogs';
 import { useFilterStore } from '@/store/useFilterStore';
+import { usePendingReviews } from '@/hooks/useIngestion';
 import { useModalStore } from '@/store/useModalStore';
 import { Button, IconButton, YMark } from '@/components/atoms';
 import {
@@ -65,6 +66,9 @@ export function DashboardShell({
   const queryClient = useQueryClient();
   const openModal = useModalStore((state) => state.openModal);
   const setFilter = useFilterStore((state) => state.setFilter);
+  // Bank emails waiting for the person: counted on "Movimientos", where the queue lives.
+  const { data: pendingReviews = [] } = usePendingReviews();
+  const navBadges = { '/transactions': pendingReviews.length };
   const { theme, setTheme } = useTheme();
 
   const isHydrated = useSyncExternalStore(emptySubscribe, () => true, () => false);
@@ -200,6 +204,7 @@ export function DashboardShell({
           onToggleTheme={isHydrated ? handleToggleTheme : undefined}
           onNewTransaction={() => openModal('transaction')}
           onSignOut={handleSignOut}
+          badges={navBadges}
         />
       </div>
 
@@ -379,7 +384,7 @@ export function DashboardShell({
         </main>
       </div>
 
-      <BottomNav onNewTransaction={() => openModal('transaction')} />
+      <BottomNav onNewTransaction={() => openModal('transaction')} badges={navBadges} />
 
       <MobileNavDrawer
         open={isDrawerOpen}

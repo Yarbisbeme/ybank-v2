@@ -4,6 +4,10 @@
 
 BEGIN;
 
+-- Start from an empty queue: other local runs (e2e of the review screens) may have left messages.
+-- Undone by the ROLLBACK at the end, like everything else here.
+SELECT pgmq.purge_queue('inbound_emails');
+
 CREATE FUNCTION pg_temp.eq(actual anyelement, expected anyelement, label text) RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
   IF actual IS DISTINCT FROM expected THEN RAISE EXCEPTION 'FAIL %: expected %, got %', label, expected, actual; END IF;

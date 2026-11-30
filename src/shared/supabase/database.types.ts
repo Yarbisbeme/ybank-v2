@@ -14,6 +14,38 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_digit_aliases: {
+        Row: {
+          account_id: string
+          created_at: string
+          last4: string
+          source: string
+          user_id: string
+        }
+        Insert: {
+          account_id: string
+          created_at?: string
+          last4: string
+          source: string
+          user_id: string
+        }
+        Update: {
+          account_id?: string
+          created_at?: string
+          last4?: string
+          source?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_digit_aliases_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       accounts: {
         Row: {
           card_base: string
@@ -209,6 +241,83 @@ export type Database = {
             columns: ["parent_id"]
             isOneToOne: false
             referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inbound_emails: {
+        Row: {
+          attempts: number
+          bank_id: string | null
+          confidence: number | null
+          dedupe_key: string
+          event: Json | null
+          from_address: string | null
+          id: string
+          last_error: string | null
+          parser_version: string | null
+          processed_at: string | null
+          reason: string | null
+          received_at: string
+          sent_at: string | null
+          status: string
+          storage_path: string
+          subject: string
+          template_id: string | null
+          trace: Json | null
+          transaction_id: string | null
+          user_id: string
+        }
+        Insert: {
+          attempts?: number
+          bank_id?: string | null
+          confidence?: number | null
+          dedupe_key: string
+          event?: Json | null
+          from_address?: string | null
+          id?: string
+          last_error?: string | null
+          parser_version?: string | null
+          processed_at?: string | null
+          reason?: string | null
+          received_at?: string
+          sent_at?: string | null
+          status?: string
+          storage_path: string
+          subject?: string
+          template_id?: string | null
+          trace?: Json | null
+          transaction_id?: string | null
+          user_id: string
+        }
+        Update: {
+          attempts?: number
+          bank_id?: string | null
+          confidence?: number | null
+          dedupe_key?: string
+          event?: Json | null
+          from_address?: string | null
+          id?: string
+          last_error?: string | null
+          parser_version?: string | null
+          processed_at?: string | null
+          reason?: string | null
+          received_at?: string
+          sent_at?: string | null
+          status?: string
+          storage_path?: string
+          subject?: string
+          template_id?: string | null
+          trace?: Json | null
+          transaction_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inbound_emails_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
             referencedColumns: ["id"]
           },
         ]
@@ -614,6 +723,10 @@ export type Database = {
           uncategorized_count: number
         }[]
       }
+      add_account_digits: {
+        Args: { p_account_id: string; p_last4: string }
+        Returns: number
+      }
       card_payments_since: {
         Args: { p_account_id: string; p_date: string }
         Returns: number
@@ -628,6 +741,10 @@ export type Database = {
         Returns: string
       }
       complete_onboarding: { Args: { p: Json }; Returns: string }
+      confirm_inbound_email: {
+        Args: { p_email_id: string; p_tx: Json }
+        Returns: string
+      }
       create_credit_card: { Args: { p: Json }; Returns: string }
       credit_card_cycle: {
         Args: { p_card_id: string; p_today?: string }
@@ -668,6 +785,10 @@ export type Database = {
       }
       day_in_month: { Args: { p_day: number; p_ref: string }; Returns: string }
       delete_transaction: { Args: { p_id: string }; Returns: undefined }
+      dismiss_inbound_email: {
+        Args: { p_email_id: string }
+        Returns: undefined
+      }
       is_usable_category: {
         Args: { p_category_id: string }
         Returns: boolean
@@ -677,6 +798,7 @@ export type Database = {
         Returns: undefined
       }
       my_data_version: { Args: never; Returns: string }
+      my_ingestion_address: { Args: never; Returns: string }
       owns_transaction: {
         Args: { p_transaction_id: string }
         Returns: boolean

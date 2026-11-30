@@ -2,18 +2,11 @@
 
 
 import { createSupabaseClient } from "../supabase/createServerClient"
+import { fetchInstitutions } from '@/lib/queries/reads'
 
 // =========================================================
 // 1. GET INSTITUTIONS - Con colores para el selector
 // =========================================================
 export async function getInstitutions() {
-  const supabase = await createSupabaseClient()
-
-  const { data, error } = await supabase
-    .from('institutions')
-    .select('*')
-    .order('name')
-
-  if (error) return []
-  return JSON.parse(JSON.stringify(data))
+  return fetchInstitutions(await createSupabaseClient())
 }

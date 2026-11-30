@@ -124,6 +124,9 @@ test.describe.serial('Desglose de recibo, filtros y paginación', () => {
     await page.goto(`/transactions?accountId=${accountId}&search=${encodeURIComponent(PAGED)}`)
     const seen = new Set<string>()
     const collect = async () => {
+      // The page label changes at once; the previous page's rows stay (aria-busy) until the new
+      // ones arrive. Collect only the rows of the page the label says.
+      await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0)
       await expect(rows(page).first()).toBeVisible()
       for (const text of await rows(page).allInnerTexts()) seen.add(text)
     }
