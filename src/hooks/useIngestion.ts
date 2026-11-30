@@ -96,6 +96,41 @@ export function useConfirmInboundEmail() {
   });
 }
 
+/**
+ * Adds the last 4 digits of another card for an account (doc 06 §5.4). The DB re-processes the
+ * pending emails that now match, so movements may appear: everything is refreshed.
+ */
+export function useAddAccountDigits() {
+  const invalidate = useInvalidateAfterReview();
+  return useMutation({
+    mutationFn: async ({ accountId, last4 }: { accountId: string; last4: string }): Promise<number> => {
+      const { data, error } = await getSupabaseBrowserClient().rpc('add_account_digits', {
+        p_account_id: accountId,
+        p_last4: last4,
+      });
+      if (error) throw new Error(error.message);
+      return Number(data) || 0;
+    },
+    onSettled: invalidate,
+  });
+}
+
+/** Removing digits never touches balances: future emails with them just won't match. */
+export function useRemoveAccountDigits() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ accountId, last4 }: { accountId: string; last4: string }) => {
+      const { error } = await getSupabaseBrowserClient()
+        .from('account_digit_aliases')
+        .delete()
+        .eq('account_id', accountId)
+        .eq('last4', last4);
+      if (error) throw new Error(error.message);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ingestionKeys.digitAliases }),
+  });
+}
+
 export function useDismissInboundEmail() {
   const invalidate = useInvalidateAfterReview({ keepPending: true });
   return useMutation({
