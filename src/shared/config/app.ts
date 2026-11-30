@@ -7,3 +7,9 @@
 export const SOURCE_CODE_URL = 'https://github.com/Yarbisbeme/ybank-v2'
 export const SOURCE_CODE_LABEL = 'Código fuente'
 export const LICENSE_LABEL = 'AGPL-3.0'
+
+/**
+ * Domain of the per-user forwarding address (`<alias>@…`, doc 06 §3.2). One domain for every
+ * environment: Cloudflare's catch-all routes it to the environment being tested.
+ */
+export const INGESTION_EMAIL_DOMAIN = 'ybankapp.com'
