@@ -62,6 +62,10 @@ jobs:
       - name: Start local Supabase
         run: npx supabase start
 
+      # Balances, taxes, cards and ingestion live in SQL: their tests run on every PR.
+      - name: SQL tests
+        run: npm run test:sql
+
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
