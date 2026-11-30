@@ -146,9 +146,27 @@ Pruebas: `supabase/tests/ingestion_pipeline.test.sql` (58 comprobaciones).
 | Qik | consumo, reverso, tarjeta declinada | Fechas MM-DD-YYYY. Declinada → `ignored` (`declined`). |
 | Scotiabank | retiro de cajero, Pago al Instante enviado, transferencia a terceros, depósito de nómina | La fecha sale de la cabecera; "$" solo = pesos. |
 
-**Pendiente (I4b):**
-- Una transferencia entre cuentas propias de **bancos distintos** llega en dos correos: enviada en uno y recibida en el otro. Hay que emparejarlos para no contar el ingreso dos veces.
-- Un consumo con **tarjeta de débito** trae los 4 dígitos de la tarjeta, no los de la cuenta. Hay que aprender esa equivalencia cuando el usuario lo confirma en la revisión.
+### 5.3 Transferencias entre cuentas propias (I4b, `20261130120000_ingest_pair_own_transfers.sql`) ✅
+
+No todos los bancos avisan cuando **reciben** una transferencia (APAP sí, con los 4 últimos dígitos). Por eso la misma transferencia puede llegar en **uno o dos correos, en cualquier orden**, y además el usuario puede haberla anotado a mano. Debe existir **una sola vez**.
+
+| Llega | Resultado |
+|---|---|
+| Solo "enviada" (con destino propio reconocido) | Transferencia completa entre cuentas propias. |
+| "Enviada" y luego "recibida" | La recibida se **empareja** con la transferencia existente. |
+| "Recibida" y luego "enviada" | El ingreso se **convierte** en la transferencia (`save_transaction` con `id`). |
+| Anotada a mano y luego uno o los dos correos | Ambos se emparejan con la anotada. |
+
+- **Condiciones para emparejar** (todas):
+  - misma cuenta de destino;
+  - mismo monto que llegó (`target_amount`);
+  - fechas a ≤ 3 días;
+  - un movimiento no reclamado ya por otro correo del mismo tipo. Dos transferencias reales del mismo monto nunca se funden.
+- **Concurrencia:** los correos de un usuario se procesan de a uno (`pg_advisory_xact_lock`).
+- **Cómo se marca:** el correo emparejado queda `recorded` con `reason = 'paired_with_existing_movement'` y el `transaction_id` del movimiento existente.
+- **Fuera de alcance:** transferencias propias **entre monedas**. Hoy el destino no se reconoce si la moneda difiere, así que se registran como enviada a terceros.
+
+**Pendiente:** un consumo con **tarjeta de débito** trae los 4 dígitos de la tarjeta, no los de la cuenta. Hay que aprender esa equivalencia cuando el usuario lo confirma en la revisión.
 
 ## 6. IA: solo como asistente, nunca como fuente de verdad
 
