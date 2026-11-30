@@ -98,6 +98,44 @@ Pruebas: `supabase/tests/ingestion_pipeline.test.sql` (58 comprobaciones).
 - **Secretos por entorno** (nunca en el repo): `INGEST_WEBHOOK_SECRET` (función `receive-email` + Worker) e `INGEST_CRON_SECRET` (función `process-emails` + Vault).
 - **Un solo dominio, un solo destino:** la regla *catch-all* de `ybankapp.com` apunta a un único Worker. Mientras la ingesta se prueba, apunta a **staging**; al pasar a producción, producción toma el dominio y staging pasa a un subdominio.
 
+### 3.3 Contrato para la UI (pantallas pendientes)
+
+El backend está listo. Estas tres pantallas faltan. Las cachés se invalidan con las factories. `DataVersionSync` ya refresca movimientos, cuentas y métricas cuando cambian datos desde fuera de la app.
+
+**1. "Tu correo de YBank"** (Preferencias o pantalla propia)
+
+- **La dirección:** `rpc('my_ingestion_address')` devuelve un alias de 12 caracteres y la dirección es `${alias}@ybankapp.com`. El alias se crea la primera vez.
+- **Guía:**
+  - Gmail → Configuración → Reenvío → Añadir dirección.
+  - Confirmar con el enlace de Gmail.
+  - Crear un filtro por los remitentes de los bancos → Reenviar a esa dirección.
+  - No marcar "aplicar a conversaciones existentes".
+- **La confirmación de Gmail:** llega como fila de `inbound_emails` con `reason = 'gmail_forwarding_confirmation'` (`ignored`). El enlace está en el cuerpo del correo, que hoy no se expone. Mostrar "Gmail mandó la confirmación". Si hace falta el enlace en la UI, se guarda en una columna (pedirlo al backend).
+
+**2. Cola de revisión**
+
+- **Lectura:** `SELECT` de `inbound_emails`. La RLS solo deja ver las filas del usuario, y `storage_path` no es legible.
+  - Pendientes: `status IN ('needs_review','unknown_template','failed')`. Sirve como contador para un badge.
+  - Columnas: `id, status, reason, bank_id, template_id, subject, from_address, received_at, event, transaction_id`.
+  - `event` (jsonb): `eventType, amount` (texto "1234.56"), `currency, occurredOn, occurredAt?, accountLast4?, counterpartyLast4?, counterpartyName?, merchant?, reference?, taxCharged?`.
+- **Confirmar:** `rpc('confirm_inbound_email', { p_email_id, p_tx })`. `p_tx` es el mismo jsonb que `save_transaction`.
+  - Crea el movimiento y marca `recorded`.
+  - Aprende los 4 dígitos para esa cuenta si coincide la moneda (§5.4).
+  - Prellenar el formulario con `event`. La cuenta sugerida es la que termina en `accountLast4`.
+- **Descartar:** `rpc('dismiss_inbound_email', { p_email_id })`.
+  - Error posible: "Este correo ya fue resuelto o no existe".
+- **Motivos (`reason`):**
+  - Los de la BD ya vienen en español (p. ej. "No encontramos una cuenta DOP terminada en 1234").
+  - Códigos que hay que traducir: `declined`, `schedule_notice`, `gmail_forwarding_confirmation`, `paired_with_existing_movement` (este aparece con `recorded`: "emparejado con un movimiento que ya existía").
+
+**3. Dígitos de tarjeta en el editor de cuenta**
+
+- **Lista:** `SELECT` de `account_digit_aliases` (`account_id, last4, source, created_at`). **Borrar:** `DELETE` directo (la RLS lo permite).
+- **Agregar:** `rpc('add_account_digits', { p_account_id, p_last4 })`. Devuelve cuántos correos se reprocesaron.
+  - Errores: "Otra cuenta en esa moneda ya termina en 1234", "Escribe los 4 últimos dígitos", "Cuenta no encontrada".
+
+`database.types.ts` aún no incluye `inbound_emails`, `account_digit_aliases` ni estas rpc. Hay que regenerarlos al empezar.
+
 ## 4. Etapas del parser (`ingestion-core`)
 
 | # | Etapa | Qué hace | Por qué |
