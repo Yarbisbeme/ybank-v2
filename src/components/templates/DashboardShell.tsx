@@ -21,6 +21,7 @@ import {
   Sidebar,
   type SidebarUser,
 } from '@/components/organisms';
+import { DataVersionSync } from '@/components/providers/DataVersionSync';
 import { PageTransition } from './PageTransition';
 import { LICENSE_LABEL, SOURCE_CODE_LABEL, SOURCE_CODE_URL } from '@/shared/config/app';
 
@@ -429,6 +430,7 @@ export function DashboardShell({
       />
 
       <AppTour />
+      <DataVersionSync />
     </div>
   );
 }
