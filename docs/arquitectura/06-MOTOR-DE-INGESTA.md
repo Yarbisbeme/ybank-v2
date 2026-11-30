@@ -166,7 +166,14 @@ No todos los bancos avisan cuando **reciben** una transferencia (APAP sí, con l
 - **Cómo se marca:** el correo emparejado queda `recorded` con `reason = 'paired_with_existing_movement'` y el `transaction_id` del movimiento existente.
 - **Fuera de alcance:** transferencias propias **entre monedas**. Hoy el destino no se reconoce si la moneda difiere, así que se registran como enviada a terceros.
 
-**Pendiente:** un consumo con **tarjeta de débito** trae los 4 dígitos de la tarjeta, no los de la cuenta. Hay que aprender esa equivalencia cuando el usuario lo confirma en la revisión.
+### 5.4 Dígitos de tarjeta de débito (I4c, `20261130140000_account_digit_aliases.sql`) ✅
+
+Un consumo con **tarjeta de débito** trae los 4 dígitos de la **tarjeta**, no los de la cuenta (APAP: "Tarjeta de Débito terminada en …"). Por eso una cuenta puede conocerse por más de un juego de dígitos (`account_digit_aliases`), y `ingest_find_account` usa ambos.
+
+- **Se aprende al confirmar en la revisión:** si el usuario registra el correo en una cuenta de la **misma moneda**, se guardan esos dígitos para esa cuenta. Se **reprocesan solos** sus otros correos pendientes con esos dígitos en esa moneda.
+- **También a mano:** con `add_account_digits(cuenta, últimos4)`. El usuario los ve y los borra (RLS); nadie los inserta directo.
+- **Nunca ambiguo:** no se aprenden dígitos que otra cuenta activa del usuario **en esa moneda** ya usa. Los mismos dígitos en otra moneda son otra tarjeta y sí se permiten.
+- **Qué no enseña nada:** los pagos de tarjeta (dos cuentas) y las confirmaciones con otra moneda.
 
 ## 6. IA: solo como asistente, nunca como fuente de verdad
 
