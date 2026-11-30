@@ -378,7 +378,9 @@ export interface ModalState {
     transactionId?: string | null; 
     categoryId?: string | null; 
     initialData?: any; 
-    forceEditMode?: boolean; 
+    forceEditMode?: boolean;
+    /** Bank email being confirmed from the review queue (doc 06 §3.3). */
+    reviewEmailId?: string | null;
   } | null;
   openModal: (type: ModalType, payload?: ModalState['payload']) => void;
   closeModal: () => void;

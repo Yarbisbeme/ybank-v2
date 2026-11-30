@@ -9,6 +9,7 @@ import {
   useSaveTag,
   useSaveTransaction,
 } from '@/hooks/useCatalogs';
+import { useConfirmInboundEmail } from '@/hooks/useIngestion';
 import { Button, IconButton, Money, type CurrencyCode } from '@/components/atoms';
 import { useTransferTaxRate } from '@/hooks/useMetrics';
 import { useYBankStore } from '@/store/useYBankStore';
@@ -41,6 +42,8 @@ export interface TransactionFormProps {
   categories: Category[];
   initialData?: TransactionFormData | null;
   defaultAccountId?: string | null;
+  /** Bank email being confirmed (review queue): saving records it with confirm_inbound_email. */
+  reviewEmailId?: string | null;
   onSuccess: () => void;
 }
 
@@ -85,12 +88,15 @@ export default function TransactionForm({
   categories,
   initialData,
   defaultAccountId,
+  reviewEmailId = null,
   onSuccess,
 }: TransactionFormProps) {
   const isEditing = Boolean(initialData?.id);
 
   const { mutate: createTagOptimistic } = useSaveTag();
-  const { mutate: saveTx, isPending: isSubmitting } = useSaveTransaction();
+  const { mutate: saveTx, isPending: isSaving } = useSaveTransaction();
+  const { mutate: confirmEmail, isPending: isConfirming } = useConfirmInboundEmail();
+  const isSubmitting = isSaving || isConfirming;
   const { mutate: deleteTx, isPending: isDeleting } = useDeleteTransaction();
 
   const [type, setType] = useState<TxFormType>(getSafeType(initialData?.type));
@@ -293,6 +299,20 @@ export default function TransactionForm({
           : [];
     }
 
+    if (reviewEmailId) {
+      confirmEmail(
+        { emailId: reviewEmailId, payload },
+        {
+          onSuccess: () => {
+            toast.success('Movimiento registrado desde el correo');
+            onSuccess();
+          },
+          // The form stays open with what was typed (e.g. already resolved on another device).
+          onError: (error) => toast.error(error.message),
+        },
+      );
+      return;
+    }
     saveTx(payload, { onSuccess: () => onSuccess() });
   };
 
