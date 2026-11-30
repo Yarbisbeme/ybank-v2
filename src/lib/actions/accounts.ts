@@ -277,25 +277,3 @@ export async function archiveAccount(accountId: string) {
     return { success: false, error: error.message }
   }
 }
-
-// =========================================================
-// 6. CALCULATOR - Normalizador de Capital
-// =========================================================
-export async function calculateNormalizedTotal(accounts: any[]) {
-  const dopTotal = accounts
-    .filter(a => a.currency === 'DOP')
-    .reduce((sum, a) => sum + (a.current_balance || 0), 0)
-
-  const usdAccounts = accounts.filter(a => a.currency === 'USD')
-  if (usdAccounts.length === 0) return dopTotal
-
-  const rates = await Promise.all(
-    usdAccounts.map(a =>
-      getSmartRate(a.institution?.id || a.institution_id, Operation.BUY)
-        .then(r => ({ balance: a.current_balance || 0, rate: r?.rate ?? 58.00 }))
-    )
-  )
-
-  const usdTotal = rates.reduce((sum, r) => sum + r.balance * r.rate, 0)
-  return dopTotal + usdTotal
-}

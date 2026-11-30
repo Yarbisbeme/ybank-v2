@@ -24,6 +24,7 @@ interface DashboardProfile {
   primary_account_id: string | null;
   full_name: string | null;
   avatar_url: string | null;
+  currency_preference?: 'DOP' | 'USD' | null;
 }
 
 export default async function DashboardLayout({
@@ -63,7 +64,7 @@ export default async function DashboardLayout({
     try {
       const { data: profileData } = await supabase
         .from('profiles')
-        .select('onboarding_completed, primary_account_id, full_name, avatar_url')
+        .select('onboarding_completed, primary_account_id, full_name, avatar_url, currency_preference')
         .eq('id', user.id)
         .single();
 
@@ -114,6 +115,7 @@ export default async function DashboardLayout({
     <DashboardProviders
       initialData={initialData}
       primaryAccountId={profile.primary_account_id}
+      currencyPreference={profile.currency_preference ?? null}
       institutionId={null}
     >
       <DashboardShell

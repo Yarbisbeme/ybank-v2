@@ -15,6 +15,7 @@ interface DashboardProvidersProps {
   children: React.ReactNode;
   primaryAccountId: string | null;
   institutionId: string | null;
+  currencyPreference: 'DOP' | 'USD' | null;
   initialData: {
     accounts: any[];
     tags: any[];
@@ -93,6 +94,7 @@ export default function DashboardProviders({
   children,
   primaryAccountId,
   institutionId,
+  currencyPreference,
   initialData,
 }: DashboardProvidersProps): React.JSX.Element {
   return (
@@ -104,8 +106,9 @@ export default function DashboardProviders({
       <DataHydrator initialData={initialData} />
       
       <StoreInitializer 
-        primaryAccountId={primaryAccountId} 
-        institutionId={institutionId} 
+        primaryAccountId={primaryAccountId}
+        institutionId={institutionId}
+        currencyPreference={currencyPreference}
       />
       <ModalProvider />
       {children}

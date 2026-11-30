@@ -18,8 +18,6 @@ import { useSearchParams } from 'next/navigation';
 import { updateProfile } from '@/lib/actions/profile';
 import { toast } from 'sonner';
 import { ProfileUpdateInput } from '@/types';
-import { formatCurrency } from '@/lib/utils';
-import { useYBankStore } from '@/store/useYBankStore';
 import { storageService } from '@/lib/actions/storageService';
 import { transactionKeys, TRANSACTIONS_PAGE_SIZE } from '@/lib/transaction-keys';
 import { metricsKeys } from '@/lib/metrics-keys';
@@ -423,28 +421,6 @@ export function useGlobalSearch(searchQuery: string) {
   });
 }
 
-export function useCurrency() {
-  const { currency, preferredRate } = useYBankStore();
-
-  const formatMoney = (amount: number, sourceCurrency: string) => {
-    if (sourceCurrency === currency) {
-      return formatCurrency(amount, currency);
-    }
-
-    const rate = preferredRate?.rate || 1;
-    let convertedAmount = amount;
-
-    if (currency === 'USD' && sourceCurrency === 'DOP') {
-      convertedAmount = amount / rate;
-    } else if (currency === 'DOP' && sourceCurrency === 'USD') {
-      convertedAmount = amount * rate;
-    }
-
-    return formatCurrency(convertedAmount, currency);
-  };
-
-  return { currency, formatMoney };
-}
 
 export function useUploadAvatar() {
   return useMutation({
