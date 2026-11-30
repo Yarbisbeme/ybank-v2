@@ -150,6 +150,11 @@
       "reference": "77716486"
     }
   },
+  "lafise/05.eml": {
+    "status": "ignored",
+    "templateId": "schedule-notice",
+    "reason": "schedule_notice"
+  },
   "qik/01.eml": {
     "status": "parsed",
     "templateId": "card-transaction",

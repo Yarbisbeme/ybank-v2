@@ -83,7 +83,8 @@ BEGIN
   -- Transfer with no source account in the email: review.
   PERFORM pg_temp.eq(pg_temp.ingest('t1', '{"eventType":"transfer_out","amount":"100.00","currency":"DOP","occurredOn":"2026-11-28","counterpartyLast4":"9999"}'),
                      'needs_review', 'transfer without source account: review');
-  PERFORM pg_temp.eq(pg_temp.reason('t1'), 'No encontramos una cuenta DOP terminada en (sin número)', 'reason says the number is missing');
+  -- (No account at a bank with that code either: see ingest_source_account_by_bank.test.sql.)
+  PERFORM pg_temp.eq(pg_temp.reason('t1'), 'El correo no dice la cuenta y no tienes una sola cuenta DOP en este banco', 'reason says the account is missing');
 END $$;
 RESET ROLE;
 
