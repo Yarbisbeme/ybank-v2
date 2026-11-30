@@ -1,35 +1,12 @@
 'use server'
 
-import { Category, CategoryTree } from '@/types'
+import { CategoryTree } from '@/types'
 import { createSupabaseClient } from '@/lib/supabase/createServerClient'
+import { fetchCategories } from '@/lib/queries/reads'
 
 // =========================================================
 // 1. GET CATEGORIES (El Árbol Fijo 🌳)
 // =========================================================
 export async function getCategories(): Promise<CategoryTree[]> {
-  const supabase = await createSupabaseClient()
-
-  // Traemos el catálogo de categorías fijas del sistema
-  const { data, error } = await supabase
-    .from('categories')
-    .select('*')
-    // Opcional: podrías filtrar aquí por un "is_system = true" 
-    // si en algún momento decides soportar ambas cosas.
-    .order('name', { ascending: true })
-
-  if (error) {
-    console.error('Error fetching categories:', error)
-    return []
-  }
-
-  const allCategories = data as Category[]
-  
-  const parents = allCategories.filter(c => !c.parent_id)
-  
-  const tree: CategoryTree[] = parents.map(parent => ({
-    ...parent,
-    subcategories: allCategories.filter(child => child.parent_id === parent.id)
-  }))
-
-  return JSON.parse(JSON.stringify(tree))
+  return fetchCategories(await createSupabaseClient())
 }

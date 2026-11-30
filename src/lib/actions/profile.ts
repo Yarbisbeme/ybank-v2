@@ -3,21 +3,14 @@
 import { createSupabaseClient } from '@/lib/supabase/createServerClient'
 import { ProfileUpdateInput } from '@/types'
 import { PROFILE_COLUMNS } from '@/lib/profile-columns'
+import { fetchProfile } from '@/lib/queries/reads'
 
 export async function getProfile() {
   const supabase = await createSupabaseClient()
   const { data: { user } } = await supabase.auth.getUser()
   
   if (!user) throw new Error('No autorizado')
-
-  const { data, error } = await supabase
-    .from('profiles')
-    .select(PROFILE_COLUMNS)
-    .eq('id', user.id)
-    .single()
-
-  if (error) throw error
-  return JSON.parse(JSON.stringify(data))
+  return JSON.parse(JSON.stringify(await fetchProfile(supabase, user.id)))
 }
 
 export async function updateProfile(payload: ProfileUpdateInput) {
