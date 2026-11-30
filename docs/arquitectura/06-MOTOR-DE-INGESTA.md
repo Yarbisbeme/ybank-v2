@@ -185,6 +185,110 @@ Algunos correos no dicen de qué cuenta salió el dinero. Por ejemplo, "Transfer
 - **Si el correo trae dígitos, mandan los dígitos.**
 - Un banco nuevo necesita su `bank_code` para que esto funcione con él.
 
+### 5.6 Destino propio que la app no conoce: proponer, no crear (I5, diseño aprobado, sin implementar)
+
+**Origen.** La primera transferencia real reenviada (LAFISE → Qik, 2026-11-30) se registró "a terceros", con impuesto. La cuenta Qik del usuario tenía mal los 4 dígitos. Si el usuario no tiene registrada la cuenta destino, pasa lo mismo: la app cobra un impuesto que no aplica.
+
+**Historia.**
+> **Como** usuario que mueve dinero entre sus cuentas, **quiero** que cuando un correo indique que el destino es mío y la app no conoce esa cuenta, **me proponga** crearla o unirla a una que ya tengo, **para** que la transferencia quede entre mis cuentas, sin impuesto, y sin cuentas ni saldos inventados.
+
+**Decisión del dueño:** la app **propone, nunca crea** cuentas por su cuenta. Una cuenta creada sola empezaría en 0 y mostraría un saldo falso. También podría duplicar una cuenta que ya existe con otros dígitos, y una tarjeta de crédito sin límite ni corte rompe el disponible y el ciclo (doc 09).
+
+#### Qué traen de verdad los correos (corpus §5.2)
+
+| Correo | Nombre | Tipo de la cuenta destino | Banco destino |
+|---|---|---|---|
+| LAFISE "Transferencia exitosa" | "a la cuenta … **de X**": el **apodo del beneficiario** guardado en la app del banco, no el nombre legal | no | no |
+| Scotiabank Pago al Instante / a terceros | no | no | Pago al Instante sí ("BANCO MULTIPLE LAFISE SA") |
+| BHD / LAFISE "recibida" | **Ordenante** (nombre legal de quien envía) | — (el tipo que traen es el de la cuenta que recibe) | banco origen (BHD) |
+| APAP "entrante" | no | — | no |
+
+Ninguna "enviada" trae el nombre legal del usuario. La señal útil en las enviadas es el **apodo del beneficiario**. En las recibidas es el **Ordenante**.
+
+#### Reglas
+
+- **R1. Señales de "el destino es mío"**, de mayor a menor fuerza:
+  1. **Dígitos:** coinciden con una cuenta o un alias de dígitos del usuario (§5.4). Ya funciona.
+  2. **Nombre:** el nombre del destinatario u ordenante coincide con `profiles.full_name`. Se exige **nombre de pila y al menos un apellido**, sin importar tildes, mayúsculas ni orden. Un apellido solo **no** basta (puede ser un familiar).
+  3. **Alias de beneficiario** que el usuario marcó como suyo ("Mi Qik"). Se aprende al confirmar en la revisión, igual que los dígitos de débito, y es propio de cada usuario.
+  4. **Sin señal:** transferencia **a terceros** con DGII (como hoy).
+- **R2. Con señal 2 o 3 y cuenta destino desconocida, se registra "por confirmar":**
+  - la salida en la cuenta origen, **sin impuesto** (la señal dice que es propia);
+  - **no se acredita** ninguna cuenta destino todavía;
+  - va a la revisión con dos acciones:
+    - **"Es mi cuenta X":** une la transferencia a una cuenta existente (`save_transaction` con `id`) y aprende los dígitos (y el alias, si lo hubo).
+    - **"Crear cuenta":** formulario **prellenado** con lo que diga el correo (banco, últimos 4, moneda, tipo). El usuario completa el resto y, al guardar, la transferencia queda en la cuenta nueva.
+- **R3. Tipo propuesto** (siempre editable):
+  - "corriente" → corriente;
+  - "ahorro(s)" → ahorro;
+  - "tarjeta de crédito" → tarjeta, y la UI exige **límite y día de corte/pago** antes de crearla;
+  - "cuenta" sin más → ahorro.
+  - El banco solo se propone si el correo lo dice (se mapea el nombre a `institutions`).
+- **R4. Recibida con Ordenante = el usuario desde una cuenta desconocida:** se registra como **ingreso** (el dinero sí llegó) con la sugerencia "¿Vino de una cuenta tuya? Agrégala". Si la agrega, el ingreso se convierte en transferencia (como §5.3).
+- **R5. Ningún saldo cambia por una señal 2 o 3 sin confirmación del usuario,** salvo la salida en la cuenta origen, que es real.
+- **R6. Si no se confirma,** la transferencia se queda "por confirmar" (no pasa sola a terceros). La UI muestra los pendientes.
+
+#### Escenarios de aceptación
+
+```
+Escenario: destino propio reconocido por dígitos (ya funciona)
+  Dado que tengo "Qik" ahorro DOP terminada en 2172
+  Cuando llega "Transferencia exitosa" de LAFISE por DOP 1,500.00 a la cuenta …2172
+  Entonces se registra Lafise → Qik, propia, sin impuesto
+
+Escenario: destino con mi nombre y cuenta desconocida
+  Dado que mi perfil se llama "Cliente Demo Prueba"
+  Y no tengo ninguna cuenta terminada en 4455
+  Cuando llega "a la cuenta 9900114455 de Cliente Demo"
+  Entonces queda "por confirmar", sin impuesto y sin acreditar ninguna cuenta destino
+  Y la revisión propone crear una cuenta terminada en 4455, DOP, tipo ahorro
+
+Escenario: solo coincide el apellido
+  Cuando llega "a la cuenta … de Pedro Demo"
+  Entonces es una transferencia a terceros con impuesto DGII
+
+Escenario: alias de beneficiario aprendido
+  Dado que confirmé que "Mi Qik" es mi cuenta Qik
+  Cuando llega "a la cuenta …2172 de Mi Qik"
+  Entonces se registra directo como transferencia propia
+
+Escenario: unir en vez de crear
+  Dado una transferencia "por confirmar" a …4455
+  Cuando elijo "Es mi cuenta Qik"
+  Entonces pasa a Lafise → Qik, Qik aprende 4455 y no se crea ninguna cuenta
+
+Escenario: crear desde la revisión
+  Cuando elijo "Crear cuenta" y completo nombre y saldo inicial
+  Entonces la cuenta se crea con ese saldo inicial y la transferencia queda en ella
+  Y account_balance_check() no muestra diferencias
+
+Escenario: tarjeta de crédito como destino
+  Cuando el correo dice "a tu tarjeta de crédito … de Cliente Demo"
+  Entonces la propuesta es tipo tarjeta y la UI no deja crearla sin límite y día de corte
+
+Escenario: recibida desde una cuenta propia desconocida
+  Cuando llega "Has recibido una transferencia", Ordenante "CLIENTE DEMO PRUEBA"
+  Entonces se registra como ingreso con la sugerencia "¿Vino de una cuenta tuya?"
+```
+
+#### Pruebas
+
+- **Golden (parser):** fixtures anonimizados de enviadas a cuentas propias, con el apodo de beneficiario que usa el dueño, y de recibidas con el dueño como Ordenante. **Faltan muestras** (ver pendientes).
+- **Coincidencia de nombres (Vitest, propiedades):** tildes, mayúsculas, orden, nombre y un apellido (sí), solo apellido (no), iniciales (no), nombre de un familiar (no).
+- **SQL:**
+  - "por confirmar" no acredita ninguna cuenta y no cobra impuesto;
+  - unir y crear dejan una sola transferencia;
+  - la tarjeta no se crea incompleta;
+  - aislamiento entre usuarios;
+  - `account_balance_check()` en 0.
+- **E2E (sesión de UI):** la revisión con "Es mi cuenta" y "Crear cuenta" prellenado.
+
+#### Pendientes antes de implementar
+
+1. **Muestras:** 2 o 3 transferencias a cuentas propias de cada banco, y alguna recibida donde el ordenante sea el dueño.
+2. **Pregunta al dueño:** ¿cómo están guardados los beneficiarios propios en las apps de los bancos? ¿Con el nombre completo o con apodos? Eso define si basta R1.2 o hace falta R1.3 desde el inicio.
+3. **El estado "por confirmar" en la BD:** cómo representar la salida sin destino ni impuesto, sin confundirla con "a terceros". Se diseña con la migración y su prueba.
+
 ## 6. IA: solo como asistente, nunca como fuente de verdad
 
 - Opcional, en la capa gratuita de Gemini.
