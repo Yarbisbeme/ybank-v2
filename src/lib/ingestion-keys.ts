@@ -7,4 +7,8 @@ export const ingestionKeys = {
   address: ['ingestion', 'address'] as const,
   /** Latest arrivals, for the forwarding status (no email content). */
   arrivals: ['ingestion', 'arrivals'] as const,
+  /** Emails waiting for the person (review queue and its badge). */
+  pending: ['ingestion', 'pending'] as const,
+  /** Card digits learned or added per account (account_digit_aliases). */
+  digitAliases: ['ingestion', 'digit-aliases'] as const,
 }
