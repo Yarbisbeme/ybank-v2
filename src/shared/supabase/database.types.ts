@@ -676,6 +676,7 @@ export type Database = {
         Args: { p_primary: string; p_secondary: string }
         Returns: undefined
       }
+      my_data_version: { Args: never; Returns: string }
       owns_transaction: {
         Args: { p_transaction_id: string }
         Returns: boolean
