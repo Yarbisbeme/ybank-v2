@@ -4,6 +4,7 @@ import { Account, Operation } from '@/types'
 import { createSupabaseClient } from '@/lib/supabase/createServerClient'
 import { getSmartRate } from '@/services/rates'
 import { createAccountSchema, updateAccountSchema, getFirstError, CREDIT_LIMIT_REQUIRED } from '@/lib/validation'
+import { planCardSave } from '@/lib/dual-card-form'
 
 const ACCOUNT_SELECT_QUERY = `
   *,
@@ -67,6 +68,48 @@ export async function createAccount(input: any) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { success: false, error: 'Usuario no autenticado' }
 
+  // A card with a dollar balance (doc 09 C2): create_credit_card creates both sides and links
+  // them in one call, deriving the opening debts in Postgres. It does not take the card's style,
+  // which is not money, so the style is saved right after.
+  if (valid.type === 'credit_card' && valid.dollar_side?.mode === 'create') {
+    const usdRate = valid.usd_rate ?? (await getSmartRate(valid.institution_id || '', Operation.SELL))?.rate
+    if (!usdRate) return { success: false, error: 'No hay tasa de cambio para calcular el disponible. Intenta más tarde.' }
+    const { data: cardId, error: createError } = await supabase.rpc('create_credit_card', {
+      p: {
+        name: valid.name,
+        institution_id: valid.institution_id ?? null,
+        currency: valid.currency,
+        credit_limit: valid.credit_limit ?? null,
+        available: valid.available_balance ?? null,
+        dual: true,
+        debt_secondary: valid.debt_secondary ?? 0,
+        usd_rate: usdRate,
+        last_4_digits: valid.last_4_digits || null,
+        network: valid.network ?? null,
+        cutoff_day: valid.cutoff_day ?? null,
+        payoff_day: valid.payoff_day ?? null,
+      },
+    })
+    if (createError) return { success: false, error: createError.message }
+    const { data, error: styleError } = await supabase
+      .from('accounts')
+      .update({
+        color: valid.color || '#0f172a',
+        color_secondary: valid.color_secondary ?? null,
+        expiry_date: valid.expiry_date || null,
+        custom_pattern: valid.custom_pattern || 'curve',
+        custom_text_theme: valid.custom_text_theme || 'light',
+        ...(valid.card_base !== undefined && { card_base: valid.card_base }),
+        ...(valid.card_shape_intensity !== undefined && { card_shape_intensity: valid.card_shape_intensity }),
+        ...(valid.card_finish !== undefined && { card_finish: valid.card_finish }),
+      })
+      .eq('id', cardId as string)
+      .select(ACCOUNT_SELECT_QUERY)
+      .single()
+    if (styleError) return { success: false, error: styleError.message }
+    return { success: true, data: JSON.parse(JSON.stringify(data)) }
+  }
+
   // Cards are entered by what is left: the opening debt is available - limit (e.g. 185 - 200 = -15).
   const openingBalance =
     valid.type === 'credit_card' && valid.available_balance !== undefined && valid.credit_limit
@@ -113,7 +156,7 @@ export async function updateAccount(accountId: string, input: any) {
   if (!parsed.success) return { success: false, error: getFirstError(parsed.error) }
 
   const supabase = await createSupabaseClient()
-  const { current_balance, available_balance, ...fields } = parsed.data
+  const { current_balance, available_balance, dollar_side, debt_secondary, usd_rate, ...fields } = parsed.data
 
   // The limit rule depends on the stored account (type and limit may come from either side).
   const { data: stored, error: storedError } = await supabase
@@ -134,6 +177,8 @@ export async function updateAccount(accountId: string, input: any) {
     return { success: false, error: CREDIT_LIMIT_REQUIRED }
   }
   if (isSecondary) delete fields.credit_limit
+  // Both sides of a dual card must keep different currencies (validate_card_link).
+  if (isDualPrimary) delete fields.currency
 
   // updated_at is set by the DB trigger.
   if (Object.keys(fields).length > 0) {
@@ -141,35 +186,87 @@ export async function updateAccount(accountId: string, input: any) {
     if (error) return { success: false, error: error.message }
   }
 
-  // A changed balance is recorded as an adjustment movement; a no-op if unchanged. Cards are
-  // set by their available balance (the DB derives the debt from the limit saved above).
-  // Dual cards: the available amount covers both currencies, so the DB needs the USD debt (kept
-  // as is here) and a rate to derive the peso debt. The secondary side's balance is edited
-  // from the card itself (T4), not from this form.
+  // Balances change only when the person edited an amount (planCardSave): saving the style of
+  // a dual card must not adjust it because today's rate moved. Every change is an "Ajuste de
+  // saldo" written by the DB.
   let adjusted = false
-  if (isCard && isDualPrimary && available_balance !== undefined) {
-    const rateInfo = await getSmartRate(stored.institution_id || '', Operation.SELL)
-    const { error: cardError } = await supabase.rpc('set_card_balances', {
-      p_card_id: accountId,
-      p_available: available_balance,
-      p_debt_secondary: null,
-      p_usd_rate: rateInfo?.rate ?? null,
+  if (isCard && !isSecondary) {
+    const steps = planCardSave({
+      isDualPrimary,
+      addDollar: isDualPrimary ? null : dollar_side?.mode ?? null,
+      availableTouched: available_balance !== undefined,
+      debtTouched: debt_secondary !== undefined,
     })
-    if (cardError) return { success: false, error: cardError.message }
-    const { data: after } = await supabase.from('accounts').select('current_balance').eq('id', accountId).single()
-    adjusted = Number(after?.current_balance) !== Number(stored.current_balance)
-  } else if (!isSecondary) {
-    const balanceChange =
-      isCard && available_balance !== undefined
-        ? supabase.rpc('set_account_available', { p_account_id: accountId, p_available: available_balance })
-        : current_balance !== undefined
-          ? supabase.rpc('set_account_balance', { p_account_id: accountId, p_target: current_balance })
-          : null
-    if (balanceChange) {
-      const { data: adjustmentId, error: adjustError } = await balanceChange
-      if (adjustError) return { success: false, error: adjustError.message }
-      adjusted = adjustmentId !== null
+    const rate = async () =>
+      usd_rate ?? (await getSmartRate(stored.institution_id || '', Operation.SELL))?.rate ?? null
+
+    for (const step of steps) {
+      if (step === 'create_secondary') {
+        const { data: card } = await supabase
+          .from('accounts')
+          .select('user_id, name, currency, institution_id, last_4_digits, network, cutoff_day, payoff_day')
+          .eq('id', accountId)
+          .single()
+        if (!card) return { success: false, error: 'Tarjeta no encontrada' }
+        const other = card.currency === 'DOP' ? 'USD' : 'DOP'
+        const opening = -(debt_secondary ?? 0)
+        // An opening balance, not spending (like any new account); validate_card_link checks the link.
+        const { error } = await supabase.from('accounts').insert({
+          user_id: card.user_id,
+          name: `${card.name} ${other}`,
+          type: 'credit_card',
+          currency: other,
+          institution_id: card.institution_id,
+          initial_balance: opening,
+          current_balance: opening,
+          last_4_digits: card.last_4_digits,
+          network: card.network,
+          cutoff_day: card.cutoff_day,
+          payoff_day: card.payoff_day,
+          is_active: true,
+          linked_card_id: accountId,
+        })
+        if (error) return { success: false, error: error.message }
+      } else if (step === 'link_secondary' && dollar_side?.mode === 'link') {
+        const { error } = await supabase.rpc('link_credit_cards', { p_primary: accountId, p_secondary: dollar_side.account_id })
+        if (error) return { success: false, error: error.message }
+      } else if (step === 'set_card_balances') {
+        const usdRate = await rate()
+        if (!usdRate) return { success: false, error: 'No hay tasa de cambio para calcular el disponible. Intenta más tarde.' }
+        const { error } = await supabase.rpc('set_card_balances', {
+          p_card_id: accountId,
+          p_available: available_balance as number,
+          // A side created in this save already holds its debt.
+          p_debt_secondary: dollar_side?.mode === 'create' ? null : debt_secondary ?? null,
+          p_usd_rate: usdRate,
+        })
+        if (error) return { success: false, error: error.message }
+        adjusted = true
+      } else if (step === 'set_secondary_balance') {
+        const { data: side } = await supabase.from('accounts').select('id').eq('linked_card_id', accountId).single()
+        if (!side) return { success: false, error: 'No se encontró la parte en dólares' }
+        const { data: adjustmentId, error } = await supabase.rpc('set_account_balance', {
+          p_account_id: side.id,
+          p_target: -(debt_secondary as number),
+        })
+        if (error) return { success: false, error: error.message }
+        adjusted = adjusted || adjustmentId !== null
+      } else if (step === 'set_available') {
+        const { data: adjustmentId, error } = await supabase.rpc('set_account_available', {
+          p_account_id: accountId,
+          p_available: available_balance as number,
+        })
+        if (error) return { success: false, error: error.message }
+        adjusted = adjustmentId !== null
+      }
     }
+  } else if (!isSecondary && current_balance !== undefined) {
+    const { data: adjustmentId, error: adjustError } = await supabase.rpc('set_account_balance', {
+      p_account_id: accountId,
+      p_target: current_balance,
+    })
+    if (adjustError) return { success: false, error: adjustError.message }
+    adjusted = adjustmentId !== null
   }
 
   const { data, error: readError } = await supabase
