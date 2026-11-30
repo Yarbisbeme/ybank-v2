@@ -1,10 +1,16 @@
-import { date, defineBank, event, grab, label, last4, money, sentInRd, subject, time } from './kit.ts'
+import { date, defineBank, event, grab, ignored, label, last4, money, sentInRd, subject, time } from './kit.ts'
 
 // Banco LAFISE. Fixtures: __fixtures__/lafise. Three senders: card alerts (lafise.com.do),
 // LAFISE Digital (notificaciones.lafise.com) and instant payments (lafise.com).
 const AMOUNT = String.raw`((?:USD|DOP|US\$|RD\$|\$)\s?[\d.,]+)`
 
 export const lafise = defineBank('lafise', ['lafise.com.do', 'lafise.com'], [
+  {
+    // Sent with every instant payment: the LBTR schedule, no movement data.
+    id: 'schedule-notice',
+    matches: (c) => subject(c, /horario/i) && /pagos?\s+al\s+instante/i.test(c.text),
+    extract: (c) => ignored(c, 'schedule_notice'),
+  },
   {
     // "consumo realizado con tu tarjeta … Terminal 1234"
     id: 'card-purchase',

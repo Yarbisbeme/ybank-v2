@@ -142,7 +142,7 @@ Pruebas: `supabase/tests/ingestion_pipeline.test.sql` (58 comprobaciones).
 |---|---|---|
 | APAP | consumo con tarjeta, intereses de certificado, retiro de cajero, transferencia entrante | Intereses → `informative` (revisión: el neto cae en una cuenta que el correo no dice). |
 | BHD | pago de servicio recurrente, transferencia recibida | Montos sin moneda = pesos. |
-| LAFISE | consumo con tarjeta, pago a la tarjeta, transferencia entrante, transferencia enviada | Pago y transferencia enviada sin fecha en el cuerpo: se usa la cabecera en hora de RD. La transferencia enviada no dice la cuenta de origen → revisión. |
+| LAFISE | consumo con tarjeta, pago a la tarjeta, transferencia entrante, transferencia enviada | Pago y transferencia enviada sin fecha en el cuerpo: se usa la cabecera en hora de RD. La transferencia enviada no dice la cuenta de origen → la única cuenta del usuario en LAFISE (§5.5). El aviso de horarios LBTR que acompaña cada Pago al Instante → `ignored` (`schedule_notice`). |
 | Qik | consumo, reverso, tarjeta declinada | Fechas MM-DD-YYYY. Declinada → `ignored` (`declined`). |
 | Scotiabank | retiro de cajero, Pago al Instante enviado, transferencia a terceros, depósito de nómina | La fecha sale de la cabecera; "$" solo = pesos. |
 
@@ -174,6 +174,16 @@ Un consumo con **tarjeta de débito** trae los 4 dígitos de la **tarjeta**, no 
 - **También a mano:** con `add_account_digits(cuenta, últimos4)`. El usuario los ve y los borra (RLS); nadie los inserta directo.
 - **Nunca ambiguo:** no se aprenden dígitos que otra cuenta activa del usuario **en esa moneda** ya usa. Los mismos dígitos en otra moneda son otra tarjeta y sí se permiten.
 - **Qué no enseña nada:** los pagos de tarjeta (dos cuentas) y las confirmaciones con otra moneda.
+
+### 5.5 Correos que no dicen la cuenta (I4d, `20261130160000_ingest_source_account_by_bank.sql`) ✅
+
+Algunos correos no dicen de qué cuenta salió el dinero. Por ejemplo, "Transferencia exitosa" de LAFISE solo trae el monto y el destino.
+
+- Cada institución tiene el código de su adaptador: `institutions.bank_code` = `BankEvent.bankId`. Se carga en la migración y en `seed.sql`.
+- **Sin dígitos en el correo:** la cuenta es la **única** cuenta corriente o de ahorro activa del usuario **en ese banco y esa moneda**. Las tarjetas no cuentan.
+- **Si no hay ninguna o hay varias:** el correo va a revisión con el motivo. Nunca se adivina entre dos cuentas.
+- **Si el correo trae dígitos, mandan los dígitos.**
+- Un banco nuevo necesita su `bank_code` para que esto funcione con él.
 
 ## 6. IA: solo como asistente, nunca como fuente de verdad
 
