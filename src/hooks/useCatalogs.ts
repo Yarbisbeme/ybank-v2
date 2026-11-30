@@ -1,14 +1,21 @@
 'use client'
 
 import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { getInstitutions } from '@/lib/actions/institutions';
-import { getCategories } from '@/lib/actions/categories';
-import { createTag, getTags } from '@/lib/actions/tags';
-import { createAccount, getAccounts, updateAccount } from '@/lib/actions/accounts';
-import { getTransactions, saveTransaction, deleteTransaction, updateSubTransaction } from '@/lib/actions/transactions';
+import { createTag } from '@/lib/actions/tags';
+import { createAccount, updateAccount } from '@/lib/actions/accounts';
+import { saveTransaction, deleteTransaction, updateSubTransaction } from '@/lib/actions/transactions';
+import { getSupabaseBrowserClient } from '@/shared/supabase/browser';
+import {
+  fetchAccounts,
+  fetchCategories,
+  fetchInstitutions,
+  fetchProfile,
+  fetchTags,
+  fetchTransactions,
+} from '@/lib/queries/reads';
 import { useFilterStore } from '@/store/useFilterStore';
 import { useSearchParams } from 'next/navigation';
-import { getProfile, updateProfile } from '@/lib/actions/profile';
+import { updateProfile } from '@/lib/actions/profile';
 import { toast } from 'sonner';
 import { ProfileUpdateInput } from '@/types';
 import { formatCurrency } from '@/lib/utils';
@@ -37,7 +44,7 @@ export const sanitizeDate = (rawDate: string | Date | null | undefined): string 
 export function useInstitutions() {
   return useQuery({
     queryKey: ['institutions'],
-    queryFn: async () => await getInstitutions(),
+    queryFn: async () => await fetchInstitutions(getSupabaseBrowserClient()),
     staleTime: 24 * 60 * 60 * 1000, 
     gcTime: 1000 * 60 * 60 * 24,
     networkMode: 'offlineFirst',
@@ -49,7 +56,7 @@ export function useInstitutions() {
 export function useCategories() {
   return useQuery({
     queryKey: ['categories'],
-    queryFn: async () => await getCategories(),
+    queryFn: async () => await fetchCategories(getSupabaseBrowserClient()),
     staleTime: 24 * 60 * 60 * 1000, 
     gcTime: 1000 * 60 * 60 * 24,
     networkMode: 'offlineFirst',
@@ -61,7 +68,7 @@ export function useCategories() {
 export function useTags() {
   return useQuery({
     queryKey: ['tags'],
-    queryFn: async () => await getTags(),
+    queryFn: async () => await fetchTags(getSupabaseBrowserClient()),
     staleTime: 10 * 60 * 1000, 
     gcTime: 1000 * 60 * 60 * 24,
     networkMode: 'offlineFirst',
@@ -73,7 +80,7 @@ export function useTags() {
 export function useAccounts() {
   return useQuery({
     queryKey: ['accounts'],
-    queryFn: async () => await getAccounts(),
+    queryFn: async () => await fetchAccounts(getSupabaseBrowserClient()),
     staleTime: 60 * 1000, 
     gcTime: 1000 * 60 * 60 * 24,
     networkMode: 'offlineFirst',
@@ -122,7 +129,7 @@ export function useTransactionsList(page: number = 1) {
         ...(filters.search && { search: filters.search }),
       };
 
-      const response = await getTransactions({
+      const response = await fetchTransactions(getSupabaseBrowserClient(), {
         page: page,
         pageSize: TRANSACTIONS_PAGE_SIZE,
         accountId: queryAccountId || undefined, 
@@ -175,7 +182,13 @@ export function useTransactionsList(page: number = 1) {
 export function useProfile() {
   return useQuery({
     queryKey: ['user-profile'],
-    queryFn: async () => await getProfile(),
+    queryFn: async () => {
+      const supabase = getSupabaseBrowserClient();
+      // The session is local (no network round trip); RLS still checks the token on the query.
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.user) throw new Error('No autorizado');
+      return await fetchProfile(supabase, session.user.id);
+    },
     staleTime: 1000 * 60 * 15, 
     gcTime: 1000 * 60 * 60 * 24,
     networkMode: 'offlineFirst',
@@ -399,7 +412,7 @@ export function useGlobalSearch(searchQuery: string) {
   return useQuery({
     queryKey: ['global-search', searchQuery],
     queryFn: async () => {
-      return await getTransactions({
+      return await fetchTransactions(getSupabaseBrowserClient(), {
         page: 1,
         pageSize: 5, // Solo necesitamos un preview de 5 ítems para el modal
         filters: { search: searchQuery } 
