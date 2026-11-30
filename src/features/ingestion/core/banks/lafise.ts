@@ -1,0 +1,66 @@
+import { date, defineBank, event, grab, label, last4, money, sentInRd, subject, time } from './kit.ts'
+
+// Banco LAFISE. Fixtures: __fixtures__/lafise. Three senders: card alerts (lafise.com.do),
+// LAFISE Digital (notificaciones.lafise.com) and instant payments (lafise.com).
+const AMOUNT = String.raw`((?:USD|DOP|US\$|RD\$|\$)\s?[\d.,]+)`
+
+export const lafise = defineBank('lafise', ['lafise.com.do', 'lafise.com'], [
+  {
+    // "consumo realizado con tu tarjeta … Terminal 1234"
+    id: 'card-purchase',
+    matches: (c) => /consumo\s+realizado\s+con\s+tu\s+tarjeta/i.test(c.text),
+    extract(c) {
+      return event(c, {
+        eventType: 'purchase',
+        money: money(label(c, 'amount', ['MONTO'])),
+        occurredOn: date(label(c, 'date', ['FECHA']), 'DD/MM/YYYY'),
+        accountLast4: last4(grab(c, 'accountLast4', /Terminal\s+(\d{4})/i)),
+        merchant: label(c, 'merchant', ['COMERCIO']),
+      })
+    },
+  },
+  {
+    id: 'card-payment',
+    matches: (c) => subject(c, /pago\s+a\s+tu\s+tarjeta/i) || /acabas\s+de\s+pagar/i.test(c.text),
+    extract(c) {
+      return event(c, {
+        eventType: 'card_payment',
+        money: money(grab(c, 'amount', new RegExp(String.raw`acabas\s+de\s+pagar\s+${AMOUNT}`, 'i'))),
+        ...sentInRd(c),
+        accountLast4: last4(grab(c, 'accountLast4', /tarjeta\s+de\s+cr[eé]dito[\s\S]{0,40}?termina\s+en\s+(\d{4})/i)),
+        counterpartyLast4: last4(grab(c, 'counterpartyLast4', /desde\s+tu\s+cuenta:?\s*(\d{4,})/i)),
+        reference: grab(c, 'reference', /n[uú]mero\s+de\s+referencia:?\s*(\w+)/i),
+      })
+    },
+  },
+  {
+    id: 'instant-transfer-in',
+    matches: (c) => subject(c, /transferencia\s+entrante/i) || /pago\s+al\s+instante[\s\S]{0,40}?recibida/i.test(c.text),
+    extract(c) {
+      const when = label(c, 'date', ['Fecha/Hora', 'Fecha'])
+      return event(c, {
+        eventType: 'transfer_in',
+        money: money(label(c, 'amount', ['Monto total', 'Monto']), 'DOP'),
+        occurredOn: date(when, 'DD/MM/YYYY'),
+        occurredAt: time(when),
+        accountLast4: last4(label(c, 'accountLast4', ['Número de cuenta'])),
+        counterpartyName: label(c, 'counterpartyName', ['Ordenante']),
+      })
+    },
+  },
+  {
+    // The source account is not in the email: matched by the database or sent to review.
+    id: 'transfer-out',
+    matches: (c) => subject(c, /transferencia\s+exitosa/i) || /acabas\s+de\s+realizar\s+una\s+transferencia/i.test(c.text),
+    extract(c) {
+      return event(c, {
+        eventType: 'transfer_out',
+        money: money(grab(c, 'amount', new RegExp(String.raw`transferencia\s+de\s+${AMOUNT}`, 'i'))),
+        ...sentInRd(c),
+        counterpartyLast4: last4(grab(c, 'counterpartyLast4', /a\s+la\s+cuenta\s+(\d{4,})/i)),
+        counterpartyName: grab(c, 'counterpartyName', /a\s+la\s+cuenta\s+\d+\s+de\s+(.+?)\s+y\s+el\s+motivo/i),
+        reference: grab(c, 'reference', /n[uú]mero\s+de\s+referencia:?\s*(\w+)/i),
+      })
+    },
+  },
+])

@@ -43,25 +43,57 @@ export function labelKey(label: string): string {
     .trim()
 }
 
-const SKIP_TAGS = new Set(['head', 'style', 'script', 'title', 'meta', 'noscript'])
+// Not 'head': htmlparser2 does not close an unclosed <head> when <body> starts (no HTML5 tree
+// building), so some bank emails end up with the whole body inside <head>. What head holds that
+// is not visible (title, style, meta, script) is skipped by its own tag.
+const SKIP_TAGS = new Set(['style', 'script', 'title', 'meta', 'noscript', 'link', 'base'])
 const BLOCK_TAGS = new Set(['p', 'div', 'br', 'tr', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'table', 'section', 'td', 'th'])
 
+const styleOf = (el: Element) => (el.attribs?.style ?? '').toLowerCase().replace(/\s+/g, '')
+
+/** Hides the element and everything inside it, whatever the children say. */
 function isHidden(el: Element): boolean {
   if (SKIP_TAGS.has(el.name)) return true
   if (el.attribs?.hidden !== undefined || el.attribs?.['aria-hidden'] === 'true') return true
-  const style = (el.attribs?.style ?? '').toLowerCase().replace(/\s+/g, '')
-  return /display:none|visibility:hidden|font-size:0(px|pt|em|%)?(;|$)|max-height:0(px)?(;|$)|opacity:0(;|$)/.test(style)
+  return /display:none|visibility:hidden|max-height:0(px)?(;|$)|opacity:0(;|$)/.test(styleOf(el))
 }
 
-function visibleText(nodes: ChildNode[], out: string[]): void {
+/**
+ * font-size:0 is different: layouts put it on a wrapper to kill whitespace between inline
+ * blocks, and every child sets its own size again. Like a browser, text is hidden only when
+ * the nearest declared font-size is zero. true = zero, false = visible size, null = not set.
+ */
+function zeroFont(el: Element): boolean | null {
+  const m = styleOf(el).match(/(?:^|;)font-size:([^;]+)/)
+  return m ? /^0(px|pt|em|rem|%)?$/.test(m[1]) : null
+}
+
+function zeroFontAt(el: Element): boolean {
+  for (let node: Element | null = el; node; node = node.parent as Element | null) {
+    if (node.type === 'tag') {
+      const z = zeroFont(node)
+      if (z !== null) return z
+    }
+  }
+  return false
+}
+
+function insideHidden(el: Element): boolean {
+  for (let node: Element | null = el; node; node = node.parent as Element | null) {
+    if (node.type === 'tag' && isHidden(node)) return true
+  }
+  return false
+}
+
+function visibleText(nodes: ChildNode[], out: string[], inZeroFont: boolean): void {
   for (const node of nodes) {
     if (node.type === 'text') {
-      out.push((node as { data: string }).data)
+      if (!inZeroFont) out.push((node as { data: string }).data)
     } else if (node.type === 'tag' || node.type === 'script' || node.type === 'style') {
       const el = node as Element
       if (isHidden(el)) continue
       if (BLOCK_TAGS.has(el.name)) out.push('\n')
-      visibleText(el.children, out)
+      visibleText(el.children, out, zeroFont(el) ?? inZeroFont)
       if (BLOCK_TAGS.has(el.name)) out.push('\n')
     }
   }
@@ -69,7 +101,7 @@ function visibleText(nodes: ChildNode[], out: string[]): void {
 
 function textOf(el: Element): string {
   const out: string[] = []
-  visibleText(el.children, out)
+  visibleText(el.children, out, zeroFontAt(el))
   return cleanText(out.join(' '))
 }
 
@@ -77,7 +109,7 @@ export function htmlToDocument(html: string): EmailDocument {
   const dom = parseDocument(html, { decodeEntities: true })
 
   const raw: string[] = []
-  visibleText(dom.children, raw)
+  visibleText(dom.children, raw, false)
   const lines = raw
     .join('')
     .split('\n')
@@ -85,8 +117,9 @@ export function htmlToDocument(html: string): EmailDocument {
     .filter(Boolean)
 
   const pairs: LabelValue[] = []
-  // Table rows: innermost rows only (outer layout tables contain the inner ones).
-  const rows = DomUtils.findAll((el) => el.name === 'tr' && !isHidden(el), dom.children).filter(
+  // Table rows: innermost rows only (outer layout tables contain the inner ones), and only
+  // visible ones: a row inside a hidden block must not leak into the data either.
+  const rows = DomUtils.findAll((el) => el.name === 'tr' && !insideHidden(el), dom.children).filter(
     (tr) => DomUtils.findOne((c) => c.name === 'tr', tr.children) === null,
   )
   for (const tr of rows) {
@@ -96,10 +129,14 @@ export function htmlToDocument(html: string): EmailDocument {
       .filter(Boolean)
     if (cells.length >= 2) pairs.push({ label: cells[0].replace(/[:：]\s*$/, ''), value: cells[1] })
   }
-  // "Label: value" lines (plain-text emails and inline layouts).
+  // "Label: value" lines (plain-text emails and inline layouts). A label has letters and does
+  // not end in a digit: "25/11/2026 2:05 PM" is a date, not the label "25/11/2026 2".
   for (const line of lines) {
     const m = line.match(/^([^:：]{2,40})[:：]\s*(.+)$/)
-    if (m && !/^https?$/i.test(m[1].trim())) pairs.push({ label: m[1].trim(), value: m[2].trim() })
+    const label = m?.[1].trim() ?? ''
+    if (m && /\p{L}/u.test(label) && !/\d$/.test(label) && !/^https?$/i.test(label)) {
+      pairs.push({ label, value: m[2].trim() })
+    }
   }
 
   return { lines, pairs }
