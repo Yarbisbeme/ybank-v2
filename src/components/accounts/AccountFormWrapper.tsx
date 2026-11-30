@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Check } from 'lucide-react';
 import { toast } from 'sonner';
 import type {
@@ -10,9 +10,12 @@ import type {
   Institution,
 } from '@/types';
 import { ACCOUNT_TYPES, cn } from '@/lib/utils';
-import { useSaveAccount } from '@/hooks/useCatalogs';
+import { useAccounts, useSaveAccount } from '@/hooks/useCatalogs';
+import { useCreditCardSummaries } from '@/hooks/useMetrics';
+import { useYBankStore } from '@/store/useYBankStore';
 import { Button, Switch, formatMoney } from '@/components/atoms';
 import { availableCredit, cardDebt } from '@/lib/credit-card';
+import { estimatedPrimaryDebt, linkableDollarCards } from '@/lib/dual-card-form';
 import {
   AmountInput,
   Field,
@@ -128,7 +131,7 @@ export default function AccountFormWrapper({
         custom_pattern:
           initialData.custom_pattern ||
           initialData.institution?.card_pattern ||
-          'geometric',
+          'curve',
         custom_text_theme:
           initialData.custom_text_theme ||
           initialData.institution?.text_theme ||
@@ -141,7 +144,7 @@ export default function AccountFormWrapper({
       type: 'savings',
       currency: 'DOP',
       color: CARD_PALETTE.ultramar,
-      custom_pattern: 'geometric',
+      custom_pattern: 'curve',
       custom_text_theme: 'light',
       current_balance: 0,
       initial_balance: 0,
@@ -156,11 +159,26 @@ export default function AccountFormWrapper({
     const val = Math.abs(Number(initialData?.current_balance || 0));
     return val === 0 ? '' : String(val);
   });
-  // Credit cards are edited by what is left; the debt follows (available - limit).
-  const [availableInput, setAvailableInput] = useState(() => {
-    const available = availableCredit(Number(initialData?.current_balance || 0), initialData?.credit_limit);
-    return available === null ? '' : String(available);
-  });
+  // Credit cards are edited by what is left; the debt follows (available - limit). null means
+  // untouched: the field shows the stored value and saving does not write the balance, so
+  // saving only the style never creates an adjustment.
+  const [availableText, setAvailableText] = useState<string | null>(null);
+
+  // Dual-currency card (doc 09 §3.1, T4d): its dollar side lives inside it.
+  const { data: allAccounts = [] } = useAccounts();
+  const dollarSide = initialData?.id ? allAccounts.find((a) => a.linked_card_id === initialData.id) ?? null : null;
+  const isDualPrimary = Boolean(dollarSide);
+  const cardForSummary = useMemo(
+    () => (isDualPrimary && initialData?.id ? allAccounts.filter((a) => a.id === initialData.id) : []),
+    [isDualPrimary, initialData?.id, allAccounts],
+  );
+  const { summaries } = useCreditCardSummaries(cardForSummary);
+  const dualSummary = initialData?.id ? summaries.get(initialData.id) ?? null : null;
+  const appRate = useYBankStore((s) => s.preferredRate?.rate ?? null);
+  const [hasDollars, setHasDollars] = useState(false);
+  const [dollarMode, setDollarMode] = useState<'create' | 'link'>('create');
+  const [linkId, setLinkId] = useState('');
+  const [debtText, setDebtText] = useState<string | null>(null);
 
   const handlePatch = (patch: Partial<EditCreateAccount>) => {
     setAccountData((prev) => ({ ...prev, ...patch }));
@@ -182,7 +200,7 @@ export default function AccountFormWrapper({
       patch.current_balance = 0;
       patch.initial_balance = 0;
       setBalanceInput('');
-      setAvailableInput(isPassive && accountData.credit_limit ? String(accountData.credit_limit) : '');
+      setAvailableText(null);
     }
     handlePatch(patch);
   };
@@ -195,23 +213,40 @@ export default function AccountFormWrapper({
     handlePatch({ current_balance: signed, initial_balance: signed });
   };
 
-  // Changing only the limit keeps the debt: what is left moves with it.
+  // Changing only the limit keeps the debt: what is left (while untouched) moves with it.
   const handleLimitChange = (raw: string) => {
-    const limit = Number(sanitizeAmountInput(raw)) || null;
-    handlePatch({ credit_limit: limit });
-    const available = availableCredit(Number(accountData.current_balance || 0), limit);
-    setAvailableInput(available === null ? '' : String(available));
+    handlePatch({ credit_limit: Number(sanitizeAmountInput(raw)) || null });
   };
 
   const handleAvailableChange = (raw: string) => {
-    const sanitized = sanitizeAmountInput(raw);
-    setAvailableInput(sanitized);
-    const limit = Number(accountData.credit_limit) || 0;
-    if (limit > 0) {
-      const balance = (Number(sanitized) || 0) - limit;
-      handlePatch({ current_balance: balance, initial_balance: balance });
-    }
+    setAvailableText(sanitizeAmountInput(raw));
   };
+
+  const cardLimit = Number(accountData.credit_limit) || 0;
+  const storedLimit = Number(initialData?.credit_limit) || 0;
+  // What the field shows while untouched. A dual card's "available" includes its dollar debt,
+  // so it comes from credit_card_summary (Postgres), like the card face.
+  const defaultAvailable = isDualPrimary
+    ? dualSummary && dualSummary.available !== null
+      ? Number(dualSummary.available) + (cardLimit - storedLimit)
+      : null
+    : availableCredit(Number(initialData?.current_balance || 0), cardLimit);
+  const shownAvailable = availableText ?? (defaultAvailable === null ? '' : String(defaultAvailable));
+
+  const dollarCurrency = accountData.currency === 'DOP' ? 'USD' : 'DOP';
+  const withDollars = isDualPrimary || hasDollars;
+  const linkable = isEditing ? linkableDollarCards(initialData?.id ?? null, accountData.currency, allAccounts) : [];
+  const linking = !isDualPrimary && hasDollars && dollarMode === 'link';
+  const storedDebt = dollarSide ? Math.max(0, -Number(dollarSide.current_balance || 0)) : 0;
+  const shownDebt = debtText ?? (isDualPrimary ? String(storedDebt) : '');
+  const primaryDebtHint = withDollars && !linking
+    ? estimatedPrimaryDebt({
+        limit: cardLimit,
+        available: Number(shownAvailable) || 0,
+        debtSecondary: Number(shownDebt) || 0,
+        rate: appRate,
+      })
+    : null;
 
   const handleExpiryChange = (raw: string) => {
     let digits = raw.replace(/\D/g, '').slice(0, 4);
@@ -252,6 +287,23 @@ export default function AccountFormWrapper({
       return;
     }
 
+    if (linking && !linkId) {
+      toast.error(`Elige la tarjeta en ${dollarCurrency} que quieres unir.`);
+      setActiveTab('datos');
+      return;
+    }
+
+    const isCard = accountData.type === 'credit_card';
+    // Editing writes a balance only when its field was edited (see availableText).
+    const availableToSend =
+      isCard && (isEditing ? availableText !== null : shownAvailable !== '')
+        ? Number(shownAvailable)
+        : undefined;
+    const debtToSend =
+      isCard && withDollars && !linking && (isEditing && isDualPrimary ? debtText !== null : true)
+        ? Number(shownDebt) || 0
+        : undefined;
+
     setIsSubmitting(true);
     try {
       const payload = {
@@ -265,16 +317,19 @@ export default function AccountFormWrapper({
           accountData.institution_id || accountData.institution?.id || '',
         last_4_digits: accountData.last_4_digits || undefined,
         credit_limit: accountData.credit_limit || undefined,
-        available_balance:
-          accountData.type === 'credit_card' && availableInput !== ''
-            ? Number(availableInput)
-            : undefined,
+        available_balance: availableToSend,
+        ...(isCard && hasDollars && !isDualPrimary
+          ? { dollar_side: linking ? { mode: 'link' as const, account_id: linkId } : { mode: 'create' as const } }
+          : {}),
+        ...(debtToSend !== undefined ? { debt_secondary: debtToSend } : {}),
+        ...(isCard && withDollars && appRate ? { usd_rate: appRate } : {}),
         is_active: accountData.is_active ?? true,
         color: accountData.color,
         custom_pattern: accountData.custom_pattern,
         custom_text_theme: accountData.custom_text_theme,
         expiry_date: accountData.expiry_date || undefined,
         cutoff_day: accountData.cutoff_day || undefined,
+        payoff_day: accountData.payoff_day || undefined,
         ...toDbCardStyle(
           {
             base: cardBase,
@@ -417,7 +472,8 @@ export default function AccountFormWrapper({
                         <Field label="Moneda" htmlFor="acc-currency">
                           <Segmented<'DOP' | 'USD'>
                             aria-label="Moneda de la cuenta"
-                            options={CURRENCY_OPTIONS}
+                            // A dual card keeps its currencies (the link requires them distinct).
+                            options={CURRENCY_OPTIONS.map((o) => ({ ...o, disabled: isDualPrimary && o.value !== accountData.currency }))}
                             value={accountData.currency}
                             onChange={(currency) => handlePatch({ currency })}
                             fullWidth
@@ -444,16 +500,81 @@ export default function AccountFormWrapper({
                                 <AmountInput
                                   id="acc-available"
                                   currency={accountData.currency}
-                                  value={availableInput}
+                                  value={shownAvailable}
                                   placeholder="0.00"
                                   onChange={handleAvailableChange}
                                 />
                               </Field>
                             </div>
+
+                            <div className="flex items-center justify-between gap-3 pt-2">
+                              <label htmlFor="acc-has-dollars" className="body text-ink">
+                                Tiene saldo en {dollarCurrency === 'USD' ? 'dólares' : 'pesos'}
+                              </label>
+                              <Switch
+                                id="acc-has-dollars"
+                                checked={withDollars}
+                                // A dual card stays dual: separating is not offered (owner, 2026-11-29).
+                                disabled={isDualPrimary}
+                                onCheckedChange={setHasDollars}
+                                aria-label={`Tiene saldo en ${dollarCurrency === 'USD' ? 'dólares' : 'pesos'}`}
+                              />
+                            </div>
+
+                            {withDollars && !isDualPrimary && linkable.length > 0 ? (
+                              <Segmented<'create' | 'link'>
+                                aria-label="Parte en dólares"
+                                size="sm"
+                                fullWidth
+                                value={dollarMode}
+                                onChange={setDollarMode}
+                                options={[
+                                  { value: 'link', label: 'Ya la tengo registrada' },
+                                  { value: 'create', label: 'Agregarla ahora' },
+                                ]}
+                              />
+                            ) : null}
+
+                            {linking ? (
+                              <Field
+                                label={`Tu tarjeta en ${dollarCurrency}`}
+                                htmlFor="acc-link-card"
+                                hint="Se une a esta: su historial se conserva y usa el límite de esta tarjeta."
+                              >
+                                <SearchSelect
+                                  id="acc-link-card"
+                                  options={linkable.map((a) => ({
+                                    id: a.id,
+                                    label: a.name,
+                                    subLabel: a.institution?.name ?? a.currency,
+                                  }))}
+                                  value={linkId}
+                                  onChange={setLinkId}
+                                  placeholder="Elige la tarjeta"
+                                />
+                              </Field>
+                            ) : withDollars ? (
+                              <Field label={`Debes en ${dollarCurrency}`} htmlFor="acc-debt-secondary">
+                                <AmountInput
+                                  id="acc-debt-secondary"
+                                  currency={dollarCurrency}
+                                  value={shownDebt}
+                                  placeholder="0.00"
+                                  onChange={(raw) => setDebtText(sanitizeAmountInput(raw))}
+                                />
+                              </Field>
+                            ) : null}
+
                             <p className="small text-ink-2 tabular-nums" aria-live="polite">
-                              {Number(accountData.credit_limit) > 0
-                                ? `Deuda: ${formatMoney(cardDebt(Number(accountData.current_balance || 0)), { currency: accountData.currency })}`
-                                : 'Ingresa el límite para calcular cuánto te queda.'}
+                              {cardLimit <= 0
+                                ? 'Ingresa el límite para calcular cuánto te queda.'
+                                : withDollars && !linking
+                                  ? primaryDebtHint !== null
+                                    ? `Debes ≈ ${formatMoney(primaryDebtHint, { currency: accountData.currency })} · calculado con tasa ${appRate}`
+                                    : 'Lo que debes en pesos se calcula con la tasa del día al guardar.'
+                                  : linking
+                                    ? 'Al unirla, lo que debes en pesos se calcula con su saldo.'
+                                    : `Deuda: ${formatMoney(cardDebt((Number(shownAvailable) || 0) - cardLimit), { currency: accountData.currency })}`}
                             </p>
                           </div>
                         ) : (

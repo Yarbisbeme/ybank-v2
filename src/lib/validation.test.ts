@@ -90,3 +90,22 @@ describe('saveTransactionSchema exchange rate', () => {
     expect(saveTransactionSchema.safeParse({ ...base, exchangeRate: 0 }).success).toBe(false)
   })
 })
+
+// Card payments (T4b): people choose what must arrive at the card; the server derives what leaves.
+describe('saveTransactionSchema destination amount', () => {
+  const base = { type: 'transfer', date: '2026-11-28', accountId: '6f1c2d3e-4b5a-4c7d-8e9f-0a1b2c3d4e5f' }
+  const card = '7a1c2d3e-4b5a-4c7d-8e9f-0a1b2c3d4e5f'
+
+  it('a transfer may say what arrives instead of what leaves', () => {
+    const r = saveTransactionSchema.safeParse({ ...base, destinationAccountId: card, destinationAmount: '140' })
+    expect(r.success && r.data.destinationAmount).toBe(140)
+  })
+
+  it('one of the two amounts is required', () => {
+    expect(saveTransactionSchema.safeParse({ ...base, destinationAccountId: card }).success).toBe(false)
+  })
+
+  it('what arrives needs somewhere to arrive', () => {
+    expect(saveTransactionSchema.safeParse({ ...base, destinationAmount: 140 }).success).toBe(false)
+  })
+})

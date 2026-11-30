@@ -11,7 +11,7 @@ import TransactionFilterBar from '@/components/Transactions/TransactionFilterBar
 export default function DashboardPage() {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-stretch">
-      <div className="order-1 lg:order-1 lg:col-span-8">
+      <div data-tour="hero-balance" className="order-1 lg:order-1 lg:col-span-8">
         <HeroBalance />
       </div>
 

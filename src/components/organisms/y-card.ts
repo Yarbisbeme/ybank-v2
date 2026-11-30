@@ -174,8 +174,9 @@ export function mapDbPatternToCardShape(
       return 'lines';
     case 'hojas':
       return 'hojas';
+    // Soft curves by default (owner's decision): the logo pattern made cards busy.
     default:
-      return 'hojas';
+      return 'curve';
   }
 }
 

@@ -57,7 +57,7 @@ export function AuthShell({
           last4="4821"
           color="ultramar"
           base="materia"
-          shape="hojas"
+          shape="curve"
           className="max-w-sm"
         />
 

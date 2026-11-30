@@ -1,0 +1,138 @@
+import { describe, expect, it } from 'vitest'
+import {
+  defaultPaySide,
+  dueLabel,
+  nextPaymentView,
+  payOptions,
+  type CardCycleRow,
+} from './card-payment'
+import type { CardSummaryRow } from './credit-card'
+
+// T4b (doc 09 §5): "Próximo pago" answers "when and how much do I pay?". The figures come
+// from credit_card_cycle / credit_card_summary (Postgres); this only decides what to show.
+
+const cycle = (over: Partial<CardCycleRow> = {}): CardCycleRow => ({
+  primary_id: 'dop',
+  secondary_id: 'usd',
+  last_cutoff: '2026-12-05',
+  next_cutoff: '2027-01-05',
+  due_date: '2026-12-25',
+  days_to_due: 6,
+  statement_balance_primary: 12000,
+  statement_balance_secondary: 140,
+  paid_primary: 0,
+  paid_secondary: 0,
+  pending_primary: 12000,
+  pending_secondary: 140,
+  minimum_payment_primary: 600,
+  minimum_payment_secondary: 15,
+  minimum_pending_primary: 600,
+  minimum_pending_secondary: 15,
+  statement_source: 'computed',
+  ...over,
+})
+
+const summary = (over: Partial<CardSummaryRow> = {}): CardSummaryRow => ({
+  primary_id: 'dop',
+  secondary_id: 'usd',
+  currency: 'DOP',
+  credit_limit: 100000,
+  debt_primary: 15000,
+  debt_secondary: 180,
+  favor_primary: 0,
+  favor_secondary: 0,
+  available: 74200,
+  used_percent: 26,
+  ...over,
+})
+
+const currencies = { primary: 'DOP', secondary: 'USD' }
+
+describe('nextPaymentView', () => {
+  it('leads with the due date and shows, per currency, the statement, what is left and the minimum', () => {
+    expect(nextPaymentView(cycle(), currencies)).toEqual({
+      kind: 'due',
+      dueDate: '2026-12-25',
+      daysToDue: 6,
+      urgent: false,
+      sides: [
+        { side: 'primary', currency: 'DOP', statement: 12000, pending: 12000, minimumPending: 600 },
+        { side: 'secondary', currency: 'USD', statement: 140, pending: 140, minimumPending: 15 },
+      ],
+    })
+  })
+
+  it('5 days or fewer is urgent; a passed due date with something left too', () => {
+    expect(nextPaymentView(cycle({ days_to_due: 5 }), currencies)).toMatchObject({ urgent: true })
+    expect(nextPaymentView(cycle({ days_to_due: -2 }), currencies)).toMatchObject({ urgent: true })
+    expect(nextPaymentView(cycle({ days_to_due: 6 }), currencies)).toMatchObject({ urgent: false })
+  })
+
+  it('a minimum nobody recorded is unknown (null), never 0', () => {
+    const view = nextPaymentView(
+      cycle({ minimum_payment_primary: null, minimum_pending_primary: null }),
+      currencies,
+    )
+    expect(view).toMatchObject({ kind: 'due' })
+    if (view.kind === 'due') expect(view.sides[0].minimumPending).toBeNull()
+  })
+
+  it('nothing left of the statement in any currency: up to date', () => {
+    expect(nextPaymentView(cycle({ pending_primary: 0, pending_secondary: 0 }), currencies)).toEqual({
+      kind: 'settled',
+      dueDate: '2026-12-25',
+    })
+  })
+
+  it('without a cutoff or due day there is no cycle: ask to set the days', () => {
+    expect(nextPaymentView(null, currencies)).toEqual({ kind: 'setup' })
+    expect(nextPaymentView(cycle({ last_cutoff: null }), currencies)).toEqual({ kind: 'setup' })
+    expect(nextPaymentView(cycle({ due_date: null, days_to_due: null }), currencies)).toEqual({ kind: 'setup' })
+  })
+
+  it('a card in pesos only has no dollar column', () => {
+    const view = nextPaymentView(cycle({ secondary_id: null }), { primary: 'DOP', secondary: null })
+    expect(view.kind === 'due' && view.sides.map((s) => s.currency)).toEqual(['DOP'])
+  })
+})
+
+describe('dueLabel', () => {
+  it('speaks in days, like people do', () => {
+    expect(dueLabel(6)).toBe('Vence en 6 días')
+    expect(dueLabel(1)).toBe('Vence mañana')
+    expect(dueLabel(0)).toBe('Vence hoy')
+    expect(dueLabel(-1)).toBe('Venció ayer')
+    expect(dueLabel(-3)).toBe('Venció hace 3 días')
+  })
+})
+
+describe('Pagar: options and defaults', () => {
+  it('pays the side with something left, pesos first', () => {
+    expect(defaultPaySide(cycle())).toBe('primary')
+    expect(defaultPaySide(cycle({ pending_primary: 0 }))).toBe('secondary')
+    expect(defaultPaySide(cycle({ pending_primary: 0, pending_secondary: 0 }))).toBe('primary')
+    expect(defaultPaySide(cycle({ pending_primary: 0, secondary_id: null }))).toBe('primary')
+  })
+
+  it('Mínimo · Al corte · Todo with the amount of each for the chosen side', () => {
+    expect(payOptions('primary', cycle(), summary())).toEqual([
+      { option: 'minimum', label: 'Mínimo', amount: 600 },
+      { option: 'statement', label: 'Al corte', amount: 12000 },
+      { option: 'total', label: 'Todo', amount: 15000 },
+    ])
+    expect(payOptions('secondary', cycle(), summary()).map((o) => o.amount)).toEqual([15, 140, 180])
+  })
+
+  it('an option without an amount (no minimum recorded, already paid) cannot be chosen', () => {
+    const options = payOptions(
+      'primary',
+      cycle({ minimum_pending_primary: null, pending_primary: 0 }),
+      summary(),
+    )
+    expect(options.map((o) => o.amount)).toEqual([null, null, 15000])
+  })
+
+  it('without the summary "Todo" is unknown', () => {
+    expect(payOptions('primary', cycle(), null)[2].amount).toBeNull()
+  })
+})

@@ -48,6 +48,7 @@ export function BottomNav({ onNewTransaction, className }: BottomNavProps) {
 
         <div className="flex items-center justify-center">
           <IconButton
+            data-tour="new-transaction"
             variant="primary"
             size="lg"
             aria-label="Registrar movimiento"

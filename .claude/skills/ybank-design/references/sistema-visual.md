@@ -1,0 +1,80 @@
+# Sistema visual de YBank
+
+Fuente única: `src/styles/tokens.css` (mapeado a Tailwind 4 en `src/app/globals.css`). Si un valor
+de aquí y el de `tokens.css` difieren, **manda `tokens.css`** y hay que corregir este archivo.
+Claro y oscuro: `[data-theme="dark"]` / `.dark` redefinen los mismos tokens.
+
+## Color
+
+| Token | Claro | Uso |
+|---|---|---|
+| `--canvas` | `#f4f3ef` (hueso) | Fondo de pantalla |
+| `--surface` / `--surface-raised` | `#ffffff` | Paneles, listas, inputs / hojas y menús |
+| `--surface-sunk` | `#eae8e2` | Pistas de `Segmented`, zonas hundidas |
+| `--ink` / `--ink-2` / `--ink-3` | `#0e0e10` / `#5c5b57` / `#8c8b86` | Texto principal / secundario / placeholders (nunca texto legible) |
+| `--line` / `--line-strong` | tinta al 10 % / 18 % | Filetes de 1px, bordes de controles |
+| `--action` | `#1f4bff` | **Una** acción primaria por vista, enlaces, selección |
+| `--lime` | `#c6f432` | **Solo logros** (`AchievementBadge`, meta cumplida). Nunca botón ni fondo |
+| `--credit` | `#067647` | Ingresos, "al día" |
+| `--debit` | `#b42318` | Errores, rechazos, sobregiros (no gastos normales) |
+| `--pending` | `#b54708` | Atención: vence pronto (≤5 días), pendiente |
+
+Paleta de tarjeta `--card-*` (ultramar, tinta, coral, lima, menta, marino, vino, rosa, hueso,
+turquesa, uva, oro): solo para tarjetas. El texto sobre la tarjeta alterna blanco/tinta según
+luminancia. La sección de la tarjeta activa se tiñe con su color al 12 % (`hexToWash`).
+
+## Tipografía
+
+Fuentes **autoalojadas** con `next/font/local` (`src/app/fonts/`, licencias OFL junto a los
+archivos), porque con `next/font/google` los builds fallaban sin red.
+
+- **Bricolage Grotesque** (`--font-display`): títulos y cifras. Clases `money-xl`, `display`, `money-l`, `money-card`, `title-l`, `title`, `title-s`.
+- **Inter** (`--font-sans`): interfaz. Clases `body`, `body-strong`, `amount`, `small`, `label`, `nav`.
+- **JetBrains Mono** (`--font-mono`): números de tarjeta (`card-number`).
+
+Usar siempre estas clases, no tamaños sueltos. Dinero con `Money` / `formatMoney`: moneda primero
+(`DOP 48,250.00`), `tabular-nums`, signo menos real (−).
+
+## Forma
+
+- Radios: `chip` 4 · `control` 6 · `tile` 8 · `panel` 10 · `card` 14 (solo la tarjeta ISO 1.586:1) · `sheet` 16.
+- Espaciado base 4px. Paneles planos separados por filetes; solo la tarjeta y los overlays tienen sombra (`--shadow-card`, `--shadow-overlay`).
+- Iconos: `lucide-react`, trazo 2, 16–22px, inline. Nada de Iconify en código nuevo (falla offline).
+
+## Movimiento (valores vigentes)
+
+| Efecto | Dónde | Valor |
+|---|---|---|
+| Curva | todo | `--ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1)` |
+| Hover / foco · entradas | todo | `--duration-fast` 150ms · `--duration-base` 250ms |
+| Cambio de página | `PageTransition` | sale 90ms, entra 210ms (`--page-exit-duration` / `--page-enter-duration`) |
+| Filas nuevas por filtro/búsqueda | `TransactionTable` + `list-motion.ts` | `y2-row-enter` 240ms, escalonado 30ms por fila, tope 8 |
+| Movimiento recién registrado | fila | `y2-row-highlight` 1400ms |
+| Movimiento borrado | fila | `y2-row-collapse` 200ms |
+| Pulsar tarjeta | `YCard` | escala 0.97 |
+| Inspeccionar tarjeta (móvil) | `card-inspect.ts` | mantener 350ms, tolerancia 6px, inclinación en 140px |
+| Cifra que cambió | `ChangedValue` | `y2-value-change` 320ms, solo tras un cambio |
+| Tarjeta entre pantallas | `SharedCard` | View Transition con nombre compartido |
+
+## Componentes (`src/components/`)
+
+Atomic Design propio, sin librerías de UI pesadas. **Reusar antes de crear.**
+
+- **atoms**: `Button`, `IconButton`, `Money` + `formatMoney`, `ChangedValue`, `Skeleton`, `Switch`, `CategoryChip`, `AchievementBadge`, `Toast`, `YMark`, `LeafWave`.
+- **molecules**: `Field` + `TextInput`, `AmountInput`, `Segmented` (radiogroup), `SearchSelect` (combobox + listbox), `DatePicker`, `TagInput`, `SplitRow`, `EmptyState`, `BudgetBar`, `Tabs`.
+- **organisms**: `Sheet` + `ConfirmDialog` (única superficie overlay), `YCard`, `CardStack`, `SharedCard`, `TransactionTable`, `MoveRow`, `FilterBar`, `HealthMeter`, `Sidebar`, `BottomNav`, `MobileNavDrawer`, `CommandPalette`, `AppTour`.
+- **templates**: `DashboardShell`, `PageTransition`, `LandingTemplate` y sus escenas.
+- Dominio por pantalla en `src/components/accounts/`, `dashboard/`, `Transactions/`, `settings/`.
+
+Decisiones de pantalla en funciones puras junto al componente o en `src/lib/` (`account-carousel.ts`,
+`credit-card.ts`, `card-payment.ts`, `list-motion.ts`, `card-inspect.ts`), con su `*.test.ts`.
+
+## La tarjeta (`YCard`)
+
+Cinco capas independientes: **base** (plana, degradado, materia) · **color** · **forma** (`none`,
+`hojas`, `geo`, `dots`, `curve`, `waves`, `lines`, `malla`; intensidad 0–2) · **acabado** (mate,
+metal, holo) · **detalles** (nombre, banco, red, últimos 4).
+
+- Tarjeta de crédito: la cara dice **"Disponible ≈"** grande y "Debes DOP · USD" debajo (de `credit_card_summary`). Una tarjeta bimoneda es **una** tarjeta: la parte en USD vive dentro de la principal.
+- La forma por defecto es **`curve`**: tarjeta sin forma guardada, tarjeta nueva en el editor y la de inicio de sesión. `hojas` (el patrón de la marca) solo si se pide explícitamente. Respetar siempre la forma que eligió la persona.
+- Nunca copiar el diseño de un banco real.

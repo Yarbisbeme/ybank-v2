@@ -1,0 +1,267 @@
+{
+  "apap/01.eml": {
+    "status": "parsed",
+    "templateId": "card-transaction",
+    "event": {
+      "bankId": "apap",
+      "templateId": "card-transaction",
+      "eventType": "purchase",
+      "amount": "219.55",
+      "currency": "DOP",
+      "occurredOn": "2026-07-16",
+      "accountLast4": "3685",
+      "merchant": "PedidosYa*Pica Pollo Li"
+    }
+  },
+  "apap/02.eml": {
+    "status": "parsed",
+    "templateId": "certificate-interest",
+    "event": {
+      "bankId": "apap",
+      "templateId": "certificate-interest",
+      "eventType": "informative",
+      "amount": "16.22",
+      "currency": "DOP",
+      "occurredOn": "2026-10-31",
+      "occurredAt": "05:56",
+      "accountLast4": "2299",
+      "merchant": "Intereses de certificado",
+      "taxCharged": "9.34"
+    }
+  },
+  "apap/03.eml": {
+    "status": "parsed",
+    "templateId": "atm-withdrawal",
+    "event": {
+      "bankId": "apap",
+      "templateId": "atm-withdrawal",
+      "eventType": "cash_withdrawal",
+      "amount": "950.11",
+      "currency": "DOP",
+      "occurredOn": "2025-12-12",
+      "accountLast4": "2038",
+      "merchant": "Jumbo Luperón",
+      "reference": "WQ80951FRE6G"
+    }
+  },
+  "apap/04.eml": {
+    "status": "parsed",
+    "templateId": "instant-transfer-in",
+    "event": {
+      "bankId": "apap",
+      "templateId": "instant-transfer-in",
+      "eventType": "transfer_in",
+      "amount": "950.11",
+      "currency": "DOP",
+      "occurredOn": "2025-10-31",
+      "occurredAt": "10:37",
+      "accountLast4": "1101",
+      "reference": "KY20208LXMCF"
+    }
+  },
+  "bhd/01.eml": {
+    "status": "parsed",
+    "templateId": "recurring-service-payment",
+    "event": {
+      "bankId": "bhd",
+      "templateId": "recurring-service-payment",
+      "eventType": "bill_payment",
+      "amount": "2071.63",
+      "currency": "DOP",
+      "occurredOn": "2026-11-19",
+      "occurredAt": "12:58",
+      "accountLast4": "5264",
+      "merchant": "FONDO DE PENSIONES T-3 · Aporte Alcanza"
+    }
+  },
+  "bhd/02.eml": {
+    "status": "parsed",
+    "templateId": "instant-transfer-in",
+    "event": {
+      "bankId": "bhd",
+      "templateId": "instant-transfer-in",
+      "eventType": "transfer_in",
+      "amount": "2071.63",
+      "currency": "DOP",
+      "occurredOn": "2026-11-13",
+      "occurredAt": "14:49",
+      "accountLast4": "8435",
+      "counterpartyName": "PERSONA DEMO"
+    }
+  },
+  "lafise/01.eml": {
+    "status": "parsed",
+    "templateId": "card-purchase",
+    "event": {
+      "bankId": "lafise",
+      "templateId": "card-purchase",
+      "eventType": "purchase",
+      "amount": "4.00",
+      "currency": "USD",
+      "occurredOn": "2026-11-27",
+      "accountLast4": "3775",
+      "merchant": "Google YouTube 455-0341271 US"
+    }
+  },
+  "lafise/02.eml": {
+    "status": "parsed",
+    "templateId": "card-payment",
+    "event": {
+      "bankId": "lafise",
+      "templateId": "card-payment",
+      "eventType": "card_payment",
+      "amount": "5.85",
+      "currency": "USD",
+      "occurredOn": "2026-11-28",
+      "occurredAt": "16:56",
+      "accountLast4": "3775",
+      "counterpartyLast4": "5456",
+      "reference": "13527986"
+    }
+  },
+  "lafise/03.eml": {
+    "status": "parsed",
+    "templateId": "instant-transfer-in",
+    "event": {
+      "bankId": "lafise",
+      "templateId": "instant-transfer-in",
+      "eventType": "transfer_in",
+      "amount": "22628.59",
+      "currency": "DOP",
+      "occurredOn": "2026-11-13",
+      "occurredAt": "12:35",
+      "accountLast4": "5456",
+      "counterpartyName": "PERSONA DEMO"
+    }
+  },
+  "lafise/04.eml": {
+    "status": "parsed",
+    "templateId": "transfer-out",
+    "event": {
+      "bankId": "lafise",
+      "templateId": "transfer-out",
+      "eventType": "transfer_out",
+      "amount": "6339.56",
+      "currency": "DOP",
+      "occurredOn": "2026-11-27",
+      "occurredAt": "10:30",
+      "counterpartyLast4": "2172",
+      "counterpartyName": "Persona Demo",
+      "reference": "77716486"
+    }
+  },
+  "lafise/05.eml": {
+    "status": "ignored",
+    "templateId": "schedule-notice",
+    "reason": "schedule_notice"
+  },
+  "qik/01.eml": {
+    "status": "parsed",
+    "templateId": "card-transaction",
+    "event": {
+      "bankId": "qik",
+      "templateId": "card-transaction",
+      "eventType": "purchase",
+      "amount": "327.66",
+      "currency": "DOP",
+      "occurredOn": "2026-11-28",
+      "occurredAt": "13:27",
+      "accountLast4": "3489",
+      "merchant": "AGROPRIME"
+    }
+  },
+  "qik/02.eml": {
+    "status": "parsed",
+    "templateId": "card-reversal",
+    "event": {
+      "bankId": "qik",
+      "templateId": "card-reversal",
+      "eventType": "reversal",
+      "amount": "941.26",
+      "currency": "DOP",
+      "occurredOn": "2026-10-16",
+      "occurredAt": "15:52",
+      "accountLast4": "3489",
+      "merchant": "UBER*RIDES"
+    }
+  },
+  "qik/03.eml": {
+    "status": "ignored",
+    "templateId": "card-transaction",
+    "reason": "declined"
+  },
+  "qik/04.eml": {
+    "status": "parsed",
+    "templateId": "toke-received",
+    "event": {
+      "bankId": "qik",
+      "templateId": "toke-received",
+      "eventType": "transfer_in",
+      "amount": "1228.29",
+      "currency": "DOP",
+      "occurredOn": "2026-11-30",
+      "accountLast4": "5661",
+      "counterpartyName": "Persona Demo",
+      "merchant": "Toke"
+    }
+  },
+  "scotiabank/01.eml": {
+    "status": "parsed",
+    "templateId": "atm-withdrawal",
+    "event": {
+      "bankId": "scotiabank",
+      "templateId": "atm-withdrawal",
+      "eventType": "cash_withdrawal",
+      "amount": "4500.76",
+      "currency": "DOP",
+      "occurredOn": "2026-06-30",
+      "occurredAt": "17:45",
+      "accountLast4": "7485"
+    }
+  },
+  "scotiabank/02.eml": {
+    "status": "parsed",
+    "templateId": "instant-transfer-out",
+    "event": {
+      "bankId": "scotiabank",
+      "templateId": "instant-transfer-out",
+      "eventType": "transfer_out",
+      "amount": "22628.59",
+      "currency": "DOP",
+      "occurredOn": "2026-11-13",
+      "occurredAt": "14:33",
+      "accountLast4": "7485",
+      "counterpartyLast4": "9538",
+      "reference": "H914527.M70106"
+    }
+  },
+  "scotiabank/03.eml": {
+    "status": "parsed",
+    "templateId": "third-party-transfer",
+    "event": {
+      "bankId": "scotiabank",
+      "templateId": "third-party-transfer",
+      "eventType": "transfer_out",
+      "amount": "11698.41",
+      "currency": "DOP",
+      "occurredOn": "2026-07-30",
+      "occurredAt": "14:54",
+      "accountLast4": "7485"
+    }
+  },
+  "scotiabank/04.eml": {
+    "status": "parsed",
+    "templateId": "payroll-deposit",
+    "event": {
+      "bankId": "scotiabank",
+      "templateId": "payroll-deposit",
+      "eventType": "transfer_in",
+      "amount": "73389.52",
+      "currency": "DOP",
+      "occurredOn": "2026-11-13",
+      "occurredAt": "13:41",
+      "accountLast4": "7485",
+      "merchant": "Nómina"
+    }
+  }
+}

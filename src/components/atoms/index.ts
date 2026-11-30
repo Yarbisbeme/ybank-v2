@@ -1,6 +1,7 @@
 export { AchievementBadge, type AchievementBadgeProps } from './AchievementBadge';
 export { Button, type ButtonProps } from './Button';
 export { CategoryChip, type CategoryChipProps } from './CategoryChip';
+export { ChangedValue, type ChangedValueProps } from './ChangedValue';
 export { IconButton, type IconButtonProps } from './IconButton';
 export { LeafWave, type LeafWaveProps, type LeafWaveSize, type LeafWaveTone } from './LeafWave';
 export { Money, type MoneyProps, type MoneySize, type MoneyTone } from './Money';

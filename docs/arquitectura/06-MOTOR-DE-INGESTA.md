@@ -59,6 +59,45 @@ pg_cron (cada minuto) ──► Edge Function `process-emails`
 - **Nada se pierde:** el correo crudo queda guardado antes de cualquier procesamiento.
 - **Reprocesar es gratis:** cuando un adaptador mejora, se vuelven a encolar los `failed`/`needs_review`, o todo un banco o rango de fechas. Idempotente por `message_id`.
 
+### 3.1 Implementación en la BD (I2, `20261129180000_ingestion_pipeline.sql`) ✅
+
+| Pieza | Quién la llama | Qué hace |
+|---|---|---|
+| `ingestion_addresses` + `my_ingestion_address()` | usuario | Alias aleatorio de 12 caracteres por usuario (`<alias>@<dominio>`); así se sabe de quién es cada correo sin revelar nada de la persona. |
+| `inbound_emails` | — | Bandeja: una fila por correo, pase lo que pase. Única por `(user_id, dedupe_key)` (Message-ID, o `sha256:` del crudo si no tiene). El usuario solo la lee (RLS) y no ve la ruta del `.eml`. |
+| Bucket `inbound-emails` | service role | `.eml` crudo, privado, sin políticas. |
+| `ingestion_receive()` | Edge Function | Alias → dueño; inserta y encola. Entrega repetida = misma fila, sin reencolar. Alias desconocido = sin fila. |
+| `ingestion_read_batch()` | Edge Function | Lote de pgmq con *visibility timeout*; más de N intentos → `failed` (dead letter). |
+| `ingest_bank_transaction()` | Edge Function | Guarda el `ParseResult`. Si es `parsed`, registra **con `save_transaction()` como el dueño** (mismas reglas de saldos, DGII y propiedad). Si no se puede registrar sin ambigüedad → `needs_review` con el motivo. Idempotente (bloqueo de fila) y confirma el mensaje de la cola en la misma transacción. |
+| `requeue_inbound_emails()` | operador | Reprocesa pendientes; nunca los `recorded`/`dismissed`. |
+| `confirm_inbound_email()` / `dismiss_inbound_email()` | usuario | Cola de revisión: confirmar (o corregir) registra con los permisos del usuario; descartar. Dos confirmaciones del mismo correo: la segunda falla y se deshace. |
+
+**Cuenta del evento:** se busca la cuenta activa del usuario con esos 4 últimos dígitos **y esa moneda**; debe ser exactamente una. Una débito en pesos usada afuera avisa en US$ pero descuenta pesos: va a revisión, nunca se registra con el monto equivocado. Las tarjetas de dos monedas comparten dígitos y se distinguen por la moneda.
+
+| `eventType` | Movimiento |
+|---|---|
+| `purchase` / `fee` | gasto |
+| `transfer_in` / `reversal` | ingreso |
+| `transfer_out` | transferencia (a una cuenta propia si reconoce la contraparte; si no, a terceros, con DGII) |
+| `card_payment` | transferencia a la tarjeta (el correo puede venir de la tarjeta o del banco) |
+| `informative` | no se registra solo |
+
+Pruebas: `supabase/tests/ingestion_pipeline.test.sql` (58 comprobaciones).
+
+### 3.2 Recepción y proceso (I3)
+
+| Pieza | Dónde | Qué hace |
+|---|---|---|
+| `workers/email-ingest` | Cloudflare (Email Routing, regla *catch-all*) | Firma el correo crudo (HMAC) y lo envía a `receive-email`. Destinatario desconocido (404) → rebota. Otro fallo → error, el servidor de origen reintenta. |
+| `receive-email` | Edge Function | Verifica firma y antigüedad (5 min), guarda el `.eml` en `inbound-emails/<alias>/<sha256>.eml` y llama a `ingestion_receive()`. No parsea. |
+| `process-emails` | Edge Function | Lee un lote, parsea con `ingestion-core` y llama a `ingest_bank_transaction()`. Si un correo falla, lo reporta y sigue con los demás (vuelve tras el *visibility timeout*). |
+| `ingestion_tick()` + pg_cron | BD | Cada minuto; solo llama a `process-emails` si hay mensajes visibles. URL y credencial en Vault (`ingest_process_url`, `ingest_cron_secret`). |
+| `banks/index.ts` | `ingestion-core` | Registro de adaptadores. Hoy solo `gmail-forwarding`: el correo de confirmación de reenvío de Gmail queda `ignored` con motivo `gmail_forwarding_confirmation` (el código va en el asunto). |
+
+- La lógica vive en `supabase/functions/_shared/*.ts` (probada con Vitest); cada `index.ts` solo la conecta con Supabase. `ingestion-core` usa imports relativos con `.ts` para que Deno, Next y Vitest lean el mismo código (lo exige `purity.test.ts`).
+- **Secretos por entorno** (nunca en el repo): `INGEST_WEBHOOK_SECRET` (función `receive-email` + Worker) e `INGEST_CRON_SECRET` (función `process-emails` + Vault).
+- **Un solo dominio, un solo destino:** la regla *catch-all* de `ybankapp.com` apunta a un único Worker. Mientras la ingesta se prueba, apunta a **staging**; al pasar a producción, producción toma el dominio y staging pasa a un subdominio.
+
 ## 4. Etapas del parser (`ingestion-core`)
 
 | # | Etapa | Qué hace | Por qué |
@@ -85,6 +124,170 @@ pg_cron (cada minuto) ──► Edge Function `process-emails`
 5. **Detección de cambios de plantilla:** si un remitente bancario conocido produce `unknown_template` o baja confianza, se alerta (inbox de revisión + contador en la UI). Ese correo se convierte en un fixture nuevo.
 6. **Cola de revisión en la UI:** lo que no tiene confianza alta **no se registra solo**. El usuario lo confirma o corrige en un clic, y la corrección se guarda como fixture candidato.
 7. **Nunca se descarta en silencio:** `ignored` también guarda el motivo (OTP, promoción…) y es auditable.
+
+### 5.1 Cómo se agrega un banco o una plantilla (I4)
+
+1. El dueño descarga los correos originales (Gmail → ⋮ → *Descargar mensaje*) a una carpeta **fuera del repo**, una subcarpeta por banco.
+2. Anonimizar en su máquina (solo imprime conteos):
+   ```
+   node --experimental-strip-types scripts/ingestion/anonymize-emails.ts <muestras> <muestras-anon> --name "Nombre Apellidos"
+   ```
+   Cambia montos, cuentas, tarjetas, referencias y teléfonos por valores ficticios del mismo formato (la misma cuenta, el mismo número falso en todos los correos), el titular y los nombres en campos de persona, frases como "a la cuenta … de *Nombre*" y textos libres (motivo, concepto); deja fechas, horas y comercios; descarta adjuntos, cabeceras técnicas y rastreo de enlaces. Escribe `NN.eml` + `NN.review.txt`.
+3. Comprobar que ningún número largo del original sobrevive y **revisar a mano** cada `review.txt`. Las reglas son heurísticas: en la primera tanda se escapó un nombre en una frase y se agregó la regla.
+4. Copiar los `.eml` a `src/features/ingestion/core/banks/__fixtures__/<banco>/`, escribir el adaptador (`banks/<banco>.ts`: una lista de plantillas con `matches` y `extract`, ver `kit.ts`) y fijar el resultado verificado campo a campo en `__fixtures__/expected.json` (`golden.test.ts`).
+
+### 5.2 Bancos cubiertos
+
+| Banco | Plantillas | Notas |
+|---|---|---|
+| APAP | consumo con tarjeta, intereses de certificado, retiro de cajero, transferencia entrante | Intereses → `informative` (revisión: el neto cae en una cuenta que el correo no dice). |
+| BHD | pago de servicio recurrente, transferencia recibida | Montos sin moneda = pesos. |
+| LAFISE | consumo con tarjeta, pago a la tarjeta, transferencia entrante, transferencia enviada | Pago y transferencia enviada sin fecha en el cuerpo: se usa la cabecera en hora de RD. La transferencia enviada no dice la cuenta de origen → la única cuenta del usuario en LAFISE (§5.5). El aviso de horarios LBTR que acompaña cada Pago al Instante → `ignored` (`schedule_notice`). |
+| Qik | consumo, reverso, tarjeta declinada, Toke recibido | Dos remitentes: alertas de tarjeta (`qik.do`, fechas MM-DD-YYYY) y movimientos de cuenta (`qik.com.do`, fechas "30 de nov. 2026"). Declinada → `ignored` (`declined`). Toke recibido → ingreso en "tu Cuenta en pesos *1234". |
+| Scotiabank | retiro de cajero, Pago al Instante enviado, transferencia a terceros, depósito de nómina | La fecha sale de la cabecera; "$" solo = pesos. |
+
+### 5.3 Transferencias entre cuentas propias (I4b, `20261130120000_ingest_pair_own_transfers.sql`) ✅
+
+No todos los bancos avisan cuando **reciben** una transferencia (APAP sí, con los 4 últimos dígitos). Por eso la misma transferencia puede llegar en **uno o dos correos, en cualquier orden**, y además el usuario puede haberla anotado a mano. Debe existir **una sola vez**.
+
+| Llega | Resultado |
+|---|---|
+| Solo "enviada" (con destino propio reconocido) | Transferencia completa entre cuentas propias. |
+| "Enviada" y luego "recibida" | La recibida se **empareja** con la transferencia existente. |
+| "Recibida" y luego "enviada" | El ingreso se **convierte** en la transferencia (`save_transaction` con `id`). |
+| Anotada a mano y luego uno o los dos correos | Ambos se emparejan con la anotada. |
+
+- **Condiciones para emparejar** (todas):
+  - misma cuenta de destino;
+  - mismo monto que llegó (`target_amount`);
+  - fechas a ≤ 3 días;
+  - un movimiento no reclamado ya por otro correo del mismo tipo. Dos transferencias reales del mismo monto nunca se funden.
+- **Concurrencia:** los correos de un usuario se procesan de a uno (`pg_advisory_xact_lock`).
+- **Cómo se marca:** el correo emparejado queda `recorded` con `reason = 'paired_with_existing_movement'` y el `transaction_id` del movimiento existente.
+- **Fuera de alcance:** transferencias propias **entre monedas**. Hoy el destino no se reconoce si la moneda difiere, así que se registran como enviada a terceros.
+
+### 5.4 Dígitos de tarjeta de débito (I4c, `20261130140000_account_digit_aliases.sql`) ✅
+
+Un consumo con **tarjeta de débito** trae los 4 dígitos de la **tarjeta**, no los de la cuenta (APAP: "Tarjeta de Débito terminada en …"). Por eso una cuenta puede conocerse por más de un juego de dígitos (`account_digit_aliases`), y `ingest_find_account` usa ambos.
+
+- **Se aprende al confirmar en la revisión:** si el usuario registra el correo en una cuenta de la **misma moneda**, se guardan esos dígitos para esa cuenta. Se **reprocesan solos** sus otros correos pendientes con esos dígitos en esa moneda.
+- **También a mano:** con `add_account_digits(cuenta, últimos4)`. El usuario los ve y los borra (RLS); nadie los inserta directo.
+- **Nunca ambiguo:** no se aprenden dígitos que otra cuenta activa del usuario **en esa moneda** ya usa. Los mismos dígitos en otra moneda son otra tarjeta y sí se permiten.
+- **Qué no enseña nada:** los pagos de tarjeta (dos cuentas) y las confirmaciones con otra moneda.
+
+### 5.5 Correos que no dicen la cuenta (I4d, `20261130160000_ingest_source_account_by_bank.sql`) ✅
+
+Algunos correos no dicen de qué cuenta salió el dinero. Por ejemplo, "Transferencia exitosa" de LAFISE solo trae el monto y el destino.
+
+- Cada institución tiene el código de su adaptador: `institutions.bank_code` = `BankEvent.bankId`. Se carga en la migración y en `seed.sql`.
+- **Sin dígitos en el correo:** la cuenta es la **única** cuenta corriente o de ahorro activa del usuario **en ese banco y esa moneda**. Las tarjetas no cuentan.
+- **Si no hay ninguna o hay varias:** el correo va a revisión con el motivo. Nunca se adivina entre dos cuentas.
+- **Si el correo trae dígitos, mandan los dígitos.**
+- Un banco nuevo necesita su `bank_code` para que esto funcione con él.
+
+### 5.6 Destino propio que la app no conoce: proponer, no crear (I5, diseño aprobado, sin implementar)
+
+**Origen.** La primera transferencia real reenviada (LAFISE → Qik, 2026-11-30) se registró "a terceros", con impuesto. La cuenta Qik del usuario tenía mal los 4 dígitos. Si el usuario no tiene registrada la cuenta destino, pasa lo mismo: la app cobra un impuesto que no aplica.
+
+**Historia.**
+> **Como** usuario que mueve dinero entre sus cuentas, **quiero** que cuando un correo indique que el destino es mío y la app no conoce esa cuenta, **me proponga** crearla o unirla a una que ya tengo, **para** que la transferencia quede entre mis cuentas, sin impuesto, y sin cuentas ni saldos inventados.
+
+**Decisión del dueño:** la app **propone, nunca crea** cuentas por su cuenta. Una cuenta creada sola empezaría en 0 y mostraría un saldo falso. También podría duplicar una cuenta que ya existe con otros dígitos, y una tarjeta de crédito sin límite ni corte rompe el disponible y el ciclo (doc 09).
+
+#### Qué traen de verdad los correos (corpus §5.2)
+
+| Correo | Nombre | Tipo de la cuenta destino | Banco destino |
+|---|---|---|---|
+| LAFISE "Transferencia exitosa" | "a la cuenta … **de X**": el **apodo del beneficiario** guardado en la app del banco, no el nombre legal | no | no |
+| Scotiabank Pago al Instante / a terceros | no | no | Pago al Instante sí ("BANCO MULTIPLE LAFISE SA") |
+| BHD / LAFISE "recibida" | **Ordenante** (nombre legal de quien envía) | — (el tipo que traen es el de la cuenta que recibe) | banco origen (BHD) |
+| APAP "entrante" | no | — | no |
+
+Ninguna "enviada" trae el nombre legal del usuario. La señal útil en las enviadas es el **apodo del beneficiario**. En las recibidas es el **Ordenante**.
+
+#### Reglas
+
+- **R1. Señales de "el destino es mío"**, de mayor a menor fuerza:
+  1. **Dígitos:** coinciden con una cuenta o un alias de dígitos del usuario (§5.4). Ya funciona.
+  2. **Nombre:** el nombre del destinatario u ordenante coincide con `profiles.full_name`. Se exige **nombre de pila y al menos un apellido**, sin importar tildes, mayúsculas ni orden. Un apellido solo **no** basta (puede ser un familiar).
+  3. **Alias de beneficiario** que el usuario marcó como suyo ("Mi Qik"). Se aprende al confirmar en la revisión, igual que los dígitos de débito, y es propio de cada usuario.
+  4. **Sin señal:** transferencia **a terceros** con DGII (como hoy).
+- **R2. Con señal 2 o 3 y cuenta destino desconocida, se registra "por confirmar":**
+  - la salida en la cuenta origen, **sin impuesto** (la señal dice que es propia);
+  - **no se acredita** ninguna cuenta destino todavía;
+  - va a la revisión con dos acciones:
+    - **"Es mi cuenta X":** une la transferencia a una cuenta existente (`save_transaction` con `id`) y aprende los dígitos (y el alias, si lo hubo).
+    - **"Crear cuenta":** formulario **prellenado** con lo que diga el correo (banco, últimos 4, moneda, tipo). El usuario completa el resto y, al guardar, la transferencia queda en la cuenta nueva.
+- **R3. Tipo propuesto** (siempre editable):
+  - "corriente" → corriente;
+  - "ahorro(s)" → ahorro;
+  - "tarjeta de crédito" → tarjeta, y la UI exige **límite y día de corte/pago** antes de crearla;
+  - "cuenta" sin más → ahorro.
+  - El banco solo se propone si el correo lo dice (se mapea el nombre a `institutions`).
+- **R4. Recibida con Ordenante = el usuario desde una cuenta desconocida:** se registra como **ingreso** (el dinero sí llegó) con la sugerencia "¿Vino de una cuenta tuya? Agrégala". Si la agrega, el ingreso se convierte en transferencia (como §5.3).
+- **R5. Ningún saldo cambia por una señal 2 o 3 sin confirmación del usuario,** salvo la salida en la cuenta origen, que es real.
+- **R6. Si no se confirma,** la transferencia se queda "por confirmar" (no pasa sola a terceros). La UI muestra los pendientes.
+
+#### Escenarios de aceptación
+
+```
+Escenario: destino propio reconocido por dígitos (ya funciona)
+  Dado que tengo "Qik" ahorro DOP terminada en 2172
+  Cuando llega "Transferencia exitosa" de LAFISE por DOP 1,500.00 a la cuenta …2172
+  Entonces se registra Lafise → Qik, propia, sin impuesto
+
+Escenario: destino con mi nombre y cuenta desconocida
+  Dado que mi perfil se llama "Cliente Demo Prueba"
+  Y no tengo ninguna cuenta terminada en 4455
+  Cuando llega "a la cuenta 9900114455 de Cliente Demo"
+  Entonces queda "por confirmar", sin impuesto y sin acreditar ninguna cuenta destino
+  Y la revisión propone crear una cuenta terminada en 4455, DOP, tipo ahorro
+
+Escenario: solo coincide el apellido
+  Cuando llega "a la cuenta … de Pedro Demo"
+  Entonces es una transferencia a terceros con impuesto DGII
+
+Escenario: alias de beneficiario aprendido
+  Dado que confirmé que "Mi Qik" es mi cuenta Qik
+  Cuando llega "a la cuenta …2172 de Mi Qik"
+  Entonces se registra directo como transferencia propia
+
+Escenario: unir en vez de crear
+  Dado una transferencia "por confirmar" a …4455
+  Cuando elijo "Es mi cuenta Qik"
+  Entonces pasa a Lafise → Qik, Qik aprende 4455 y no se crea ninguna cuenta
+
+Escenario: crear desde la revisión
+  Cuando elijo "Crear cuenta" y completo nombre y saldo inicial
+  Entonces la cuenta se crea con ese saldo inicial y la transferencia queda en ella
+  Y account_balance_check() no muestra diferencias
+
+Escenario: tarjeta de crédito como destino
+  Cuando el correo dice "a tu tarjeta de crédito … de Cliente Demo"
+  Entonces la propuesta es tipo tarjeta y la UI no deja crearla sin límite y día de corte
+
+Escenario: recibida desde una cuenta propia desconocida
+  Cuando llega "Has recibido una transferencia", Ordenante "CLIENTE DEMO PRUEBA"
+  Entonces se registra como ingreso con la sugerencia "¿Vino de una cuenta tuya?"
+```
+
+#### Pruebas
+
+- **Golden (parser):** fixtures anonimizados de enviadas a cuentas propias, con el apodo de beneficiario que usa el dueño, y de recibidas con el dueño como Ordenante. **Faltan muestras** (ver pendientes).
+- **Coincidencia de nombres (Vitest, propiedades):** tildes, mayúsculas, orden, nombre y un apellido (sí), solo apellido (no), iniciales (no), nombre de un familiar (no).
+- **SQL:**
+  - "por confirmar" no acredita ninguna cuenta y no cobra impuesto;
+  - unir y crear dejan una sola transferencia;
+  - la tarjeta no se crea incompleta;
+  - aislamiento entre usuarios;
+  - `account_balance_check()` en 0.
+- **E2E (sesión de UI):** la revisión con "Es mi cuenta" y "Crear cuenta" prellenado.
+
+#### Pendientes antes de implementar
+
+1. **Muestras:** 2 o 3 transferencias a cuentas propias de cada banco, y alguna recibida donde el ordenante sea el dueño.
+2. **Pregunta al dueño:** ¿cómo están guardados los beneficiarios propios en las apps de los bancos? ¿Con el nombre completo o con apodos? Eso define si basta R1.2 o hace falta R1.3 desde el inicio.
+3. **El estado "por confirmar" en la BD:** cómo representar la salida sin destino ni impuesto, sin confundirla con "a terceros". Se diseña con la migración y su prueba.
 
 ## 6. IA: solo como asistente, nunca como fuente de verdad
 

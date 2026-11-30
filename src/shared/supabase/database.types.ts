@@ -268,6 +268,7 @@ export type Database = {
           theme_preference:
             | Database["public"]["Enums"]["custom_text_theme"]
             | null
+          tour_completed: boolean
           updated_at: string | null
         }
         Insert: {
@@ -285,6 +286,7 @@ export type Database = {
           theme_preference?:
             | Database["public"]["Enums"]["custom_text_theme"]
             | null
+          tour_completed?: boolean
           updated_at?: string | null
         }
         Update: {
@@ -302,6 +304,7 @@ export type Database = {
           theme_preference?:
             | Database["public"]["Enums"]["custom_text_theme"]
             | null
+          tour_completed?: boolean
           updated_at?: string | null
         }
         Relationships: [
@@ -673,6 +676,7 @@ export type Database = {
         Args: { p_primary: string; p_secondary: string }
         Returns: undefined
       }
+      my_data_version: { Args: never; Returns: string }
       owns_transaction: {
         Args: { p_transaction_id: string }
         Returns: boolean

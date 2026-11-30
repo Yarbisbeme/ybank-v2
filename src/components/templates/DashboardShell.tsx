@@ -14,12 +14,14 @@ import { useFilterStore } from '@/store/useFilterStore';
 import { useModalStore } from '@/store/useModalStore';
 import { Button, IconButton, YMark } from '@/components/atoms';
 import {
+  AppTour,
   BottomNav,
   CommandPalette,
   MobileNavDrawer,
   Sidebar,
   type SidebarUser,
 } from '@/components/organisms';
+import { DataVersionSync } from '@/components/providers/DataVersionSync';
 import { PageTransition } from './PageTransition';
 import { LICENSE_LABEL, SOURCE_CODE_LABEL, SOURCE_CODE_URL } from '@/shared/config/app';
 
@@ -426,6 +428,9 @@ export function DashboardShell({
           router.push(`/transactions?tagId=${tag.id}`);
         }}
       />
+
+      <AppTour />
+      <DataVersionSync />
     </div>
   );
 }

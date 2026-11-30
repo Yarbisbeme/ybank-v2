@@ -1,0 +1,75 @@
+import { decodeEmail, type DecodedEmail } from './mime/decode.ts'
+import { htmlToDocument, textToDocument, type EmailDocument } from './document/normalize.ts'
+import { bankEventSchema, type ParseResult } from './schema.ts'
+import type { BankAdapter } from './banks/adapter.ts'
+
+/**
+ * Orchestrates the stages of doc 06 §4: decode -> normalise -> identify bank and template ->
+ * bank adapter -> validate -> confidence. Pure and deterministic: same email + same version
+ * = same result, so any email can be reprocessed when an adapter improves.
+ */
+
+/** Bumped whenever extraction rules change; stored with every ingested movement. */
+export const PARSER_VERSION = 'core-0.1.0'
+
+/** Below this, the movement goes to the review queue instead of being recorded (doc 06 §5). */
+export const AUTO_RECORD_CONFIDENCE = 0.9
+
+export function buildDocument(email: DecodedEmail): EmailDocument {
+  if (email.html) return htmlToDocument(email.html)
+  if (email.text) return textToDocument(email.text)
+  return { lines: [], pairs: [] }
+}
+
+export function parseDecoded(email: DecodedEmail, adapters: readonly BankAdapter[]): ParseResult {
+  const base = { parserVersion: PARSER_VERSION, trace: [] as ParseResult['trace'] }
+  const doc = buildDocument(email)
+
+  const domain = email.fromDomain ?? ''
+  const adapter = adapters.find((a) => a.senderDomains.some((d) => domain === d || domain.endsWith(`.${d}`)))
+  if (!adapter) {
+    return { ...base, status: 'unknown_template', confidence: 0, reason: `unknown sender ${domain || '(none)'}` }
+  }
+
+  const template = adapter.identify(email, doc)
+  if (!template) {
+    // A known bank with an unknown template: likely a template change; it must surface (doc 06 §5).
+    return { ...base, status: 'unknown_template', confidence: 0, bankId: adapter.bankId, reason: 'no template matched' }
+  }
+
+  const ids = { bankId: adapter.bankId, templateId: template.templateId }
+  const result = adapter.extract(template.templateId, email, doc)
+  if (!result) {
+    return { ...base, ...ids, status: 'needs_review', confidence: 0, reason: 'template matched but extraction failed' }
+  }
+  if (result.kind === 'ignored') {
+    return { ...base, ...ids, status: 'ignored', confidence: 1, reason: result.reason, trace: result.trace }
+  }
+
+  const parsed = bankEventSchema.safeParse({ ...result.event, ...ids })
+  if (!parsed.success) {
+    return {
+      ...base,
+      ...ids,
+      status: 'needs_review',
+      confidence: 0,
+      reason: `invalid event: ${parsed.error.issues.map((i) => `${i.path.join('.')} ${i.message}`).join('; ')}`,
+      trace: result.trace,
+    }
+  }
+  const confidence = Math.max(0, Math.min(1, result.confidence))
+  return {
+    ...base,
+    ...ids,
+    status: confidence >= AUTO_RECORD_CONFIDENCE ? 'parsed' : 'needs_review',
+    event: parsed.data,
+    confidence,
+    trace: result.trace,
+  }
+}
+
+/** Full pipeline from the raw .eml. */
+export async function parseEmail(raw: string | ArrayBuffer | Uint8Array, adapters: readonly BankAdapter[]) {
+  const email = await decodeEmail(raw)
+  return { email, result: parseDecoded(email, adapters) }
+}
