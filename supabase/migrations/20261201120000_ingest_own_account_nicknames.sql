@@ -1,6 +1,6 @@
 -- §5.6 (doc 06): a transfer to one of the user's own accounts whose digits the app does not know.
--- The owner saves his own accounts as beneficiaries named "<first name> <bank>" ("yarbis apap"),
--- and LAFISE's email says "a la cuenta … de yarbis apap". So:
+-- The owner saves his own accounts as beneficiaries named "<first name> <bank>" ("cliente apap"),
+-- and LAFISE's email says "a la cuenta … de cliente apap". So:
 --   * a nickname the user already confirmed -> recorded as an own transfer (no DGII tax);
 --   * a nickname with a word of >= 4 letters that starts the user's first name -> review, with
 --     the account suggested when the nickname names a bank where the user has exactly one
@@ -8,7 +8,7 @@
 --     created or guessed); confirming teaches the nickname and the destination digits;
 --   * anything else -> third party, as before.
 
--- Lowercase, no accents, words separated by single spaces ("Yarbis  APAP!" -> "yarbis apap").
+-- Lowercase, no accents, words separated by single spaces ("Cliente  APAP!" -> "cliente apap").
 CREATE FUNCTION public.normalize_nickname(p text)
 RETURNS text
 LANGUAGE sql
@@ -34,7 +34,7 @@ CREATE POLICY beneficiary_aliases_delete_own ON public.beneficiary_aliases
 REVOKE INSERT, UPDATE ON public.beneficiary_aliases FROM anon, authenticated;
 
 -- True when a word of the nickname (>= 4 letters) is the start of the user's first name:
--- "yarbi" or "yarbis" for "Yarbis"; never "yarbelis" (not a start of it) nor a surname alone.
+-- "clien" or "cliente" for "Cliente"; never "clientela" (not a start of it) nor a surname alone.
 CREATE FUNCTION public.nickname_is_own(p_user uuid, p_nickname text)
 RETURNS boolean
 LANGUAGE sql
@@ -175,7 +175,7 @@ BEGIN
       -- To one of the user's own accounts when the counterparty is recognised, otherwise to a
       -- third party (save_transaction applies the DGII tax).
       v_other := CASE WHEN v_other_last4 IS NOT NULL THEN public.ingest_find_account(p_user, v_other_last4, v_currency) END;
-      -- Destination digits unknown: the beneficiary nickname ("yarbis apap") may still say it is
+      -- Destination digits unknown: the beneficiary nickname ("cliente apap") may still say it is
       -- the user's own account (doc 06 §5.6). A nickname the user confirmed records on its own;
       -- a nickname that starts like the user's first name goes to review with a suggestion.
       IF v_other IS NULL AND nullif(p_event->>'counterpartyName', '') IS NOT NULL THEN
