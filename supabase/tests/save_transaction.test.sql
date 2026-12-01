@@ -34,6 +34,10 @@ INSERT INTO public.tags (id, user_id, name) VALUES
   ('5b000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000000a1', 'casa'),
   ('5b000000-0000-0000-0000-000000000009', '00000000-0000-0000-0000-0000000000b2', 'ajena');
 
+-- No market rate: a cross-currency transfer without its destination amount cannot be derived
+-- (exchange_rates.test.sql covers the derivation with a rate).
+DELETE FROM public.market_rates;
+
 SELECT set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
 SET LOCAL ROLE authenticated;
 
@@ -112,7 +116,7 @@ DO $$
 BEGIN
   PERFORM pg_temp.save('{"type":"transfer","account_id":"5a000000-0000-0000-0000-000000000004","transfer_to_account_id":"5a000000-0000-0000-0000-000000000002","amount":100,"date":"2026-11-27"}');
   RAISE EXCEPTION 'FAIL cross-currency without target accepted';
-EXCEPTION WHEN check_violation THEN RAISE NOTICE 'ok  cross-currency needs the destination amount';
+EXCEPTION WHEN check_violation THEN RAISE NOTICE 'ok  cross-currency without a rate needs the destination amount';
 END $$;
 DO $$
 DECLARE

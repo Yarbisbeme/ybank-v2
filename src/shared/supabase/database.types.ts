@@ -792,6 +792,10 @@ export type Database = {
         Args: { p_email_id: string }
         Returns: undefined
       }
+      exchange_rate_quote: {
+        Args: { p_institution: string; p_operation?: string }
+        Returns: Json
+      }
       is_usable_category: {
         Args: { p_category_id: string }
         Returns: boolean

@@ -49,7 +49,7 @@
 | M1 | Moneda principal: Ajustes guardaba en el perfil, la app leía otra copia en el navegador | ❌ → ✅ **corregido (#95)** | Una sola preferencia, la del perfil; se carga al entrar. E2E `23-main-currency` (incluye un navegador sin caché) |
 | M2 | El selector DOP \| USD de Inicio no cambiaba la preferencia | ❌ → ✅ **corregido (#95)** | Inicio y Ajustes cambian el mismo dato. E2E `23` |
 | M3 | Sin tasa, los totales convertían **1:1** (USD 100 = DOP 100) | ❌ → ✅ **corregido (#95)** | Con tasa: "≈" y qué incluye; sin tasa, cada moneda aparte. Tests de `currency-totals` y `spending` (el bug reproducido) + E2E `23` |
-| M4 | Tasa fija de respaldo (60.50, y 58.00 en código muerto) usada sin avisar | ❌ → ✅ **corregido (#95)** | Sin tasa real no se convierte. Los E2E usan una tasa fija propia (`RATES_API_URL`) |
+| M4 | Tasa fija de respaldo (60.50, y 58.00 en código muerto) usada sin avisar | ❌ → ✅ **corregido (#95)** | Sin tasa real no se convierte. La tasa vive en Postgres (`market_rates`, `bank_rate()`; pg_cron cada 10 min) y `save_transaction` deriva el otro lado. Los E2E fijan una tasa manual de 60 (`e2e/global-setup.ts`); pruebas en `supabase/tests/exchange_rates.test.sql` |
 | M5 | "Con deudas" restaba el saldo a favor de una tarjeta | ⚠️ → ✅ **corregido (#95)** | Solo resta deudas. E2E `23` |
 | P1 | Ajustes → Perfil: **nombre** | ✅ | Se guarda y el saludo lo usa. E2E `24-preferences` |
 | P2 | Ajustes → Perfil: **teléfono y bio** | ❌ → ✅ **corregido** | Decía "Perfil actualizado" pero no se guardaban (solo se enviaba el nombre). E2E `24` |

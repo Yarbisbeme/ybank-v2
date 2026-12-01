@@ -34,6 +34,7 @@ export function transferSourceAmount(tx: TransferLike): number {
  * What leaves the source account so that `destinationAmount` arrives, at `rate` (DOP per USD,
  * as on the bank's receipt). Used when people choose how much a card payment should cover
  * (e.g. US$ 140 of the dollar balance, paid from pesos). Rounded to the cent like the bank.
+ * Only a preview: save_transaction() derives the amount that is actually recorded.
  */
 export function sourceAmountForDestination(
   destinationAmount: number,

@@ -24,9 +24,6 @@ export const serverEnvSchema = z.object({
   INGEST_WEBHOOK_SECRET: z.string().min(32).optional(),
   TOKEN_ENCRYPTION_KEY: z.string().min(32).optional(),
   GEMINI_API_KEY: z.string().min(1).optional(),
-  // Market rate source (USD → DOP). Defaults to the public API; the E2E point it at a fixed
-  // `data:` JSON so tests do not depend on the internet or on today's rate.
-  RATES_API_URL: z.string().min(1).optional(),
 })
 
 export type PublicEnv = z.infer<typeof publicEnvSchema>
@@ -75,7 +72,6 @@ export function getServerEnv(): ServerEnv {
     INGEST_WEBHOOK_SECRET: process.env.INGEST_WEBHOOK_SECRET,
     TOKEN_ENCRYPTION_KEY: process.env.TOKEN_ENCRYPTION_KEY,
     GEMINI_API_KEY: process.env.GEMINI_API_KEY,
-    RATES_API_URL: process.env.RATES_API_URL,
   })
   return cachedServerEnv
 }
