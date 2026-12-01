@@ -250,9 +250,11 @@ Todos los errores de las funciones de la BD (`public`) salen por `public.app_err
 
 | Banco | Plantillas | Notas |
 |---|---|---|
-| APAP | consumo con tarjeta, intereses de certificado, retiro de cajero, transferencia entrante | Intereses → `informative` (revisión: el neto cae en una cuenta que el correo no dice). |
+| APAP | consumo con tarjeta, intereses de certificado, retiro de cajero, transferencia entrante, estado de cuenta | Intereses → `informative` (revisión: el neto cae en una cuenta que el correo no dice). Estado de cuenta mensual (`statements.apap.com.do`, PDF) → `ignored` (`account_statement`). |
+| Banreservas | consumo con tarjeta, retiro de cajero, transferencia a tercero, pago de tarjeta de crédito, transferencia recibida | Cada etiqueta ("Monto:") va en una línea y su valor en la de abajo (`below` en `kit.ts`). Las alertas de tarjeta comparten el asunto "Notificaciones Banreservas": la plantilla se elige por la primera línea. Escribe horas de 24 h con sufijo ("18:04 PM"). Trae el impuesto (`taxCharged`) y el nombre del destinatario (§5.6). |
 | BHD | pago de servicio recurrente, transferencia recibida | Montos sin moneda = pesos. |
 | LAFISE | consumo con tarjeta, pago a la tarjeta, transferencia entrante, transferencia enviada | Pago y transferencia enviada sin fecha en el cuerpo: se usa la cabecera en hora de RD. La transferencia enviada no dice la cuenta de origen → la única cuenta del usuario en LAFISE (§5.5). El aviso de horarios LBTR que acompaña cada Pago al Instante → `ignored` (`schedule_notice`). |
+| Popular | consumo con tarjeta, retiro con Código Cash | Tabla por columnas: títulos arriba, valores abajo (`column` en `kit.ts`). El retiro con Código Cash no trae dígitos → la única cuenta del usuario en el Popular (§5.5). Fechas DD/MM/YYYY sin hora. |
 | Qik | consumo, reverso, tarjeta declinada, Toke recibido | Dos remitentes: alertas de tarjeta (`qik.do`, fechas MM-DD-YYYY) y movimientos de cuenta (`qik.com.do`, fechas "30 de nov. 2026"). Declinada → `ignored` (`declined`). Toke recibido → ingreso en "tu Cuenta en pesos *1234". |
 | Scotiabank | retiro de cajero, Pago al Instante enviado, transferencia a terceros, depósito de nómina | La fecha sale de la cabecera; "$" solo = pesos. |
 

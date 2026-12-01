@@ -61,6 +61,45 @@ export function grab(ctx: Ctx, field: string, pattern: RegExp): string | undefin
   return value
 }
 
+const plain = (s: string) => s.normalize('NFKC').replace(/[:：]\s*$/, '').trim().toLowerCase()
+
+/** Value on the line below a line that is only its label ("Monto:" then "DOP 150.00"). */
+export function below(ctx: Ctx, field: string, labels: string[]): string | undefined {
+  const wanted = labels.map(plain)
+  const lines = ctx.doc.lines
+  for (let i = 0; i < lines.length - 1; i++) {
+    if (!wanted.includes(plain(lines[i]))) continue
+    const value = lines[i + 1].trim()
+    if (!value) return undefined
+    ctx.trace.push({ field, rule: `below:${lines[i].trim()}`, value })
+    return value
+  }
+  return undefined
+}
+
+/**
+ * Column tables: a run of header lines ("Monto", "Fecha", "Estatus") followed by one value line
+ * per header, in the same order. `headers` lists every header the bank uses, so the run is found
+ * whatever subset an email has.
+ */
+export function column(ctx: Ctx, field: string, header: string, headers: string[]): string | undefined {
+  const known = headers.map(plain)
+  const lines = ctx.doc.lines
+  for (let i = 0; i < lines.length; i++) {
+    if (!known.includes(plain(lines[i]))) continue
+    let end = i
+    while (end < lines.length && known.includes(plain(lines[end]))) end++
+    const k = lines.slice(i, end).map(plain).indexOf(plain(header))
+    const value = k >= 0 ? lines[end + k]?.trim() : undefined
+    if (value) {
+      ctx.trace.push({ field, rule: `column:${header}`, value })
+      return value
+    }
+    i = end
+  }
+  return undefined
+}
+
 export const subject = (ctx: Ctx, pattern: RegExp) => pattern.test(ctx.email.subject)
 
 /** Last four digits of a masked or full account/card number ("***2822", "53*****7108", "1234567890"). */
