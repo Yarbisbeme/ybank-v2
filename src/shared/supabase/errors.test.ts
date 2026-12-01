@@ -2,11 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { dbErrorText, readDbError } from './errors'
 
 describe('readDbError', () => {
-  it('reads a keyed database error: key, parameters and Spanish fallback', () => {
+  it('reads a coded database error: code and parameters from details, text from message', () => {
     const error = {
-      message: 'ybank.account_digits_taken',
-      details: '{"last4": "1111"}',
-      hint: 'Otra cuenta en esa moneda ya termina en 1111',
+      message: 'Otra cuenta en esa moneda ya termina en 1111',
+      details: '{"code": "ybank.account_digits_taken", "params": {"last4": "1111"}}',
     }
     expect(readDbError(error)).toEqual({
       key: 'ybank.account_digits_taken',
@@ -17,15 +16,17 @@ describe('readDbError', () => {
   })
 
   it('keeps other errors as they are', () => {
-    expect(readDbError({ message: 'Failed to fetch', details: null, hint: null })).toEqual({ key: null, params: {}, text: 'Failed to fetch' })
+    expect(readDbError({ message: 'Failed to fetch', details: null })).toEqual({ key: null, params: {}, text: 'Failed to fetch' })
+    expect(readDbError({ message: 'duplicate key', details: 'Key (id)=(1) already exists.' })).toEqual({ key: null, params: {}, text: 'duplicate key' })
     expect(dbErrorText(null)).toBe('Error desconocido')
   })
 
-  it('a key without hint or with bad details still shows something', () => {
-    expect(readDbError({ message: 'ybank.card_not_found', details: 'not json', hint: null })).toEqual({
+  it('ignores details that look like a code but are not one of ours', () => {
+    expect(readDbError({ message: 'x', details: '{"code": "other.thing", "params": {}}' }).key).toBeNull()
+    expect(readDbError({ message: 'x', details: '{"code": "ybank.card_not_found", "params": [1]}' })).toEqual({
       key: 'ybank.card_not_found',
       params: {},
-      text: 'ybank.card_not_found',
+      text: 'x',
     })
   })
 })

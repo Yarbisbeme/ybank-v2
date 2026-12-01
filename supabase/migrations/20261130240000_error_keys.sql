@@ -1,10 +1,13 @@
 -- Stable error keys for i18n (doc 07 P6, agreed with the UI session).
 --
 -- Every error a public function raises now carries:
---   MESSAGE = 'ybank.<snake_case>'   stable key; the translation catalogs use it as is
---   DETAIL  = jsonb of parameters    names match the catalog placeholders ({last4}, {currency}…)
---   HINT    = Spanish text           fallback while a screen does not translate yet
+--   MESSAGE = the Spanish text, as before   any client that shows error.message keeps working
+--   DETAIL  = {"code": "ybank.<snake_case>", "params": {...}}
+--             code: stable key, used as is by the translation catalogs (web and mobile)
+--             params: names match the catalog placeholders ({last4}, {currency}…)
 -- and keeps its previous SQLSTATE, so callers that catch by condition behave the same.
+-- Backward compatible by design: a screen or app that does not translate yet still shows
+-- readable text, never a raw key.
 -- Only the RAISE statements change; every function body is otherwise identical
 -- (generated from pg_get_functiondef). supabase/tests/error_keys.test.sql fails if a RAISE
 -- without a key appears in a public function.
@@ -15,7 +18,10 @@ LANGUAGE plpgsql
 SET search_path = ''
 AS $$
 BEGIN
-  RAISE EXCEPTION USING MESSAGE = p_key, ERRCODE = p_errcode, DETAIL = p_params::text, HINT = p_hint;
+  RAISE EXCEPTION USING
+    MESSAGE = p_hint,
+    ERRCODE = p_errcode,
+    DETAIL = jsonb_build_object('code', p_key, 'params', coalesce(p_params, '{}'::jsonb))::text;
 END $$;
 
 -- Callable by everyone: functions that run with the caller's rights (save_transaction as the
@@ -349,7 +355,6 @@ DECLARE
   v_code text;
   v_params jsonb;
   v_detail text;
-  v_hint text;
 BEGIN
   SELECT e.user_id INTO v_user FROM public.inbound_emails e WHERE e.id = p_email_id;
   IF NOT FOUND THEN
@@ -378,15 +383,16 @@ BEGIN
       EXCEPTION WHEN OTHERS THEN
         -- Never lost, never guessed: the user sees why and decides. A keyed error gives the
         -- screen a code + parameters to translate, and keeps its Spanish text as the reason.
-        GET STACKED DIAGNOSTICS v_detail = PG_EXCEPTION_DETAIL, v_hint = PG_EXCEPTION_HINT;
+        GET STACKED DIAGNOSTICS v_detail = PG_EXCEPTION_DETAIL;
         v_final := 'needs_review';
-        IF SQLERRM LIKE 'ybank.%' THEN
-          v_code := substr(SQLERRM, 7);
-          v_params := nullif(v_detail, '')::jsonb;
-          v_reason := coalesce(nullif(v_hint, ''), SQLERRM);
+        v_reason := SQLERRM;
+        -- app_error's DETAIL is jsonb text, so its keys come out sorted: {"code": ..., "params": ...}.
+        -- Checked before casting so a foreign, non-JSON detail cannot break this handler.
+        IF v_detail LIKE '{"code": "ybank.%' THEN
+          v_code := substr((v_detail::jsonb)->>'code', 7);
+          v_params := (v_detail::jsonb)->'params';
         ELSE
           v_code := 'unexpected_error';
-          v_reason := SQLERRM;
         END IF;
       END;
     END IF;
