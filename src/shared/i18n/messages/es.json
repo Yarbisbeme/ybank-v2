@@ -400,7 +400,14 @@
     "datePicker": "Selector de fecha",
     "prevMonth": "Mes anterior",
     "nextMonth": "Mes siguiente",
-    "since": "Desde {date}"
+    "since": "Desde {date}",
+    "close": "Cerrar",
+    "confirm": "Confirmar",
+    "cancel": "Cancelar",
+    "switchCurrency": "Cambiar moneda a {currency}",
+    "addTags": "Agregar etiquetas...",
+    "suggestedTags": "Etiquetas sugeridas",
+    "createTag": "Crear etiqueta “{name}”"
   },
   "movements": {
     "title": "Movimientos",
@@ -468,6 +475,92 @@
       "open": "Abrir buzón →",
       "drafts": "{count, plural, one {# recibo del banco esperando tu visto bueno} other {# recibos del banco esperando tu visto bueno}}",
       "notices": "{count, plural, one {Tienes # aviso en tu buzón} other {Tienes # avisos en tu buzón}}"
+    }
+  },
+  "movementForm": {
+    "titles": {
+      "loading": "Cargando...",
+      "fromEmail": "Registrar desde el correo",
+      "new": "Nuevo movimiento",
+      "detail": "Detalle del movimiento",
+      "edit": "Editar movimiento"
+    },
+    "loading": "Cargando movimiento",
+    "types": {
+      "expense": "Salida",
+      "income": "Entrada",
+      "transfer": "Traspaso"
+    },
+    "typeLabel": "Tipo de movimiento",
+    "amount": "Importe",
+    "amountSplit": "Monto desglosado",
+    "account": "Cuenta",
+    "sourceAccount": "Cuenta origen",
+    "chooseAccount": "Seleccionar cuenta...",
+    "accountCurrency": "Moneda de la cuenta",
+    "destination": "Cuenta destino",
+    "chooseDestination": "Seleccionar destino...",
+    "destinationCurrency": "Moneda del destino",
+    "cash": "Efectivo",
+    "mainCategory": "Principal",
+    "category": "Categoría",
+    "searchCategory": "Buscar categoría...",
+    "split": "Desglosar recibo",
+    "closeSplit": "Cerrar desglose",
+    "splitCategoriesBelow": "Las categorías se asignan por ítem abajo.",
+    "rate": "Tasa (DOP por USD)",
+    "rateHint": "La del comprobante del banco, si la tienes.",
+    "arrives": "Llega ≈ <strong>{amount}</strong> a {account}",
+    "taxRate": "Más la comisión DGII ({rate} %)",
+    "noTax": "Sin comisión DGII",
+    "date": "Fecha",
+    "tags": "Etiquetas",
+    "description": "Descripción",
+    "descriptionPlaceholder": "Nota u observación...",
+    "delete": "Eliminar",
+    "deleteMovement": "Eliminar movimiento",
+    "deleteConfirm": "Esta acción eliminará el movimiento de forma permanente y ajustará el saldo de la cuenta.",
+    "saving": "Guardando...",
+    "saveChanges": "Guardar cambios",
+    "create": "Registrar movimiento",
+    "savedFromEmail": "Movimiento registrado desde el correo",
+    "errors": {
+      "splitTotal": "La suma del desglose no coincide con el monto total.",
+      "splitCategories": "Todos los ítems del desglose deben tener una categoría.",
+      "rate": "Escribe la tasa de cambio del comprobante."
+    },
+    "splitSection": {
+      "title": "Desglose de recibo",
+      "addItem": "Añadir ítem",
+      "splitTotal": "Desglosado",
+      "target": "Objetivo",
+      "balanced": "Cuadra",
+      "missing": "Faltan {amount}",
+      "over": "Sobran {amount}",
+      "itemName": "Concepto del ítem",
+      "itemPlaceholder": "Ej. Leche, pan, café",
+      "itemCategory": "Categoría del ítem",
+      "categoryPlaceholder": "Categoría...",
+      "itemAmount": "Importe del ítem",
+      "removeItem": "Eliminar ítem"
+    },
+    "detail": {
+      "noDescription": "Movimiento sin descripción",
+      "editTransfer": "Editar traspaso",
+      "editMovement": "Editar movimiento",
+      "origin": "Origen",
+      "destination": "Destino",
+      "account": "Cuenta",
+      "category": "Categoría",
+      "unknownAccount": "Cuenta desconocida",
+      "destinationFallback": "Cuenta destino",
+      "multipleCategories": "Múltiples categorías",
+      "items": "Desglose de ítems",
+      "breakdown": "Desglose",
+      "noItems": "Sin ítems registrados",
+      "noItemsBody": "Este movimiento no tiene desglose por recibo.",
+      "item": "Ítem",
+      "noCategory": "Sin categoría"
     }
   }
 }

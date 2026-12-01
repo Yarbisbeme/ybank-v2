@@ -1,6 +1,7 @@
 'use client';
 
 import { Trash2 } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { IconButton, type CurrencyCode } from '@/components/atoms';
 import { AmountInput } from './AmountInput';
@@ -37,6 +38,7 @@ export function SplitRow({
   onAmountEnter,
   className,
 }: SplitRowProps) {
+  const t = useTranslations('movementForm.splitSection');
   return (
     <div
       className={cn(
@@ -47,8 +49,8 @@ export function SplitRow({
       <div className="md:col-span-5">
         <TextInput
           value={item.name}
-          placeholder="Ej. Leche, pan, café"
-          aria-label="Concepto del ítem"
+          placeholder={t('itemPlaceholder')}
+          aria-label={t('itemName')}
           onChange={(e) => onChange({ name: e.target.value })}
         />
       </div>
@@ -57,8 +59,8 @@ export function SplitRow({
         <SearchSelect
           options={categoryOptions}
           value={item.categoryId}
-          placeholder="Categoría..."
-          aria-label="Categoría del ítem"
+          placeholder={t('categoryPlaceholder')}
+          aria-label={t('itemCategory')}
           onChange={(categoryId) => onChange({ categoryId })}
         />
       </div>
@@ -67,7 +69,7 @@ export function SplitRow({
         <AmountInput
           value={item.amount}
           currency={currency}
-          aria-label="Importe del ítem"
+          aria-label={t('itemAmount')}
           onChange={(amount) => onChange({ amount })}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && onAmountEnter) {
@@ -82,7 +84,7 @@ export function SplitRow({
           variant="danger"
           size="sm"
           disabled={!canRemove}
-          aria-label="Eliminar ítem"
+          aria-label={t('removeItem')}
           onClick={onRemove}
         >
           <Trash2 size={16} strokeWidth={2} />

@@ -1,6 +1,7 @@
 'use client';
 
 import { forwardRef } from 'react';
+import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import type { CurrencyCode } from '@/components/atoms';
 import { sanitizeAmountInput } from './amount-input';
@@ -41,6 +42,7 @@ export const AmountInput = forwardRef<HTMLInputElement, AmountInputProps>(
     },
     ref,
   ) => {
+    const tc = useTranslations('common');
     const nextCurrency: CurrencyCode = currency === 'DOP' ? 'USD' : 'DOP';
 
     if (variant === 'hero') {
@@ -63,7 +65,7 @@ export const AmountInput = forwardRef<HTMLInputElement, AmountInputProps>(
                 type="button"
                 disabled={disabled}
                 onClick={() => onCurrencyChange(nextCurrency)}
-                aria-label={`Cambiar moneda a ${nextCurrency}`}
+                aria-label={tc('switchCurrency', { currency: nextCurrency })}
                 className="title-s text-action hover:text-action-press shrink-0 cursor-pointer disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2 rounded-chip"
               >
                 {currency}
@@ -108,7 +110,7 @@ export const AmountInput = forwardRef<HTMLInputElement, AmountInputProps>(
             type="button"
             disabled={disabled}
             onClick={() => onCurrencyChange(nextCurrency)}
-            aria-label={`Cambiar moneda a ${nextCurrency}`}
+            aria-label={tc('switchCurrency', { currency: nextCurrency })}
             className="label text-action hover:text-action-press pr-2.5 mr-2.5 border-r border-line shrink-0 cursor-pointer disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2 rounded-chip"
           >
             {currency}

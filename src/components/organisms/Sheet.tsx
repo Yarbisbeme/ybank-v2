@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { useTranslations } from 'next-intl';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button, IconButton } from '@/components/atoms';
@@ -55,6 +56,7 @@ export function Sheet({
   bodyClassName,
   className,
 }: SheetProps) {
+  const tc = useTranslations('common');
   const titleId = useId();
   const descriptionId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -193,7 +195,7 @@ export function Sheet({
             <IconButton
               variant="ghost"
               size="sm"
-              aria-label="Cerrar"
+              aria-label={tc('close')}
               onClick={onClose}
             >
               <X size={18} strokeWidth={2} />
@@ -204,7 +206,7 @@ export function Sheet({
             <IconButton
               variant="ghost"
               size="sm"
-              aria-label="Cerrar"
+              aria-label={tc('close')}
               onClick={onClose}
             >
               <X size={18} strokeWidth={2} />
@@ -244,11 +246,12 @@ export function ConfirmDialog({
   onConfirm,
   title,
   description,
-  confirmLabel = 'Confirmar',
-  cancelLabel = 'Cancelar',
+  confirmLabel,
+  cancelLabel,
   tone = 'primary',
   loading = false,
 }: ConfirmDialogProps) {
+  const tc = useTranslations('common');
   return (
     <Sheet
       open={open}
@@ -258,14 +261,14 @@ export function ConfirmDialog({
       footer={
         <>
           <Button variant="secondary" disabled={loading} onClick={onClose}>
-            {cancelLabel}
+            {cancelLabel ?? tc('cancel')}
           </Button>
           <Button
             variant={tone === 'danger' ? 'danger' : 'primary'}
             loading={loading}
             onClick={onConfirm}
           >
-            {confirmLabel}
+            {confirmLabel ?? tc('confirm')}
           </Button>
         </>
       }
