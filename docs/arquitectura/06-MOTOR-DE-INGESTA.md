@@ -439,6 +439,22 @@ La app de Gmail del celular no permite configurar el reenvío automático, pero 
 - **Prueba:** cada muestra anonimizada, reenviada como lo hace Gmail en inglés y en español, debe dar el mismo evento que el original (`forward/unwrap.test.ts`).
 - **Riesgo conocido:** si el mismo correo llegó también por el filtro automático, el reenvío aparece como un pendiente más; el usuario lo descarta. Detectar ese duplicado queda pendiente.
 
+### 5.8 Origen de cada movimiento (`transactions.origin`, `20261201200000_transaction_origin.sql`) ✅
+
+Quién **creó** el movimiento. Lo fija la base de datos una sola vez; editarlo después no lo cambia, y un `UPDATE` que intente cambiarlo lo conserva (`trg_transactions_keep_origin`): nadie puede hacer pasar algo escrito a mano por un correo del banco.
+
+| `origin` | Quién | Cómo lo sabe la BD |
+|---|---|---|
+| `manual` | La persona lo escribió en la app | Por defecto en `save_transaction` |
+| `email_auto` | El lector lo registró solo desde un correo | `ingest_bank_transaction` marca `ybank.origin` durante la llamada |
+| `email_reviewed` | Vino de un correo y la persona lo confirmó en el buzón | `confirm_inbound_email` marca `ybank.origin` |
+| `adjustment` | Ajuste de saldo | `set_account_balance` |
+
+- La marca `ybank.origin` es local a la transacción de la base de datos y solo la ponen esas funciones; una petición de la app no puede ponerla.
+- Un movimiento escrito a mano con el que luego se empareja un correo sigue siendo `manual` (el correo queda enlazado).
+- Filas anteriores: ajustes por `is_balance_adjustment`; de correo, `email_reviewed` si el correo se resolvió más de 10 minutos después de llegar, si no `email_auto` (no se guardaba quién lo resolvió; en producción no había ninguna). El relleno corrió con el disparador de saldos apagado: no tocó saldos, clasificaciones ni `updated_at` (verificado con una foto antes/después).
+- La UI puede mostrarlo en el detalle del movimiento (pendiente de la sesión de pantallas).
+
 ## 6. IA: solo como asistente, nunca como fuente de verdad
 
 - Opcional, en la capa gratuita de Gemini.
