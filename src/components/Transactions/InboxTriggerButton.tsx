@@ -18,7 +18,8 @@ export function InboxTriggerButton() {
       <IconButton
         variant="surface"
         size="md"
-        aria-label={t('header.inbox')}
+        // The badge is aria-hidden: the count is spoken through the label instead.
+        aria-label={t('header.inbox', { count })}
         onClick={openInbox}
       >
         <Inbox size={18} strokeWidth={2} />

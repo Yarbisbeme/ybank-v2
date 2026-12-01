@@ -24,7 +24,7 @@
     "greeting": "Hola, {name}",
     "search": "Buscar movimientos, tarjetas…",
     "searchLabel": "Buscar",
-    "inbox": "Abrir buzón",
+    "inbox": "{count, plural, =0 {Abrir buzón} one {Abrir buzón, # pendiente} other {Abrir buzón, # pendientes}}",
     "profileLink": "Mi perfil y ajustes",
     "themeToLight": "Cambiar a tema claro",
     "themeToDark": "Cambiar a tema oscuro"
