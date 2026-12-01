@@ -4,8 +4,9 @@ import { createSupabaseClient } from '@/lib/supabase/createServerClient'
 import { ProfileUpdateInput } from '@/types'
 import { PROFILE_COLUMNS } from '@/lib/profile-columns'
 import { fetchProfile } from '@/lib/queries/reads'
-import { getFirstError, profileUpdateSchema } from '@/lib/validation'
-import { dbErrorText } from '@/shared/supabase/errors'
+import { profileUpdateSchema } from '@/lib/validation'
+import { failure } from '@/i18n/action-errors'
+import { dbErrorRef, errorRef, zodErrorRef } from '@/shared/i18n/errors'
 
 export async function getProfile() {
   const supabase = await createSupabaseClient()
@@ -19,12 +20,12 @@ export async function updateProfile(payload: ProfileUpdateInput) {
   // Validated and whitelisted: before, fields not copied by hand (goal, phone, bio) were silently
   // dropped while the screen said "saved" (audit spec 24).
   const parsed = profileUpdateSchema.safeParse(payload)
-  if (!parsed.success) return { success: false, error: getFirstError(parsed.error) }
+  if (!parsed.success) return failure(zodErrorRef(parsed.error))
 
   const supabase = await createSupabaseClient()
   const { data: { user } } = await supabase.auth.getUser()
 
-  if (!user) return { success: false, error: 'No autorizado' }
+  if (!user) return failure(errorRef('auth.unauthorized'))
 
   // Only defined fields are sent ("auto" already became "system" in the schema).
   const updateData = Object.fromEntries(Object.entries(parsed.data).filter(([, v]) => v !== undefined))
@@ -36,7 +37,7 @@ export async function updateProfile(payload: ProfileUpdateInput) {
     .select(PROFILE_COLUMNS) 
     .single()
 
-  if (error) return { success: false, error: dbErrorText(error) }
+  if (error) return failure(dbErrorRef(error))
   
-  return { success: true, data: JSON.parse(JSON.stringify(data)) }
+  return { success: true as const, data: JSON.parse(JSON.stringify(data)) }
 }
