@@ -25,6 +25,36 @@ export function reasonText(reason: string | null | undefined, status: string): s
   return STATUS_FALLBACK[status] ?? 'Revísalo antes de registrarlo.'
 }
 
+const CODE = /^[a-z0-9_]+$/
+
+export interface ReviewReason {
+  /** Catalog key (inbox.reasons.<code>); null for an old Spanish sentence with no code. */
+  code: string | null
+  params: Record<string, string>
+  /** What to show when a language has no words for the code: the DB's own (Spanish) text. */
+  text: string
+}
+
+/**
+ * Why an email is in the inbox, for any language (doc 07 P7): the DB's reason_code and
+ * reason_params when it has them; older rows fall back to their reason (when it is a code) or to
+ * their status.
+ */
+export function reviewReason(
+  row: Pick<ReviewRow, 'status' | 'reason'> & Partial<Pick<ReviewRow, 'reason_code' | 'reason_params'>>,
+): ReviewReason {
+  const text = reasonText(row.reason, row.status)
+  const legacy = row.reason && CODE.test(row.reason) ? row.reason : null
+  const code = row.reason_code ?? legacy ?? (row.reason ? null : row.status)
+  const params: Record<string, string> = {}
+  if (row.reason_params && typeof row.reason_params === 'object' && !Array.isArray(row.reason_params)) {
+    for (const [key, value] of Object.entries(row.reason_params as Record<string, unknown>)) {
+      if (typeof value === 'string' || typeof value === 'number') params[key] = String(value)
+    }
+  }
+  return { code, params, text }
+}
+
 /** The part of the parser's BankEvent the screens use (doc 06 §4). */
 export interface ReviewEvent {
   eventType?: string
@@ -35,12 +65,17 @@ export interface ReviewEvent {
   counterpartyLast4?: string
   counterpartyName?: string
   merchant?: string
+  /** The sending bank's adapter code (institutions.bank_code). */
+  bankId?: string
 }
 
 export interface ReviewRow {
   id: string
   status: string
   reason: string | null
+  /** The reason as a catalog code and its params (migration 20261130240000). */
+  reason_code?: string | null
+  reason_params?: unknown
   subject: string | null
   received_at: string
   event: unknown
@@ -51,10 +86,11 @@ export interface ReviewItemView {
   /** NULL when the email could not be read: there is no amount to show. */
   amount: number | null
   currency: string
-  title: string
+  /** Null when the email names nothing: the screen says \"bank email\" in its language. */
+  title: string | null
   /** YYYY-MM-DD: when it happened per the email, else when the email arrived. */
   date: string
-  reason: string
+  reason: ReviewReason
 }
 
 export type ReviewItemKind = 'draft' | 'notice'
@@ -71,12 +107,13 @@ const NOTICE_ONLY_REASONS = new Set([
  * informative notices (declined, scheduled notice, unrecognized template, or failed parse).
  */
 export function reviewItemKind(
-  row: Pick<ReviewRow, 'status' | 'reason' | 'event'>,
+  row: Pick<ReviewRow, 'status' | 'reason' | 'event'> & Partial<Pick<ReviewRow, 'reason_code'>>,
 ): ReviewItemKind {
   if (row.status === 'failed' || row.status === 'unknown_template') {
     return 'notice'
   }
-  if (row.reason && NOTICE_ONLY_REASONS.has(row.reason)) {
+  const code = row.reason_code ?? row.reason
+  if (code && NOTICE_ONLY_REASONS.has(code)) {
     return 'notice'
   }
   const event = asEvent(row.event)
@@ -137,9 +174,9 @@ export function reviewItemView(row: ReviewRow): ReviewItemView {
     id: row.id,
     amount: amount !== null && Number.isFinite(amount) ? amount : null,
     currency: event?.currency ?? 'DOP',
-    title: event?.merchant || event?.counterpartyName || row.subject || 'Correo del banco',
+    title: event?.merchant || event?.counterpartyName || row.subject || null,
     date: event?.occurredOn ?? row.received_at.slice(0, 10),
-    reason: reasonText(row.reason, row.status),
+    reason: reviewReason(row),
   }
 }
 
@@ -160,8 +197,26 @@ const TYPE_BY_EVENT: Record<string, MovementType> = {
 interface AccountLike {
   id: string
   currency: string
+  type?: string | null
   last_4_digits?: string | null
   is_active?: boolean | null
+  institution?: { bank_code?: string | null } | null
+}
+
+/**
+ * The email names no account: the person's only active checking/savings account at the sending
+ * bank in that currency (the rule ingest_find_bank_account applies in the DB), else ''.
+ */
+function accountAtBank(bankId: string | undefined, currency: string | undefined, accounts: AccountLike[]): string {
+  if (!bankId) return ''
+  const matches = accounts.filter(
+    (a) =>
+      a.is_active !== false &&
+      (a.type === 'savings' || a.type === 'checking') &&
+      (!currency || a.currency === currency) &&
+      a.institution?.bank_code === bankId,
+  )
+  return matches.length === 1 ? matches[0].id : ''
 }
 
 /** The one active account in that currency ending in those digits (own or learned), else ''. */
@@ -201,9 +256,77 @@ export function prefillFromEvent(
     type,
     amount: Number(event.amount) || 0,
     date: event.occurredOn ?? '',
-    account_id: accountFor(event.accountLast4, event.currency, accounts, aliases),
+    account_id:
+      accountFor(event.accountLast4, event.currency, accounts, aliases) ||
+      (event.accountLast4 ? '' : accountAtBank(event.bankId, event.currency, accounts)),
     transfer_to_account_id:
       type === 'transfer' ? accountFor(event.counterpartyLast4, undefined, accounts, aliases) || null : null,
     description: event.merchant || event.counterpartyName || '',
+  }
+}
+
+export interface OwnAccountConfirmation {
+  /** The beneficiary nickname the email names ("ana apap"). */
+  nickname: string
+  /** The bank the nickname names, when it names exactly one. */
+  bankName: string | null
+  amount: number
+  currency: string
+  date: string
+  /** '' when it cannot be told: the person picks it. */
+  sourceAccountId: string
+  /** The DB's suggestion when the person can use it, else ''. */
+  destinationAccountId: string
+}
+
+/**
+ * "¿Es tu cuenta?" (doc 06 §5.6): a transfer to a nickname the DB thinks is one of the person's
+ * own accounts. Null for any other email.
+ */
+export function ownAccountConfirmation(
+  row: ReviewRow,
+  accounts: AccountLike[],
+  aliases: { account_id: string; last4: string }[],
+): OwnAccountConfirmation | null {
+  if (row.reason_code !== 'own_account_to_confirm') return null
+  const event = asEvent(row.event)
+  const amount = Number(event?.amount)
+  if (!event || !Number.isFinite(amount) || amount <= 0) return null
+  const params =
+    row.reason_params && typeof row.reason_params === 'object' ? (row.reason_params as Record<string, unknown>) : {}
+  const currency = event.currency ?? 'DOP'
+  const sourceAccountId =
+    accountFor(event.accountLast4, currency, accounts, aliases) ||
+    (event.accountLast4 ? '' : accountAtBank(event.bankId, currency, accounts))
+  const suggested = typeof params.suggestedAccountId === 'string' ? params.suggestedAccountId : ''
+  const usable = accounts.some(
+    (a) => a.id === suggested && a.is_active !== false && a.currency === currency && a.id !== sourceAccountId,
+  )
+  return {
+    nickname: typeof params.nickname === 'string' ? params.nickname : event.counterpartyName ?? '',
+    bankName: typeof params.bankName === 'string' ? params.bankName : null,
+    amount,
+    currency,
+    date: event.occurredOn ?? row.received_at.slice(0, 10),
+    sourceAccountId,
+    destinationAccountId: usable ? suggested : '',
+  }
+}
+
+/**
+ * What confirm_inbound_email records: "Sí, es mía" is a transfer between the two accounts (the DB
+ * then learns the nickname); "No, es de otra persona" (destination null) is a transfer out.
+ */
+export function ownAccountPayload(
+  confirmation: Pick<OwnAccountConfirmation, 'nickname' | 'amount' | 'date' | 'sourceAccountId'>,
+  destinationAccountId: string | null,
+) {
+  return {
+    type: 'transfer' as const,
+    accountId: confirmation.sourceAccountId,
+    destinationAccountId,
+    amount: confirmation.amount,
+    date: confirmation.date,
+    note: confirmation.nickname,
   }
 }

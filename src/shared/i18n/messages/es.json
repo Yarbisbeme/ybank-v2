@@ -477,6 +477,77 @@
       "notices": "{count, plural, one {Tienes # aviso en tu buzón} other {Tienes # avisos en tu buzón}}"
     }
   },
+  "inbox": {
+    "title": "Buzón",
+    "descPending": "Nada mueve tu saldo hasta que lo confirmes.",
+    "descClear": "Todo confirmado al momento.",
+    "clearBadge": "Buzón al día",
+    "clearTitle": "No tienes avisos pendientes",
+    "clearBody": "Cuando llegue un correo del banco que necesite confirmación, aparecerá aquí.",
+    "done": "Listo",
+    "noticesTitle": "Avisos del banco",
+    "hint": "Desliza a la derecha para anotar, a la izquierda para quitar · o usa los botones",
+    "fallbackTitle": "Correo del banco",
+    "receipt": {
+      "label": "Recibo del banco",
+      "previous": "Recibo anterior",
+      "next": "Siguiente recibo",
+      "position": "{current} de {total}",
+      "review": "Revisar y anotar",
+      "notExpense": "No fue un gasto",
+      "swipeRight": "Anotar →",
+      "swipeLeft": "← No anotar"
+    },
+    "note": {
+      "annotate": "Anotar",
+      "swipeAnnotate": "Anotar →",
+      "remove": "Quitar",
+      "swipeRemove": "← Quitar",
+      "done": "Listo",
+      "swipeDone": "← Listo"
+    },
+    "toasts": {
+      "draftRemoved": "Recibo quitado del buzón.",
+      "noticeRemoved": "Aviso quitado. Tus saldos no cambiaron.",
+      "undo": "Deshacer"
+    },
+    "own": {
+      "label": "Transferencia",
+      "question": "¿Es tu cuenta {bank}?",
+      "questionNoBank": "¿Va a una cuenta tuya?",
+      "body": "Si es tuya, se anota como traspaso entre tus cuentas y las próximas a «{nickname}» se reconocen solas.",
+      "from": "Desde",
+      "to": "Hacia",
+      "chooseAccount": "Elige la cuenta",
+      "yes": "Sí, es mía",
+      "no": "No, es de otra persona",
+      "savedOwn": "Anotado como traspaso entre tus cuentas.",
+      "savedOther": "Anotado como transferencia a otra persona."
+    },
+    "reasons": {
+      "declined": "El banco rechazó esta operación.",
+      "schedule_notice": "Es un aviso de un pago programado, no un movimiento.",
+      "gmail_forwarding_confirmation": "Es la confirmación de reenvío de Gmail.",
+      "paired_with_existing_movement": "Emparejado con un movimiento que ya existía.",
+      "unknown_sender": "No reconocemos al remitente {domain}.",
+      "unknown_template": "Aún no reconocemos este formato de correo.",
+      "extraction_failed": "Reconocimos el correo, pero no pudimos leer sus datos.",
+      "invalid_event": "Los datos del correo no están completos.",
+      "too_many_attempts": "No pudimos procesarlo después de varios intentos.",
+      "unexpected_error": "No pudimos leer este correo.",
+      "failed": "No pudimos leer este correo.",
+      "needs_review": "Revísalo antes de registrarlo.",
+      "own_account_to_confirm": "La transferencia a \"{nickname}\" parece ir a una cuenta tuya: confírmala",
+      "account_not_found_by_digits": "No encontramos una cuenta {currency} terminada en {last4}",
+      "account_missing_in_email": "El correo no dice la cuenta y no tienes una sola cuenta {currency} en este banco",
+      "event_incomplete": "Evento incompleto",
+      "no_cash_account": "Retiro de cajero: no hay una única cuenta de efectivo en {currency}",
+      "cross_currency_card_payment": "Pago de tarjeta entre monedas ({currency} desde una cuenta en {accountCurrency}): confírmalo con la tasa del banco",
+      "card_payment_without_card": "El pago de tarjeta no tiene una tarjeta de destino",
+      "counterparty_not_found": "No encontramos la otra cuenta del pago (terminada en {last4})",
+      "event_not_recordable": "Este tipo de aviso no se registra solo ({eventType})"
+    }
+  },
   "movementForm": {
     "titles": {
       "loading": "Cargando...",
