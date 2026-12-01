@@ -14,10 +14,14 @@ export function monthName(monthIndex: number, locale: Locale): string {
  * A local date (YYYY-MM-DD, AGENTS.md §9) as day and short month: "28 nov" / "Nov 28". Built from
  * its parts so no time zone can move it to another day.
  */
-export function shortDate(isoDate: string, locale: Locale): string {
+export function shortDate(isoDate: string, locale: Locale, options?: { withYear?: boolean }): string {
   const [y, m, d] = isoDate.slice(0, 10).split('-').map(Number)
   if (!y || !m || !d) return isoDate
-  return new Intl.DateTimeFormat(INTL_LOCALE[locale], { day: 'numeric', month: 'short' })
+  return new Intl.DateTimeFormat(INTL_LOCALE[locale], {
+    day: 'numeric',
+    month: 'short',
+    ...(options?.withYear ? { year: 'numeric' } : {}),
+  })
     .format(new Date(y, m - 1, d))
     .replace('.', '')
 }

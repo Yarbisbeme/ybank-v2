@@ -386,5 +386,88 @@
       "added": "Dígitos agregados.",
       "addedReprocess": "{count, plural, one {Dígitos agregados. # correo pendiente se vuelve a procesar.} other {Dígitos agregados. # correos pendientes se vuelven a procesar.}}"
     }
+  },
+  "common": {
+    "retry": "Reintentar",
+    "today": "Hoy",
+    "yesterday": "Ayer",
+    "thisMonth": "Este mes",
+    "lastMonth": "Mes pasado",
+    "noResults": "Sin resultados",
+    "openOptions": "Abrir opciones",
+    "closeOptions": "Cerrar opciones",
+    "pickDate": "Elegir fecha",
+    "datePicker": "Selector de fecha",
+    "prevMonth": "Mes anterior",
+    "nextMonth": "Mes siguiente",
+    "since": "Desde {date}"
+  },
+  "movements": {
+    "title": "Movimientos",
+    "listLabel": "Listado de movimientos",
+    "types": {
+      "all": "Todos",
+      "income": "Ingresos",
+      "expense": "Gastos",
+      "transfer": "Traspasos"
+    },
+    "filterByType": "Filtrar por tipo de movimiento",
+    "allCategories": "Todas las categorías",
+    "category": "Categoría...",
+    "filterByCategory": "Filtrar por categoría",
+    "dateRange": "Rango de fechas",
+    "filterByDate": "Filtrar por rango de fechas",
+    "search": "Buscar...",
+    "searchDescription": "Buscar descripción...",
+    "searchLabel": "Buscar movimientos",
+    "filters": "Filtros",
+    "filtersCount": "Filtros ({count})",
+    "filtersDot": "Filtros · {count}",
+    "clear": "Limpiar",
+    "loading": "Cargando movimientos",
+    "loadError": "No pudimos cargar los movimientos",
+    "checkConnection": "Revisa tu conexión e intenta de nuevo.",
+    "empty": {
+      "title": "No hay movimientos",
+      "body": "Cuando registres un ingreso, gasto o traspaso aparecerá aquí.",
+      "period": "No hay movimientos en este período",
+      "filtered": "Sin movimientos con esos filtros",
+      "account": "Esta cuenta aún no tiene movimientos",
+      "none": "Aún no hay movimientos registrados",
+      "filteredBody": "Prueba limpiando los filtros o ampliando el rango de fechas.",
+      "clearFilters": "Limpiar filtros",
+      "add": "Registrar movimiento"
+    },
+    "page": "Página {page} de {total}",
+    "pageTotal": "Página {page} de {total} · {count} en total",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "row": {
+      "movement": "Movimiento",
+      "split": "Desglosado",
+      "transfer": "Traspaso",
+      "to": "Hacia {name}",
+      "from": "Desde {name}",
+      "fromUnknown": "Desde otra cuenta",
+      "select": "Seleccionar {name}",
+      "selectFallback": "movimiento",
+      "showSplit": "Ver desglose",
+      "hideSplit": "Ocultar desglose",
+      "splitTitle": "Desglose ({items})",
+      "edit": "Editar"
+    },
+    "items": "{count, plural, one {# ítem} other {# ítems}}",
+    "selection": {
+      "region": "Resumen de movimientos seleccionados",
+      "all": "Todos",
+      "none": "Ninguno",
+      "clear": "Limpiar selección"
+    },
+    "review": {
+      "region": "Por revisar",
+      "open": "Abrir buzón →",
+      "drafts": "{count, plural, one {# recibo del banco esperando tu visto bueno} other {# recibos del banco esperando tu visto bueno}}",
+      "notices": "{count, plural, one {Tienes # aviso en tu buzón} other {Tienes # avisos en tu buzón}}"
+    }
   }
 }

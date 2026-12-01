@@ -94,6 +94,20 @@ test.describe.serial('Idioma de la app', () => {
     ).toHaveCount(0)
   })
 
+  test('Movimientos en inglés: filtros, calendario y lista', async ({ page }) => {
+    await signIn(page)
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    await page.goto('/transactions')
+    const list = page.getByRole('region', { name: 'Transaction list' })
+    await expect(list).toBeVisible()
+    await list.getByRole('button', { name: /^Filters/ }).click()
+    await expect(list.getByRole('radiogroup', { name: 'Filter by transaction type' }).getByRole('radio', { name: 'Income' })).toBeVisible()
+    await list.getByRole('button', { name: 'Filter by date range' }).click()
+    await expect(page.getByRole('dialog', { name: 'Date picker' }).getByRole('button', { name: 'This month' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByText(/Filtros|Rango de fechas|Ingresos|Este mes|Aún no hay movimientos|Página/)).toHaveCount(0)
+  })
+
   test('en otro navegador (sin cookie) arranca en el idioma del perfil', async ({ browser }) => {
     const context = await browser.newContext({ locale: 'es-DO' })
     const page = await context.newPage()

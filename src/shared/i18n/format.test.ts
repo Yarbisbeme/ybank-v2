@@ -16,6 +16,11 @@ describe('shortDate', () => {
     expect(shortDate('2026-12-01', 'es')).toBe('1 dic')
   })
 
+  it('with the year when asked (another year in a list)', () => {
+    expect(shortDate('2025-12-31', 'es', { withYear: true })).toBe('31 dic de 2025')
+    expect(shortDate('2025-12-31', 'en', { withYear: true })).toBe('Dec 31, 2025')
+  })
+
   it('anything that is not a date comes back as is', () => {
     expect(shortDate('mañana', 'es')).toBe('mañana')
   })
