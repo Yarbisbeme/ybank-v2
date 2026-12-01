@@ -370,7 +370,9 @@ export interface SmartRateResult {
   baseRate: number;       
   margin: number;         
   operation: Operation; 
-  institutionName: string; 
+  institutionName: string;
+  /** RD date of the market rate behind it. */
+  rateDate?: string;
 }
 
 export interface ModalState {

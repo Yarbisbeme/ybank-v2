@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { Account, Category, CategoryTree, Tag } from '@/types'
+import { Operation, type Account, type Category, type CategoryTree, type SmartRateResult, type Tag } from '@/types'
 import type { ExtendedGetTransactionsParams } from '@/types/database.types'
 import { PROFILE_COLUMNS } from '@/lib/profile-columns'
 import { dbErrorText } from '@/shared/supabase/errors'
@@ -259,4 +259,30 @@ export async function fetchProfile(supabase: SupabaseClient, userId: string) {
 
   if (error) throw error
   return data
+}
+
+/**
+ * The bank's USD rate (market rate +/- its spread), computed in Postgres (exchange_rate_quote).
+ * Null when there is no recent market rate: callers show currencies apart instead of guessing.
+ */
+export async function fetchRateQuote(
+  supabase: SupabaseClient,
+  institutionId: string,
+  operation: Operation = Operation.SELL,
+): Promise<SmartRateResult | null> {
+  const { data, error } = await supabase.rpc('exchange_rate_quote', {
+    p_institution: institutionId,
+    p_operation: operation,
+  })
+  if (error) throw new Error(dbErrorText(error))
+  if (!data) return null
+  const quote = data as Record<string, unknown>
+  return {
+    rate: Number(quote.rate),
+    baseRate: Number(quote.baseRate),
+    margin: Number(quote.margin),
+    operation: quote.operation === Operation.BUY ? Operation.BUY : Operation.SELL,
+    institutionName: typeof quote.institutionName === 'string' ? quote.institutionName : '',
+    rateDate: typeof quote.rateDate === 'string' ? quote.rateDate : undefined,
+  }
 }

@@ -1,8 +1,7 @@
 'use server'
 
-import { Account, Operation } from '@/types'
+import { Account } from '@/types'
 import { createSupabaseClient } from '@/lib/supabase/createServerClient'
-import { getSmartRate } from '@/services/rates'
 import { createAccountSchema, updateAccountSchema, getFirstError, CREDIT_LIMIT_REQUIRED } from '@/lib/validation'
 import { planCardSave } from '@/lib/dual-card-form'
 import { ACCOUNT_SELECT_QUERY, fetchAccounts } from '@/lib/queries/reads'
@@ -50,8 +49,6 @@ export async function createAccount(input: any) {
   // them in one call, deriving the opening debts in Postgres. It does not take the card's style,
   // which is not money, so the style is saved right after.
   if (valid.type === 'credit_card' && valid.dollar_side?.mode === 'create') {
-    const usdRate = valid.usd_rate ?? (await getSmartRate(valid.institution_id || '', Operation.SELL))?.rate
-    if (!usdRate) return { success: false, error: 'No hay tasa de cambio para calcular el disponible. Intenta más tarde.' }
     const { data: cardId, error: createError } = await supabase.rpc('create_credit_card', {
       p: {
         name: valid.name,
@@ -61,7 +58,8 @@ export async function createAccount(input: any) {
         available: valid.available_balance ?? null,
         dual: true,
         debt_secondary: valid.debt_secondary ?? 0,
-        usd_rate: usdRate,
+        // Without a rate from the form, Postgres uses the bank's (bank_rate).
+        usd_rate: valid.usd_rate ?? null,
         last_4_digits: valid.last_4_digits || null,
         network: valid.network ?? null,
         cutoff_day: valid.cutoff_day ?? null,
@@ -196,9 +194,6 @@ export async function updateAccount(accountId: string, input: any) {
       availableTouched: available_balance !== undefined,
       debtTouched: debt_secondary !== undefined,
     })
-    const rate = async () =>
-      usd_rate ?? (await getSmartRate(stored.institution_id || '', Operation.SELL))?.rate ?? null
-
     for (const step of steps) {
       if (step === 'create_secondary') {
         const { data: card } = await supabase
@@ -237,14 +232,12 @@ export async function updateAccount(accountId: string, input: any) {
           .eq('id', dollar_side.account_id)
         if (syncError) return { success: false, error: dbErrorText(syncError) }
       } else if (step === 'set_card_balances') {
-        const usdRate = await rate()
-        if (!usdRate) return { success: false, error: 'No hay tasa de cambio para calcular el disponible. Intenta más tarde.' }
         const { error } = await supabase.rpc('set_card_balances', {
           p_card_id: accountId,
           p_available: available_balance as number,
           // A side created in this save already holds its debt.
           p_debt_secondary: dollar_side?.mode === 'create' ? null : debt_secondary ?? null,
-          p_usd_rate: usdRate,
+          p_usd_rate: usd_rate ?? undefined,
         })
         if (error) return { success: false, error: dbErrorText(error) }
         adjusted = true
