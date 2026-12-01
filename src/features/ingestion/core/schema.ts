@@ -65,5 +65,7 @@ export interface ParseResult {
   templateId?: string
   /** Why an email was ignored (OTP, promotion…) or sent to review. */
   reason?: string
+  /** A link the user must open (Gmail's forwarding confirmation; Google hosts only). */
+  actionUrl?: string
   trace: TraceEntry[]
 }
