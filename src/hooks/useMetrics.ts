@@ -10,6 +10,7 @@ import { creditFaceFromSummary, type CardSummaryRow, type CreditFace } from '@/l
 import type { Account } from '@/types';
 import type { CardCycleRow } from '@/lib/card-payment';
 import { dbErrorText } from '@/shared/supabase/errors';
+import type { Database } from '@/shared/supabase/database.types';
 
 /** Monthly metrics of one account, computed in Postgres over all of its movements. */
 export function useAccountMonthMetrics(accountId: string | null | undefined) {
@@ -109,6 +110,25 @@ export function useCreditCardCycle(cardId: string | null | undefined) {
       });
       if (error) throw new Error(dbErrorText(error));
       return ((data as CardCycleRow[] | null) ?? [])[0] ?? null;
+    },
+  });
+}
+
+export type CreditHealthRow = Database['public']['Functions']['credit_health']['Returns'][number];
+
+/**
+ * credit_health (Postgres, doc 09 H1–H6) in the currency shown: limits and debt of every active
+ * card added up at each bank's rate, the % used and the days to the nearest cutoff. With
+ * rate_missing the totals are NULL: nothing is mixed or invented here.
+ */
+export function useCreditHealth(currency: string) {
+  const day = toIsoDate(new Date());
+  return useQuery({
+    queryKey: metricsKeys.creditHealth(currency, day),
+    queryFn: async (): Promise<CreditHealthRow | null> => {
+      const { data, error } = await getSupabaseBrowserClient().rpc('credit_health', { p_currency: currency });
+      if (error) throw new Error(dbErrorText(error));
+      return (data ?? [])[0] ?? null;
     },
   });
 }

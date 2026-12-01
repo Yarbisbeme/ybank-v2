@@ -11,7 +11,9 @@ const withPWA = withPWAInit({
   register: true,
   cacheOnFrontEndNav: true,
   aggressiveFrontEndNavCaching: true,
-  reloadOnOnline: true,
+  // A full reload when the connection comes back threw away a half-filled form (doc 07 O1).
+  // TanStack Query already refetches on reconnect, and offline list results refetch themselves.
+  reloadOnOnline: false,
   workboxOptions: {
     runtimeCaching: [
       {

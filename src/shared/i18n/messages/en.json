@@ -412,7 +412,7 @@
       "optimal": "Good pace: you stay under 30% of your limits.",
       "elevated": "You are past the recommended 30%; slow down new charges before the statement date.",
       "risk": "You are using more than 60% of your limit. A payment would bring it down.",
-      "cutoffSoon": "{days, plural, one {Your statement closes in # day; paying before it closes helps.} other {Your statement closes in # days; paying before it closes helps.}}"
+      "cutoffSoon": "{days, plural, =0 {Your statement closes today; paying before it closes helps.} =1 {Your statement closes tomorrow; paying before it closes helps.} other {Your statement closes in # days; paying before it closes helps.}}"
     }
   },
   "cards": {
@@ -858,6 +858,7 @@
     "searchDescription": "Search description...",
     "searchLabel": "Search transactions",
     "filters": "Filters",
+    "offlineFiltering": "Offline: searching the transactions saved on this device.",
     "filtersCount": "Filters ({count})",
     "filtersDot": "Filters · {count}",
     "clear": "Clear",
@@ -868,6 +869,8 @@
       "title": "No transactions",
       "body": "When you record income, an expense or a transfer it will show up here.",
       "period": "No transactions in this period",
+      "offline": "No transactions saved here match this filter",
+      "offlineBody": "When the connection is back, all your transactions will be searched.",
       "filtered": "No transactions match those filters",
       "account": "This account has no transactions yet",
       "none": "No transactions recorded yet",
@@ -1051,6 +1054,9 @@
     "deleteMovement": "Delete transaction",
     "deleteConfirm": "This will permanently delete the transaction and adjust the account's balance.",
     "saving": "Saving...",
+    "offline": "Offline",
+    "offlineHint": "You can fill it in; it can be saved when the connection is back.",
+    "offlineNotSaved": "Offline: the transaction was not saved. What you typed is still here.",
     "saveChanges": "Save changes",
     "create": "Add transaction",
     "savedFromEmail": "Transaction recorded from the email",

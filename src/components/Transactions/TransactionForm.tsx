@@ -34,6 +34,7 @@ import {
 import { ConfirmDialog } from '@/components/organisms';
 import ExpenseSplitSection from './ExpenseSplitSection';
 import { transferSourceAmount } from '@/lib/transfer-amount';
+import { useIsOnline } from '@/hooks/useIsOnline';
 
 type TxFormType = 'expense' | 'income' | 'transfer';
 
@@ -95,6 +96,9 @@ export default function TransactionForm({
   const { mutate: saveTx, isPending: isSaving } = useSaveTransaction();
   const { mutate: confirmEmail, isPending: isConfirming } = useConfirmInboundEmail();
   const isSubmitting = isSaving || isConfirming;
+  // Nothing is queued offline yet (doc 01 A.3 needs an idempotent save first): the button says
+  // so instead of spinning, and what was typed stays until the connection is back.
+  const isOnline = useIsOnline();
   const { mutate: deleteTx, isPending: isDeleting } = useDeleteTransaction();
 
   const [type, setType] = useState<TxFormType>(getSafeType(initialData?.type));
@@ -237,7 +241,7 @@ export default function TransactionForm({
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    if (isSubmitting) {
+    if (isSubmitting || !isOnline) {
       return;
     }
 
@@ -543,11 +547,17 @@ export default function TransactionForm({
             fullWidth
             loading={isSubmitting}
             loadingLabel={t('saving')}
-            disabled={isDeleting}
+            disabled={isDeleting || !isOnline}
+            aria-describedby={isOnline ? undefined : 'tx-form-offline'}
           >
-            {isEditing ? t('saveChanges') : t('create')}
+            {!isOnline ? t('offline') : isEditing ? t('saveChanges') : t('create')}
           </Button>
         </div>
+        {!isOnline ? (
+          <p id="tx-form-offline" role="status" className="small text-ink-2 -mt-2">
+            {t('offlineHint')}
+          </p>
+        ) : null}
       </form>
 
       <ConfirmDialog
