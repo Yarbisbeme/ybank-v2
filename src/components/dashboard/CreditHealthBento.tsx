@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import { useTranslations } from 'next-intl';
 import { useAccounts } from '@/hooks/useCatalogs';
 import { useModalStore } from '@/store/useModalStore';
 import { useYBankStore } from '@/store/useYBankStore';
@@ -13,6 +14,7 @@ export default function CreditHealthBento() {
   const { currency, preferredRate, isCalculatingRate } = useYBankStore();
   const { data: accounts = [], isLoading } = useAccounts();
   const openModal = useModalStore((state) => state.openModal);
+  const t = useTranslations('health');
 
   // One entry per card: the dollar side of a dual card is inside its summary.
   const cards = useMemo(
@@ -85,7 +87,7 @@ export default function CreditHealthBento() {
       isRateUnavailable={isRateUnavailable}
       hasCards={cards.length > 0}
       actionHref={cards.length > 0 ? '/accounts' : undefined}
-      actionLabel={cards.length > 0 ? 'Ver cómo mejorar' : 'Agregar tarjeta'}
+      actionLabel={cards.length > 0 ? t('improve') : t('addCard')}
       onAction={cards.length === 0 ? () => openModal('account') : undefined}
       className="h-full"
     />

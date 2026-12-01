@@ -70,7 +70,8 @@
     "breakdownTitle": "Where {month} went",
     "breakdownEmptyTitle": "No spending this month",
     "breakdownEmptyBody": "Once you record expenses, your top categories show up here.",
-    "uncategorized": "Other expenses"
+    "uncategorized": "Other expenses",
+    "outsideCapital": "{count, plural, one {# account outside capital} other {# accounts outside capital}}"
   },
   "health": {
     "title": "Financial health",

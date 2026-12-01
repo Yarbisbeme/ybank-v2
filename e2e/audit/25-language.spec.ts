@@ -47,6 +47,17 @@ test.describe.serial('Idioma de la app', () => {
     await expect(page.getByText(/DOP [\d,]+\.\d{2}/).first()).toBeVisible()
   })
 
+  test('Inicio en inglés: total, salud financiera, actividad y el mes en inglés', async ({ page }) => {
+    await signIn(page)
+    await expect(page.getByText(/^(Your total|Net balance)$/)).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Financial health' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Recent activity' })).toBeVisible()
+    const month = new Intl.DateTimeFormat('en-US', { month: 'long', timeZone: 'America/Santo_Domingo' }).format(new Date())
+    await expect(page.getByRole('heading', { name: `Where ${month} went` })).toBeVisible()
+    // Nothing of Inicio left in Spanish.
+    await expect(page.getByText(/Tienes en total|Salud financiera|Actividad reciente|En qué se fue/)).toHaveCount(0)
+  })
+
   test('en otro navegador (sin cookie) arranca en el idioma del perfil', async ({ browser }) => {
     const context = await browser.newContext({ locale: 'es-DO' })
     const page = await context.newPage()

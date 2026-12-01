@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import type { Account } from '@/types';
 import { useAccounts } from '@/hooks/useCatalogs';
 import { useDashboardSpending } from '@/hooks/useMetrics';
@@ -27,17 +28,17 @@ const CURRENCY_OPTIONS: { value: 'DOP' | 'USD'; label: string }[] = [
   { value: 'USD', label: 'USD' },
 ];
 
-const DEBT_OPTIONS: { value: 'without' | 'with'; label: string }[] = [
-  { value: 'without', label: 'Sin deudas' },
-  { value: 'with', label: 'Con deudas' },
-];
-
 /** Protagonist balance panel matching YBank 2.0 desktop-home without truncation. */
 export default function HeroBalance() {
   const { preferredRate, isCalculatingRate, updateRateContext } = useYBankStore();
   // Same preference as Ajustes → Moneda, saved in the profile.
   const { currency, setCurrency } = useCurrencyPreference();
   const [includeCredit, setIncludeCredit] = useState(false);
+  const tr = useTranslations('home');
+  const debtOptions: { value: 'without' | 'with'; label: string }[] = [
+    { value: 'without', label: tr('withoutDebts') },
+    { value: 'with', label: tr('withDebts') },
+  ];
 
   const { data: accounts = [], isLoading: isLoadingAccs } = useAccounts();
   // Complete figures from Postgres (the table only holds one page of movements).
@@ -104,7 +105,7 @@ export default function HeroBalance() {
   if (isLoadingAccs || isLoadingTx) {
     return (
       <div className="py-1 md:rounded-panel md:border md:border-line md:bg-surface md:p-6 flex flex-col gap-4 h-full">
-        <Skeleton variant="line" className="w-40" label="Cargando balance" />
+        <Skeleton variant="line" className="w-40" label={tr('loadingBalance')} />
         <Skeleton variant="tile" className="h-14" />
         <Skeleton variant="line" className="w-56" />
       </div>
@@ -113,13 +114,13 @@ export default function HeroBalance() {
 
   return (
     <section
-      aria-label="Balance general"
+      aria-label={tr('balanceRegion')}
       className="h-full flex flex-col justify-between gap-2 md:gap-5 py-1 md:rounded-panel md:border md:border-line md:bg-surface md:p-6"
     >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <span className="small md:body text-ink-2">
-                {includeCredit ? 'Balance neto' : 'Tienes en total'}
+                {includeCredit ? tr('net') : tr('total')}
               </span>
               {isCalculatingRate ? (
                 <YMark size={14} animation="loop" tone="action" />
@@ -128,16 +129,16 @@ export default function HeroBalance() {
 
         <div className="flex flex-wrap items-center gap-2">
                 <Segmented<'without' | 'with'>
-                  aria-label="Incluir deudas"
+                  aria-label={tr('includeDebts')}
                   size="sm"
-                  options={DEBT_OPTIONS}
+                  options={debtOptions}
                   value={includeCredit ? 'with' : 'without'}
                   onChange={(val) => setIncludeCredit(val === 'with')}
                 />
 
                 <div className="hidden md:block">
                   <Segmented<'DOP' | 'USD'>
-                    aria-label="Moneda de visualización"
+                    aria-label={tr('displayCurrency')}
                     size="sm"
                     options={CURRENCY_OPTIONS}
                     value={currency}
@@ -167,7 +168,7 @@ export default function HeroBalance() {
                   ) : (
                     <div className="flex items-baseline gap-2">
                       {total.kind === 'combined' ? (
-                        <span aria-label="aproximado" className="money-l text-ink-2">≈</span>
+                        <span aria-label={tr('approximate')} className="money-l text-ink-2">≈</span>
                       ) : null}
                       <Money
                         value={total.total}
@@ -180,16 +181,14 @@ export default function HeroBalance() {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="small md:body text-ink-2 tabular-nums">
                       {total.kind === 'combined'
-                        ? `Incluye ${total.included.map((o) => formatMoney(o.amount, { currency: o.currency as CurrencyCode })).join(' y ')} con la tasa del día`
+                        ? tr('includes', { amounts: total.included.map((o) => formatMoney(o.amount, { currency: o.currency as CurrencyCode })).join(tr('and')) })
                         : total.kind === 'separate'
-                          ? 'Sin tasa del día para combinar monedas'
-                          : `${includedVisibleCount} ${includedVisibleCount === 1 ? 'cuenta' : 'cuentas'}`}
+                          ? tr('noRate')
+                          : tr('accountsCount', { count: includedVisibleCount })}
                     </span>
                     {excludedVisibleCount > 0 ? (
                       <span className="rounded-chip border border-line bg-surface-sunk px-2 py-0.5 nav text-ink-2 tabular-nums">
-                        {excludedVisibleCount === 1
-                          ? '1 cuenta fuera del capital'
-                          : `${excludedVisibleCount} cuentas fuera del capital`}
+                        {tr('outsideCapital', { count: excludedVisibleCount })}
                       </span>
                     ) : null}
                   </div>
@@ -197,17 +196,17 @@ export default function HeroBalance() {
 
                 <div className="hidden md:flex flex-wrap items-center gap-x-10 gap-y-3 border-t border-line pt-4">
                   <div className="flex flex-col gap-0.5">
-                    <span className="label text-ink-2">Cuentas de ahorro</span>
+                    <span className="label text-ink-2">{tr('savingsAccounts')}</span>
                     <span className="title text-ink tabular-nums">{savingsCount}</span>
                   </div>
 
                   <div className="flex flex-col gap-0.5">
-                    <span className="label text-ink-2">Corriente y efectivo</span>
+                    <span className="label text-ink-2">{tr('checkingCash')}</span>
                     <span className="title text-ink tabular-nums">{liquidCount}</span>
                   </div>
 
                   <div className="flex flex-col gap-0.5">
-                    <span className="label text-ink-2">Este mes</span>
+                    <span className="label text-ink-2">{tr('thisMonth')}</span>
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="title text-ink tabular-nums">
                         {monthExpenses > 0
@@ -215,11 +214,11 @@ export default function HeroBalance() {
                           : formatMoney(0, { currency })}
                       </span>
                       {savingsDeltaPct !== null && savingsDeltaPct > 0 ? (
-                        <AchievementBadge label={`−${savingsDeltaPct}% vs mes ant.`} />
+                        <AchievementBadge label={tr('vsLastMonth', { percent: savingsDeltaPct })} />
                       ) : null}
                     </div>
                     {spendLeftOut.length > 0 ? (
-                      <span className="nav text-ink-2">Sin gastos en {spendLeftOut.join(' y ')} (sin tasa)</span>
+                      <span className="nav text-ink-2">{tr('spendLeftOut', { currencies: spendLeftOut.join(tr('and')) })}</span>
                     ) : null}
                   </div>
                 </div>

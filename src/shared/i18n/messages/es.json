@@ -70,7 +70,8 @@
     "breakdownTitle": "En qué se fue {month}",
     "breakdownEmptyTitle": "Sin gastos este mes",
     "breakdownEmptyBody": "Cuando registres gastos verás aquí tus categorías principales.",
-    "uncategorized": "Otros gastos"
+    "uncategorized": "Otros gastos",
+    "outsideCapital": "{count, plural, one {# cuenta fuera del capital} other {# cuentas fuera del capital}}"
   },
   "health": {
     "title": "Salud financiera",
