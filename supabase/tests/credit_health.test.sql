@@ -26,9 +26,11 @@ INSERT INTO public.accounts (id, user_id, name, type, currency, credit_limit, in
   ('f7000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000000f7', 'Visa dólares', 'credit_card', 'USD', 1000, -200, -200,
    extract(day from public.today_rd() + 5)::int, 20),
   ('f7000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-0000000000f7', 'Sin límite', 'credit_card', 'DOP', NULL, -50, -50, NULL, NULL);
--- User f8: one DOP card without a cutoff day.
+-- User f8: a DOP card without a cutoff day, and one with a cutoff tomorrow but no debt.
 INSERT INTO public.accounts (id, user_id, name, type, currency, credit_limit, initial_balance, current_balance, cutoff_day, payoff_day) VALUES
-  ('f8000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000f8', 'Mastercard', 'credit_card', 'DOP', 20000, -5000, -5000, NULL, NULL);
+  ('f8000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000f8', 'Mastercard', 'credit_card', 'DOP', 20000, -5000, -5000, NULL, NULL),
+  ('f8000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000000f8', 'Sin deuda', 'credit_card', 'DOP', 10000, 0, 0,
+   extract(day from public.today_rd() + 1)::int, 20);
 
 SELECT set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000f7","role":"authenticated"}', true);
 SET LOCAL ROLE authenticated;
@@ -76,9 +78,10 @@ DO $$
 DECLARE h record;
 BEGIN
   SELECT * INTO h FROM public.credit_health('DOP');
-  PERFORM pg_temp.eq(h.total_limit, 20000.00::numeric, 'H6 only their card');
-  PERFORM pg_temp.eq(h.used_percent, 25.0::numeric, 'H6 their %');
-  PERFORM pg_temp.eq(h.next_cutoff, NULL::date, 'H6 no cutoff day: no invented cutoff');
+  PERFORM pg_temp.eq(h.total_limit, 30000.00::numeric, 'H6 only their cards');
+  PERFORM pg_temp.eq(round(h.used_percent), 17::numeric, 'H6 their %');
+  -- H7. A card that owes nothing has no cutoff to announce, even tomorrow.
+  PERFORM pg_temp.eq(h.next_cutoff, NULL::date, 'H6/H7 no invented cutoff, none from a card without debt');
   PERFORM pg_temp.eq(h.days_to_cutoff, NULL::integer, 'H6 no days either');
 END $$;
 RESET ROLE;

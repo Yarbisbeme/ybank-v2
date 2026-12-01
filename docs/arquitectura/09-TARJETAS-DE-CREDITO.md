@@ -163,3 +163,4 @@ Escenarios (pruebas: `supabase/tests/credit_health.test.sql`):
 - **H4** En dólares, las de pesos se convierten al revés.
 - **H5** Sin tasa no se inventan totales mezclando monedas (`rate_missing`, totales NULL); el corte sí se conoce.
 - **H6** Cada persona ve solo sus tarjetas; sin día de corte no se inventa uno (NULL).
+- **H7** El próximo corte es el de una tarjeta **con deuda**: una tarjeta que no debe nada no anuncia su corte (escenario aprobado por el dueño; `20261201300000_credit_health_cutoff_with_debt.sql`).
