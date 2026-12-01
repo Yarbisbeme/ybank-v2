@@ -6,6 +6,7 @@ import { auditUser, signIn, sql } from './helpers'
 
 let userId = ''
 let originalName = ''
+let originalTheme = ''
 
 const profile = (column: string) => sql(`select coalesce(${column}::text, 'null') from profiles where id = '${userId}'`)
 
@@ -20,10 +21,13 @@ test.describe('Ajustes: lo que la pantalla promete se guarda', () => {
     const { email } = auditUser()
     userId = sql(`select id from auth.users where email = '${email}'`)
     originalName = profile('full_name')
+    originalTheme = profile('theme_preference')
   })
 
   test.afterAll(() => {
     sql(`update profiles set full_name = '${originalName.replace(/'/g, "''")}' where id = '${userId}'`)
+    // The profile's theme now applies on every load (ThemeSync): leave it as it was for later specs.
+    sql(`update profiles set theme_preference = ${originalTheme ? `'${originalTheme}'` : 'null'} where id = '${userId}'`)
   })
 
   test('cambiar el nombre: se guarda y el saludo lo usa', async ({ page }) => {
@@ -67,8 +71,15 @@ test.describe('Ajustes: lo que la pantalla promete se guarda', () => {
   test('tema oscuro: se aplica y se guarda en el perfil', async ({ page }) => {
     await signIn(page)
     await openTab(page, 'Apariencia')
-    const cycle = page.getByRole('button', { name: /Cambiar apariencia/ })
-    for (let i = 0; i < 3 && !(await cycle.getAttribute('aria-label'))?.includes('Tinta'); i++) await cycle.click()
+    // With "automático" the preview shows two frames (day and night), each with the same button.
+    const cycle = page.getByRole('button', { name: /Cambiar apariencia/ }).first()
+    // One press at a time, waiting for the screen to change (a view transition sits in between).
+    for (let i = 0; i < 3; i++) {
+      const label = (await cycle.getAttribute('aria-label')) ?? ''
+      if (label.includes('Tinta')) break
+      await cycle.click()
+      await expect(cycle).not.toHaveAttribute('aria-label', label)
+    }
     await expect(cycle).toHaveAttribute('aria-label', /Tinta/)
     await expect(page.locator('html')).toHaveClass(/dark/)
     await expect.poll(() => profile('theme_preference')).toBe('dark')
