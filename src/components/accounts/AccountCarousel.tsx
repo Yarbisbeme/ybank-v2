@@ -147,23 +147,27 @@ export default function AccountCarousel({
       return;
     }
 
-    if (
-      pathname !== '/dashboard' ||
-      !primaryAccountId ||
-      activeAccountIdInHand !== primaryAccountId
-    ) {
+    if (pathname !== '/dashboard' || !activeAccountIdInHand) {
       return;
     }
 
-    const handleSettingsNav = (event: MouseEvent) => {
+    const handleCardFlightNav = (event: MouseEvent) => {
       const target = event.target as HTMLElement | null;
-      if (target?.closest('a[href="/settings"]')) {
+      if (target?.closest('a[href="/accounts"]')) {
+        markOpening(activeAccountIdInHand);
+        return;
+      }
+      if (
+        primaryAccountId &&
+        activeAccountIdInHand === primaryAccountId &&
+        target?.closest('a[href="/settings"]')
+      ) {
         markOpening(activeAccountIdInHand);
       }
     };
 
-    document.addEventListener('click', handleSettingsNav, true);
-    return () => document.removeEventListener('click', handleSettingsNav, true);
+    document.addEventListener('click', handleCardFlightNav, true);
+    return () => document.removeEventListener('click', handleCardFlightNav, true);
   }, [
     layoutMode,
     pathname,
@@ -295,8 +299,8 @@ export default function AccountCarousel({
 
   const isStackOnly = layoutMode === 'stack';
   // Cuentas always names its active card (any arrival may pair with it); Inicio
-  // names only the tapped card, the one returning from Cuentas/Settings, or
-  // the focused favorite card when navigating directly to /settings.
+  // names the tapped card, the card in hand when navigating to Cuentas, the one
+  // returning from Cuentas/Settings, or the primary card navigating to Settings.
   const sharedId = !isHydrated
     ? null
     : isStackOnly
