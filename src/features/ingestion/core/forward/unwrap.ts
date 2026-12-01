@@ -118,9 +118,29 @@ export function unwrapForward(email: DecodedEmail): DecodedEmail | null {
     messageId: email.messageId,
     fromAddress: headers.fromAddress,
     fromDomain: headers.fromAddress.split('@')[1] ?? null,
-    subject: headers.subject ?? email.subject.replace(/^\s*(?:(?:fwd?|rv|reenviado)\s*:\s*)+/i, ''),
+    subject: headers.subject ?? email.subject.replace(FORWARD_SUBJECT, ''),
     sentAt: headers.sentAt ?? email.sentAt,
     html: innerHtml,
     text: innerText,
   }
+}
+
+const FORWARD_SUBJECT = /^\s*(?:(?:fwd?|rv|reenviado|tr)\s*:\s*)+/i
+
+/**
+ * Gmail's mobile app forwards without the header block: only "Fwd:" in the subject and the
+ * original body inside div.gmail_quote. Neither the bank's address nor the original date survive
+ * (References points at the bank's mail provider, not the bank), so the caller has to recognise the
+ * bank from the body itself and the date is the forward's. Returns the body with the subject
+ * cleaned, or null when the subject does not say it is a forward.
+ */
+export function headerlessForward(email: DecodedEmail): DecodedEmail | null {
+  if (!FORWARD_SUBJECT.test(email.subject)) return null
+  let html = email.html
+  if (html) {
+    const dom = parseDocument(html)
+    const quote = DomUtils.findOne((el: Element) => (el.attribs?.class ?? '').split(/\s+/).includes('gmail_quote'), dom.children)
+    if (quote) html = DomUtils.getOuterHTML(quote.children, { encodeEntities: 'utf8' })
+  }
+  return { ...email, subject: email.subject.replace(FORWARD_SUBJECT, ''), html, text: email.text }
 }

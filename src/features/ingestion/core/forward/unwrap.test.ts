@@ -98,6 +98,57 @@ describe('hand-forwarded bank emails', () => {
   })
 })
 
+/** A forward from Gmail's mobile app: "Fwd:" and the original body in gmail_quote, no header block. */
+function gmailAppForward(original: DecodedEmail): string {
+  const body = (original.html ?? '').match(/<body[^>]*>([\s\S]*)<\/body>/i)?.[1] ?? original.html ?? ''
+  const html = `<div dir="ltr"><div class="gmail_quote gmail_quote_container"><br>${body}</div></div>`
+  const parts = [
+    ...(original.text ? [`Content-Type: text/plain; charset="UTF-8"\r\nContent-Transfer-Encoding: base64\r\n\r\n${b64(original.text)}`] : []),
+    `Content-Type: text/html; charset="UTF-8"\r\nContent-Transfer-Encoding: base64\r\n\r\n${b64(html)}`,
+  ]
+  return [
+    'From: Cliente Demo <cliente@example.com>',
+    'To: <alias@ybankapp.com>',
+    `Subject: =?UTF-8?B?${Buffer.from(`Fwd: ${original.subject}`, 'utf8').toString('base64')}?=`,
+    // The forward is sent right after the bank's email: the only date the forward keeps.
+    `Date: ${new Date(original.sentAt ?? '2026-11-30T16:00:00Z').toUTCString()}`,
+    'MIME-Version: 1.0',
+    'Content-Type: multipart/alternative; boundary="app-boundary"',
+    '',
+    ...parts.map((p) => `--app-boundary\r\n${p}`),
+    '--app-boundary--',
+    '',
+  ].join('\r\n')
+}
+
+describe('forwards from the Gmail app (no header block)', () => {
+  it.each(fixtures)('%s', async (name) => {
+    const original = await decodeEmail(readFileSync(join(DIR, name)))
+    const { result } = await parseEmail(gmailAppForward(original), ADAPTERS)
+    const want = expected[name]
+    // The bank is recognised from the body (its links) and the template; never recorded on its own.
+    expect(result.trace[0]).toMatchObject({ field: 'forwardedFrom', rule: 'forward:body' })
+    expect(result.templateId).toBe(want.templateId)
+    if (want.status === 'parsed') {
+      expect(result.status).toBe('needs_review')
+      expect(result.reason).toBe('forwarded_email')
+      expect(result.event).toEqual(want.event)
+    } else {
+      expect(result.status).toBe(want.status)
+    }
+  })
+
+  it('a forward whose body names no known bank stays unknown', async () => {
+    const raw = [
+      'From: Cliente Demo <cliente@example.com>', 'Subject: Fwd: Hola', 'Date: Tue, 1 Dec 2026 15:00:00 +0000',
+      'Content-Type: text/html; charset="UTF-8"', '',
+      '<div class="gmail_quote">Monto: RD$ 100.00 en https://tienda.example.com/</div>', '',
+    ].join('\r\n')
+    const { result } = await parseEmail(raw, ADAPTERS)
+    expect(result.status).toBe('unknown_template')
+  })
+})
+
 describe('forward headers', () => {
   it('reads Gmail English and Spanish dates in RD time', () => {
     expect(forwardDate('Sun, Nov 29, 2026 at 5:28 PM')).toBe('2026-11-29T21:28:00.000Z')
