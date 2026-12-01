@@ -63,7 +63,14 @@ const QUOTED_FREE_TEXT = /(\b(?:motivo|concepto|descripci[oó]n|comentario)(?:\s
 export const FAKE_FREE_TEXT = 'Detalle demo'
 
 const PERSON_LABEL = /(beneficiari|destinatari|titular|nombre|cliente|ordenante|remitente|enviado por|realizado por|recibido de|de parte de|por parte de|a favor de|pagador|deudor|socio|afiliado)/i
-const GREETING = /\b(Estimad[oa]s?|Apreciad[oa]s?|Querid[oa]s?|Hola|Sr\.?|Sra\.?|Srta\.?|Señor(?:a)?|Don|Doña)([\s,:]+)((?:[A-ZÁÉÍÓÚÑ][\p{L}'-]+)(?:\s+(?:de\s+(?:la\s+)?)?[A-ZÁÉÍÓÚÑ][\p{L}'-]+){0,4})/gu
+// "Estimado (a) JUAN PEREZ G": the "(a)" and one- or two-letter initials belong to the greeting and
+// the name. Words are joined by a single space so the sentence that follows ("  Le informamos")
+// is not taken for a surname; a line break ends the greeting.
+const GREETING = /\b((?:Estimad[oa]s?|Apreciad[oa]s?|Querid[oa]s?)(?:\s*\([ao]s?\))?|Hola|Sr\.?|Sra\.?|Srta\.?|Señor(?:a)?|Don|Doña)([ \t ,:]+)((?:[A-ZÁÉÍÓÚÑ][\p{L}'-]*)(?:[  ](?:de[  ](?:la[  ])?)?[A-ZÁÉÍÓÚÑ][\p{L}'-]*){0,8})/gu
+// "Origen"/"Destino" hold an account ("Cuenta de Ahorros •••• 1234", "Visa *1234") or a person,
+// sometimes followed by their account ("JUAN PEREZ, Cuenta de ahorro DOP ** - 1234").
+const PARTY_LABEL = /^\s*(origen|destino)\s*:?\s*$/i
+const ACCOUNT_WORDS = /(cuenta|tarjeta|visa|master|amex|ahorro|corriente|pr[eé]stamo|[*•\d])/i
 const EMAIL = /[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)/g
 // Mixed letter+digit codes (references, authorisations, tokens).
 const CODE = /\b(?=[A-Za-z0-9]*\d)(?=[A-Za-z0-9]*[A-Za-z])[A-Za-z0-9]{6,}\b/g
@@ -130,8 +137,10 @@ export function createAnonymizer(options: AnonymizerOptions): Anonymizer {
       keepDomains.some((d) => domain.toLowerCase() === d || domain.toLowerCase().endsWith(`.${d}`)) ? match : FAKE_EMAIL,
     )
     if (namePattern) out = out.replace(namePattern, (m) => (m === m.toUpperCase() ? FAKE_CLIENT.toUpperCase() : FAKE_CLIENT))
+    // The whole name, even when the holder's parts were already replaced: an initial the name list
+    // does not cover ("CLIENTE DEMO YA") must not survive.
     out = out.replace(GREETING, (_m, greet: string, sep: string, name: string) =>
-      name.includes(FAKE_CLIENT) ? `${greet}${sep}${name}` : `${greet}${sep}${FAKE_CLIENT}`,
+      `${greet}${sep}${name === name.toUpperCase() && /\p{Lu}{2}/u.test(name) ? FAKE_CLIENT.toUpperCase() : FAKE_CLIENT}`,
     )
     out = out.replace(CODE, replaceCode)
     out = out.replace(NUMBER, replaceNumber)
@@ -151,6 +160,12 @@ export function createAnonymizer(options: AnonymizerOptions): Anonymizer {
 
   function labelValue(label: string, value: string): string {
     if (FREE_TEXT_LABEL.test(label.trim()) && /\p{L}/u.test(value)) return FAKE_FREE_TEXT
+    if (PARTY_LABEL.test(label)) {
+      const [head, ...rest] = value.split(',')
+      if (!/\p{L}/u.test(head) || ACCOUNT_WORDS.test(head)) return text(value)
+      const person = head.trim() === head.trim().toUpperCase() ? FAKE_PERSON.toUpperCase() : FAKE_PERSON
+      return `${head.match(/^\s*/)?.[0] ?? ''}${person}${rest.length ? `,${text(rest.join(','))}` : ''}`
+    }
     if (!PERSON_LABEL.test(label) || !/\p{L}/u.test(value)) return text(value)
     // Keep any account digits next to the name ("JUAN PEREZ ****1234"), fictitious.
     const tail = value.match(/[\s*xX#-]*\d[\d\s*xX#-]*$/)?.[0] ?? ''

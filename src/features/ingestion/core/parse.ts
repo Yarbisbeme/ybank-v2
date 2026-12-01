@@ -10,7 +10,7 @@ import type { BankAdapter } from './banks/adapter.ts'
  */
 
 /** Bumped whenever extraction rules change; stored with every ingested movement. */
-export const PARSER_VERSION = 'core-0.1.0'
+export const PARSER_VERSION = 'core-0.2.0'
 
 /** Below this, the movement goes to the review queue instead of being recorded (doc 06 §5). */
 export const AUTO_RECORD_CONFIDENCE = 0.9

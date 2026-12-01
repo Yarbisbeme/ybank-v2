@@ -25,4 +25,20 @@ describe('scrubHtml', () => {
     expect(doc.pairs[1].value).toMatch(/^RD\$ \d{3}\.\d{2}$/)
     expect(doc.lines.join(' ')).not.toMatch(/Pedro|Gómez/)
   })
+
+  it('labels a value in the row below its title (Banreservas: "Destino:" then the person)', () => {
+    const html = `<table>
+      <tr><td class="details_table_row_title"> Destino: </td></tr>
+      <tr><td class="details_table_row_subtitle"> SR PEDRO GOMEZ, Cuenta de ahorro DOP ** - 1234 </td></tr>
+      <tr><td class="details_table_row_title"> Destino: </td></tr>
+      <tr><td class="details_table_row_subtitle"> Cuenta de Ahorros •••• 1234 </td></tr>
+      <tr><td class="details_table_row_title"> Monto: </td></tr>
+      <tr><td class="details_table_row_subtitle"> DOP 150.00 </td></tr>
+    </table>`
+    const text = htmlToDocument(scrubHtml(anon(), html)).lines.join('\n')
+    expect(text).not.toMatch(/PEDRO|GOMEZ|1234/)
+    expect(text).toMatch(new RegExp(`${FAKE_PERSON.toUpperCase()}, Cuenta de ahorro DOP \\*\\* - \\d{4}`))
+    expect(text).toMatch(/Cuenta de Ahorros •••• \d{4}/)
+    expect(text).toMatch(/DOP \d{3}\.\d{2}/)
+  })
 })

@@ -6,6 +6,12 @@ const currencyOf = (raw: string | undefined) => (/d[oó]lar|\bUS\b|USD/i.test(ra
 
 export const apap = defineBank('apap', ['apap.com.do'], [
   {
+    // Monthly statement (statements.apap.com.do, PDF attached): no single movement to record.
+    id: 'account-statement',
+    matches: (c) => subject(c, /estado\s+de\s+cuenta/i),
+    extract: (c) => ignored(c, 'account_statement'),
+  },
+  {
     // "Tu tarjeta de Débito … terminada en 1234 presenta una transacción"
     id: 'card-transaction',
     matches: (c) => /tarjeta\s+de\s+(d[eé]bito|cr[eé]dito)[\s\S]{0,80}?presenta\s+una\s+transacci[oó]n/i.test(c.text),
