@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { LogOut, Moon, Plus, Sun, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button, IconButton, YMark } from '@/components/atoms';
@@ -35,6 +36,7 @@ export function MobileNavDrawer({
   onToggleTheme,
 }: MobileNavDrawerProps) {
   const pathname = usePathname();
+  const t = useTranslations();
   const drawerRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
 
@@ -93,7 +95,7 @@ export function MobileNavDrawer({
         ref={drawerRef}
         role="dialog"
         aria-modal="true"
-        aria-label="Menú de navegación"
+        aria-label={t('nav.menu')}
         tabIndex={-1}
         className="relative z-drawer flex h-full w-72 max-w-full flex-col border-r border-line-strong bg-surface shadow-overlay focus:outline-none"
       >
@@ -106,8 +108,8 @@ export function MobileNavDrawer({
                 size="sm"
                 aria-label={
                   theme === 'dark'
-                    ? 'Cambiar a tema claro'
-                    : 'Cambiar a tema oscuro'
+                    ? t('header.themeToLight')
+                    : t('header.themeToDark')
                 }
                 onClick={onToggleTheme}
               >
@@ -121,7 +123,7 @@ export function MobileNavDrawer({
             <IconButton
               variant="ghost"
               size="sm"
-              aria-label="Cerrar menú"
+              aria-label={t('nav.closeMenu')}
               onClick={onClose}
             >
               <X size={18} strokeWidth={2} />
@@ -147,7 +149,7 @@ export function MobileNavDrawer({
                 )}
               >
                 <Icon size={18} strokeWidth={2} className="shrink-0" />
-                <span>{item.label}</span>
+                <span>{t(`nav.${item.labelKey}`)}</span>
               </Link>
             );
           })}
@@ -163,7 +165,7 @@ export function MobileNavDrawer({
               onNewTransaction();
             }}
           >
-            Registrar movimiento
+            {t('actions.newMovement')}
           </Button>
           <Button
             variant="secondary"
@@ -174,7 +176,7 @@ export function MobileNavDrawer({
               onNewAccount();
             }}
           >
-            Nueva cuenta
+            {t('actions.newAccount')}
           </Button>
 
           {user ? (
@@ -208,7 +210,7 @@ export function MobileNavDrawer({
               <IconButton
                 variant="danger"
                 size="sm"
-                aria-label="Cerrar sesión"
+                aria-label={t('actions.signOut')}
                 onClick={() => {
                   onClose();
                   onSignOut();
@@ -229,7 +231,7 @@ export function MobileNavDrawer({
               }}
               className="justify-start text-ink-2 hover:text-debit"
             >
-              Cerrar sesión
+              {t('actions.signOut')}
             </Button>
           )}
           <a

@@ -403,7 +403,8 @@ export interface ProfileUpdateInput {
   avatar_url?: string | null;
   currency_preference?: CurrencyCode;
   primary_account_id?: string | null; 
-  theme_preference?: CustomTextTheme | 'auto';
+  theme_preference?: CustomTextTheme | 'system' | 'auto';
+  language?: 'es' | 'en';
   monthly_savings_goal?: string | number;
   phone?: string | null;
   bio?: string | null;

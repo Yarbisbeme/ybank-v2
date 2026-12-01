@@ -1,5 +1,9 @@
 import withPWAInit from "@ducanh2912/next-pwa";
+import createNextIntlPlugin from "next-intl/plugin";
 import type { NextConfig } from "next";
+
+// i18n: the web adapter over the shared ICU catalogs (src/shared/i18n).
+const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const withPWA = withPWAInit({
   dest: "public",
@@ -47,4 +51,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default withPWA(nextConfig);
+export default withNextIntl(withPWA(nextConfig));

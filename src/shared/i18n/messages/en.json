@@ -1,0 +1,49 @@
+{
+  "nav": {
+    "home": "Home",
+    "accounts": "Accounts",
+    "accountsShort": "Cards",
+    "movements": "Transactions",
+    "settings": "Settings",
+    "settingsShort": "You",
+    "main": "Main navigation",
+    "mobile": "Mobile navigation",
+    "menu": "Navigation menu",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "homeLink": "YBank Home",
+    "pendingCount": "{count, plural, one {# to review} other {# to review}}"
+  },
+  "actions": {
+    "newMovement": "Add transaction",
+    "newAccount": "New account",
+    "signOut": "Sign out",
+    "installApp": "Install app"
+  },
+  "header": {
+    "greeting": "Hi, {name}",
+    "search": "Search transactions, cards…",
+    "searchLabel": "Search",
+    "profileLink": "My profile and settings",
+    "themeToLight": "Switch to light theme",
+    "themeToDark": "Switch to dark theme"
+  },
+  "settings": {
+    "sections": "Settings sections",
+    "tabs": {
+      "currency": "Currency",
+      "appearance": "Appearance",
+      "goals": "Goals",
+      "emails": "Bank emails",
+      "profile": "Profile"
+    },
+    "language": {
+      "label": "Language",
+      "choose": "Choose language",
+      "es": "Español",
+      "en": "English",
+      "saved": "Language changed",
+      "error": "Could not save the language: {message}"
+    }
+  }
+}

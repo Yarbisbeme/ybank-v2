@@ -130,4 +130,18 @@ describe('profileUpdateSchema', () => {
   it('a blank name is rejected', () => {
     expect(profileUpdateSchema.safeParse({ full_name: '  ' }).success).toBe(false)
   })
+
+  // #99: profiles.language (es|en) and theme_preference (light|dark|system).
+  it('the language is one of the app languages', () => {
+    const r = profileUpdateSchema.safeParse({ language: 'en' })
+    expect(r.success && r.data.language).toBe('en')
+    expect(profileUpdateSchema.safeParse({ language: 'fr' }).success).toBe(false)
+  })
+
+  it('"auto" (what the screen calls it) is saved as "system" (what the DB accepts)', () => {
+    const r = profileUpdateSchema.safeParse({ theme_preference: 'auto' })
+    expect(r.success && r.data.theme_preference).toBe('system')
+    const dark = profileUpdateSchema.safeParse({ theme_preference: 'dark' })
+    expect(dark.success && dark.data.theme_preference).toBe('dark')
+  })
 })
