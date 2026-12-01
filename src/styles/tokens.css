@@ -288,79 +288,99 @@
   aspect-ratio: 1.586 / 1;
 }
 
-/* Brand Lockup & Motion */
-.ymark-word {
+/* Brand Lockup & Motion (aligned 1:1 with YBank 2.0 YMark) */
+.y2-sign {
+  display: inline-flex;
+  align-items: flex-end;
+  line-height: 1;
+}
+
+.y2-sign-word {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1em;
+  line-height: 1;
+  letter-spacing: -0.035em;
   margin-left: -0.08em;
+  margin-bottom: 0.04em;
 }
 
-@keyframes ymark-brote {
+.y2-ymark {
+  display: inline-block;
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+.y2-ymark path {
+  transform-box: view-box;
+}
+
+.y2-ymark-lb {
+  transform-origin: 653px 495px;
+}
+
+.y2-ymark-ls {
+  transform-origin: 696px 430px;
+}
+
+@keyframes y2-gb {
   0% {
-    opacity: 0;
-    transform: translateY(4px) scale(0.92);
+    transform: scale(0);
   }
 
+  60%,
   100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes ymark-logro {
-
-  0%,
-  100% {
-    color: inherit;
     transform: scale(1);
   }
+}
 
+@keyframes y2-gs {
+  0%,
   35% {
-    color: var(--lime);
-    transform: scale(1.06);
+    transform: scale(0);
   }
-}
 
-@keyframes ymark-loop {
-
-  0%,
   100% {
-    opacity: 1;
     transform: scale(1);
   }
-
-  50% {
-    opacity: 0.68;
-    transform: scale(0.95);
-  }
 }
 
-@keyframes ymark-welcome {
+@keyframes y2-gb2 {
   0% {
-    opacity: 0;
-    transform: translateY(4px) scale(0.88);
+    transform: scale(0);
   }
 
-  65% {
-    opacity: 1;
-    transform: translateY(-1px) scale(1.04);
-  }
-
+  25%,
   100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: scale(1);
   }
 }
 
-@keyframes ymark-welcome-leaf {
-  0% {
-    transform: rotate(12deg) scale(0.9);
+@keyframes y2-gs2 {
+  0%,
+  18% {
+    transform: scale(0);
   }
 
+  42%,
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes y2-lime {
+  0%,
   55% {
-    transform: rotate(-6deg) scale(1.05);
+    fill: currentColor;
+  }
+
+  62%,
+  80% {
+    fill: var(--lime);
   }
 
   100% {
-    transform: rotate(0deg) scale(1);
+    fill: currentColor;
   }
 }
 
@@ -386,30 +406,30 @@
   }
 }
 
-.animate-ymark-brote {
-  animation: ymark-brote var(--duration-base) var(--ease-standard) both;
+.animate-ymark-brote .y2-ymark-lb {
+  animation: y2-gb 900ms cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
 }
 
-.animate-ymark-logro .ymark-leaf-small {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: ymark-logro 650ms var(--ease-standard) both;
+.animate-ymark-brote .y2-ymark-ls {
+  animation: y2-gs 900ms cubic-bezier(0.2, 0.9, 0.25, 1.25) both;
 }
 
-.animate-ymark-loop .ymark-leaf-small {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: ymark-loop 1.8s var(--ease-standard) infinite;
+.animate-ymark-logro .y2-ymark-lb {
+  animation: y2-gb 900ms cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
 }
 
-.animate-ymark-welcome {
-  animation: ymark-welcome 680ms var(--ease-standard) both;
+.animate-ymark-logro .y2-ymark-ls {
+  animation:
+    y2-gs 900ms cubic-bezier(0.2, 0.9, 0.25, 1.25) both,
+    y2-lime 1.6s linear both;
 }
 
-.animate-ymark-welcome .ymark-leaf-small {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: ymark-welcome-leaf 780ms var(--ease-standard) both;
+.animate-ymark-loop .y2-ymark-lb {
+  animation: y2-gb2 3s cubic-bezier(0.2, 0.9, 0.25, 1.15) infinite;
+}
+
+.animate-ymark-loop .y2-ymark-ls {
+  animation: y2-gs2 3s cubic-bezier(0.2, 0.9, 0.25, 1.25) infinite;
 }
 
 .animate-leaf-wave {
@@ -988,7 +1008,9 @@ html.y2-theme-transition::view-transition-new(root) {
    */
   .y2-row-enter,
   .y2-row-highlight::after,
-  .y2-row-collapse {
+  .y2-row-collapse,
+  .y2-ymark-lb,
+  .y2-ymark-ls {
     animation: none !important;
   }
 

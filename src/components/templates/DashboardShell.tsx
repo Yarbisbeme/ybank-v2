@@ -98,7 +98,7 @@ export function DashboardShell({
   useEffect(() => {
     const timer = setTimeout(() => {
       setPlayWelcome(false);
-    }, 850);
+    }, 950);
     return () => clearTimeout(timer);
   }, []);
 
@@ -276,12 +276,12 @@ export function DashboardShell({
 
                   <span
                     aria-hidden="true"
-                    className="md:hidden flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-ink text-canvas"
+                    className="md:hidden flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-action text-action-ink dark:bg-canvas dark:text-action dark:border dark:border-line-strong"
                   >
                     <YMark
-                      size={20}
+                      size={22}
                       tone="current"
-                      animation={playWelcome ? 'welcome' : 'none'}
+                      animation={playWelcome ? 'brote' : 'none'}
                     />
                   </span>
 

@@ -123,7 +123,7 @@ export default function HeroBalance() {
                 {includeCredit ? tr('net') : tr('total')}
               </span>
               {isCalculatingRate ? (
-                <YMark size={14} animation="loop" tone="action" />
+                <YMark size={16} animation="loop" tone="action" />
               ) : null}
             </div>
 

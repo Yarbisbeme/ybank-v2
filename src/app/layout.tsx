@@ -23,10 +23,7 @@ export const metadata: Metadata = {
     title: "YBank",
   },
   formatDetection: {
-    telephone: false, 
-  },
-  icons: {
-    apple: "/icons/logoy.png", 
+    telephone: false,
   },
 };
 
@@ -72,17 +69,18 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             {children}
           </NextIntlClientProvider>
           <Toaster richColors position="top-right" className="y2-vt-toasts" />
-          
-          {/* 💡 2. Usamos next/script con strategy="afterInteractive" */}
-          <Script id="sw-registration" strategy="afterInteractive">
-            {`
-              if ('serviceWorker' in navigator) {
-                window.addEventListener('load', function() {
-                  navigator.serviceWorker.register('/sw.js');
-                });
-              }
-            `}
-          </Script>
+
+          {process.env.NODE_ENV === "production" ? (
+            <Script id="sw-registration" strategy="afterInteractive">
+              {`
+                if ('serviceWorker' in navigator) {
+                  window.addEventListener('load', function() {
+                    navigator.serviceWorker.register('/sw.js');
+                  });
+                }
+              `}
+            </Script>
+          ) : null}
         </ThemeProvider>
       </body>
     </html>
