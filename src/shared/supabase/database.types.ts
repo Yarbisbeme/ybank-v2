@@ -750,6 +750,7 @@ export type Database = {
         Returns: string
       }
       complete_onboarding: { Args: { p: Json }; Returns: string }
+      confirm_own_transfer: { Args: { p_email_id: string }; Returns: string }
       confirm_inbound_email: {
         Args: { p_email_id: string; p_tx: Json }
         Returns: string
