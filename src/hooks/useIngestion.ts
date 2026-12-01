@@ -99,8 +99,8 @@ export function useConfirmInboundEmail() {
 }
 
 /**
- * Adds the last 4 digits of another card for an account (doc 06 §5.4). The DB re-processes the
- * pending emails that now match, so movements may appear: everything is refreshed.
+ * Adds the last 4 digits of another card for an account (doc 06 §5.4). Returns how many pending
+ * emails match them; those stay in the inbox (each is confirmed on its own), now suggesting the account.
  */
 export function useAddAccountDigits() {
   const invalidate = useInvalidateAfterReview();

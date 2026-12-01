@@ -1,9 +1,15 @@
+/** Each id has its title and description in the catalog (tour.steps.<id>). */
+export type TourStepId =
+  | 'home-balance'
+  | 'new-move'
+  | 'accounts-stage'
+  | 'transactions-ledger'
+  | 'settings-studio';
+
 export interface TourStepDefinition {
-  id: string;
+  id: TourStepId;
   route: '/dashboard' | '/accounts' | '/transactions' | '/settings';
   target: string;
-  title: string;
-  description: string;
 }
 
 export interface TourRect {
@@ -27,41 +33,26 @@ export const APP_TOUR_STEPS: TourStepDefinition[] = [
     id: 'home-balance',
     route: '/dashboard',
     target: '[data-tour="hero-balance"]',
-    title: 'Tu pulso en Inicio',
-    description:
-      'Aquí ves tu patrimonio total unificado en tu moneda principal, aunque tengas cuentas en DOP y USD.',
   },
   {
     id: 'new-move',
     route: '/dashboard',
     target: '[data-tour="new-transaction"]',
-    title: 'Registra tu primer movimiento',
-    description:
-      'Todo empieza aquí: anota ingresos, gastos o traspasos en segundos y tus saldos se actualizan solos.',
   },
   {
     id: 'accounts-stage',
     route: '/accounts',
     target: '[data-tour="accounts-stage"]',
-    title: 'Tus tarjetas y cuentas',
-    description:
-      'Desliza entre tarjetas, tócala para editarla o agrega nuevas. En el móvil, mantén presionada una tarjeta para inspeccionarla.',
   },
   {
     id: 'transactions-ledger',
     route: '/transactions',
     target: '[data-tour="transactions-ledger"]',
-    title: 'Historial y suma rápida',
-    description:
-      'Busca por comercio, filtra por categoría o fechas, y toca el icono de varios movimientos para sumarlos sin calculadora.',
   },
   {
     id: 'settings-studio',
     route: '/settings',
     target: '[data-tour="settings-hero"]',
-    title: 'Hazlo tuyo',
-    description:
-      'Elige tu tarjeta favorita para darle color a tu espacio, cambia entre tema claro u oscuro y fija tu meta mensual.',
   },
 ];
 

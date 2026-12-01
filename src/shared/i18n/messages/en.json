@@ -14,6 +14,173 @@
     "homeLink": "YBank Home",
     "pendingCount": "{count, plural, one {# to review} other {# to review}}"
   },
+  "landing": {
+    "home": "YBank Home",
+    "access": "Access",
+    "signIn": "Sign in",
+    "signUp": "Sign up",
+    "signUpFree": "Create a free account",
+    "haveAccount": "I have an account",
+    "hero": {
+      "region": "Introduction",
+      "title": "Your money, clear.",
+      "body": "Pesos and dollars in one place. Free and ad-free.",
+      "swipe": "Swipe the cards",
+      "swipeTouch": "Swipe, or press and hold one"
+    },
+    "month": {
+      "title": "Your month, to the cent",
+      "example": "Example",
+      "creditUsed": "Credit used"
+    },
+    "features": {
+      "region": "What YBank does today",
+      "title": "What it already does",
+      "cents": "Balances to the cent",
+      "currencies": "Pesos and dollars",
+      "credit": "Credit without surprises",
+      "tax": "DGII tax already worked out",
+      "month": "Your whole month",
+      "soon": "Coming soon",
+      "emails": "From your bank's emails"
+    },
+    "trust": {
+      "region": "Why you can trust it",
+      "notBank": "It's not a bank",
+      "noPassword": "It never asks for your bank's password",
+      "private": "Your data, yours alone",
+      "free": "Free and open source"
+    },
+    "designer": {
+      "region": "Design your cards",
+      "title": "Make it yours",
+      "body": "Color, base and finish. Try it.",
+      "color": "Card color",
+      "base": "Card base",
+      "finish": "Card finish",
+      "cardName": "Your card",
+      "bank": "Your bank"
+    },
+    "samples": {
+      "bank": "Your bank",
+      "payroll": "Payroll",
+      "dollarSavings": "Dollar savings",
+      "credit": "Credit",
+      "groceries": "Groceries",
+      "food": "Food",
+      "payday": "Paycheck",
+      "salary": "Salary",
+      "powerBill": "Power bill",
+      "utilities": "Utilities"
+    }
+  },
+  "footer": {
+    "sourceCode": "Source code",
+    "tagline": "YBank · Your money in DOP and USD",
+    "freeSoftware": "YBank is free software —"
+  },
+  "auth": {
+    "backHome": "Back to home",
+    "asideTitle": "Clear control from day one",
+    "asideBody": "Keep your accounts, cards and transactions in DOP and USD in one place.",
+    "sampleCard": "Main account",
+    "email": "Email",
+    "password": "Password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "signIn": {
+      "title": "Welcome back",
+      "subtitle": "Sign in to check your accounts and transactions.",
+      "noAccount": "Don't have an account?",
+      "createAccount": "Sign up",
+      "emailPlaceholder": "you@email.com",
+      "passwordPlaceholder": "Your password",
+      "loading": "Signing in...",
+      "submit": "Sign in",
+      "or": "or continue with",
+      "google": "Continue with Google"
+    },
+    "signUp": {
+      "title": "Create your account",
+      "subtitle": "Start organizing your accounts in DOP and USD in a minute.",
+      "haveAccount": "Already have an account?",
+      "signIn": "Sign in",
+      "fullName": "Full name",
+      "passwordPlaceholder": "Password (min. 6 characters)",
+      "loading": "Creating account...",
+      "submit": "Get started",
+      "or": "or sign up with",
+      "google": "Sign up with Google"
+    }
+  },
+  "onboarding": {
+    "title": "Set up your account",
+    "subtitle": "It only takes a minute to get YBank ready.",
+    "step": "Step {step} of {total}",
+    "back": "Previous step",
+    "next": "Continue",
+    "name": {
+      "title": "Your name",
+      "body": "This is how we'll greet you on your dashboard.",
+      "label": "Full name",
+      "placeholder": "What's your name?"
+    },
+    "password": {
+      "title": "Your password",
+      "body": "You can also sign in with your email and password.",
+      "label": "Password",
+      "hint": "It must have at least 6 characters.",
+      "placeholder": "At least 6 characters"
+    },
+    "account": {
+      "title": "Your first account",
+      "body": "Pick your main bank and its current balance.",
+      "institution": "Institution",
+      "bankPlaceholder": "Bank...",
+      "name": "Account name",
+      "namePlaceholder": "E.g. Payroll",
+      "balance": "Opening balance",
+      "save": "Save account"
+    },
+    "currency": {
+      "title": "Main currency",
+      "body": "We'll use this currency to sum up your total balance.",
+      "label": "Currency",
+      "dop": "DOP — Dominican peso",
+      "usd": "USD — US dollar",
+      "saving": "Saving...",
+      "enter": "Enter YBank"
+    }
+  },
+  "tour": {
+    "step": "Step {step} of {total}",
+    "skip": "Skip",
+    "previous": "Previous",
+    "next": "Next",
+    "start": "Let's go",
+    "steps": {
+      "home-balance": {
+        "title": "Your pulse on Home",
+        "description": "Here you see your total net worth in your main currency, even with accounts in DOP and USD."
+      },
+      "new-move": {
+        "title": "Add your first transaction",
+        "description": "Everything starts here: record income, expenses or transfers in seconds and your balances update themselves."
+      },
+      "accounts-stage": {
+        "title": "Your cards and accounts",
+        "description": "Swipe between cards, tap one to edit it or add new ones. On a phone, press and hold a card to inspect it."
+      },
+      "transactions-ledger": {
+        "title": "History and quick sums",
+        "description": "Search by merchant, filter by category or dates, and tap the multi-select icon to add transactions up without a calculator."
+      },
+      "settings-studio": {
+        "title": "Make it yours",
+        "description": "Pick your favorite card to color your space, switch between light and dark, and set your monthly goal."
+      }
+    }
+  },
   "actions": {
     "newMovement": "Add transaction",
     "newAccount": "New account",
@@ -46,6 +213,148 @@
       "saved": "Language changed",
       "error": "Could not save the language: {message}"
     }
+  },
+  "prefs": {
+    "loading": "Loading studio and preferences",
+    "toasts": {
+      "invalidImage": "Pick a valid image.",
+      "imageTooBig": "The image must not exceed 2 MB.",
+      "photoSaved": "Photo updated",
+      "photoError": "Couldn't save the photo: {message}",
+      "imageError": "Couldn't process the image.",
+      "primarySaved": "Main account updated",
+      "primaryError": "Couldn't update: {message}",
+      "themeError": "Couldn't save the theme: {message}",
+      "currencySaved": "Main currency changed to {currency}",
+      "currencyError": "Couldn't change the currency: {message}",
+      "goalInvalid": "Enter a valid amount for your goal.",
+      "goalSaved": "Monthly goal saved",
+      "goalError": "Couldn't save the goal: {message}",
+      "nameRequired": "Your full name can't be empty.",
+      "profileSaved": "Profile updated",
+      "profileError": "Couldn't save the profile: {message}"
+    },
+    "currency": {
+      "combined": "Combined net worth on Home",
+      "main": "Main currency",
+      "choose": "Choose main currency",
+      "note": "Saved instantly. It unifies Home's totals without changing your accounts' own balances.",
+      "breakdown": "By currency",
+      "dop": "Dominican pesos",
+      "usd": "US dollars",
+      "rate": "Reference rate"
+    },
+    "goals": {
+      "title": "Monthly savings goal",
+      "none": "No goal set",
+      "body": "Set a realistic amount to track how much you put aside each month in {currency}.",
+      "define": "Set monthly goal ({currency})",
+      "saving": "Saving...",
+      "save": "Save goal",
+      "presets": "Quick picks in {currency}"
+    },
+    "profile": {
+      "fullName": "Full name",
+      "phone": "Phone",
+      "bio": "Bio",
+      "bioPlaceholder": "Write a note about your money goals...",
+      "unsaved": "You have unsaved changes",
+      "discard": "Discard",
+      "saving": "Saving...",
+      "save": "Save changes",
+      "tourTitle": "Quick tour",
+      "tourBody": "Walk through YBank's 4 key screens in five steps.",
+      "tourStart": "Start quick tour",
+      "freeSoftware": "YBank 2.0 is free software ({license})",
+      "sourceOnGithub": "Source code on GitHub",
+      "signOut": "Sign out"
+    },
+    "hero": {
+      "region": "Identity and main account",
+      "uploading": "Uploading profile photo",
+      "changePhoto": "Change profile photo",
+      "avatar": "Avatar",
+      "uploadingShort": "Uploading...",
+      "change": "Change",
+      "user": "User",
+      "accounts": "Accounts",
+      "active": "{count, plural, one {# active} other {# active}}",
+      "currency": "Currency",
+      "goal": "Monthly goal",
+      "choosePrimary": "Choose main account",
+      "selectPrimary": "Select main account",
+      "primaryHint": "It comes first on Home and sets your accent",
+      "empty": "Add your first account to color your space.",
+      "design": "Design card"
+    },
+    "emails": {
+      "title": "Your YBank email",
+      "body": "Forward your bank's emails here and your transactions record themselves.",
+      "loading": "Loading your address",
+      "loadError": "We couldn't load your address.",
+      "retry": "Try again",
+      "copied": "Copied",
+      "copy": "Copy",
+      "waiting": "We haven't received any emails yet.",
+      "gmailConfirm": "Gmail sent the forwarding confirmation. Confirm it to start receiving your emails.",
+      "gmailCheck": "Gmail sent the forwarding confirmation. Check it in your Gmail.",
+      "receiving": "Receiving emails. The last one arrived {when}.",
+      "confirmInGmail": "Confirm in Gmail",
+      "stepsTitle": "How to set it up in Gmail",
+      "steps": {
+        "forward": "In Gmail, open Settings → Forwarding and POP/IMAP → Add a forwarding address, and paste your address.",
+        "confirm": "Gmail sends you a confirmation email: open it and confirm with its link.",
+        "filter": "Create a filter with your banks' senders and choose “Forward it to” your YBank address.",
+        "onlyNew": "Don't tick “Also apply filter to matching conversations”: only new emails."
+      }
+    },
+    "appearance": {
+      "modes": {
+        "light": {
+          "title": "Bone",
+          "desc": "Warm light material for daytime, with your tinted cards."
+        },
+        "dark": {
+          "title": "Ink",
+          "desc": "Night-dark material where card finishes stand out more."
+        },
+        "auto": {
+          "title": "Automatic",
+          "desc": "Switches between Bone and Ink following your device's setting."
+        }
+      },
+      "hint": "Tap the button inside the preview to switch",
+      "palette": "{name} color palette",
+      "swatches": {
+        "bone": "Bone",
+        "surface": "Surface",
+        "ink": "Ink",
+        "ultramarine": "Ultramarine",
+        "lime": "Lime"
+      },
+      "cycle": "Change appearance (current: {mode})",
+      "goalMet": "Goal met",
+      "day": "Day",
+      "night": "Night"
+    }
+  },
+  "search": {
+    "title": "Search YBank",
+    "placeholder": "Search accounts, transactions, categories or tags...",
+    "loading": "Searching",
+    "emptyTitle": "Find any transaction or account",
+    "emptyBody": "Type a name, merchant, category or tag.",
+    "noResults": "No results",
+    "noMatches": "We found nothing matching \"{query}\".",
+    "accounts": "Accounts",
+    "movements": "Transactions",
+    "categories": "Categories",
+    "tags": "Tags",
+    "movement": "Transaction",
+    "noCategory": "No category",
+    "filter": "Filter",
+    "keysHint": "Use the arrows and Enter to open",
+    "escHint": "Esc to close"
   },
   "home": {
     "recentActivity": "Recent activity",
@@ -384,7 +693,7 @@
         "manual": "added by you"
       },
       "added": "Digits added.",
-      "addedReprocess": "{count, plural, one {Digits added. # pending email will be processed again.} other {Digits added. # pending emails will be processed again.}}"
+      "addedPending": "{count, plural, one {Digits added. # pending email in the inbox now suggests this account.} other {Digits added. # pending emails in the inbox now suggest this account.}}"
     }
   },
   "common": {

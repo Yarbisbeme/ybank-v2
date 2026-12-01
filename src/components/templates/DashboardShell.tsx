@@ -28,7 +28,7 @@ import { DataVersionSync } from '@/components/providers/DataVersionSync';
 import InboxSheet from '@/components/Transactions/InboxSheet';
 import { InboxTriggerButton } from '@/components/Transactions/InboxTriggerButton';
 import { PageTransition } from './PageTransition';
-import { LICENSE_LABEL, SOURCE_CODE_LABEL, SOURCE_CODE_URL } from '@/shared/config/app';
+import { LICENSE_LABEL, SOURCE_CODE_URL } from '@/shared/config/app';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -364,7 +364,7 @@ export function DashboardShell({
             <footer className="mx-auto mt-10 hidden md:flex md:flex-row w-full max-w-6xl items-center justify-between gap-3 border-t border-line pt-5 small text-ink-2">
               <div className="flex items-center gap-2">
                 <YMark size={16} tone="ink" />
-                <span>YBank · Tus finanzas en DOP y USD</span>
+                <span>{t('footer.tagline')}</span>
                 <span aria-hidden="true">·</span>
                 <a
                   href={SOURCE_CODE_URL}
@@ -372,7 +372,7 @@ export function DashboardShell({
                   rel="noopener noreferrer"
                   className="hover:text-ink transition-colors"
                 >
-                  {SOURCE_CODE_LABEL} · {LICENSE_LABEL}
+                  {t('footer.sourceCode')} · {LICENSE_LABEL}
                 </a>
               </div>
 

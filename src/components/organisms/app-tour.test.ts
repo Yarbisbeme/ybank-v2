@@ -4,6 +4,8 @@ import {
   computeTourCardPlacement,
   padTourTargetRect,
 } from './app-tour';
+import { CATALOGS } from '@/shared/i18n/catalogs';
+import { LOCALES } from '@/shared/i18n/locales';
 
 describe('APP_TOUR_STEPS', () => {
   it('covers all four main screens across 5 steps ending at /settings', () => {
@@ -15,6 +17,17 @@ describe('APP_TOUR_STEPS', () => {
       '/transactions',
       '/settings',
     ]);
+  });
+
+  it('has no text of its own: each step is worded by the catalog in every language', () => {
+    for (const step of APP_TOUR_STEPS) {
+      expect(step).not.toHaveProperty('title');
+      for (const locale of LOCALES) {
+        const words = (CATALOGS[locale].tour.steps as Record<string, { title: string; description: string }>)[step.id];
+        expect(words?.title, `${locale} ${step.id}`).toBeTruthy();
+        expect(words?.description, `${locale} ${step.id}`).toBeTruthy();
+      }
+    }
   });
 });
 

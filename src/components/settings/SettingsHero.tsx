@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useTranslations } from 'next-intl';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { Camera, Check, ChevronDown, Plus } from 'lucide-react';
@@ -51,6 +52,7 @@ export function SettingsHero({
   onEditCard,
   onAddAccount,
 }: SettingsHeroProps) {
+  const t = useTranslations('prefs.hero');
   const isSettingsRoute = usePathname() === '/settings';
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
@@ -94,7 +96,7 @@ export function SettingsHero({
 
   return (
     <section
-      aria-label="Identidad y cuenta principal"
+      aria-label={t('region')}
       data-tour="settings-hero"
       style={{
         backgroundColor: hexToWash(activeColor ?? '', getCardWashAlpha(isDark)),
@@ -107,7 +109,7 @@ export function SettingsHero({
             type="button"
             disabled={isUploading}
             aria-label={
-              isUploading ? 'Subiendo foto de perfil' : 'Cambiar foto de perfil'
+              isUploading ? t('uploading') : t('changePhoto')
             }
             onClick={() => fileInputRef.current?.click()}
             className="group relative h-20 w-20 md:h-28 md:w-28 shrink-0 overflow-hidden rounded-tile border border-line-strong bg-surface flex items-center justify-center cursor-pointer disabled:cursor-wait focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
@@ -115,7 +117,7 @@ export function SettingsHero({
             {avatarUrl ? (
               <Image
                 src={avatarUrl}
-                alt={fullName || 'Avatar'}
+                alt={fullName || t('avatar')}
                 width={112}
                 height={112}
                 unoptimized
@@ -132,7 +134,7 @@ export function SettingsHero({
                 isUploading ? 'opacity-100' : 'opacity-0 group-hover:opacity-100',
               )}
             >
-              {isUploading ? 'Subiendo...' : 'Cambiar'}
+              {isUploading ? t('uploadingShort') : t('change')}
             </span>
 
             {!isUploading ? (
@@ -162,7 +164,7 @@ export function SettingsHero({
           <div className="w-auto md:w-full md:flex-none min-w-0 flex flex-col gap-2 md:gap-3 md:items-center">
             <div className="w-full min-w-0">
               <h1 className="title md:title-l text-ink truncate">
-                {fullName || 'Usuario'}
+                {fullName || t('user')}
               </h1>
               {email ? (
                 <p className="small text-ink-2 truncate">{email}</p>
@@ -171,20 +173,20 @@ export function SettingsHero({
 
             <div className="flex flex-wrap items-baseline justify-start md:justify-center gap-x-5 md:gap-x-6 gap-y-1.5 md:gap-y-2">
               <div className="flex flex-col md:items-center">
-                <span className="label text-ink-2">Cuentas</span>
+                <span className="label text-ink-2">{t('accounts')}</span>
                 <span className="body-strong text-ink tabular-nums">
-                  {accounts.length} {accounts.length === 1 ? 'activa' : 'activas'}
+                  {t('active', { count: accounts.length })}
                 </span>
               </div>
 
               <div className="flex flex-col md:items-center">
-                <span className="label text-ink-2">Moneda</span>
+                <span className="label text-ink-2">{t('currency')}</span>
                 <span className="body-strong text-ink">{activeCurrency}</span>
               </div>
 
               {monthlyGoal > 0 ? (
                 <div className="flex flex-col md:items-center">
-                  <span className="label text-ink-2">Meta mensual</span>
+                  <span className="label text-ink-2">{t('goal')}</span>
                   <span className="body-strong text-ink tabular-nums">
                     {formatMoney(monthlyGoal, { currency: activeCurrency })}
                   </span>
@@ -244,17 +246,17 @@ export function SettingsHero({
                     aria-expanded={isPickerOpen}
                     onClick={() => setIsPickerOpen((prev) => !prev)}
                   >
-                    Elegir cuenta principal
+                    {t('choosePrimary')}
                   </Button>
 
                   {isPickerOpen ? (
                     <div
                       role="listbox"
-                      aria-label="Seleccionar cuenta principal"
+                      aria-label={t('selectPrimary')}
                       className="mt-2 w-full rounded-tile border border-line-strong bg-surface p-1.5 shadow-overlay flex flex-col gap-0.5"
                     >
                       <p className="px-2.5 py-1 label text-ink-2">
-                        Aparece primero en Inicio y define tu acento
+                        {t('primaryHint')}
                       </p>
                       {accounts.map((acc) => {
                         const isCurrent = acc.id === primaryAccount.id;
@@ -312,7 +314,7 @@ export function SettingsHero({
           ) : (
             <div className="w-full max-w-84 rounded-panel border border-line bg-surface p-5 flex flex-col items-start gap-3">
               <p className="small text-ink-2">
-                Agrega tu primera cuenta para personalizar el color de tu espacio.
+                {t('empty')}
               </p>
               <Button
                 variant="primary"
@@ -320,7 +322,7 @@ export function SettingsHero({
                 leftIcon={<Plus size={15} strokeWidth={2} />}
                 onClick={onAddAccount}
               >
-                Diseñar tarjeta
+                {t('design')}
               </Button>
             </div>
           )}
