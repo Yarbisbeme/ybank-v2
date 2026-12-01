@@ -52,15 +52,16 @@ test.describe.serial('Editor de cuenta → dígitos de otras tarjetas', () => {
     await snap(page, '100-card-digits', errors)
   })
 
-  test('agregar dígitos: aparecen y el correo pendiente con ellos se vuelve a procesar', async ({ page }) => {
+  test('agregar dígitos: aparecen y el correo pendiente con ellos sigue esperando mi confirmación', async ({ page }) => {
     await signIn(page)
     const editor = await openEditor(page)
     await editor.locator('#acc-extra-digits').fill('4444')
     await editor.getByRole('button', { name: 'Agregar' }).click()
     await expect(chips(editor)).toContainText('•••• 4444')
-    await expect(page.getByText('Dígitos agregados. 1 correo pendiente se vuelve a procesar.')).toBeVisible()
+    await expect(page.getByText('Dígitos agregados. 1 correo pendiente del buzón ya sugiere esta cuenta.')).toBeVisible()
     expect(aliasRow('4444')).toBe('manual')
-    expect(sql(`select status from inbound_emails where id = '${emailId}'`)).toBe('queued')
+    // Each pending email is confirmed on its own (doc 06 §5.4): learning never records it.
+    expect(sql(`select status from inbound_emails where id = '${emailId}'`)).toBe('needs_review')
     expect(sql(`select current_balance from accounts where id = '${accountId}'`), 'no balance change by itself').toBe('5000')
   })
 
