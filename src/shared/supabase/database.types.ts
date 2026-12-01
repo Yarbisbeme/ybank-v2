@@ -213,6 +213,7 @@ export type Database = {
           created_at: string | null
           icon: string | null
           id: string
+          key: string | null
           name: string
           parent_id: string | null
           type: Database["public"]["Enums"]["transaction_type"] | null
@@ -223,6 +224,7 @@ export type Database = {
           created_at?: string | null
           icon?: string | null
           id?: string
+          key?: string | null
           name: string
           parent_id?: string | null
           type?: Database["public"]["Enums"]["transaction_type"] | null
@@ -233,6 +235,7 @@ export type Database = {
           created_at?: string | null
           icon?: string | null
           id?: string
+          key?: string | null
           name?: string
           parent_id?: string | null
           type?: Database["public"]["Enums"]["transaction_type"] | null
@@ -605,6 +608,7 @@ export type Database = {
           id: string
           is_balance_adjustment: boolean
           match_key: string | null
+          origin: string
           payment_method: Database["public"]["Enums"]["payment_method"] | null
           source_email_id: string | null
           status: Database["public"]["Enums"]["transaction_status"] | null
@@ -627,6 +631,7 @@ export type Database = {
           id?: string
           is_balance_adjustment?: boolean
           match_key?: string | null
+          origin?: string
           payment_method?: Database["public"]["Enums"]["payment_method"] | null
           source_email_id?: string | null
           status?: Database["public"]["Enums"]["transaction_status"] | null
@@ -649,6 +654,7 @@ export type Database = {
           id?: string
           is_balance_adjustment?: boolean
           match_key?: string | null
+          origin?: string
           payment_method?: Database["public"]["Enums"]["payment_method"] | null
           source_email_id?: string | null
           status?: Database["public"]["Enums"]["transaction_status"] | null
@@ -744,6 +750,7 @@ export type Database = {
         Returns: string
       }
       complete_onboarding: { Args: { p: Json }; Returns: string }
+      confirm_own_transfer: { Args: { p_email_id: string }; Returns: string }
       confirm_inbound_email: {
         Args: { p_email_id: string; p_tx: Json }
         Returns: string
@@ -837,6 +844,7 @@ export type Database = {
         Args: { p_from: string; p_to: string }
         Returns: {
           category_id: string
+          category_key: string | null
           category_name: string
           currency: string
           day: string

@@ -141,4 +141,27 @@ test.describe.serial('Desglose de recibo, filtros y paginación', () => {
     await collect()
     expect(seen.size, 'every seeded movement shown exactly once').toBe(PAGED_COUNT)
   })
+
+  test('paginación en el teléfono: solo dos flechas, sin texto', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await signIn(page)
+    await page.goto(`/transactions?accountId=${accountId}&search=${encodeURIComponent(PAGED)}`)
+    const previous = page.getByRole('button', { name: 'Página anterior' })
+    const next = page.getByRole('button', { name: 'Página siguiente' })
+    await expect(previous).toBeDisabled()
+    await expect(next).toBeEnabled()
+    // No words on screen: the page status is only for screen readers, the labelled buttons are gone.
+    await expect(page.getByText('Página 1 de 3')).toHaveClass(/\bsr-only\b/)
+    await expect(page.getByRole('button', { name: 'Siguiente', exact: true })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Anterior', exact: true })).toHaveCount(0)
+    // Left arrow on the left edge, right arrow on the right one.
+    const [left, right] = [await previous.boundingBox(), await next.boundingBox()]
+    expect(left && right && left.x < right.x).toBe(true)
+    await page.getByRole('button', { name: 'Página siguiente' }).scrollIntoViewIfNeeded()
+    await snap(page, '19-mobile-pagination', [])
+
+    await next.click()
+    await expect(page.getByText('Página 2 de 3')).toHaveCount(1)
+    await expect(previous).toBeEnabled()
+  })
 })

@@ -63,6 +63,9 @@ export const TaxType = {
 } as const;
 export type TaxType = typeof TaxType[keyof typeof TaxType];
 
+/** Who created a movement (transactions.origin, doc 06 §5.8). */
+export type TransactionOrigin = 'manual' | 'email_auto' | 'email_reviewed' | 'adjustment'
+
 export const Operation = {
   BUY: 'buy',
   SELL: 'sell',
@@ -100,6 +103,8 @@ export interface Institution {
 
   brand_color_primary: string; // 💡 Corrección: punto y coma
   brand_color_secondary?: string;
+  /** The ingestion adapter's code (BankEvent.bankId), to tell which account a bank email is from. */
+  bank_code?: string | null;
   card_pattern?: CustomPattern;
   text_theme?: CustomTextTheme;
 }
@@ -183,6 +188,8 @@ export interface Transaction {
   target_amount?: number;
   exchange_rate?: number;
   is_balance_adjustment?: boolean; // "Ajuste de saldo": moves the balance, skipped by reports
+  /** Who created it (doc 06 §5.8); set once by the DB, never by the app. */
+  origin?: TransactionOrigin;
 
   created_at: string;
 

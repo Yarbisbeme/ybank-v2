@@ -21,10 +21,10 @@ describe('completeOnboardingSchema', () => {
     expect(completeOnboardingSchema.safeParse(base).success).toBe(true)
   })
 
-  it('rejects a password shorter than 6 characters with a Spanish message', () => {
+  it('rejects a password shorter than 6 characters with the key of its message (errors.validation)', () => {
     const r = completeOnboardingSchema.safeParse({ ...base, password: '123' })
     expect(r.success).toBe(false)
-    expect(!r.success && r.error.issues[0].message).toMatch(/al menos 6/)
+    expect(!r.success && r.error.issues[0].message).toBe('passwordMin')
   })
 
   it('carries the main account and reads the balance typed as text', () => {

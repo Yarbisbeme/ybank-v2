@@ -1,12 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { format } from 'date-fns';
-import { es } from 'date-fns/locale';
+import { useLocale, useTranslations } from 'next-intl';
 import { useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { AchievementBadge, Button, Money, YMark, toast, type CurrencyCode } from '@/components/atoms';
-import { parseLocalDate } from '@/components/molecules/date-picker';
 import { Sheet } from '@/components/organisms';
 import { useAccounts } from '@/hooks/useCatalogs';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
@@ -15,18 +13,24 @@ import { ingestionKeys } from '@/lib/ingestion-keys';
 import {
   canAnnotateNotice,
   detectSwipeAxis,
+  ownAccountConfirmation,
   partitionReviewRows,
   prefillFromEvent,
   resolveSwipeAction,
   reviewItemView,
   type ReviewEvent,
   type ReviewItemView,
+  type ReviewReason,
   type ReviewRow,
 } from '@/lib/review-queue';
+import { CATALOGS } from '@/shared/i18n/catalogs';
+import { shortDate } from '@/shared/i18n/format';
+import type { Locale } from '@/shared/i18n/locales';
 import { cn } from '@/lib/utils';
 import { useInboxStore } from '@/store/useInboxStore';
 import { useModalStore } from '@/store/useModalStore';
 import type { TransactionFormData } from '@/types';
+import { OwnAccountCard } from './OwnAccountCard';
 
 const DISMISS_UNDO_MS = 2800;
 
@@ -48,10 +52,24 @@ const IDLE_DRAG: DragState = {
   settling: false,
 };
 
-function formatShortDate(isoDate: string): string {
-  const parsed = parseLocalDate(isoDate);
-  return parsed ? format(parsed, 'd MMM', { locale: es }) : isoDate;
+// Every language has the same reasons (catalog test); the Spanish ones list them.
+type ReasonKey = keyof typeof CATALOGS.es.inbox.reasons;
+const isReasonKey = (code: string | null): code is ReasonKey =>
+  code !== null && Object.prototype.hasOwnProperty.call(CATALOGS.es.inbox.reasons, code);
+
+/** Why an email is here, in the app's language; the DB's own text when the code is new to us. */
+function useReasonText() {
+  const t = useTranslations('inbox.reasons');
+  return (reason: ReviewReason) =>
+    isReasonKey(reason.code) ? t(reason.code, reason.params as never) : reason.text;
 }
+
+function useShortDate() {
+  const locale = useLocale() as Locale;
+  return (isoDate: string) => shortDate(isoDate, locale);
+}
+
+const itemTitle = (item: ReviewItemView, fallback: string) => item.title ?? fallback;
 
 interface ReceiptCardProps {
   row: ReviewRow;
@@ -74,6 +92,9 @@ function ReceiptCard({
   onReview,
   onDismiss,
 }: ReceiptCardProps) {
+  const t = useTranslations('inbox');
+  const reasonText = useReasonText();
+  const formatShortDate = useShortDate();
   const cardRef = useRef<HTMLElement>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [drag, setDrag] = useState<DragState>(IDLE_DRAG);
@@ -159,13 +180,13 @@ function ReceiptCard({
             style={{ opacity: drag.dx > 14 ? ratio : 0 }}
             className="small font-semibold text-action"
           >
-            Anotar →
+            {t('receipt.swipeRight')}
           </span>
           <span
             style={{ opacity: drag.dx < -14 ? ratio : 0 }}
             className="small font-semibold text-ink-2"
           >
-            ← No anotar
+            {t('receipt.swipeLeft')}
           </span>
         </div>
 
@@ -193,26 +214,26 @@ function ReceiptCard({
                   type="button"
                   disabled={index === 0}
                   onClick={() => onStep(-1)}
-                  aria-label="Recibo anterior"
+                  aria-label={t('receipt.previous')}
                   className="inline-flex h-6 w-6 items-center justify-center rounded-chip text-ink-2 hover:bg-surface-sunk hover:text-ink disabled:opacity-35 cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
                 >
                   <ChevronLeft size={14} strokeWidth={2} />
                 </button>
                 <span>
-                  {index + 1} de {total}
+                  {t('receipt.position', { current: index + 1, total })}
                 </span>
                 <button
                   type="button"
                   disabled={index === total - 1}
                   onClick={() => onStep(1)}
-                  aria-label="Siguiente recibo"
+                  aria-label={t('receipt.next')}
                   className="inline-flex h-6 w-6 items-center justify-center rounded-chip text-ink-2 hover:bg-surface-sunk hover:text-ink disabled:opacity-35 cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
                 >
                   <ChevronRight size={14} strokeWidth={2} />
                 </button>
               </div>
             ) : (
-              <span>Recibo del banco</span>
+              <span>{t('receipt.label')}</span>
             )}
           </div>
 
@@ -225,22 +246,22 @@ function ReceiptCard({
                 tone="muted"
               />
             ) : null}
-            <h3 className="title-s text-ink">{item.title}</h3>
+            <h3 className="title-s text-ink">{itemTitle(item, t('fallbackTitle'))}</h3>
           </div>
 
           <div className="flex flex-col gap-3 border-t border-dashed border-line-strong pt-3">
-            <p className="small text-ink-2">{item.reason}</p>
+            <p className="small text-ink-2">{reasonText(item.reason)}</p>
 
             <div className="flex items-center justify-between gap-2">
               <Button variant="primary" size="sm" onClick={onReview}>
-                Revisar y anotar
+                {t('receipt.review')}
               </Button>
               <button
                 type="button"
                 onClick={onDismiss}
                 className="rounded-chip px-2 py-1 small font-medium text-ink-2 hover:bg-surface-sunk hover:text-ink transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
               >
-                No fue un gasto
+                {t('receipt.notExpense')}
               </button>
             </div>
           </div>
@@ -267,6 +288,9 @@ function PlainNoteRow({
   onManual,
   onDismiss,
 }: PlainNoteRowProps) {
+  const t = useTranslations('inbox');
+  const reasonText = useReasonText();
+  const formatShortDate = useShortDate();
   const wrapRef = useRef<HTMLDivElement>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [drag, setDrag] = useState<DragState>(IDLE_DRAG);
@@ -348,9 +372,9 @@ function PlainNoteRow({
           showLeftRail && 'bg-action text-action-ink',
         )}
       >
-        <span style={{ opacity: showLeftRail ? ratio : 0 }}>Anotar →</span>
+        <span style={{ opacity: showLeftRail ? ratio : 0 }}>{t('note.swipeAnnotate')}</span>
         <span style={{ opacity: showRightRail ? ratio : 0 }}>
-          {allowManual ? '← Quitar' : '← Listo'}
+          {allowManual ? t('note.swipeRemove') : t('note.swipeDone')}
         </span>
       </div>
 
@@ -367,7 +391,7 @@ function PlainNoteRow({
       >
         <div className="min-w-0">
           <p className="small text-ink">
-            {item.title}
+            {itemTitle(item, t('fallbackTitle'))}
             {item.amount !== null ? (
               <span className="text-ink-2 tabular-nums">
                 {' '}
@@ -376,7 +400,7 @@ function PlainNoteRow({
             ) : null}
           </p>
           <p className="label text-ink-2 mt-0.5">
-            {dateLabel} · {item.reason}
+            {dateLabel} · {reasonText(item.reason)}
           </p>
         </div>
 
@@ -387,7 +411,7 @@ function PlainNoteRow({
               onClick={onManual}
               className="small font-semibold text-action hover:underline cursor-pointer rounded-chip px-1 py-0.5 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
             >
-              Anotar
+              {t('note.annotate')}
             </button>
           ) : null}
           <button
@@ -395,7 +419,7 @@ function PlainNoteRow({
             onClick={onDismiss}
             className="small font-medium text-ink-2 hover:text-ink hover:bg-surface-sunk rounded-chip px-2 py-1 transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
           >
-            {allowManual ? 'Quitar' : 'Listo'}
+            {allowManual ? t('note.remove') : t('note.done')}
           </button>
         </div>
       </div>
@@ -409,6 +433,7 @@ function PlainNoteRow({
  * informative notices + animated two-leaf YMark Inbox Zero celebration.
  */
 export default function InboxSheet() {
+  const t = useTranslations('inbox');
   const queryClient = useQueryClient();
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const isOpen = useInboxStore((s) => s.isOpen);
@@ -509,19 +534,17 @@ export default function InboxSheet() {
       timersRef.current.set(id, timer);
 
       toast(
-        kind === 'draft'
-          ? 'Recibo quitado del buzón.'
-          : 'Aviso quitado. Tus saldos no cambiaron.',
+        kind === 'draft' ? t('toasts.draftRemoved') : t('toasts.noticeRemoved'),
         {
           duration: DISMISS_UNDO_MS,
           action: {
-            label: 'Deshacer',
+            label: t('toasts.undo'),
             onClick: () => undoDismiss(id),
           },
         },
       );
     },
-    [commitDismiss, undoDismiss, visibleRows.length],
+    [commitDismiss, undoDismiss, visibleRows.length, t],
   );
 
   const handleClose = useCallback(() => {
@@ -548,17 +571,20 @@ export default function InboxSheet() {
   const safeDeckIndex = Math.min(deckIndex, Math.max(0, drafts.length - 1));
   const activeDraft = drafts[safeDeckIndex] ?? null;
   const activeDraftItem = activeDraft ? reviewItemView(activeDraft) : null;
+  const ownAccount = activeDraft ? ownAccountConfirmation(activeDraft, accounts, aliases) : null;
+  const stepDeck = (delta: number) =>
+    setDeckIndex(Math.max(0, Math.min(drafts.length - 1, safeDeckIndex + delta)));
 
   return (
     <Sheet
       open={isOpen}
       onClose={handleClose}
       side="right"
-      title="Buzón"
+      title={t('title')}
       description={
         visibleRows.length > 0
-          ? 'Nada mueve tu saldo hasta que lo confirmes.'
-          : 'Todo confirmado al momento.'
+          ? t('descPending')
+          : t('descClear')
       }
       bodyClassName="flex flex-col gap-6 overflow-x-hidden bg-canvas px-5 py-5"
     >
@@ -569,20 +595,30 @@ export default function InboxSheet() {
             tone="action"
             animation={justCleared ? 'logro' : 'none'}
           />
-          <AchievementBadge label="Buzón al día" />
+          <AchievementBadge label={t('clearBadge')} />
           <div className="flex flex-col gap-1">
-            <h3 className="title-s text-ink">No tienes avisos pendientes</h3>
+            <h3 className="title-s text-ink">{t('clearTitle')}</h3>
             <p className="small text-ink-2 max-w-xs">
-              Cuando llegue un correo del banco que necesite confirmación, aparecerá aquí.
+              {t('clearBody')}
             </p>
           </div>
           <Button variant="secondary" size="sm" onClick={handleClose}>
-            Listo
+            {t('done')}
           </Button>
         </div>
       ) : (
         <>
-          {activeDraft && activeDraftItem ? (
+          {activeDraft && ownAccount ? (
+            <OwnAccountCard
+              key={activeDraft.id}
+              emailId={activeDraft.id}
+              confirmation={ownAccount}
+              accounts={accounts}
+              index={safeDeckIndex}
+              total={drafts.length}
+              onStep={stepDeck}
+            />
+          ) : activeDraft && activeDraftItem ? (
             <ReceiptCard
               key={activeDraft.id}
               row={activeDraft}
@@ -590,11 +626,7 @@ export default function InboxSheet() {
               index={safeDeckIndex}
               total={drafts.length}
               reduceMotion={reduceMotion}
-              onStep={(delta) =>
-                setDeckIndex(
-                  Math.max(0, Math.min(drafts.length - 1, safeDeckIndex + delta)),
-                )
-              }
+              onStep={stepDeck}
               onReview={() => openMovementFromRow(activeDraft)}
               onDismiss={() => scheduleDismiss(activeDraft.id, 'draft')}
             />
@@ -602,7 +634,7 @@ export default function InboxSheet() {
 
           {notices.length > 0 ? (
             <div className="-mx-5 flex flex-col">
-              <h3 className="label text-ink-2 px-5 mb-2">Avisos del banco</h3>
+              <h3 className="label text-ink-2 px-5 mb-2">{t('noticesTitle')}</h3>
               {notices.map((row) => (
                 <PlainNoteRow
                   key={row.id}
@@ -617,9 +649,12 @@ export default function InboxSheet() {
             </div>
           ) : null}
 
-          <p className="mt-auto pt-2 text-center label text-ink-2">
-            Desliza a la derecha para anotar, a la izquierda para quitar · o usa los botones
-          </p>
+          {/* The own-account card does not swipe (it moves money): no hint when it is all there is. */}
+          {!ownAccount || notices.length > 0 ? (
+            <p className="mt-auto pt-2 text-center label text-ink-2">
+              {t('hint')}
+            </p>
+          ) : null}
         </>
       )}
     </Sheet>

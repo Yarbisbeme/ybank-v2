@@ -20,6 +20,7 @@ export default function SignInPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
+  const tf = useTranslations('feedback.signIn');
 
   const handleEmailLogin = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -29,18 +30,18 @@ export default function SignInPage() {
     try {
       const result = await loginWithEmail({ email, password });
       if (result.success) {
-        toast.success('Bienvenido de nuevo');
+        toast.success(tf('welcome'));
         router.push('/dashboard');
         router.refresh();
         return;
       }
 
-      const message = result.error || 'Credenciales incorrectas';
+      const message = result.error || tf('failed');
       setFormError(message);
       toast.error(message);
       setLoading(false);
     } catch {
-      const fallback = 'Ocurrió un error inesperado al iniciar sesión.';
+      const fallback = tf('unexpected');
       setFormError(fallback);
       toast.error(fallback);
       setLoading(false);

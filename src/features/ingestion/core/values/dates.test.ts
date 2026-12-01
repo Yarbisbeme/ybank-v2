@@ -55,7 +55,9 @@ describe('parseTime', () => {
 
   it('rejects impossible times', () => {
     expect(parseTime('25:00')).toBeNull()
-    expect(parseTime('13:00 pm')).toBeNull()
+    // A 24 h hour with "pm" is unambiguous (Banreservas writes "18:04 PM"); with "am" it is not.
+    expect(parseTime('18:04 PM')).toBe('18:04')
+    expect(parseTime('13:00 am')).toBeNull()
     expect(parseTime('sin hora')).toBeNull()
   })
 })

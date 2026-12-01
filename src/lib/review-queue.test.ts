@@ -9,6 +9,9 @@ import {
   resolveSwipeAction,
   reviewItemKind,
   reviewItemView,
+  ownAccountConfirmation,
+  ownAccountPayload,
+  reviewReason,
 } from './review-queue'
 
 // Review queue for bank emails (doc 06 §3.3): what each pending email says and how it
@@ -54,6 +57,10 @@ describe('reviewItemView', () => {
       .toMatchObject({ amount: 1234.5, currency: 'DOP', title: 'SUPERMERCADO X', date: '2026-11-29' })
     expect(reviewItemView(row({ amount: '50.00', currency: 'USD', occurredOn: '2026-11-29', counterpartyName: 'Ana' })).title)
       .toBe('Ana')
+  })
+
+  it('nothing to name it: no title (the screen words it), never a Spanish placeholder', () => {
+    expect(reviewItemView({ ...row(null), subject: null }).title).toBeNull()
   })
 
   it('an email nobody could read shows its subject and no amount', () => {
@@ -163,5 +170,104 @@ describe('swipe axis and action thresholds', () => {
     expect(resolveSwipeAction(-105, 360, { allowRight: true })).toBe('left')
     expect(resolveSwipeAction(105, 360, { allowRight: true })).toBe('right')
     expect(resolveSwipeAction(105, 360, { allowRight: false })).toBeNull()
+  })
+})
+
+describe('reviewReason (i18n: the code and its params, the Spanish text as fallback)', () => {
+  const base = { status: 'needs_review', reason: null as string | null }
+  it('reason_code and reason_params come first', () => {
+    expect(reviewReason({ ...base, reason: 'unknown sender x', reason_code: 'unknown_sender', reason_params: { domain: 'mail.example' } }))
+      .toEqual({ code: 'unknown_sender', params: { domain: 'mail.example' }, text: 'unknown sender x' })
+  })
+  it('older rows: a reason that is already a code becomes the code', () => {
+    expect(reviewReason({ ...base, reason: 'declined' })).toMatchObject({ code: 'declined', text: 'El banco rechazó esta operación.' })
+  })
+  it('without any reason, the status gives the code', () => {
+    expect(reviewReason({ status: 'failed', reason: null })).toMatchObject({ code: 'failed', text: 'No pudimos leer este correo.' })
+    expect(reviewReason({ status: 'needs_review', reason: null })).toMatchObject({ code: 'needs_review' })
+  })
+  it('a Spanish sentence without a code keeps its text and no code', () => {
+    expect(reviewReason({ ...base, reason: 'Algo que dijo la BD' })).toEqual({ code: null, params: {}, text: 'Algo que dijo la BD' })
+  })
+  it('params that are not plain values are dropped', () => {
+    expect(reviewReason({ ...base, reason_code: 'x', reason_params: { a: 'b', n: 2, o: { deep: 1 } } }).params).toEqual({ a: 'b', n: '2' })
+  })
+})
+
+describe('reviewItemKind with reason_code (doc 06 §5.6)', () => {
+  const row = (reason_code: string | null) => ({
+    status: 'needs_review', reason: null, reason_code,
+    event: { amount: '500.00', currency: 'DOP', counterpartyName: 'ana lafise' },
+  })
+  it('a code that is only a notice is a notice even without the legacy reason', () => {
+    expect(reviewItemKind(row('declined'))).toBe('notice')
+  })
+  it('a transfer to what looks like an own account has an amount: it is a draft', () => {
+    expect(reviewItemKind(row('own_account_to_confirm'))).toBe('draft')
+  })
+  it('a bank email forwarded by hand is a draft to confirm, with its own reason (doc 06 §5.7)', () => {
+    expect(reviewItemKind(row('forwarded_email'))).toBe('draft')
+    expect(reasonText('forwarded_email', 'needs_review')).toBe('Lo reenviaste tú: revisa los datos antes de registrarlo.')
+  })
+  it('an account statement is only a notice', () => {
+    expect(reviewItemKind(row('account_statement'))).toBe('notice')
+  })
+})
+
+describe('ownAccountConfirmation', () => {
+  const accounts = [
+    { id: 'lafise', type: 'savings', currency: 'DOP', last_4_digits: null, is_active: true, institution: { bank_code: 'lafise' } },
+    { id: 'apap', type: 'savings', currency: 'DOP', last_4_digits: '4321', is_active: true, institution: { bank_code: 'apap' } },
+    { id: 'apap-usd', type: 'savings', currency: 'USD', last_4_digits: null, is_active: true, institution: { bank_code: 'apap' } },
+    { id: 'card', type: 'credit_card', currency: 'DOP', last_4_digits: null, is_active: true, institution: { bank_code: 'lafise' } },
+  ]
+  const row = (params: Record<string, unknown>, event: Record<string, unknown> = {}) => ({
+    id: 'e1', status: 'needs_review', reason: null, subject: null, received_at: '2026-12-01T12:00:00Z',
+    reason_code: 'own_account_to_confirm',
+    reason_params: { nickname: 'ana apap', ...params },
+    event: { eventType: 'transfer_out', bankId: 'lafise', amount: '2500.00', currency: 'DOP', occurredOn: '2026-12-01', counterpartyName: 'ANA APAP', ...event },
+  })
+
+  it('suggests the account the DB proposed; the source is the only account at the sending bank', () => {
+    expect(ownAccountConfirmation(row({ suggestedAccountId: 'apap', bankName: 'APAP' }), accounts, [])).toEqual({
+      nickname: 'ana apap', bankName: 'APAP', amount: 2500, currency: 'DOP', date: '2026-12-01',
+      sourceAccountId: 'lafise', destinationAccountId: 'apap',
+    })
+  })
+  it('the digits in the email win to pick the source', () => {
+    expect(ownAccountConfirmation(row({ suggestedAccountId: 'lafise' }, { bankId: 'apap', accountLast4: '4321' }), accounts, [])?.sourceAccountId).toBe('apap')
+  })
+  it('no suggestion, or one the person cannot use (other currency, the source itself): the person chooses', () => {
+    expect(ownAccountConfirmation(row({ suggestedAccountId: null, bankName: null }), accounts, [])?.destinationAccountId).toBe('')
+    expect(ownAccountConfirmation(row({ suggestedAccountId: 'apap-usd' }), accounts, [])?.destinationAccountId).toBe('')
+    expect(ownAccountConfirmation(row({ suggestedAccountId: 'lafise' }), accounts, [])?.destinationAccountId).toBe('')
+  })
+  it('the source is left to the person when the bank has none or several accounts', () => {
+    expect(ownAccountConfirmation(row({}, { bankId: 'scotia' }), accounts, [])?.sourceAccountId).toBe('')
+  })
+  it('only for own_account_to_confirm', () => {
+    expect(ownAccountConfirmation({ ...row({}), reason_code: 'declined' }, accounts, [])).toBeNull()
+  })
+})
+
+describe('ownAccountPayload', () => {
+  const c = { nickname: 'ana apap', bankName: 'APAP', amount: 2500, currency: 'DOP', date: '2026-12-01', sourceAccountId: 'lafise', destinationAccountId: 'apap' }
+  it('"Sí, es mía": a transfer between the two accounts', () => {
+    expect(ownAccountPayload(c, 'apap')).toEqual({
+      type: 'transfer', accountId: 'lafise', destinationAccountId: 'apap', amount: 2500, date: '2026-12-01', note: 'ana apap',
+    })
+  })
+  it('"No, es de otra persona": a transfer out with no destination account', () => {
+    expect(ownAccountPayload(c, null)).toMatchObject({ type: 'transfer', accountId: 'lafise', destinationAccountId: null })
+  })
+})
+
+describe('prefillFromEvent: source by the sending bank when the email has no digits', () => {
+  it('the only checking/savings account at that bank in that currency', () => {
+    const accounts = [
+      { id: 'lafise', type: 'savings', currency: 'DOP', is_active: true, institution: { bank_code: 'lafise' } },
+      { id: 'card', type: 'credit_card', currency: 'DOP', is_active: true, institution: { bank_code: 'lafise' } },
+    ]
+    expect(prefillFromEvent({ eventType: 'purchase', amount: '10.00', currency: 'DOP', bankId: 'lafise' }, accounts, []).account_id).toBe('lafise')
   })
 })

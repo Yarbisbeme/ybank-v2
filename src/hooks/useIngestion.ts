@@ -7,6 +7,7 @@ import { metricsKeys } from '@/lib/metrics-keys';
 import { PENDING_REVIEW_STATUSES, type ReviewRow } from '@/lib/review-queue';
 import { confirmInboundEmail } from '@/lib/actions/transactions';
 import { dbErrorText } from '@/shared/supabase/errors';
+import { useErrorText } from '@/i18n/use-error-text';
 
 /** The person's forwarding alias; my_ingestion_address() creates it the first time. */
 export function useIngestionAddress() {
@@ -45,7 +46,7 @@ export function usePendingReviews() {
     queryFn: async (): Promise<ReviewRow[]> => {
       const { data, error } = await getSupabaseBrowserClient()
         .from('inbound_emails')
-        .select('id, status, reason, subject, received_at, event')
+        .select('id, status, reason, reason_code, reason_params, subject, received_at, event')
         .in('status', [...PENDING_REVIEW_STATUSES])
         .order('received_at', { ascending: false });
       if (error) throw new Error(dbErrorText(error));
@@ -104,13 +105,14 @@ export function useConfirmInboundEmail() {
  */
 export function useAddAccountDigits() {
   const invalidate = useInvalidateAfterReview();
+  const { dbError } = useErrorText();
   return useMutation({
     mutationFn: async ({ accountId, last4 }: { accountId: string; last4: string }): Promise<number> => {
       const { data, error } = await getSupabaseBrowserClient().rpc('add_account_digits', {
         p_account_id: accountId,
         p_last4: last4,
       });
-      if (error) throw new Error(dbErrorText(error));
+      if (error) throw dbError(error);
       return Number(data) || 0;
     },
     onSettled: invalidate,
@@ -120,6 +122,7 @@ export function useAddAccountDigits() {
 /** Removing digits never touches balances: future emails with them just won't match. */
 export function useRemoveAccountDigits() {
   const queryClient = useQueryClient();
+  const { dbError } = useErrorText();
   return useMutation({
     mutationFn: async ({ accountId, last4 }: { accountId: string; last4: string }) => {
       const { error } = await getSupabaseBrowserClient()
@@ -127,7 +130,7 @@ export function useRemoveAccountDigits() {
         .delete()
         .eq('account_id', accountId)
         .eq('last4', last4);
-      if (error) throw new Error(dbErrorText(error));
+      if (error) throw dbError(error);
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ingestionKeys.digitAliases }),
   });
@@ -135,10 +138,11 @@ export function useRemoveAccountDigits() {
 
 export function useDismissInboundEmail() {
   const invalidate = useInvalidateAfterReview({ keepPending: true });
+  const { dbError } = useErrorText();
   return useMutation({
     mutationFn: async (emailId: string) => {
       const { error } = await getSupabaseBrowserClient().rpc('dismiss_inbound_email', { p_email_id: emailId });
-      if (error) throw new Error(dbErrorText(error));
+      if (error) throw dbError(error);
     },
     onSettled: invalidate,
   });

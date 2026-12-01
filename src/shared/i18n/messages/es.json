@@ -215,6 +215,148 @@
       "error": "No se pudo guardar el idioma: {message}"
     }
   },
+  "prefs": {
+    "loading": "Cargando estudio y preferencias",
+    "toasts": {
+      "invalidImage": "Selecciona una imagen válida.",
+      "imageTooBig": "La imagen no debe superar los 2 MB.",
+      "photoSaved": "Foto actualizada",
+      "photoError": "Error al guardar la foto: {message}",
+      "imageError": "Error al procesar la imagen.",
+      "primarySaved": "Cuenta principal actualizada",
+      "primaryError": "No se pudo actualizar: {message}",
+      "themeError": "No se pudo guardar el tema: {message}",
+      "currencySaved": "Moneda principal cambiada a {currency}",
+      "currencyError": "No se pudo cambiar la moneda: {message}",
+      "goalInvalid": "Ingresa un monto válido para tu meta.",
+      "goalSaved": "Meta mensual guardada",
+      "goalError": "Error al guardar meta: {message}",
+      "nameRequired": "El nombre completo no puede estar vacío.",
+      "profileSaved": "Perfil actualizado",
+      "profileError": "Error al guardar perfil: {message}"
+    },
+    "currency": {
+      "combined": "Patrimonio combinado en Inicio",
+      "main": "Moneda principal",
+      "choose": "Seleccionar moneda principal",
+      "note": "Se guarda al instante y unifica los totales de Inicio sin alterar los saldos individuales de tus cuentas.",
+      "breakdown": "Desglose por moneda",
+      "dop": "Pesos dominicanos",
+      "usd": "Dólares estadounidenses",
+      "rate": "Tasa de referencia"
+    },
+    "goals": {
+      "title": "Objetivo mensual de ahorro",
+      "none": "Sin meta configurada",
+      "body": "Fija un monto realista para medir cuánto apartas cada mes en {currency}.",
+      "define": "Definir objetivo mensual ({currency})",
+      "saving": "Guardando...",
+      "save": "Guardar meta",
+      "presets": "Sugerencias rápidas en {currency}"
+    },
+    "profile": {
+      "fullName": "Nombre completo",
+      "phone": "Teléfono",
+      "bio": "Biografía",
+      "bioPlaceholder": "Escribe una nota sobre tus metas financieras...",
+      "unsaved": "Tienes cambios sin guardar",
+      "discard": "Descartar",
+      "saving": "Guardando...",
+      "save": "Guardar cambios",
+      "tourTitle": "Guía rápida",
+      "tourBody": "Recorre las 4 pantallas clave de YBank en cinco pasos.",
+      "tourStart": "Ver guía rápida",
+      "freeSoftware": "YBank 2.0 es software libre ({license})",
+      "sourceOnGithub": "Código fuente en GitHub",
+      "signOut": "Cerrar sesión"
+    },
+    "hero": {
+      "region": "Identidad y cuenta principal",
+      "uploading": "Subiendo foto de perfil",
+      "changePhoto": "Cambiar foto de perfil",
+      "avatar": "Avatar",
+      "uploadingShort": "Subiendo...",
+      "change": "Cambiar",
+      "user": "Usuario",
+      "accounts": "Cuentas",
+      "active": "{count, plural, one {# activa} other {# activas}}",
+      "currency": "Moneda",
+      "goal": "Meta mensual",
+      "choosePrimary": "Elegir cuenta principal",
+      "selectPrimary": "Seleccionar cuenta principal",
+      "primaryHint": "Aparece primero en Inicio y define tu acento",
+      "empty": "Agrega tu primera cuenta para personalizar el color de tu espacio.",
+      "design": "Diseñar tarjeta"
+    },
+    "emails": {
+      "title": "Tu correo de YBank",
+      "body": "Reenvía aquí los correos de tu banco y tus movimientos se registran solos.",
+      "loading": "Cargando tu dirección",
+      "loadError": "No pudimos cargar tu dirección.",
+      "retry": "Reintentar",
+      "copied": "Copiada",
+      "copy": "Copiar",
+      "waiting": "Aún no hemos recibido correos.",
+      "gmailConfirm": "Gmail mandó la confirmación de reenvío. Confírmala para empezar a recibir tus correos.",
+      "gmailCheck": "Gmail mandó la confirmación de reenvío. Revisa la confirmación en tu Gmail.",
+      "receiving": "Recibiendo correos. El último llegó {when}.",
+      "confirmInGmail": "Confirmar en Gmail",
+      "stepsTitle": "Cómo configurarlo en Gmail",
+      "steps": {
+        "forward": "En Gmail, abre Configuración → Reenvío y POP/IMAP → Añadir una dirección de reenvío, y pega tu dirección.",
+        "confirm": "Gmail te manda un correo de confirmación: ábrelo y confirma con su enlace.",
+        "filter": "Crea un filtro con los remitentes de tus bancos y elige “Reenviarlo a” tu dirección de YBank.",
+        "onlyNew": "No marques “Aplicar también a las conversaciones que coinciden”: solo los correos nuevos."
+      }
+    },
+    "appearance": {
+      "modes": {
+        "light": {
+          "title": "Hueso",
+          "desc": "Material claro cálido para usar de día con tus tarjetas teñidas."
+        },
+        "dark": {
+          "title": "Tinta",
+          "desc": "Material oscuro nocturno donde los acabados de tarjeta resaltan más."
+        },
+        "auto": {
+          "title": "Automático",
+          "desc": "Cambia solo entre Hueso y Tinta siguiendo la configuración de tu equipo."
+        }
+      },
+      "hint": "Toca el botón dentro de la vista previa para cambiar",
+      "palette": "Paleta de colores {name}",
+      "swatches": {
+        "bone": "Hueso",
+        "surface": "Superficie",
+        "ink": "Tinta",
+        "ultramarine": "Ultramar",
+        "lime": "Lima"
+      },
+      "cycle": "Cambiar apariencia (actual: {mode})",
+      "goalMet": "Meta cumplida",
+      "day": "Día",
+      "night": "Noche"
+    }
+  },
+  "search": {
+    "title": "Buscar en YBank",
+    "placeholder": "Busca cuentas, movimientos, categorías o etiquetas...",
+    "loading": "Buscando resultados",
+    "emptyTitle": "Encuentra cualquier movimiento o cuenta",
+    "emptyBody": "Escribe un nombre, comercio, categoría o etiqueta.",
+    "noResults": "Sin resultados",
+    "noMatches": "No encontramos coincidencias para \"{query}\".",
+    "accounts": "Cuentas",
+    "movements": "Movimientos",
+    "categories": "Categorías",
+    "tags": "Etiquetas",
+    "movement": "Movimiento",
+    "noCategory": "Sin categoría",
+    "filter": "Filtrar",
+    "keysHint": "Usa las flechas y Enter para abrir",
+    "escHint": "Esc para cerrar"
+  },
   "home": {
     "recentActivity": "Actividad reciente",
     "seeAll": "Ver todo",
@@ -386,6 +528,124 @@
     "noTax": "Sin comisión DGII",
     "note": "Pago tarjeta {name}",
     "error": "No se pudo registrar el pago."
+  },
+  "errors": {
+    "generic": "Ocurrió un error inesperado.",
+    "validation": {
+      "invalid": "Dato inválido",
+      "email": "Email inválido",
+      "passwordMin": "La contraseña debe tener al menos 6 caracteres",
+      "nameRequired": "El nombre es requerido",
+      "passwordRequired": "La contraseña es requerida",
+      "last4Digits": "Deben ser 0-4 dígitos",
+      "limitPositive": "El límite debe ser mayor que 0",
+      "colorHex": "Color HEX inválido",
+      "cardInvalid": "Tarjeta inválida",
+      "debtNonNegative": "La deuda no puede ser negativa",
+      "creditLimitRequired": "El límite de crédito es obligatorio para tarjetas de crédito",
+      "amountPositive": "El monto debe ser positivo",
+      "dateInvalid": "Fecha inválida (YYYY-MM-DD)",
+      "accountInvalid": "Cuenta inválida",
+      "ratePositive": "La tasa debe ser mayor que 0",
+      "destinationRequired": "Elige la cuenta destino",
+      "amountNonNegative": "El monto no puede ser negativo",
+      "statementFigureRequired": "Anota al menos un monto del estado de cuenta",
+      "fullNameEmpty": "El nombre completo no puede estar vacío.",
+      "goalInvalid": "Ingresa un monto válido para tu meta.",
+      "accountNameRequired": "El nombre de la cuenta es requerido",
+      "institutionRequired": "Selecciona una institución financiera",
+      "amountInvalid": "Monto inválido",
+      "emailInvalid": "Correo inválido",
+      "amountRequired": "Escribe el monto"
+    },
+    "db": {
+      "not_authenticated": "Inicia sesión para continuar",
+      "last4_required": "Escribe los 4 últimos dígitos",
+      "account_not_found": "Cuenta no encontrada",
+      "account_digits_taken": "Otra cuenta en esa moneda ya termina en {last4}",
+      "name_required": "El nombre es requerido",
+      "account_name_required": "El nombre de la cuenta es requerido",
+      "onboarding_account_type_invalid": "Tipo de cuenta no válido para el inicio",
+      "institution_required": "Selecciona una institución financiera",
+      "credit_limit_required": "Primero define el límite de crédito",
+      "dual_card_rate_required": "Se necesita la tasa para una tarjeta bimoneda",
+      "transaction_not_found": "Movimiento no encontrado",
+      "account_not_owned": "La cuenta no es tuya",
+      "destination_account_not_owned": "La cuenta destino no es tuya",
+      "balance_change_not_allowed": "Los saldos solo cambian con movimientos",
+      "cross_currency_target_required": "Una transferencia entre monedas necesita el monto de destino",
+      "inbound_email_not_found": "Correo no encontrado",
+      "invalid_parse_status": "Resultado del lector no válido",
+      "event_incomplete": "Evento incompleto",
+      "account_not_found_by_digits": "No encontramos una cuenta {currency} terminada en {last4}",
+      "account_missing_in_email": "El correo no dice la cuenta y no tienes una sola cuenta {currency} en este banco",
+      "no_cash_account": "Retiro de cajero: no hay una única cuenta de efectivo en {currency}",
+      "cross_currency_card_payment": "Pago de tarjeta entre monedas ({currency} desde una cuenta en {accountCurrency}): confírmalo con la tasa del banco",
+      "counterparty_not_found": "No encontramos la otra cuenta del pago (terminada en {last4})",
+      "card_payment_without_card": "El pago de tarjeta no tiene una tarjeta de destino",
+      "event_not_recordable": "Este tipo de aviso no se registra solo ({eventType})",
+      "receive_fields_required": "Faltan datos del correo recibido",
+      "primary_card_not_found": "Tarjeta principal no encontrada",
+      "secondary_card_not_found": "Tarjeta secundaria no encontrada",
+      "card_not_found": "Tarjeta no encontrada",
+      "card_cutoff_missing": "La tarjeta no tiene día de corte",
+      "requeue_not_allowed": "Los correos registrados o descartados no se reprocesan",
+      "invalid_resolution": "Resolución no válida",
+      "email_already_resolved": "Este correo ya fue resuelto o no existe",
+      "type_and_account_required": "Falta el tipo o la cuenta del movimiento",
+      "amount_must_be_positive": "El monto debe ser mayor que 0",
+      "same_account_transfer": "La cuenta destino debe ser distinta de la de origen",
+      "destination_account_not_found": "Cuenta destino no encontrada",
+      "split_total_mismatch": "La suma del desglose ({itemsTotal}) no coincide con el monto ({amount})",
+      "dual_card_use_card_balances": "En una tarjeta bimoneda los saldos se editan juntos",
+      "available_only_credit_cards": "Solo las tarjetas de crédito tienen disponible",
+      "available_required": "Escribe el disponible",
+      "balance_required": "Escribe el saldo",
+      "card_link_self": "Una tarjeta no puede enlazarse consigo misma",
+      "card_link_credit_only": "Solo se enlazan tarjetas de crédito",
+      "card_link_same_currency": "Las tarjetas enlazadas deben ser de monedas distintas",
+      "card_link_primary_is_secondary": "La tarjeta principal no puede ser secundaria de otra",
+      "card_link_primary_to_primary": "Una tarjeta principal no puede enlazarse a otra",
+      "own_account_to_confirm": "La transferencia a \"{nickname}\" parece ir a una cuenta tuya: confírmala",
+      "exchange_rate_unavailable": "No hay tasa de cambio: escribe la del comprobante"
+    },
+    "auth": {
+      "invalid_credentials": "Credenciales incorrectas",
+      "user_already_exists": "Ya existe una cuenta con ese correo",
+      "email_exists": "Ya existe una cuenta con ese correo",
+      "email_not_confirmed": "Confirma tu correo antes de entrar",
+      "weak_password": "La contraseña es muy débil",
+      "same_password": "La contraseña nueva debe ser distinta",
+      "over_request_rate_limit": "Demasiados intentos. Espera un momento y vuelve a intentarlo.",
+      "over_email_send_rate_limit": "Demasiados correos enviados. Espera un momento.",
+      "session_missing": "Sesión no encontrada",
+      "password_failed": "No pudimos guardar tu contraseña: {message}",
+      "google_needs_password": "Los usuarios de Google deben establecer una contraseña.",
+      "unauthorized": "No autorizado"
+    },
+    "action": {
+      "cardNotFound": "Tarjeta no encontrada",
+      "dollarSideNotFound": "No se encontró la parte en dólares",
+      "emailCreatesNew": "Un correo crea un movimiento nuevo",
+      "profileFailed": "No pudimos guardar tu perfil: {message}"
+    }
+  },
+  "feedback": {
+    "signIn": {
+      "welcome": "Bienvenido de nuevo",
+      "failed": "Credenciales incorrectas",
+      "unexpected": "Ocurrió un error inesperado al iniciar sesión."
+    },
+    "signUp": {
+      "createdConfirm": "Cuenta creada. Revisa tu correo para confirmar tu email antes de continuar.",
+      "created": "Cuenta creada",
+      "failed": "Error al crear la cuenta",
+      "unexpected": "Ocurrió un error inesperado al crear la cuenta."
+    },
+    "onboarding": {
+      "done": "Cuenta configurada",
+      "failed": "Error al completar la configuración."
+    }
   },
   "statement": {
     "title": "Registrar corte",
@@ -617,6 +877,8 @@
     "pageTotal": "Página {page} de {total} · {count} en total",
     "previous": "Anterior",
     "next": "Siguiente",
+    "previousPage": "Página anterior",
+    "nextPage": "Página siguiente",
     "row": {
       "movement": "Movimiento",
       "split": "Desglosado",
@@ -643,6 +905,81 @@
       "open": "Abrir buzón →",
       "drafts": "{count, plural, one {# recibo del banco esperando tu visto bueno} other {# recibos del banco esperando tu visto bueno}}",
       "notices": "{count, plural, one {Tienes # aviso en tu buzón} other {Tienes # avisos en tu buzón}}"
+    }
+  },
+  "inbox": {
+    "title": "Buzón",
+    "descPending": "Nada mueve tu saldo hasta que lo confirmes.",
+    "descClear": "Todo confirmado al momento.",
+    "clearBadge": "Buzón al día",
+    "clearTitle": "No tienes avisos pendientes",
+    "clearBody": "Cuando llegue un correo del banco que necesite confirmación, aparecerá aquí.",
+    "done": "Listo",
+    "noticesTitle": "Avisos del banco",
+    "hint": "Desliza a la derecha para anotar, a la izquierda para quitar · o usa los botones",
+    "fallbackTitle": "Correo del banco",
+    "receipt": {
+      "label": "Recibo del banco",
+      "previous": "Recibo anterior",
+      "next": "Siguiente recibo",
+      "position": "{current} de {total}",
+      "review": "Revisar y anotar",
+      "notExpense": "No fue un gasto",
+      "swipeRight": "Anotar →",
+      "swipeLeft": "← No anotar"
+    },
+    "note": {
+      "annotate": "Anotar",
+      "swipeAnnotate": "Anotar →",
+      "remove": "Quitar",
+      "swipeRemove": "← Quitar",
+      "done": "Listo",
+      "swipeDone": "← Listo"
+    },
+    "toasts": {
+      "draftRemoved": "Recibo quitado del buzón.",
+      "noticeRemoved": "Aviso quitado. Tus saldos no cambiaron.",
+      "undo": "Deshacer"
+    },
+    "own": {
+      "label": "Transferencia",
+      "question": "¿Es tu cuenta {bank}?",
+      "questionNoBank": "¿Va a una cuenta tuya?",
+      "body": "Si es tuya, se anota como traspaso entre tus cuentas y las próximas a «{nickname}» se reconocen solas.",
+      "from": "Desde",
+      "to": "Hacia",
+      "chooseAccount": "Elige la cuenta",
+      "yes": "Sí, es mía",
+      "no": "No, es de otra persona",
+      "savedOwn": "Anotado como traspaso entre tus cuentas.",
+      "savedOther": "Anotado como transferencia a otra persona."
+    },
+    "reasons": {
+      "declined": "El banco rechazó esta operación.",
+      "schedule_notice": "Es un aviso de un pago programado, no un movimiento.",
+      "gmail_forwarding_confirmation": "Es la confirmación de reenvío de Gmail.",
+      "transfer_destination_unknown": "El correo no dice a dónde fue la transferencia: dinos si fue a una cuenta tuya o a un tercero.",
+      "own_transfer_to_confirm": "Parece que es tu transferencia del {date} desde {sourceAccountName}: confírmala.",
+      "forwarded_email": "Lo reenviaste tú: revisa los datos antes de registrarlo.",
+      "account_statement": "Es un estado de cuenta, no un movimiento.",
+      "paired_with_existing_movement": "Emparejado con un movimiento que ya existía.",
+      "unknown_sender": "No reconocemos al remitente {domain}.",
+      "unknown_template": "Aún no reconocemos este formato de correo.",
+      "extraction_failed": "Reconocimos el correo, pero no pudimos leer sus datos.",
+      "invalid_event": "Los datos del correo no están completos.",
+      "too_many_attempts": "No pudimos procesarlo después de varios intentos.",
+      "unexpected_error": "No pudimos leer este correo.",
+      "failed": "No pudimos leer este correo.",
+      "needs_review": "Revísalo antes de registrarlo.",
+      "own_account_to_confirm": "La transferencia a \"{nickname}\" parece ir a una cuenta tuya: confírmala",
+      "account_not_found_by_digits": "No encontramos una cuenta {currency} terminada en {last4}",
+      "account_missing_in_email": "El correo no dice la cuenta y no tienes una sola cuenta {currency} en este banco",
+      "event_incomplete": "Evento incompleto",
+      "no_cash_account": "Retiro de cajero: no hay una única cuenta de efectivo en {currency}",
+      "cross_currency_card_payment": "Pago de tarjeta entre monedas ({currency} desde una cuenta en {accountCurrency}): confírmalo con la tasa del banco",
+      "card_payment_without_card": "El pago de tarjeta no tiene una tarjeta de destino",
+      "counterparty_not_found": "No encontramos la otra cuenta del pago (terminada en {last4})",
+      "event_not_recordable": "Este tipo de aviso no se registra solo ({eventType})"
     }
   },
   "movementForm": {

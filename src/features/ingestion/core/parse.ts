@@ -2,6 +2,7 @@ import { decodeEmail, type DecodedEmail } from './mime/decode.ts'
 import { htmlToDocument, textToDocument, type EmailDocument } from './document/normalize.ts'
 import { bankEventSchema, type ParseResult } from './schema.ts'
 import type { BankAdapter } from './banks/adapter.ts'
+import { headerlessForward, unwrapForward } from './forward/unwrap.ts'
 
 /**
  * Orchestrates the stages of doc 06 §4: decode -> normalise -> identify bank and template ->
@@ -10,7 +11,7 @@ import type { BankAdapter } from './banks/adapter.ts'
  */
 
 /** Bumped whenever extraction rules change; stored with every ingested movement. */
-export const PARSER_VERSION = 'core-0.1.0'
+export const PARSER_VERSION = 'core-0.4.0'
 
 /** Below this, the movement goes to the review queue instead of being recorded (doc 06 §5). */
 export const AUTO_RECORD_CONFIDENCE = 0.9
@@ -21,13 +22,48 @@ export function buildDocument(email: DecodedEmail): EmailDocument {
   return { lines: [], pairs: [] }
 }
 
-export function parseDecoded(email: DecodedEmail, adapters: readonly BankAdapter[]): ParseResult {
+/**
+ * A bank email forwarded by hand (forward/unwrap.ts) is read like the original, but goes to review
+ * with its fields filled in: its bank headers are typed text that anyone could write.
+ */
+function fromForward(inner: DecodedEmail, adapters: readonly BankAdapter[], rule = 'forward:headers'): ParseResult {
+  const result = parseDecoded(inner, adapters, false)
+  const trace = [{ field: 'forwardedFrom', rule, value: inner.fromAddress ?? '' }, ...result.trace]
+  if (result.status !== 'parsed') return { ...result, trace }
+  return { ...result, status: 'needs_review', reason: 'forwarded_email', trace }
+}
+
+/**
+ * The bank of a forward without headers (Gmail's mobile app): the one adapter that the body names
+ * (a link to its domain, or its name as a word: "LAFISE", "Qik", many links are trackers) and that
+ * recognises one of its templates there. Two candidates or none -> unknown, never a guess.
+ */
+function bankOfBareForward(bare: DecodedEmail, adapters: readonly BankAdapter[]): DecodedEmail | null {
+  const body = `${bare.html ?? ''}\n${bare.text ?? ''}`.toLowerCase()
+  const words = `${bare.subject}\n${buildDocument(bare).lines.join('\n')}`.toLowerCase()
+  const doc = buildDocument(bare)
+  const matches = adapters
+    .filter((a) => a.bankId !== 'gmail')
+    .filter((a) => a.senderDomains.some((d) => body.includes(d)) || new RegExp(`\\b${a.bankId}\\b`).test(words))
+    .filter((a) => a.identify({ ...bare, fromDomain: a.senderDomains[0] }, doc))
+  if (matches.length !== 1) return null
+  const domain = matches[0].senderDomains[0]
+  return { ...bare, fromAddress: `@${domain}`, fromDomain: domain }
+}
+
+export function parseDecoded(email: DecodedEmail, adapters: readonly BankAdapter[], unwrap = true): ParseResult {
   const base = { parserVersion: PARSER_VERSION, trace: [] as ParseResult['trace'] }
   const doc = buildDocument(email)
 
   const domain = email.fromDomain ?? ''
   const adapter = adapters.find((a) => a.senderDomains.some((d) => domain === d || domain.endsWith(`.${d}`)))
   if (!adapter) {
+    // Only an unknown sender is looked into: a bank's own email is never read as a forward.
+    const inner = unwrap ? unwrapForward(email) : null
+    if (inner) return fromForward(inner, adapters)
+    const bare = unwrap ? headerlessForward(email) : null
+    const recognised = bare ? bankOfBareForward(bare, adapters) : null
+    if (recognised) return fromForward(recognised, adapters, 'forward:body')
     return { ...base, status: 'unknown_template', confidence: 0, reason: `unknown sender ${domain || '(none)'}` }
   }
 

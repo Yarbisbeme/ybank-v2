@@ -215,6 +215,148 @@
       "error": "Could not save the language: {message}"
     }
   },
+  "prefs": {
+    "loading": "Loading studio and preferences",
+    "toasts": {
+      "invalidImage": "Pick a valid image.",
+      "imageTooBig": "The image must not exceed 2 MB.",
+      "photoSaved": "Photo updated",
+      "photoError": "Couldn't save the photo: {message}",
+      "imageError": "Couldn't process the image.",
+      "primarySaved": "Main account updated",
+      "primaryError": "Couldn't update: {message}",
+      "themeError": "Couldn't save the theme: {message}",
+      "currencySaved": "Main currency changed to {currency}",
+      "currencyError": "Couldn't change the currency: {message}",
+      "goalInvalid": "Enter a valid amount for your goal.",
+      "goalSaved": "Monthly goal saved",
+      "goalError": "Couldn't save the goal: {message}",
+      "nameRequired": "Your full name can't be empty.",
+      "profileSaved": "Profile updated",
+      "profileError": "Couldn't save the profile: {message}"
+    },
+    "currency": {
+      "combined": "Combined net worth on Home",
+      "main": "Main currency",
+      "choose": "Choose main currency",
+      "note": "Saved instantly. It unifies Home's totals without changing your accounts' own balances.",
+      "breakdown": "By currency",
+      "dop": "Dominican pesos",
+      "usd": "US dollars",
+      "rate": "Reference rate"
+    },
+    "goals": {
+      "title": "Monthly savings goal",
+      "none": "No goal set",
+      "body": "Set a realistic amount to track how much you put aside each month in {currency}.",
+      "define": "Set monthly goal ({currency})",
+      "saving": "Saving...",
+      "save": "Save goal",
+      "presets": "Quick picks in {currency}"
+    },
+    "profile": {
+      "fullName": "Full name",
+      "phone": "Phone",
+      "bio": "Bio",
+      "bioPlaceholder": "Write a note about your money goals...",
+      "unsaved": "You have unsaved changes",
+      "discard": "Discard",
+      "saving": "Saving...",
+      "save": "Save changes",
+      "tourTitle": "Quick tour",
+      "tourBody": "Walk through YBank's 4 key screens in five steps.",
+      "tourStart": "Start quick tour",
+      "freeSoftware": "YBank 2.0 is free software ({license})",
+      "sourceOnGithub": "Source code on GitHub",
+      "signOut": "Sign out"
+    },
+    "hero": {
+      "region": "Identity and main account",
+      "uploading": "Uploading profile photo",
+      "changePhoto": "Change profile photo",
+      "avatar": "Avatar",
+      "uploadingShort": "Uploading...",
+      "change": "Change",
+      "user": "User",
+      "accounts": "Accounts",
+      "active": "{count, plural, one {# active} other {# active}}",
+      "currency": "Currency",
+      "goal": "Monthly goal",
+      "choosePrimary": "Choose main account",
+      "selectPrimary": "Select main account",
+      "primaryHint": "It comes first on Home and sets your accent",
+      "empty": "Add your first account to color your space.",
+      "design": "Design card"
+    },
+    "emails": {
+      "title": "Your YBank email",
+      "body": "Forward your bank's emails here and your transactions record themselves.",
+      "loading": "Loading your address",
+      "loadError": "We couldn't load your address.",
+      "retry": "Try again",
+      "copied": "Copied",
+      "copy": "Copy",
+      "waiting": "We haven't received any emails yet.",
+      "gmailConfirm": "Gmail sent the forwarding confirmation. Confirm it to start receiving your emails.",
+      "gmailCheck": "Gmail sent the forwarding confirmation. Check it in your Gmail.",
+      "receiving": "Receiving emails. The last one arrived {when}.",
+      "confirmInGmail": "Confirm in Gmail",
+      "stepsTitle": "How to set it up in Gmail",
+      "steps": {
+        "forward": "In Gmail, open Settings → Forwarding and POP/IMAP → Add a forwarding address, and paste your address.",
+        "confirm": "Gmail sends you a confirmation email: open it and confirm with its link.",
+        "filter": "Create a filter with your banks' senders and choose “Forward it to” your YBank address.",
+        "onlyNew": "Don't tick “Also apply filter to matching conversations”: only new emails."
+      }
+    },
+    "appearance": {
+      "modes": {
+        "light": {
+          "title": "Bone",
+          "desc": "Warm light material for daytime, with your tinted cards."
+        },
+        "dark": {
+          "title": "Ink",
+          "desc": "Night-dark material where card finishes stand out more."
+        },
+        "auto": {
+          "title": "Automatic",
+          "desc": "Switches between Bone and Ink following your device's setting."
+        }
+      },
+      "hint": "Tap the button inside the preview to switch",
+      "palette": "{name} color palette",
+      "swatches": {
+        "bone": "Bone",
+        "surface": "Surface",
+        "ink": "Ink",
+        "ultramarine": "Ultramarine",
+        "lime": "Lime"
+      },
+      "cycle": "Change appearance (current: {mode})",
+      "goalMet": "Goal met",
+      "day": "Day",
+      "night": "Night"
+    }
+  },
+  "search": {
+    "title": "Search YBank",
+    "placeholder": "Search accounts, transactions, categories or tags...",
+    "loading": "Searching",
+    "emptyTitle": "Find any transaction or account",
+    "emptyBody": "Type a name, merchant, category or tag.",
+    "noResults": "No results",
+    "noMatches": "We found nothing matching \"{query}\".",
+    "accounts": "Accounts",
+    "movements": "Transactions",
+    "categories": "Categories",
+    "tags": "Tags",
+    "movement": "Transaction",
+    "noCategory": "No category",
+    "filter": "Filter",
+    "keysHint": "Use the arrows and Enter to open",
+    "escHint": "Esc to close"
+  },
   "home": {
     "recentActivity": "Recent activity",
     "seeAll": "See all",
@@ -386,6 +528,124 @@
     "noTax": "No DGII fee",
     "note": "Card payment {name}",
     "error": "The payment couldn't be recorded."
+  },
+  "errors": {
+    "generic": "Something unexpected went wrong.",
+    "validation": {
+      "invalid": "Invalid value",
+      "email": "Invalid email",
+      "passwordMin": "The password must have at least 6 characters",
+      "nameRequired": "The name is required",
+      "passwordRequired": "The password is required",
+      "last4Digits": "It must be 0-4 digits",
+      "limitPositive": "The limit must be greater than 0",
+      "colorHex": "Invalid HEX color",
+      "cardInvalid": "Invalid card",
+      "debtNonNegative": "The debt can't be negative",
+      "creditLimitRequired": "Credit cards need a credit limit",
+      "amountPositive": "The amount must be positive",
+      "dateInvalid": "Invalid date (YYYY-MM-DD)",
+      "accountInvalid": "Invalid account",
+      "ratePositive": "The rate must be greater than 0",
+      "destinationRequired": "Choose the destination account",
+      "amountNonNegative": "The amount can't be negative",
+      "statementFigureRequired": "Enter at least one amount from the statement",
+      "fullNameEmpty": "Your full name can't be empty.",
+      "goalInvalid": "Enter a valid amount for your goal.",
+      "accountNameRequired": "The account name is required",
+      "institutionRequired": "Select a financial institution",
+      "amountInvalid": "Invalid amount",
+      "emailInvalid": "Invalid email",
+      "amountRequired": "Enter the amount"
+    },
+    "db": {
+      "not_authenticated": "Sign in to continue",
+      "last4_required": "Enter the last 4 digits",
+      "account_not_found": "Account not found",
+      "account_digits_taken": "Another account in that currency already ends in {last4}",
+      "name_required": "The name is required",
+      "account_name_required": "The account name is required",
+      "onboarding_account_type_invalid": "Account type not valid to get started",
+      "institution_required": "Select a financial institution",
+      "credit_limit_required": "Set the credit limit first",
+      "dual_card_rate_required": "A dual-currency card needs the exchange rate",
+      "transaction_not_found": "Transaction not found",
+      "account_not_owned": "The account isn't yours",
+      "destination_account_not_owned": "The destination account isn't yours",
+      "balance_change_not_allowed": "Balances only change through transactions",
+      "cross_currency_target_required": "A transfer between currencies needs the destination amount",
+      "inbound_email_not_found": "Email not found",
+      "invalid_parse_status": "Invalid reader result",
+      "event_incomplete": "Incomplete event",
+      "account_not_found_by_digits": "We didn't find a {currency} account ending in {last4}",
+      "account_missing_in_email": "The email doesn't name the account and you don't have a single {currency} account at this bank",
+      "no_cash_account": "ATM withdrawal: there is no single cash account in {currency}",
+      "cross_currency_card_payment": "Card payment across currencies ({currency} from an account in {accountCurrency}): confirm it with the bank rate",
+      "counterparty_not_found": "We didn't find the payment's other account (ending in {last4})",
+      "card_payment_without_card": "The card payment has no destination card",
+      "event_not_recordable": "This kind of notice isn't recorded automatically ({eventType})",
+      "receive_fields_required": "Details of the received email are missing",
+      "primary_card_not_found": "Main card not found",
+      "secondary_card_not_found": "Secondary card not found",
+      "card_not_found": "Card not found",
+      "card_cutoff_missing": "The card has no statement day",
+      "requeue_not_allowed": "Recorded or dismissed emails aren't processed again",
+      "invalid_resolution": "Invalid resolution",
+      "email_already_resolved": "This email was already resolved or doesn't exist",
+      "type_and_account_required": "The transaction's type or account is missing",
+      "amount_must_be_positive": "The amount must be greater than 0",
+      "same_account_transfer": "The destination account must differ from the source",
+      "destination_account_not_found": "Destination account not found",
+      "split_total_mismatch": "The split total ({itemsTotal}) doesn't match the amount ({amount})",
+      "dual_card_use_card_balances": "On a dual-currency card both balances are edited together",
+      "available_only_credit_cards": "Only credit cards have an available balance",
+      "available_required": "Enter the available balance",
+      "balance_required": "Enter the balance",
+      "card_link_self": "A card can't be linked to itself",
+      "card_link_credit_only": "Only credit cards can be linked",
+      "card_link_same_currency": "Linked cards must be in different currencies",
+      "card_link_primary_is_secondary": "The main card can't be another card's secondary",
+      "card_link_primary_to_primary": "A main card can't be linked to another",
+      "own_account_to_confirm": "The transfer to \"{nickname}\" seems to go to one of your accounts: confirm it",
+      "exchange_rate_unavailable": "There's no exchange rate: enter the one on the receipt"
+    },
+    "auth": {
+      "invalid_credentials": "Wrong email or password",
+      "user_already_exists": "An account with that email already exists",
+      "email_exists": "An account with that email already exists",
+      "email_not_confirmed": "Confirm your email before signing in",
+      "weak_password": "The password is too weak",
+      "same_password": "The new password must be different",
+      "over_request_rate_limit": "Too many attempts. Wait a moment and try again.",
+      "over_email_send_rate_limit": "Too many emails sent. Wait a moment.",
+      "session_missing": "Session not found",
+      "password_failed": "We couldn't save your password: {message}",
+      "google_needs_password": "Google users must set a password.",
+      "unauthorized": "Not authorized"
+    },
+    "action": {
+      "cardNotFound": "Card not found",
+      "dollarSideNotFound": "The dollar side wasn't found",
+      "emailCreatesNew": "An email creates a new transaction",
+      "profileFailed": "We couldn't save your profile: {message}"
+    }
+  },
+  "feedback": {
+    "signIn": {
+      "welcome": "Welcome back",
+      "failed": "Wrong email or password",
+      "unexpected": "Something unexpected went wrong while signing in."
+    },
+    "signUp": {
+      "createdConfirm": "Account created. Check your inbox to confirm your email before continuing.",
+      "created": "Account created",
+      "failed": "We couldn't create the account",
+      "unexpected": "Something unexpected went wrong while creating the account."
+    },
+    "onboarding": {
+      "done": "Account set up",
+      "failed": "We couldn't finish setting up."
+    }
   },
   "statement": {
     "title": "Record statement",
@@ -617,6 +877,8 @@
     "pageTotal": "Page {page} of {total} · {count} in total",
     "previous": "Previous",
     "next": "Next",
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
     "row": {
       "movement": "Transaction",
       "split": "Split",
@@ -643,6 +905,81 @@
       "open": "Open inbox →",
       "drafts": "{count, plural, one {# bank receipt waiting for your OK} other {# bank receipts waiting for your OK}}",
       "notices": "{count, plural, one {You have # notice in your inbox} other {You have # notices in your inbox}}"
+    }
+  },
+  "inbox": {
+    "title": "Inbox",
+    "descPending": "Nothing moves your balance until you confirm it.",
+    "descClear": "All confirmed for now.",
+    "clearBadge": "Inbox clear",
+    "clearTitle": "No pending notices",
+    "clearBody": "When a bank email needs your confirmation, it will show up here.",
+    "done": "Done",
+    "noticesTitle": "Bank notices",
+    "hint": "Swipe right to add, left to remove · or use the buttons",
+    "fallbackTitle": "Bank email",
+    "receipt": {
+      "label": "Bank receipt",
+      "previous": "Previous receipt",
+      "next": "Next receipt",
+      "position": "{current} of {total}",
+      "review": "Review and add",
+      "notExpense": "It wasn't a purchase",
+      "swipeRight": "Add →",
+      "swipeLeft": "← Don't add"
+    },
+    "note": {
+      "annotate": "Add",
+      "swipeAnnotate": "Add →",
+      "remove": "Remove",
+      "swipeRemove": "← Remove",
+      "done": "Done",
+      "swipeDone": "← Done"
+    },
+    "toasts": {
+      "draftRemoved": "Receipt removed from the inbox.",
+      "noticeRemoved": "Notice removed. Your balances didn't change.",
+      "undo": "Undo"
+    },
+    "own": {
+      "label": "Transfer",
+      "question": "Is it your {bank} account?",
+      "questionNoBank": "Does it go to one of your accounts?",
+      "body": "If it's yours, it's recorded as a transfer between your accounts, and the next ones to “{nickname}” are recognized automatically.",
+      "from": "From",
+      "to": "To",
+      "chooseAccount": "Choose the account",
+      "yes": "Yes, it's mine",
+      "no": "No, it's someone else's",
+      "savedOwn": "Recorded as a transfer between your accounts.",
+      "savedOther": "Recorded as a transfer to someone else."
+    },
+    "reasons": {
+      "declined": "The bank declined this transaction.",
+      "schedule_notice": "It's a notice of a scheduled payment, not a transaction.",
+      "gmail_forwarding_confirmation": "It's Gmail's forwarding confirmation.",
+      "transfer_destination_unknown": "The email doesn't say where the transfer went: tell us if it was one of your accounts or someone else.",
+      "own_transfer_to_confirm": "This looks like your transfer from {sourceAccountName} on {date}: confirm it.",
+      "forwarded_email": "You forwarded it: check the details before recording it.",
+      "account_statement": "It's an account statement, not a transaction.",
+      "paired_with_existing_movement": "Matched with a transaction that already existed.",
+      "unknown_sender": "We don't recognize the sender {domain}.",
+      "unknown_template": "We don't recognize this email format yet.",
+      "extraction_failed": "We recognized the email but couldn't read its details.",
+      "invalid_event": "The email's details are incomplete.",
+      "too_many_attempts": "We couldn't process it after several tries.",
+      "unexpected_error": "We couldn't read this email.",
+      "failed": "We couldn't read this email.",
+      "needs_review": "Check it before recording it.",
+      "own_account_to_confirm": "The transfer to \"{nickname}\" seems to go to one of your accounts: confirm it",
+      "account_not_found_by_digits": "We didn't find a {currency} account ending in {last4}",
+      "account_missing_in_email": "The email doesn't name the account and you don't have a single {currency} account at this bank",
+      "event_incomplete": "Incomplete event",
+      "no_cash_account": "ATM withdrawal: there is no single cash account in {currency}",
+      "cross_currency_card_payment": "Card payment across currencies ({currency} from an account in {accountCurrency}): confirm it with the bank rate",
+      "card_payment_without_card": "The card payment has no destination card",
+      "counterparty_not_found": "We didn't find the payment's other account (ending in {last4})",
+      "event_not_recordable": "This kind of notice isn't recorded automatically ({eventType})"
     }
   },
   "movementForm": {

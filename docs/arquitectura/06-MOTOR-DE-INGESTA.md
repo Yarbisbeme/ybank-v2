@@ -156,7 +156,7 @@ Todos los errores de las funciones de la BD (`public`) salen por `public.app_err
 
 - **`reason_code`** (snake_case, sin prefijo) y **`reason_params`** (jsonb). `reason` queda como texto en español.
 - **Un error con clave** guarda su código sin el prefijo `ybank.`, por ejemplo `account_not_found_by_digits` con `{currency, last4}`.
-- **Códigos del lector y del flujo:** `declined`, `schedule_notice`, `gmail_forwarding_confirmation`, `paired_with_existing_movement`, `unknown_sender` `{domain}`, `unknown_template`, `extraction_failed`, `invalid_event`, `too_many_attempts`, `unexpected_error`.
+- **Códigos del lector y del flujo:** `declined`, `schedule_notice`, `account_statement`, `forwarded_email` (reenviado a mano: revisar, §5.7), `gmail_forwarding_confirmation`, `paired_with_existing_movement`, `unknown_sender` `{domain}`, `unknown_template`, `extraction_failed`, `invalid_event`, `too_many_attempts`, `unexpected_error`.
 
 | Clave (`details.code`) | Parámetros (`details.params`) | Texto en español (`message`) |
 |---|---|---|
@@ -250,9 +250,11 @@ Todos los errores de las funciones de la BD (`public`) salen por `public.app_err
 
 | Banco | Plantillas | Notas |
 |---|---|---|
-| APAP | consumo con tarjeta, intereses de certificado, retiro de cajero, transferencia entrante | Intereses → `informative` (revisión: el neto cae en una cuenta que el correo no dice). |
+| APAP | consumo con tarjeta, intereses de certificado, retiro de cajero, transferencia entrante, estado de cuenta | Intereses → `informative` (revisión: el neto cae en una cuenta que el correo no dice). Estado de cuenta mensual (`statements.apap.com.do`, PDF) → `ignored` (`account_statement`). |
+| Banreservas | consumo con tarjeta, retiro de cajero, transferencia a tercero, pago de tarjeta de crédito, transferencia recibida | Cada etiqueta ("Monto:") va en una línea y su valor en la de abajo (`below` en `kit.ts`). Las alertas de tarjeta comparten el asunto "Notificaciones Banreservas": la plantilla se elige por la primera línea. Escribe horas de 24 h con sufijo ("18:04 PM"). Trae el impuesto (`taxCharged`) y el nombre del destinatario (§5.6). |
 | BHD | pago de servicio recurrente, transferencia recibida | Montos sin moneda = pesos. |
 | LAFISE | consumo con tarjeta, pago a la tarjeta, transferencia entrante, transferencia enviada | Pago y transferencia enviada sin fecha en el cuerpo: se usa la cabecera en hora de RD. La transferencia enviada no dice la cuenta de origen → la única cuenta del usuario en LAFISE (§5.5). El aviso de horarios LBTR que acompaña cada Pago al Instante → `ignored` (`schedule_notice`). |
+| Popular | consumo con tarjeta, retiro con Código Cash | Tabla por columnas: títulos arriba, valores abajo (`column` en `kit.ts`). El retiro con Código Cash no trae dígitos → la única cuenta del usuario en el Popular (§5.5). Fechas DD/MM/YYYY sin hora. |
 | Qik | consumo, reverso, tarjeta declinada, Toke recibido | Dos remitentes: alertas de tarjeta (`qik.do`, fechas MM-DD-YYYY) y movimientos de cuenta (`qik.com.do`, fechas "30 de nov. 2026"). Declinada → `ignored` (`declined`). Toke recibido → ingreso en "tu Cuenta en pesos *1234". |
 | Scotiabank | retiro de cajero, Pago al Instante enviado, transferencia a terceros, depósito de nómina | La fecha sale de la cabecera; "$" solo = pesos. |
 
@@ -425,6 +427,51 @@ Escenario: recibida desde una cuenta propia desconocida
 1. **Muestras:** 2 o 3 transferencias a cuentas propias de cada banco, y alguna recibida donde el ordenante sea el dueño.
 2. ~~**Pregunta al dueño:**~~ respondida: los beneficiarios propios se guardan con apodos ("clien banco-x") → alias confirmado (R1.2) desde el inicio.
 3. **El estado "por confirmar" en la BD:** cómo representar la salida sin destino ni impuesto, sin confundirla con "a terceros". Se diseña con la migración y su prueba.
+
+### 5.7 Correos reenviados a mano (`core/forward/unwrap.ts`) ✅
+
+La app de Gmail del celular no permite configurar el reenvío automático, pero sí reenviar **un** correo. Ese reenvío llega desde la dirección del usuario, con las cabeceras del banco escritas dentro del cuerpo ("---------- Forwarded message ---------" / "Mensaje reenviado", `From`/`De`, `Date`/`Fecha`, `Subject`/`Asunto`).
+
+- **Solo si el remitente no es un banco** se busca ese bloque (el último, si hay varios). Del bloque salen el remitente, el asunto y la fecha originales (en hora de RD); la fecha del bloque reemplaza la del reenvío.
+- **El adaptador del banco lee solo el original:** en Gmail (web y app) se quita el `div.gmail_attr` con las cabeceras; si no hay esa estructura, se usa el texto plano que sigue al bloque. Así un "Fecha:" del reenvío no se confunde con la fecha del banco.
+- **Reenvío sin cabeceras (app de Gmail del celular, verificado con un correo real en staging):** solo trae "Fwd:" en el asunto y el cuerpo original en `div.gmail_quote`; ni el remitente ni la fecha del banco (`References` apunta al proveedor de correo del banco, p. ej. Amazon SES). El banco se reconoce por el cuerpo: el adaptador cuyo dominio aparece en un enlace o cuyo nombre aparece como palabra ("LAFISE", "Qik") **y** que reconoce una de sus plantillas. Si hay dos candidatos o ninguno, queda desconocido. La fecha es la del reenvío (se corrige en la revisión). Rastro: `forwardedFrom` con la regla `forward:body`.
+- **Nunca se registra solo:** cualquiera puede escribir ese bloque (no hay firma del banco que comprobar). Si se entiende, va a **revisión** con los campos rellenados: `reason_code = forwarded_email`. Lo demás (ignorado, plantilla desconocida) queda igual que el original. El rastro empieza con `forwardedFrom` (el remitente del bloque).
+- **Prueba:** cada muestra anonimizada, reenviada como lo hace Gmail en inglés y en español, debe dar el mismo evento que el original (`forward/unwrap.test.ts`).
+- **Riesgo conocido:** si el mismo correo llegó también por el filtro automático, el reenvío aparece como un pendiente más; el usuario lo descarta. Detectar ese duplicado queda pendiente.
+
+### 5.8 Origen de cada movimiento (`transactions.origin`, `20261201200000_transaction_origin.sql`) ✅
+
+Quién **creó** el movimiento. Lo fija la base de datos una sola vez; editarlo después no lo cambia, y un `UPDATE` que intente cambiarlo lo conserva (`trg_transactions_keep_origin`): nadie puede hacer pasar algo escrito a mano por un correo del banco.
+
+| `origin` | Quién | Cómo lo sabe la BD |
+|---|---|---|
+| `manual` | La persona lo escribió en la app | Por defecto en `save_transaction` |
+| `email_auto` | El lector lo registró solo desde un correo | `ingest_bank_transaction` marca `ybank.origin` durante la llamada |
+| `email_reviewed` | Vino de un correo y la persona lo confirmó en el buzón | `confirm_inbound_email` marca `ybank.origin` |
+| `adjustment` | Ajuste de saldo | `set_account_balance` |
+
+- La marca `ybank.origin` es local a la transacción de la base de datos y solo la ponen esas funciones; una petición de la app no puede ponerla.
+- Un movimiento escrito a mano con el que luego se empareja un correo sigue siendo `manual` (el correo queda enlazado).
+- Filas anteriores: ajustes por `is_balance_adjustment`; de correo, `email_reviewed` si el correo se resolvió más de 10 minutos después de llegar, si no `email_auto` (no se guardaba quién lo resolvió; en producción no había ninguna). El relleno corrió con el disparador de saldos apagado: no tocó saldos, clasificaciones ni `updated_at` (verificado con una foto antes/después).
+- La UI puede mostrarlo en el detalle del movimiento (pendiente de la sesión de pantallas).
+
+### 5.9 Transferencias cuyo correo no dice el destino (ACH; `20261201240000_ingest_transfer_destination_unknown.sql`) ✅
+
+Caso real (2026-12-01): una transferencia de Scotiabank a la cuenta LAFISE del dueño. Scotiabank llama "Transferencias a terceros" a **toda** transferencia a otro banco (ACH), incluidas las cuentas propias, y su correo solo trae el monto y la cuenta de origen. Se registraba como **tercero con impuesto DGII**, y el aviso de LAFISE (horas o días después) habría sumado **un ingreso más**: el mismo dinero dos veces y un impuesto que no corresponde.
+
+**Escenarios** (pruebas: `supabase/tests/ingest_transfer_destination_unknown.test.sql`):
+
+- **E1. Sale sin destino.** *Dado* una cuenta Scotiabank y otra LAFISE, *cuando* llega un correo de transferencia enviada que no dice destino (ni dígitos ni beneficiario), *entonces* queda en el buzón "¿A dónde fue?" (`transfer_destination_unknown`), sin registrar nada, sin impuesto y sin tocar saldos.
+- **E2. Llega la recibida mientras la salida espera.** *Dado* E1, *cuando* llega a otra cuenta del usuario un aviso de dinero recibido por el mismo monto y moneda dentro de 7 días, *entonces* no se crea un ingreso: queda en revisión "Parece que es tu transferencia del DD/MM desde Scotia" (`own_transfer_to_confirm`). *Cuando* el usuario la confirma (`confirm_own_transfer`), *entonces* hay **un** movimiento entre sus cuentas, sin impuesto, y los dos correos quedan enlazados a él. No se puede confirmar dos veces.
+- **E3. La salida ya estaba registrada como tercero** (el caso real, de antes de este cambio). *Cuando* llega la recibida, *entonces* revisión sugerida, sin ingreso nuevo. *Cuando* el usuario confirma, *entonces* ese mismo movimiento pasa a ser entre sus cuentas, **desaparece la comisión DGII** y la cuenta de origen la recupera.
+- **E4. El usuario la corrigió a mano antes.** *Cuando* edita la transferencia a terceros como traspaso a LAFISE, *entonces* no lleva impuesto. *Cuando* el aviso de LAFISE llega después (hasta 7 días: un ACH puede cruzar un fin de semana), *entonces* se **empareja** con ella (`paired_with_existing_movement`): ningún movimiento nuevo.
+- **E5. Era un tercero de verdad.** *Cuando* el usuario responde en el buzón que fue a un tercero, *entonces* se registra como tercero con impuesto.
+- **E6. Otra cosa.** Un aviso recibido por otro monto, o más de 7 días después, es un ingreso normal.
+
+Notas:
+- Un correo de salida que **sí** dice el destino (dígitos o nombre del beneficiario) sigue las reglas de §5.3 y §5.6.
+- `resolve_inbound_email` aprende los dígitos de un aviso recibido en la cuenta **donde llegó el dinero** (el destino de una transferencia), no en la de origen.
+- La UI necesita el botón "Sí, es mi transferencia" para `own_transfer_to_confirm` (`rpc('confirm_own_transfer', { p_email_id })`); `reason_params`: `transactionId` u `outgoingEmailId`, `sourceAccountId`, `sourceAccountName`, `destinationAccountId`, `date`.
 
 ## 6. IA: solo como asistente, nunca como fuente de verdad
 

@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 import { useTheme } from '@teispace/next-themes';
+import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import {
   HomePreviewSkeleton,
@@ -13,41 +14,24 @@ const emptySubscribe = () => () => { };
 
 const APPEARANCE_ORDER: AppearancePreviewMode[] = ['light', 'dark', 'auto'];
 
-const APPEARANCE_META: Record<
-  AppearancePreviewMode,
-  { title: string; desc: string }
-> = {
-  light: {
-    title: 'Hueso',
-    desc: 'Material claro cálido para usar de día con tus tarjetas teñidas.',
-  },
-  dark: {
-    title: 'Tinta',
-    desc: 'Material oscuro nocturno donde los acabados de tarjeta resaltan más.',
-  },
-  auto: {
-    title: 'Automático',
-    desc: 'Cambia solo entre Hueso y Tinta siguiendo la configuración de tu equipo.',
-  },
-};
 
 const THEME_PALETTES: Record<
   'light' | 'dark',
-  { name: string; hex: string; swatchClass: string }[]
+  { name: 'bone' | 'surface' | 'ink' | 'ultramarine' | 'lime'; hex: string; swatchClass: string }[]
 > = {
   light: [
-    { name: 'Hueso', hex: '#F4F3EF', swatchClass: 'bg-canvas' },
-    { name: 'Superficie', hex: '#FFFFFF', swatchClass: 'bg-surface' },
-    { name: 'Tinta', hex: '#0E0E10', swatchClass: 'bg-ink' },
-    { name: 'Ultramar', hex: '#1F4BFF', swatchClass: 'bg-action' },
-    { name: 'Lima', hex: '#C6F432', swatchClass: 'bg-lime' },
+    { name: 'bone', hex: '#F4F3EF', swatchClass: 'bg-canvas' },
+    { name: 'surface', hex: '#FFFFFF', swatchClass: 'bg-surface' },
+    { name: 'ink', hex: '#0E0E10', swatchClass: 'bg-ink' },
+    { name: 'ultramarine', hex: '#1F4BFF', swatchClass: 'bg-action' },
+    { name: 'lime', hex: '#C6F432', swatchClass: 'bg-lime' },
   ],
   dark: [
-    { name: 'Tinta', hex: '#0E0E10', swatchClass: 'bg-canvas' },
-    { name: 'Superficie', hex: '#17171A', swatchClass: 'bg-surface' },
-    { name: 'Hueso', hex: '#F4F3EF', swatchClass: 'bg-ink' },
-    { name: 'Ultramar', hex: '#7C9BFF', swatchClass: 'bg-action' },
-    { name: 'Lima', hex: '#C6F432', swatchClass: 'bg-lime' },
+    { name: 'ink', hex: '#0E0E10', swatchClass: 'bg-canvas' },
+    { name: 'surface', hex: '#17171A', swatchClass: 'bg-surface' },
+    { name: 'bone', hex: '#F4F3EF', swatchClass: 'bg-ink' },
+    { name: 'ultramarine', hex: '#7C9BFF', swatchClass: 'bg-action' },
+    { name: 'lime', hex: '#C6F432', swatchClass: 'bg-lime' },
   ],
 };
 
@@ -65,7 +49,8 @@ export function AppearanceTabPanel({
 }: AppearanceTabPanelProps) {
   const { resolvedTheme } = useTheme();
   const isHydrated = useSyncExternalStore(emptySubscribe, () => true, () => false);
-  const meta = APPEARANCE_META[value];
+  const t = useTranslations('prefs.appearance');
+  const meta = { title: t(`modes.${value}.title`), desc: t(`modes.${value}.desc`) };
 
   const paletteMode: 'light' | 'dark' =
     value === 'auto'
@@ -123,13 +108,13 @@ export function AppearanceTabPanel({
             </div>
 
             <span className="label text-ink-2">
-              Toca el botón dentro de la vista previa para cambiar
+              {t('hint')}
             </span>
           </div>
 
           <div
             data-theme={paletteMode}
-            aria-label={`Paleta de colores ${meta.title}`}
+            aria-label={t('palette', { name: meta.title })}
             className="grid grid-cols-2 sm:grid-cols-5 gap-3"
           >
             {swatches.map((swatch) => (
@@ -146,7 +131,7 @@ export function AppearanceTabPanel({
                 />
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="label font-semibold text-ink">
-                    {swatch.name}
+                    {t(`swatches.${swatch.name}`)}
                   </span>
                   <span className="font-mono nav text-ink-2 tabular-nums">
                     {swatch.hex}
