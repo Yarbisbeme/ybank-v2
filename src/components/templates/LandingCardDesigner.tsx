@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Segmented } from '@/components/molecules';
@@ -17,17 +18,9 @@ import {
 /** A short, varied pick of the real palette: enough to play, not the whole editor. */
 const COLORS: CardColorKey[] = ['coral', 'ultramar', 'menta', 'uva', 'oro', 'tinta'];
 
-const BASES: { value: CardBase; label: string }[] = [
-  { value: 'plana', label: 'Plana' },
-  { value: 'degradado', label: 'Degradado' },
-  { value: 'materia', label: 'Materia' },
-];
+const BASES: CardBase[] = ['plana', 'degradado', 'materia'];
 
-const FINISHES: { value: CardFinish; label: string }[] = [
-  { value: 'mate', label: 'Mate' },
-  { value: 'metal', label: 'Metálico' },
-  { value: 'holo', label: 'Holográfico' },
-];
+const FINISHES: CardFinish[] = ['mate', 'metal', 'holo'];
 
 /** The whole section takes the colour you pick, as the app does with the card in front. */
 const SECTION_WASH_ALPHA = 0.2;
@@ -37,6 +30,8 @@ const SECTION_WASH_ALPHA = 0.2;
  * state only: nothing is saved or sent.
  */
 export function LandingCardDesigner() {
+  const t = useTranslations('landing.designer');
+  const tCard = useTranslations('accountForm');
   const [color, setColor] = useState<CardColorKey>('coral');
   const [base, setBase] = useState<CardBase>('degradado');
   const [finish, setFinish] = useState<CardFinish>('mate');
@@ -44,18 +39,18 @@ export function LandingCardDesigner() {
 
   return (
     <section
-      aria-label="Diseña tus tarjetas"
+      aria-label={t('region')}
       style={{ backgroundColor: hexToWash(hex, SECTION_WASH_ALPHA) }}
       className="transition-colors duration-500"
     >
       <div className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8 py-16 sm:py-20 grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
         <div className="flex flex-col gap-6 order-2 lg:order-1">
           <div className="flex flex-col gap-2">
-            <h2 className="title-l text-ink">Hazla tuya</h2>
-            <p className="title-s text-ink">Color, base y acabado. Pruébalo.</p>
+            <h2 className="title-l text-ink">{t('title')}</h2>
+            <p className="title-s text-ink">{t('body')}</p>
           </div>
 
-          <div className="flex flex-wrap gap-3" role="group" aria-label="Color de la tarjeta">
+          <div className="flex flex-wrap gap-3" role="group" aria-label={t('color')}>
             {COLORS.map((key) => {
               const swatch = CARD_PALETTE[key];
               const selected = key === color;
@@ -63,7 +58,7 @@ export function LandingCardDesigner() {
                 <button
                   key={key}
                   type="button"
-                  aria-label={`Color ${key}`}
+                  aria-label={tCard('colorAria', { name: tCard(`colors.${key}`) })}
                   aria-pressed={selected}
                   onClick={() => setColor(key)}
                   style={{ backgroundColor: swatch }}
@@ -85,15 +80,15 @@ export function LandingCardDesigner() {
           </div>
 
           <Segmented<CardBase>
-            aria-label="Base de la tarjeta"
-            options={BASES}
+            aria-label={t('base')}
+            options={BASES.map((value) => ({ value, label: tCard(`bases.${value}.label`) }))}
             value={base}
             onChange={setBase}
             fullWidth
           />
           <Segmented<CardFinish>
-            aria-label="Acabado de la tarjeta"
-            options={FINISHES}
+            aria-label={t('finish')}
+            options={FINISHES.map((value) => ({ value, label: tCard(`finishes.${value}.label`) }))}
             value={finish}
             onChange={setFinish}
             fullWidth
@@ -102,11 +97,11 @@ export function LandingCardDesigner() {
 
         <div className="order-1 lg:order-2 w-full max-w-md mx-auto">
           <YCard
-            name="Tu tarjeta"
+            name={t('cardName')}
             balance={18500}
             currency="DOP"
             accountType="checking"
-            bankName="Tu banco"
+            bankName={t('bank')}
             last4="2025"
             color={hex}
             secondaryColor={CARD_PALETTE.tinta}

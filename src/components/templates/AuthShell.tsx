@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { YMark } from '@/components/atoms';
 import { YCard } from '@/components/organisms';
 
@@ -17,16 +18,17 @@ export function AuthShell({
   subtitle,
   children,
   footer,
-  asideHeadline = 'Control claro desde el primer día',
-  asideDescription = 'Organiza tus cuentas, tarjetas y movimientos en DOP y USD desde un solo lugar.',
+  asideHeadline,
+  asideDescription,
 }: AuthShellProps) {
+  const t = useTranslations('auth');
   return (
     <section className="min-h-svh w-full grid grid-cols-1 lg:grid-cols-2 bg-canvas text-ink">
       <div className="flex flex-col justify-between bg-surface lg:border-r border-line px-6 py-8 sm:px-10">
         <div className="shrink-0">
           <Link
             href="/"
-            aria-label="Volver al inicio"
+            aria-label={t('backHome')}
             className="inline-flex items-center rounded-control focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
           >
             <YMark lockup size={26} />
@@ -49,7 +51,7 @@ export function AuthShell({
 
       <div className="hidden lg:flex flex-col items-center justify-center bg-surface-sunk p-12 gap-8">
         <YCard
-          name="Cuenta principal"
+          name={t('sampleCard')}
           balance={48250}
           currency="DOP"
           accountType="savings"
@@ -62,8 +64,8 @@ export function AuthShell({
         />
 
         <div className="text-center max-w-sm flex flex-col gap-2">
-          <h2 className="title text-ink">{asideHeadline}</h2>
-          <p className="body text-ink-2">{asideDescription}</p>
+          <h2 className="title text-ink">{asideHeadline ?? t('asideTitle')}</h2>
+          <p className="body text-ink-2">{asideDescription ?? t('asideBody')}</p>
         </div>
       </div>
     </section>

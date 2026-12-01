@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -12,6 +13,7 @@ import { Field, TextInput } from '@/components/molecules';
 import { AuthShell } from '@/components/templates';
 
 export default function SignInPage() {
+  const t = useTranslations('auth');
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -47,24 +49,24 @@ export default function SignInPage() {
 
   return (
     <AuthShell
-      title="Bienvenido de nuevo"
-      subtitle="Entra para revisar tus cuentas y movimientos."
+      title={t('signIn.title')}
+      subtitle={t('signIn.subtitle')}
       footer={
         <p>
-          ¿No tienes cuenta?{' '}
+          {t('signIn.noAccount')}{' '}
           <Link href="/sign-up" className="body-strong text-action hover:underline">
-            Crear cuenta
+            {t('signIn.createAccount')}
           </Link>
         </p>
       }
     >
       <form onSubmit={handleEmailLogin} className="flex flex-col gap-4">
-        <Field label="Correo electrónico" htmlFor="signin-email" required>
+        <Field label={t('email')} htmlFor="signin-email" required>
           <TextInput
             id="signin-email"
             type="email"
             autoComplete="email"
-            placeholder="tu@correo.com"
+            placeholder={t('signIn.emailPlaceholder')}
             required
             value={email}
             invalid={Boolean(formError)}
@@ -73,7 +75,7 @@ export default function SignInPage() {
         </Field>
 
         <Field
-          label="Contraseña"
+          label={t('password')}
           htmlFor="signin-password"
           required
           error={formError ?? undefined}
@@ -83,7 +85,7 @@ export default function SignInPage() {
               id="signin-password"
               type={showPassword ? 'text' : 'password'}
               autoComplete="current-password"
-              placeholder="Tu contraseña"
+              placeholder={t('signIn.passwordPlaceholder')}
               required
               value={password}
               invalid={Boolean(formError)}
@@ -94,7 +96,7 @@ export default function SignInPage() {
               size="sm"
               variant="ghost"
               aria-label={
-                showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'
+                showPassword ? t('hidePassword') : t('showPassword')
               }
               onClick={() => setShowPassword((prev) => !prev)}
               className="absolute right-1.5"
@@ -114,15 +116,15 @@ export default function SignInPage() {
           size="lg"
           fullWidth
           loading={loading}
-          loadingLabel="Entrando..."
+          loadingLabel={t('signIn.loading')}
         >
-          Iniciar sesión
+          {t('signIn.submit')}
         </Button>
       </form>
 
       <div className="flex items-center gap-3">
         <div className="h-px flex-1 bg-line" />
-        <span className="small text-ink-2">o continúa con</span>
+        <span className="small text-ink-2">{t('signIn.or')}</span>
         <div className="h-px flex-1 bg-line" />
       </div>
 
@@ -142,7 +144,7 @@ export default function SignInPage() {
             />
           }
         >
-          Continuar con Google
+          {t('signIn.google')}
         </Button>
       </form>
     </AuthShell>
