@@ -1,11 +1,13 @@
 'use client';
 
 import { useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import AccountStageSelector from '@/components/accounts/AccountStageSelector';
 import ClientTransactionTable from '@/components/Transactions/ClientTransactionTable';
 import TransactionFilterBar from '@/components/Transactions/TransactionFilterBar';
 
 export default function AccountsPage() {
+  const t = useTranslations('movements');
   const searchParams = useSearchParams();
   const initialAccountId = searchParams.get('accountId') || '';
 
@@ -13,8 +15,8 @@ export default function AccountsPage() {
     <div className="flex flex-col gap-6">
       <AccountStageSelector initialAccountId={initialAccountId} />
 
-      <section aria-label="Movimientos" className="flex flex-col gap-3">
-        <TransactionFilterBar bare title="Movimientos" />
+      <section aria-label={t('title')} className="flex flex-col gap-3">
+        <TransactionFilterBar bare title={t('title')} />
 
         <ClientTransactionTable bare />
       </section>

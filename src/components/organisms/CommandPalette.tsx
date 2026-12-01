@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { CreditCard, Hash, Search, Tag as TagIcon } from 'lucide-react';
 import { cn, getCategoryIcon, getNodeIcon } from '@/lib/utils';
 import type { Account, Category, Tag, Transaction } from '@/types';
@@ -39,6 +40,7 @@ export function CommandPalette({
   onSelectTag,
   isLoading = false,
 }: CommandPaletteProps) {
+  const t = useTranslations('search');
   const inputRef = useRef<HTMLInputElement>(null);
   const [highlightedIndex, setHighlightedIndex] = useState(0);
 
@@ -90,7 +92,7 @@ export function CommandPalette({
     <Sheet
       open={open}
       onClose={onClose}
-      title="Buscar en YBank"
+      title={t('title')}
       size="lg"
       side="center"
       initialFocusRef={inputRef}
@@ -102,8 +104,8 @@ export function CommandPalette({
             ref={inputRef}
             type="text"
             value={query}
-            placeholder="Busca cuentas, movimientos, categorías o etiquetas..."
-            aria-label="Buscar en YBank"
+            placeholder={t('placeholder')}
+            aria-label={t('title')}
             onChange={(e) => {
               onQueryChange(e.target.value);
               setHighlightedIndex(0);
@@ -115,26 +117,26 @@ export function CommandPalette({
 
         {isLoading ? (
           <div className="flex flex-col gap-2">
-            <Skeleton variant="tile" label="Buscando resultados" />
+            <Skeleton variant="tile" label={t('loading')} />
             <Skeleton variant="tile" />
             <Skeleton variant="tile" />
           </div>
         ) : query.trim() === '' ? (
           <EmptyState
             icon={<Search size={22} strokeWidth={2} />}
-            title="Encuentra cualquier movimiento o cuenta"
-            description="Escribe un nombre, comercio, categoría o etiqueta."
+            title={t('emptyTitle')}
+            description={t('emptyBody')}
           />
         ) : filtered.totalCount === 0 ? (
           <EmptyState
             icon={<Search size={22} strokeWidth={2} />}
-            title="Sin resultados"
-            description={`No encontramos coincidencias para "${query.trim()}".`}
+            title={t('noResults')}
+            description={t('noMatches', { query: query.trim() })}
           />
         ) : (
           <div className="flex flex-col gap-5">
             {filtered.accounts.length > 0 ? (
-              <CommandSection title="Cuentas">
+              <CommandSection title={t('accounts')}>
                 {filtered.accounts.map((acc) => {
                   const idx = runningIndex++;
                   return (
@@ -168,7 +170,7 @@ export function CommandPalette({
             ) : null}
 
             {filtered.transactions.length > 0 ? (
-              <CommandSection title="Movimientos">
+              <CommandSection title={t('movements')}>
                 {filtered.transactions.map((tx) => {
                   const idx = runningIndex++;
                   const isIncome = tx.type === 'income';
@@ -190,10 +192,10 @@ export function CommandPalette({
                         </span>
                         <div className="min-w-0">
                           <p className="body-strong text-ink truncate">
-                            {tx.description || 'Movimiento'}
+                            {tx.description || t('movement')}
                           </p>
                           <p className="small text-ink-2 truncate">
-                            {tx.category?.name ?? 'Sin categoría'} · {tx.date.split('T')[0]}
+                            {tx.category?.name ?? t('noCategory')} · {tx.date.split('T')[0]}
                           </p>
                         </div>
                       </div>
@@ -210,7 +212,7 @@ export function CommandPalette({
             ) : null}
 
             {filtered.categories.length > 0 ? (
-              <CommandSection title="Categorías">
+              <CommandSection title={t('categories')}>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {filtered.categories.map((cat) => {
                     const idx = runningIndex++;
@@ -231,7 +233,7 @@ export function CommandPalette({
                           </span>
                           <span className="small text-ink truncate">{cat.name}</span>
                         </span>
-                        <span className="nav text-action shrink-0">Filtrar</span>
+                        <span className="nav text-action shrink-0">{t('filter')}</span>
                       </button>
                     );
                   })}
@@ -240,7 +242,7 @@ export function CommandPalette({
             ) : null}
 
             {filtered.tags.length > 0 ? (
-              <CommandSection title="Etiquetas">
+              <CommandSection title={t('tags')}>
                 <div className="flex flex-wrap gap-2">
                   {filtered.tags.map((tag) => {
                     const idx = runningIndex++;
@@ -263,9 +265,9 @@ export function CommandPalette({
         <div className="hidden md:flex items-center justify-between border-t border-line pt-3 small text-ink-2">
           <span className="inline-flex items-center gap-1.5">
             <TagIcon size={14} strokeWidth={2} />
-            Usa las flechas y Enter para abrir
+            {t('keysHint')}
           </span>
-          <span>Esc para cerrar</span>
+          <span>{t('escHint')}</span>
         </div>
       </div>
     </Sheet>
