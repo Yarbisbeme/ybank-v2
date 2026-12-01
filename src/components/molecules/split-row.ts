@@ -18,12 +18,6 @@ function toCents(value: number | string): number {
   return Math.round(num * 100);
 }
 
-/** Formats an item count cleanly in Spanish (fixes U2 "ÍT_EMS" typo). */
-export function formatItemCount(count: number): string {
-  const normalized = Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 0;
-  return normalized === 1 ? '1 ítem' : `${normalized} ítems`;
-}
-
 /** Computes split totals in integer cents to prevent floating-point drift. */
 export function computeSplitSummary(
   target: number | string,

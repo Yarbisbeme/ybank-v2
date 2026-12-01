@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { Hash, Plus } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { CategoryChip } from '@/components/atoms';
 
@@ -28,12 +29,14 @@ export function TagInput({
   selectedTagIds,
   onChange,
   onCreateTag,
-  placeholder = 'Agregar etiquetas...',
+  placeholder: placeholderProp,
   disabled = false,
   id,
   'aria-label': ariaLabel,
   className,
 }: TagInputProps) {
+  const tc = useTranslations('common');
+  const placeholder = placeholderProp ?? tc('addTags');
   const generatedId = useId();
   const inputId = id ?? `tag-input-${generatedId}`;
   const listboxId = `${inputId}-listbox`;
@@ -220,7 +223,7 @@ export function TagInput({
         <ul
           id={listboxId}
           role="listbox"
-          aria-label="Etiquetas sugeridas"
+          aria-label={tc('suggestedTags')}
           className="absolute left-0 top-full mt-1.5 w-full max-h-48 overflow-y-auto rounded-panel border border-line-strong bg-surface-raised py-1 shadow-overlay z-dropdown"
         >
           {filteredTags.map((tag, index) => (
@@ -260,7 +263,7 @@ export function TagInput({
               )}
             >
               <Plus size={14} strokeWidth={2} className="shrink-0" />
-              <span className="label">Crear etiqueta &ldquo;{trimmed}&rdquo;</span>
+              <span className="label">{tc('createTag', { name: trimmed })}</span>
             </li>
           ) : null}
         </ul>

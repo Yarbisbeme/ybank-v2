@@ -1,12 +1,12 @@
 'use client';
 
 import { AlertCircle, CheckCircle2, Plus } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import type { BaseItem } from '@/types';
 import { Button, Money, formatMoney, type CurrencyCode } from '@/components/atoms';
 import {
   SplitRow,
   computeSplitSummary,
-  formatItemCount,
   type SearchSelectOption,
 } from '@/components/molecules';
 
@@ -26,6 +26,8 @@ export default function ExpenseSplitSection({
   amount,
   currency = 'DOP',
 }: ExpenseSplitSectionProps) {
+  const t = useTranslations('movementForm.splitSection');
+  const tm = useTranslations('movements');
   const summary = computeSplitSummary(
     amount,
     items.map((item) => item.unit_price ?? 0),
@@ -76,15 +78,15 @@ export default function ExpenseSplitSection({
 
   const differenceLabel =
     summary.remaining > 0
-      ? `Faltan ${formatMoney(summary.remaining, { currency })}`
-      : `Sobran ${formatMoney(Math.abs(summary.remaining), { currency })}`;
+      ? t('missing', { amount: formatMoney(summary.remaining, { currency }) })
+      : t('over', { amount: formatMoney(Math.abs(summary.remaining), { currency }) });
 
   return (
     <div className="flex flex-col gap-3 rounded-panel border border-line bg-surface-sunk p-4">
       <div className="flex items-center justify-between gap-2">
-        <span className="label text-ink-2">Desglose de recibo</span>
+        <span className="label text-ink-2">{t('title')}</span>
         <span className="small text-ink-2 tabular-nums">
-          {formatItemCount(items.length)}
+          {tm('items', { count: items.length })}
         </span>
       </div>
 
@@ -119,12 +121,12 @@ export default function ExpenseSplitSection({
           leftIcon={<Plus size={14} strokeWidth={2} />}
           onClick={addItem}
         >
-          Añadir ítem
+          {t('addItem')}
         </Button>
 
         <div className="flex flex-wrap items-center gap-3 rounded-tile border border-line bg-surface px-3 py-2">
           <div className="flex flex-col">
-            <span className="nav text-ink-2">Desglosado</span>
+            <span className="nav text-ink-2">{t('splitTotal')}</span>
             <Money
               value={summary.totalSplit}
               currency={currency}
@@ -136,7 +138,7 @@ export default function ExpenseSplitSection({
           <div className="h-6 w-px bg-line" aria-hidden="true" />
 
           <div className="flex flex-col">
-            <span className="nav text-ink-2">Objetivo</span>
+            <span className="nav text-ink-2">{t('target')}</span>
             <Money
               value={summary.totalTarget}
               currency={currency}
@@ -150,7 +152,7 @@ export default function ExpenseSplitSection({
           {summary.isBalanced ? (
             <span className="inline-flex items-center gap-1 small text-credit">
               <CheckCircle2 size={14} strokeWidth={2} />
-              Cuadra
+              {t('balanced')}
             </span>
           ) : (
             <span className="inline-flex items-center gap-1 small text-debit">

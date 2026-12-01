@@ -108,6 +108,23 @@ test.describe.serial('Idioma de la app', () => {
     await expect(page.getByText(/Filtros|Rango de fechas|Ingresos|Este mes|Aún no hay movimientos|Página/)).toHaveCount(0)
   })
 
+  test('formulario de movimiento en inglés: tipos, campos, desglose y botones', async ({ page }) => {
+    await signIn(page)
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    await page.getByRole('button', { name: 'Add transaction' }).filter({ visible: true }).first().click()
+    const form = page.getByRole('dialog', { name: 'New transaction' })
+    await expect(form).toBeVisible()
+    await expect(form.getByRole('radiogroup', { name: 'Transaction type' }).getByRole('radio', { name: 'Money out' })).toBeVisible()
+    await expect(form.getByRole('combobox', { name: 'Select account...' })).toBeVisible()
+    await form.getByRole('button', { name: 'Split receipt' }).click()
+    await expect(form.getByText('Receipt breakdown')).toBeVisible()
+    await expect(form.getByRole('button', { name: 'Add item' })).toBeVisible()
+    await expect(form.getByLabel('Item name').first()).toBeVisible()
+    await expect(form.getByText(/Salida|Importe|Desglosar|Añadir ítem|Registrar movimiento|Etiquetas|Fecha/)).toHaveCount(0)
+    await form.getByRole('button', { name: 'Close' }).first().click()
+    await expect(form).toBeHidden()
+  })
+
   test('en otro navegador (sin cookie) arranca en el idioma del perfil', async ({ browser }) => {
     const context = await browser.newContext({ locale: 'es-DO' })
     const page = await context.newPage()
