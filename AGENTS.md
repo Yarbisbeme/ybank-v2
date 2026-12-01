@@ -2,7 +2,11 @@
 
 Este archivo es para cualquier agente que trabaje en el repo (Claude Code, Antigravity, Cursor, Copilot…). Si algo de aquí choca con una instrucción puntual del dueño, manda la del dueño. Si choca con tu costumbre, manda este archivo.
 
-Las decisiones de arquitectura están en [`docs/arquitectura/`](docs/arquitectura/), numeradas del 00 al 08. **Léelas antes de proponer cambios de estructura.**
+Las decisiones de arquitectura están en [`docs/arquitectura/`](docs/arquitectura/), numeradas del 00 al 09. **Léelas antes de proponer cambios de estructura.**
+
+Dos skills resumen cómo trabajar en cada lado:
+- **Backend** (BD, migraciones, RPC, RLS, ingesta, entornos, despliegue): [`.claude/skills/ybank-backend/`](.claude/skills/ybank-backend/SKILL.md).
+- **Interfaz** (diseño, UI/UX, movimiento): [`.claude/skills/ybank-design/`](.claude/skills/ybank-design/SKILL.md) (ver §10).
 
 ---
 
