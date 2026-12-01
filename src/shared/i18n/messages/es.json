@@ -876,6 +876,8 @@
     "pageTotal": "Página {page} de {total} · {count} en total",
     "previous": "Anterior",
     "next": "Siguiente",
+    "previousPage": "Página anterior",
+    "nextPage": "Página siguiente",
     "row": {
       "movement": "Movimiento",
       "split": "Desglosado",

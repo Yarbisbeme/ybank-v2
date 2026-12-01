@@ -7,7 +7,7 @@ import type { Locale } from '@/shared/i18n/locales';
 import { AlertTriangle, ChevronLeft, ChevronRight, Receipt } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
-import { Button, Skeleton, type CurrencyCode } from '@/components/atoms';
+import { Button, IconButton, Skeleton, type CurrencyCode } from '@/components/atoms';
 import { EmptyState } from '@/components/molecules';
 import { MoveRow } from './MoveRow';
 import type { MoveRowData } from './move-row';
@@ -310,13 +310,37 @@ export function TransactionTable({
           !groupByDay && 'border-t border-line',
         )}
       >
-        <span className="small text-ink-2 tabular-nums">
+        {/* Phone (owner, 2026-12-01): only two arrows at the edges, no words. The page status
+            stays for screen readers; the switch is CSS so nothing jumps after hydration. */}
+        <IconButton
+          variant="surface"
+          size="lg"
+          aria-label={t('previousPage')}
+          disabled={page <= 1}
+          onClick={() => onPageChange(page - 1)}
+          className="md:hidden"
+        >
+          <ChevronLeft size={18} strokeWidth={2} />
+        </IconButton>
+
+        <span aria-live="polite" className="sr-only md:not-sr-only small text-ink-2 tabular-nums">
           {typeof totalCount === 'number'
             ? t('pageTotal', { page, total: totalPages, count: totalCount })
             : t('page', { page, total: totalPages })}
         </span>
 
-        <div className="flex items-center gap-2">
+        <IconButton
+          variant="surface"
+          size="lg"
+          aria-label={t('nextPage')}
+          disabled={page >= totalPages}
+          onClick={() => onPageChange(page + 1)}
+          className="md:hidden"
+        >
+          <ChevronRight size={18} strokeWidth={2} />
+        </IconButton>
+
+        <div className="hidden md:flex items-center gap-2">
           <Button
             variant="secondary"
             size="sm"

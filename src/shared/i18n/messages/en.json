@@ -876,6 +876,8 @@
     "pageTotal": "Page {page} of {total} · {count} in total",
     "previous": "Previous",
     "next": "Next",
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
     "row": {
       "movement": "Transaction",
       "split": "Split",
