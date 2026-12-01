@@ -64,7 +64,14 @@ Atomic Design propio, sin librerías de UI pesadas. **Reusar antes de crear.**
 - **molecules**: `Field` + `TextInput`, `AmountInput`, `Segmented` (radiogroup), `SearchSelect` (combobox + listbox), `DatePicker`, `TagInput`, `SplitRow`, `EmptyState`, `BudgetBar`, `Tabs`.
 - **organisms**: `Sheet` + `ConfirmDialog` (única superficie overlay), `YCard`, `CardStack`, `SharedCard`, `TransactionTable`, `MoveRow`, `FilterBar`, `HealthMeter`, `Sidebar`, `BottomNav`, `MobileNavDrawer`, `CommandPalette`, `AppTour`.
 - **templates**: `DashboardShell`, `PageTransition`, `LandingTemplate` y sus escenas.
-- Dominio por pantalla en `src/components/accounts/`, `dashboard/`, `Transactions/`, `settings/`.
+- Dominio por pantalla en `src/components/accounts/`, `dashboard/`, `Transactions/` (`InboxSheet`, `InboxTriggerButton`, `ReviewQueue`), `settings/`.
+
+## Patrones de interacción táctil y márgenes
+
+- **Objetos físicos con margen (`CardStack`, pila de recibos):** conservan margen lateral y sombra `--shadow-card`; al arrastrar acompañan con inclinación sutil (`±4°`) dejando asomar el siguiente elemento detrás.
+- **Notas y listas planas full-bleed (dentro de `Sheet`):** sin margen lateral ni caja (`-mx-5`, separadas solo por filetes `1px` `--line`) para que el carril de swipe nazca limpio desde ambos bordes físicos (estilo Gmail / Telegram).
+- **Bloqueo de eje seguro:** todo gesto horizontal exige `|dx| > |dy| × 1.25` tras `8px` (`detectSwipeAxis`), sin robar el scroll vertical, y ofrece siempre el mismo flujo con botones y teclado (`touch-pan-y` + `prefers-reduced-motion`).
+- **Descarte reversible vs confirmación destructiva:** quitar un aviso o recibo del buzón aplica optimismo inmediato con toast **`Deshacer`** (`~2.8s–4s`) que cancela antes de escribir en BD; `ConfirmDialog` (`danger`) se reserva únicamente para acciones irreversibles sobre dinero o datos.
 
 Decisiones de pantalla en funciones puras junto al componente o en `src/lib/` (`account-carousel.ts`,
 `credit-card.ts`, `card-payment.ts`, `list-motion.ts`, `card-inspect.ts`), con su `*.test.ts`.

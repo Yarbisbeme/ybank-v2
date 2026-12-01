@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { PENDING_REVIEW_STATUSES, prefillFromEvent, reasonText, reviewItemView } from './review-queue'
+import {
+  PENDING_REVIEW_STATUSES,
+  canAnnotateNotice,
+  detectSwipeAxis,
+  partitionReviewRows,
+  prefillFromEvent,
+  reasonText,
+  resolveSwipeAction,
+  reviewItemKind,
+  reviewItemView,
+} from './review-queue'
 
 // Review queue for bank emails (doc 06 §3.3): what each pending email says and how it
 // pre-fills the movement form. The DB decides what is pending and records it on confirm.
@@ -93,5 +103,65 @@ describe('prefillFromEvent', () => {
   it('no suggestion when the digits match none, several, or only an archived account', () => {
     expect(prefillFromEvent({ eventType: 'purchase', amount: '1.00', currency: 'DOP', occurredOn: '2026-11-29', accountLast4: '0000' }, accounts, []).account_id).toBe('')
     expect(prefillFromEvent({ eventType: 'purchase', amount: '1.00', currency: 'DOP', occurredOn: '2026-11-29', accountLast4: '9999' }, accounts, []).account_id).toBe('')
+  })
+})
+
+describe('reviewItemKind and partitionReviewRows', () => {
+  const makeRow = (
+    id: string,
+    overrides: Partial<{ status: string; reason: string | null; event: unknown }> = {},
+  ) => ({
+    id,
+    status: overrides.status ?? 'needs_review',
+    reason: overrides.reason ?? null,
+    subject: 'Correo',
+    received_at: '2026-11-30T14:00:00Z',
+    event:
+      overrides.event !== undefined
+        ? overrides.event
+        : { amount: '500.00', currency: 'DOP', merchant: 'COMERCIO' },
+  })
+
+  it('classifies actionable bank drafts vs informative/unreadable notices', () => {
+    expect(reviewItemKind(makeRow('1'))).toBe('draft')
+    expect(reviewItemKind(makeRow('2', { reason: 'declined' }))).toBe('notice')
+    expect(reviewItemKind(makeRow('3', { reason: 'schedule_notice' }))).toBe('notice')
+    expect(reviewItemKind(makeRow('4', { status: 'failed', event: null }))).toBe('notice')
+    expect(reviewItemKind(makeRow('5', { status: 'unknown_template', event: null }))).toBe('notice')
+    expect(reviewItemKind(makeRow('6', { event: { merchant: 'Sin monto' } }))).toBe('notice')
+  })
+
+  it('allows manual entry only on unknown_template and failed notices', () => {
+    expect(canAnnotateNotice({ status: 'unknown_template', reason: null })).toBe(true)
+    expect(canAnnotateNotice({ status: 'failed', reason: null })).toBe(true)
+    expect(canAnnotateNotice({ status: 'needs_review', reason: 'declined' })).toBe(false)
+  })
+
+  it('partitions rows preserving relative order', () => {
+    const rows = [
+      makeRow('d1'),
+      makeRow('n1', { reason: 'declined' }),
+      makeRow('d2'),
+      makeRow('n2', { status: 'failed', event: null }),
+    ]
+    const { drafts, notices } = partitionReviewRows(rows)
+    expect(drafts.map((r) => r.id)).toEqual(['d1', 'd2'])
+    expect(notices.map((r) => r.id)).toEqual(['n1', 'n2'])
+  })
+})
+
+describe('swipe axis and action thresholds', () => {
+  it('stays unlocked under jitter and separates horizontal vs vertical gestures', () => {
+    expect(detectSwipeAxis(4, 3)).toBeNull()
+    expect(detectSwipeAxis(24, 8)).toBe('horizontal')
+    expect(detectSwipeAxis(-24, 10)).toBe('horizontal')
+    expect(detectSwipeAxis(10, 24)).toBe('vertical')
+  })
+
+  it('triggers left/right actions only past threshold and when right swipe is allowed', () => {
+    expect(resolveSwipeAction(-60, 360, { allowRight: true })).toBeNull()
+    expect(resolveSwipeAction(-105, 360, { allowRight: true })).toBe('left')
+    expect(resolveSwipeAction(105, 360, { allowRight: true })).toBe('right')
+    expect(resolveSwipeAction(105, 360, { allowRight: false })).toBeNull()
   })
 })

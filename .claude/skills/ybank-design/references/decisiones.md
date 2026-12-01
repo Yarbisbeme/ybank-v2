@@ -21,6 +21,7 @@ una decisión nueva, se agrega aquí (fecha, decisión, por qué).
 |---|---|---|
 | 2026-11 | Un solo componente de tarjetas (`CardStack`) en Inicio y Cuentas | Antes se veían distintas |
 | 2026-11 | La raíz `/` es la portada pública; con sesión redirige a `/dashboard` | Portfolio público |
+| 2026-11-30 | Buzón global (`InboxSheet`) con pila de recibos deslizable, notas full-bleed con `Deshacer` (2.8s) y `YMark` animado al llegar a cero, en vez de una 5ta pestaña o lista de cajas | Evita recargar la barra móvil, evita clones de Movimientos y quita el miedo a que los correos ya movieron saldo |
 | 2026-11 | Portada en **escenas** con el lenguaje visual de la app, frases cortas, tarjetas con curvas | La primera versión era sosa |
 | 2026-11 | Dejar `hojas` como forma por defecto en la app → `curve` (respetando las elegidas) | El patrón de logos recarga |
 | 2026-11 | Fuentes autoalojadas | Los builds fallaban al descargarlas |
