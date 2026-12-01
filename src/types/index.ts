@@ -100,6 +100,8 @@ export interface Institution {
 
   brand_color_primary: string; // 💡 Corrección: punto y coma
   brand_color_secondary?: string;
+  /** The ingestion adapter's code (BankEvent.bankId), to tell which account a bank email is from. */
+  bank_code?: string | null;
   card_pattern?: CustomPattern;
   text_theme?: CustomTextTheme;
 }

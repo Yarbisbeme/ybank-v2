@@ -16,7 +16,7 @@ export const ACCOUNT_SELECT_QUERY = `
   *,
   institution:institutions (
     id, name, logo_url, brand_color_primary, brand_color_secondary,
-    card_pattern, text_theme, exchange_rate_adjustment
+    card_pattern, text_theme, exchange_rate_adjustment, bank_code
   )
 `;
 
