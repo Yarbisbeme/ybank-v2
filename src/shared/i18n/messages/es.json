@@ -974,6 +974,8 @@
       "label": "Transferencia sin destino",
       "question": "¿A dónde fue esta transferencia desde {source}?",
       "questionNoSource": "¿A dónde fue esta transferencia?",
+      "questionSuggested": "¿A tu cuenta {account}?",
+      "hintSuggested": "Es la cuenta a la que más le has transferido desde {source}. Si fue a otra persona, se anota con impuesto DGII.",
       "hint": "El banco no incluyó a quién ni a qué cuenta fue. Si fue a otra persona, se anota con impuesto DGII.",
       "to": "Cuenta destino",
       "chooseAccount": "Elige una de tus cuentas...",

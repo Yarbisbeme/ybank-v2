@@ -440,6 +440,12 @@ export interface TransferDestinationConfirmation {
   sourceAccountName: string
   bankName: string | null
   note: string
+  /**
+   * The own account the DB suggests (#136: where this source most often transferred to), '' when
+   * there is none or the person cannot use it. Only preselected: nothing is recorded without them.
+   */
+  suggestedAccountId: string
+  suggestedAccountName: string
 }
 
 /**
@@ -466,6 +472,12 @@ export function transferDestinationConfirmation(
 
   const sourceAcc = accounts.find((a) => a.id === resolvedSourceId && a.is_active !== false)
   const paramSourceName = typeof params.sourceAccountName === 'string' ? params.sourceAccountName : ''
+  const suggestedId = typeof params.suggestedAccountId === 'string' ? params.suggestedAccountId : ''
+  const suggested = suggestedId
+    ? accounts.find(
+        (a) => a.id === suggestedId && a.is_active !== false && a.currency === currency && a.id !== sourceAcc?.id,
+      )
+    : undefined
 
   return {
     amount,
@@ -475,6 +487,10 @@ export function transferDestinationConfirmation(
     sourceAccountName: sourceAcc?.name || paramSourceName,
     bankName: sourceAcc?.institution?.name ?? null,
     note: event.counterpartyName || event.merchant || '',
+    // Usable only if it is still active, in this currency and not the source; named as the
+    // person calls it today (it may have been renamed since the DB looked).
+    suggestedAccountId: suggested?.id ?? '',
+    suggestedAccountName: suggested?.name ?? '',
   }
 }
 
