@@ -607,6 +607,8 @@
       "card_link_primary_is_secondary": "The main card can't be another card's secondary",
       "card_link_primary_to_primary": "A main card can't be linked to another",
       "own_account_to_confirm": "The transfer to \"{nickname}\" seems to go to one of your accounts: confirm it",
+      "own_transfer_not_pending": "This email is no longer waiting for this confirmation",
+      "own_transfer_changed": "That transfer changed since the email arrived: review it manually",
       "exchange_rate_unavailable": "There's no exchange rate: enter the one on the receipt"
     },
     "auth": {
@@ -953,6 +955,29 @@
       "no": "No, it's someone else's",
       "savedOwn": "Recorded as a transfer between your accounts.",
       "savedOther": "Recorded as a transfer to someone else."
+    },
+    "ownTransfer": {
+      "label": "Likely transfer",
+      "sentOn": "Sent on {date}",
+      "question": "Is this your transfer from {source}?",
+      "hintExisting": "We already recorded it as a third-party transfer. Confirming turns it into an own-account transfer and refunds the DGII tax.",
+      "hintWaiting": "Records one transfer between your accounts and closes the outgoing email that was waiting in your inbox.",
+      "yes": "Yes, it's my transfer",
+      "no": "No, it's another income",
+      "savedExisting": "Confirmed: switched to own transfer and refunded the DGII tax.",
+      "savedWaiting": "Confirmed: one own transfer recorded and both emails resolved."
+    },
+    "destination": {
+      "label": "Destination unknown",
+      "question": "Where did this transfer from {source} go?",
+      "questionNoSource": "Where did this transfer go?",
+      "hint": "Your bank didn't name a destination. If it went to someone else, it records with DGII tax.",
+      "to": "Destination account",
+      "chooseAccount": "Choose one of your accounts...",
+      "yesOwn": "To my account",
+      "noOther": "To someone else",
+      "savedOwn": "Recorded as a transfer between your accounts.",
+      "savedOther": "Recorded as a third-party transfer (with DGII tax)."
     },
     "reasons": {
       "declined": "The bank declined this transaction.",

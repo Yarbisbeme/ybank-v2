@@ -13,11 +13,15 @@ import { ingestionKeys } from '@/lib/ingestion-keys';
 import {
   canAnnotateNotice,
   detectSwipeAxis,
+  otherIncomePrefill,
   ownAccountConfirmation,
+  ownTransferConfirmation,
   partitionReviewRows,
   prefillFromEvent,
   resolveSwipeAction,
   reviewItemView,
+  transferDestinationConfirmation,
+  type OwnTransferConfirmation,
   type ReviewEvent,
   type ReviewItemView,
   type ReviewReason,
@@ -31,6 +35,8 @@ import { useInboxStore } from '@/store/useInboxStore';
 import { useModalStore } from '@/store/useModalStore';
 import type { TransactionFormData } from '@/types';
 import { OwnAccountCard } from './OwnAccountCard';
+import { OwnTransferCard } from './OwnTransferCard';
+import { TransferDestinationCard } from './TransferDestinationCard';
 
 const DISMISS_UNDO_MS = 2800;
 
@@ -568,10 +574,38 @@ export default function InboxSheet() {
     [accounts, aliases, flushPendingDismissals, handleClose, openModal],
   );
 
+  const openOtherIncomeFromTransfer = useCallback(
+    (row: ReviewRow, confirmation: OwnTransferConfirmation) => {
+      flushPendingDismissals();
+      const prefill = otherIncomePrefill(row, confirmation);
+      handleClose();
+      openModal('transaction', {
+        reviewEmailId: row.id,
+        initialData: prefill as unknown as TransactionFormData,
+      });
+    },
+    [flushPendingDismissals, handleClose, openModal],
+  );
+
   const safeDeckIndex = Math.min(deckIndex, Math.max(0, drafts.length - 1));
   const activeDraft = drafts[safeDeckIndex] ?? null;
   const activeDraftItem = activeDraft ? reviewItemView(activeDraft) : null;
-  const ownAccount = activeDraft ? ownAccountConfirmation(activeDraft, accounts, aliases) : null;
+  const ownTransfer = activeDraft ? ownTransferConfirmation(activeDraft, accounts) : null;
+  const ownAccount =
+    activeDraft && !ownTransfer ? ownAccountConfirmation(activeDraft, accounts, aliases) : null;
+  const unknownDestination =
+    activeDraft && !ownTransfer && !ownAccount
+      ? transferDestinationConfirmation(activeDraft, accounts, aliases)
+      : null;
+  const hasExplicitChoiceCard = Boolean(ownTransfer || ownAccount || unknownDestination);
+  const markClearedIfEmpty = useCallback(
+    (resolvedCount = 1) => {
+      if (visibleRows.length <= resolvedCount) {
+        setJustCleared(true);
+      }
+    },
+    [visibleRows.length],
+  );
   const stepDeck = (delta: number) =>
     setDeckIndex(Math.max(0, Math.min(drafts.length - 1, safeDeckIndex + delta)));
 
@@ -608,7 +642,18 @@ export default function InboxSheet() {
         </div>
       ) : (
         <>
-          {activeDraft && ownAccount ? (
+          {activeDraft && ownTransfer ? (
+            <OwnTransferCard
+              key={activeDraft.id}
+              emailId={activeDraft.id}
+              confirmation={ownTransfer}
+              index={safeDeckIndex}
+              total={drafts.length}
+              onStep={stepDeck}
+              onOtherIncome={() => openOtherIncomeFromTransfer(activeDraft, ownTransfer)}
+              onResolved={markClearedIfEmpty}
+            />
+          ) : activeDraft && ownAccount ? (
             <OwnAccountCard
               key={activeDraft.id}
               emailId={activeDraft.id}
@@ -617,6 +662,18 @@ export default function InboxSheet() {
               index={safeDeckIndex}
               total={drafts.length}
               onStep={stepDeck}
+              onResolved={() => markClearedIfEmpty(1)}
+            />
+          ) : activeDraft && unknownDestination ? (
+            <TransferDestinationCard
+              key={activeDraft.id}
+              emailId={activeDraft.id}
+              confirmation={unknownDestination}
+              accounts={accounts}
+              index={safeDeckIndex}
+              total={drafts.length}
+              onStep={stepDeck}
+              onResolved={() => markClearedIfEmpty(1)}
             />
           ) : activeDraft && activeDraftItem ? (
             <ReceiptCard
@@ -649,8 +706,8 @@ export default function InboxSheet() {
             </div>
           ) : null}
 
-          {/* The own-account card does not swipe (it moves money): no hint when it is all there is. */}
-          {!ownAccount || notices.length > 0 ? (
+          {/* Transfer-choice cards do not swipe (they move money): no swipe hint when nothing else is shown. */}
+          {!hasExplicitChoiceCard || notices.length > 0 ? (
             <p className="mt-auto pt-2 text-center label text-ink-2">
               {t('hint')}
             </p>
