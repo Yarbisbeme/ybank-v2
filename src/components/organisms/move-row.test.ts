@@ -96,6 +96,8 @@ describe('resolveMovePresentation', () => {
   it('names the kind of move with a key when there is no category', () => {
     const base = { id: 'tx-5', description: 'X', date: '2026-11-28', amount: 10, account_id: 'acc-1' };
     expect(resolveMovePresentation({ ...base, type: 'expense' }, null).subtitle).toEqual({ key: 'movement' });
+    // T8 (doc 07): an uncategorised income used to read "TRANSFERENCIA".
+    expect(resolveMovePresentation({ ...base, type: 'income' }, null).subtitle).toEqual({ key: 'movement' });
     expect(
       resolveMovePresentation({ ...base, type: 'expense', items: [{ id: 'i', name: 'A', unit_price: 10 }] }, null).subtitle,
     ).toEqual({ key: 'split' });
