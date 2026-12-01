@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { LOCALES } from '@/shared/i18n/locales'
 
 export function getFirstError(error: z.ZodError): string {
   return error.issues[0]?.message ?? 'Dato inválido'
@@ -149,8 +150,12 @@ export const profileUpdateSchema = z.object({
   phone: optionalText(30),
   bio: optionalText(280),
   currency_preference: z.enum(['DOP', 'USD']).optional(),
-  // The column only takes light/dark; "auto" lives in the browser (next-themes).
-  theme_preference: z.enum(['light', 'dark', 'auto']).optional(),
+  // The column takes light | dark | system (#99); the screen calls "system" "auto".
+  theme_preference: z
+    .enum(['light', 'dark', 'system', 'auto'])
+    .transform((v) => (v === 'auto' ? 'system' : v))
+    .optional(),
+  language: z.enum(LOCALES).optional(),
   monthly_savings_goal: z.coerce
     .number({ message: 'Ingresa un monto válido para tu meta.' })
     .finite('Ingresa un monto válido para tu meta.')

@@ -373,13 +373,12 @@ export type Database = {
             | null
           full_name: string | null
           id: string
+          language: string
           monthly_savings_goal: number | null
           onboarding_completed: boolean | null
           phone: number | null
           primary_account_id: string | null
-          theme_preference:
-            | Database["public"]["Enums"]["custom_text_theme"]
-            | null
+          theme_preference: string
           tour_completed: boolean
           updated_at: string | null
         }
@@ -391,13 +390,12 @@ export type Database = {
             | null
           full_name?: string | null
           id: string
+          language: string
           monthly_savings_goal?: number | null
           onboarding_completed?: boolean | null
           phone?: number | null
           primary_account_id?: string | null
-          theme_preference?:
-            | Database["public"]["Enums"]["custom_text_theme"]
-            | null
+          theme_preference: string
           tour_completed?: boolean
           updated_at?: string | null
         }
@@ -409,13 +407,12 @@ export type Database = {
             | null
           full_name?: string | null
           id?: string
+          language?: string
           monthly_savings_goal?: number | null
           onboarding_completed?: boolean | null
           phone?: number | null
           primary_account_id?: string | null
-          theme_preference?:
-            | Database["public"]["Enums"]["custom_text_theme"]
-            | null
+          theme_preference: string
           tour_completed?: boolean
           updated_at?: string | null
         }
