@@ -463,6 +463,11 @@ export default function AccountCarousel({
                       · Corta el {barModel.cutoffDay}
                     </span>
                   ) : null}
+                  {activeAccount.include_in_net_worth === false ? (
+                    <span className="rounded-chip border border-line bg-surface-sunk px-2 py-0.5 nav text-ink-2">
+                      Fuera del capital
+                    </span>
+                  ) : null}
                 </div>
 
                 <div className="shrink-0 flex items-center gap-2.5">
@@ -489,7 +494,14 @@ export default function AccountCarousel({
               </div>
             ) : (
               <div className="min-h-10 md:min-h-8 flex items-center justify-between gap-4 small">
-                <span className="text-ink-2">{barModel.label}</span>
+                <div className="min-w-0 flex flex-wrap items-center gap-2">
+                  <span className="text-ink-2">{barModel.label}</span>
+                  {activeAccount.include_in_net_worth === false ? (
+                    <span className="rounded-chip border border-line bg-surface-sunk px-2 py-0.5 nav text-ink-2">
+                      Fuera del capital
+                    </span>
+                  ) : null}
+                </div>
 
                 <div className="shrink-0">
                   {barModel.monthSpend > 0 ? (
