@@ -405,6 +405,8 @@ export interface ProfileUpdateInput {
   primary_account_id?: string | null; 
   theme_preference?: CustomTextTheme | 'auto';
   monthly_savings_goal?: string | number;
+  phone?: string | null;
+  bio?: string | null;
   theme?: CustomTextTheme | 'auto';
   onboarding_completed?: boolean;
   tour_completed?: boolean;

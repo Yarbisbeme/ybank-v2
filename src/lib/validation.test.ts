@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { completeOnboardingSchema, createAccountSchema, CREDIT_LIMIT_REQUIRED, saveTransactionSchema } from './validation'
+import { completeOnboardingSchema, createAccountSchema, CREDIT_LIMIT_REQUIRED, profileUpdateSchema, saveTransactionSchema } from './validation'
 
 const base = {
   fullName: 'Usuario',
@@ -107,5 +107,27 @@ describe('saveTransactionSchema destination amount', () => {
 
   it('what arrives needs somewhere to arrive', () => {
     expect(saveTransactionSchema.safeParse({ ...base, destinationAmount: 140 }).success).toBe(false)
+  })
+})
+
+// Ajustes promised to save the goal, phone and bio but the action ignored them (audit spec 24).
+describe('profileUpdateSchema', () => {
+  it('keeps the monthly goal, phone and bio', () => {
+    const r = profileUpdateSchema.safeParse({ monthly_savings_goal: '15000', phone: ' 8095550000 ', bio: 'Hola' })
+    expect(r.success && r.data).toMatchObject({ monthly_savings_goal: 15000, phone: '8095550000', bio: 'Hola' })
+  })
+
+  it('an emptied phone or bio is removed (null), not saved as blank', () => {
+    const r = profileUpdateSchema.safeParse({ phone: '', bio: '   ' })
+    expect(r.success && r.data).toMatchObject({ phone: null, bio: null })
+  })
+
+  it('a negative or non-numeric goal is rejected', () => {
+    expect(profileUpdateSchema.safeParse({ monthly_savings_goal: -5 }).success).toBe(false)
+    expect(profileUpdateSchema.safeParse({ monthly_savings_goal: 'abc' }).success).toBe(false)
+  })
+
+  it('a blank name is rejected', () => {
+    expect(profileUpdateSchema.safeParse({ full_name: '  ' }).success).toBe(false)
   })
 })

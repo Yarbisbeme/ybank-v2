@@ -4,6 +4,7 @@ import { createSupabaseClient } from '@/lib/supabase/createServerClient'
 import { ProfileUpdateInput } from '@/types'
 import { PROFILE_COLUMNS } from '@/lib/profile-columns'
 import { fetchProfile } from '@/lib/queries/reads'
+import { getFirstError, profileUpdateSchema } from '@/lib/validation'
 
 export async function getProfile() {
   const supabase = await createSupabaseClient()
@@ -14,33 +15,24 @@ export async function getProfile() {
 }
 
 export async function updateProfile(payload: ProfileUpdateInput) {
+  // Validated and whitelisted: before, fields not copied by hand (goal, phone, bio) were silently
+  // dropped while the screen said "saved" (audit spec 24).
+  const parsed = profileUpdateSchema.safeParse(payload)
+  if (!parsed.success) return { success: false, error: getFirstError(parsed.error) }
+
   const supabase = await createSupabaseClient()
   const { data: { user } } = await supabase.auth.getUser()
-  
+
   if (!user) return { success: false, error: 'No autorizado' }
 
-  const updateData: any = {
-    updated_at: new Date().toISOString()
-  };
-
-  if (payload.full_name !== undefined) updateData.full_name = payload.full_name;
-  if (payload.avatar_url !== undefined) updateData.avatar_url = payload.avatar_url;
-  if (payload.currency_preference !== undefined) updateData.currency_preference = payload.currency_preference;
-  if (payload.theme_preference !== undefined && payload.theme_preference !== 'auto') {
-    updateData.theme_preference = payload.theme_preference;
-  }
-  
-  if (payload.primary_account_id !== undefined) {
-    updateData.primary_account_id = payload.primary_account_id;
-  }
-
-  if (payload.tour_completed !== undefined) {
-    updateData.tour_completed = payload.tour_completed;
-  }
+  const { theme_preference, ...fields } = parsed.data
+  // Only defined fields are sent; "auto" is not a column value (it lives in the browser).
+  const updateData = Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined))
+  if (theme_preference && theme_preference !== 'auto') updateData.theme_preference = theme_preference
 
   const { data, error } = await supabase
     .from('profiles')
-    .update(updateData) // Pasamos el objeto limpio
+    .update(updateData)
     .eq('id', user.id)
     .select(PROFILE_COLUMNS) 
     .single()

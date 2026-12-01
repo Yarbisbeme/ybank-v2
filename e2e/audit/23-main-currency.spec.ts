@@ -64,9 +64,12 @@ test.describe.serial('Moneda principal y totales en varias monedas', () => {
 
   test('"Con deudas" no resta el saldo a favor de una tarjeta', async ({ page }) => {
     await signIn(page)
+    // Compare like with like: both readings after the rate arrived (combined total).
+    await expect(heroTotal(page)).toHaveAttribute('data-total-kind', 'combined')
     const without = await heroAmount(page)
     await hero(page).getByRole('radio', { name: 'Con deudas' }).click()
     await expect(hero(page).getByText('Balance neto')).toBeVisible()
+    await expect(heroTotal(page)).toHaveAttribute('data-total-kind', 'combined')
     const debts = Number(sql(`select coalesce(sum(current_balance), 0) from accounts where user_id = '${userId}' and type = 'credit_card' and is_active and current_balance < 0 and currency = 'DOP'`))
     const usdDebts = Number(sql(`select coalesce(sum(current_balance), 0) from accounts where user_id = '${userId}' and type = 'credit_card' and is_active and current_balance < 0 and currency = 'USD'`))
     const withDebts = await heroAmount(page)
