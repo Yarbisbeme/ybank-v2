@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils';
 import { Button, IconButton, YMark } from '@/components/atoms';
 import { NAV_ITEMS, isRouteActive } from './nav-items';
 import type { SidebarUser } from './Sidebar';
-import { LICENSE_LABEL, SOURCE_CODE_LABEL, SOURCE_CODE_URL } from '@/shared/config/app';
+import { LICENSE_LABEL, SOURCE_CODE_URL } from '@/shared/config/app';
 
 export interface MobileNavDrawerProps {
   open: boolean;
@@ -240,7 +240,7 @@ export function MobileNavDrawer({
             rel="noopener noreferrer"
             className="mt-2 block px-2 nav text-ink-2 hover:text-ink transition-colors"
           >
-            {SOURCE_CODE_LABEL} · {LICENSE_LABEL}
+            {t('footer.sourceCode')} · {LICENSE_LABEL}
           </a>
         </div>
       </div>

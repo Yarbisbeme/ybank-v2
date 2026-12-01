@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { usePathname, useRouter } from 'next/navigation';
 import { ArrowLeft, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -36,6 +37,7 @@ function findVisibleTarget(selector: string): HTMLElement | null {
 
 /** Interactive 5-step multi-screen spotlight tour persisted via profiles.tour_completed. */
 export function AppTour() {
+  const t = useTranslations('tour');
   const pathname = usePathname();
   const router = useRouter();
   const maskId = useId();
@@ -321,7 +323,7 @@ export function AppTour() {
         ref={cardRef}
         role="dialog"
         aria-modal="true"
-        aria-label={step.title}
+        aria-label={t(`steps.${step.id}.title`)}
         style={{
           top: placement.top,
           left: placement.left,
@@ -342,7 +344,7 @@ export function AppTour() {
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <span className="label text-ink-2 tabular-nums">
-              Paso {stepIndex + 1} de {APP_TOUR_STEPS.length}
+              {t('step', { step: stepIndex + 1, total: APP_TOUR_STEPS.length })}
             </span>
             <div className="flex items-center gap-1" aria-hidden="true">
               {APP_TOUR_STEPS.map((item, idx) => (
@@ -366,13 +368,13 @@ export function AppTour() {
             onClick={() => finishTour(false)}
             className="label text-ink-2 hover:text-ink transition-colors cursor-pointer rounded-chip px-1 py-0.5 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
           >
-            Saltar
+            {t('skip')}
           </button>
         </div>
 
         <div>
-          <h2 className="title-s text-ink">{step.title}</h2>
-          <p className="small text-ink-2 mt-1">{step.description}</p>
+          <h2 className="title-s text-ink">{t(`steps.${step.id}.title`)}</h2>
+          <p className="small text-ink-2 mt-1">{t(`steps.${step.id}.description`)}</p>
         </div>
 
         <div className="flex items-center justify-between gap-2 pt-1">
@@ -383,7 +385,7 @@ export function AppTour() {
               leftIcon={<ArrowLeft size={14} strokeWidth={2} />}
               onClick={() => goToStep(stepIndex - 1)}
             >
-              Anterior
+              {t('previous')}
             </Button>
           ) : (
             <span />
@@ -402,7 +404,7 @@ export function AppTour() {
               }
             }}
           >
-            {isLast ? 'Empezar' : 'Siguiente'}
+            {isLast ? t('start') : t('next')}
           </Button>
         </div>
       </div>

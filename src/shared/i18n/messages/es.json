@@ -14,6 +14,173 @@
     "homeLink": "YBank Inicio",
     "pendingCount": "{count, plural, one {# por revisar} other {# por revisar}}"
   },
+  "landing": {
+    "home": "YBank Inicio",
+    "access": "Acceso",
+    "signIn": "Iniciar sesión",
+    "signUp": "Crear cuenta",
+    "signUpFree": "Crear cuenta gratis",
+    "haveAccount": "Ya tengo cuenta",
+    "hero": {
+      "region": "Presentación",
+      "title": "Tu dinero, claro.",
+      "body": "Pesos y dólares en un solo lugar. Gratis y sin anuncios.",
+      "swipe": "Desliza las tarjetas",
+      "swipeTouch": "Desliza, o mantén una presionada"
+    },
+    "month": {
+      "title": "Tu mes, al centavo",
+      "example": "Ejemplo",
+      "creditUsed": "Crédito usado"
+    },
+    "features": {
+      "region": "Qué hace YBank hoy",
+      "title": "Lo que ya hace",
+      "cents": "Saldos al centavo",
+      "currencies": "Pesos y dólares",
+      "credit": "Crédito sin sorpresas",
+      "tax": "Impuesto DGII ya calculado",
+      "month": "Tu mes completo",
+      "soon": "Próximamente",
+      "emails": "Desde los correos de tu banco"
+    },
+    "trust": {
+      "region": "Por qué puedes confiar",
+      "notBank": "No es un banco",
+      "noPassword": "No pide la clave de tu banco",
+      "private": "Tus datos, solo tuyos",
+      "free": "Gratis y de código abierto"
+    },
+    "designer": {
+      "region": "Diseña tus tarjetas",
+      "title": "Hazla tuya",
+      "body": "Color, base y acabado. Pruébalo.",
+      "color": "Color de la tarjeta",
+      "base": "Base de la tarjeta",
+      "finish": "Acabado de la tarjeta",
+      "cardName": "Tu tarjeta",
+      "bank": "Tu banco"
+    },
+    "samples": {
+      "bank": "Tu banco",
+      "payroll": "Nómina",
+      "dollarSavings": "Ahorro en dólares",
+      "credit": "Crédito",
+      "groceries": "Supermercado",
+      "food": "Alimentación",
+      "payday": "Quincena",
+      "salary": "Salario",
+      "powerBill": "Factura de luz",
+      "utilities": "Servicios"
+    }
+  },
+  "footer": {
+    "sourceCode": "Código fuente",
+    "tagline": "YBank · Tus finanzas en DOP y USD",
+    "freeSoftware": "YBank es software libre —"
+  },
+  "auth": {
+    "backHome": "Volver al inicio",
+    "asideTitle": "Control claro desde el primer día",
+    "asideBody": "Organiza tus cuentas, tarjetas y movimientos en DOP y USD desde un solo lugar.",
+    "sampleCard": "Cuenta principal",
+    "email": "Correo electrónico",
+    "password": "Contraseña",
+    "showPassword": "Mostrar contraseña",
+    "hidePassword": "Ocultar contraseña",
+    "signIn": {
+      "title": "Bienvenido de nuevo",
+      "subtitle": "Entra para revisar tus cuentas y movimientos.",
+      "noAccount": "¿No tienes cuenta?",
+      "createAccount": "Crear cuenta",
+      "emailPlaceholder": "tu@correo.com",
+      "passwordPlaceholder": "Tu contraseña",
+      "loading": "Entrando...",
+      "submit": "Iniciar sesión",
+      "or": "o continúa con",
+      "google": "Continuar con Google"
+    },
+    "signUp": {
+      "title": "Crea tu cuenta",
+      "subtitle": "Empieza a organizar tus cuentas en DOP y USD en un minuto.",
+      "haveAccount": "¿Ya tienes cuenta?",
+      "signIn": "Inicia sesión",
+      "fullName": "Nombre completo",
+      "passwordPlaceholder": "Contraseña (mín. 6 caracteres)",
+      "loading": "Creando cuenta...",
+      "submit": "Comenzar ahora",
+      "or": "o regístrate con",
+      "google": "Registrarse con Google"
+    }
+  },
+  "onboarding": {
+    "title": "Configura tu cuenta",
+    "subtitle": "Solo tomará un minuto dejar YBank listo.",
+    "step": "Paso {step} de {total}",
+    "back": "Paso anterior",
+    "next": "Continuar",
+    "name": {
+      "title": "Tu nombre",
+      "body": "Así te saludaremos en tu panel principal.",
+      "label": "Nombre completo",
+      "placeholder": "¿Cómo te llamas?"
+    },
+    "password": {
+      "title": "Tu contraseña",
+      "body": "También podrás entrar con tu correo y contraseña.",
+      "label": "Contraseña",
+      "hint": "Debe tener al menos 6 caracteres.",
+      "placeholder": "Mínimo 6 caracteres"
+    },
+    "account": {
+      "title": "Tu primera cuenta",
+      "body": "Elige tu banco principal y su saldo actual.",
+      "institution": "Institución",
+      "bankPlaceholder": "Banco...",
+      "name": "Nombre de la cuenta",
+      "namePlaceholder": "Ej. Nómina",
+      "balance": "Saldo inicial",
+      "save": "Guardar cuenta"
+    },
+    "currency": {
+      "title": "Moneda principal",
+      "body": "Usaremos esta moneda para resumir tu balance total.",
+      "label": "Moneda",
+      "dop": "DOP — Peso dominicano",
+      "usd": "USD — Dólar estadounidense",
+      "saving": "Guardando...",
+      "enter": "Entrar a YBank"
+    }
+  },
+  "tour": {
+    "step": "Paso {step} de {total}",
+    "skip": "Saltar",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "start": "Empezar",
+    "steps": {
+      "home-balance": {
+        "title": "Tu pulso en Inicio",
+        "description": "Aquí ves tu patrimonio total unificado en tu moneda principal, aunque tengas cuentas en DOP y USD."
+      },
+      "new-move": {
+        "title": "Registra tu primer movimiento",
+        "description": "Todo empieza aquí: anota ingresos, gastos o traspasos en segundos y tus saldos se actualizan solos."
+      },
+      "accounts-stage": {
+        "title": "Tus tarjetas y cuentas",
+        "description": "Desliza entre tarjetas, tócala para editarla o agrega nuevas. En el móvil, mantén presionada una tarjeta para inspeccionarla."
+      },
+      "transactions-ledger": {
+        "title": "Historial y suma rápida",
+        "description": "Busca por comercio, filtra por categoría o fechas, y toca el icono de varios movimientos para sumarlos sin calculadora."
+      },
+      "settings-studio": {
+        "title": "Hazlo tuyo",
+        "description": "Elige tu tarjeta favorita para darle color a tu espacio, cambia entre tema claro u oscuro y fija tu meta mensual."
+      }
+    }
+  },
   "actions": {
     "newMovement": "Registrar movimiento",
     "newAccount": "Nueva cuenta",
