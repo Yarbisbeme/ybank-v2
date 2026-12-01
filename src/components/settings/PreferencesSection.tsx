@@ -289,7 +289,8 @@ export default function PreferencesSection() {
     }
 
     updateProfile(
-      { full_name: trimmedName },
+      // The tab shows name, phone and bio: all three are saved.
+      { full_name: trimmedName, phone: currentPhone, bio: currentBio },
       {
         onSuccess: () => {
           setDraft((prev) => ({

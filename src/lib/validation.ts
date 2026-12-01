@@ -134,6 +134,32 @@ export const recordCardStatementSchema = z
     { message: 'Anota al menos un monto del estado de cuenta' },
   )
 
+// Ajustes → profile fields. Everything optional: each tab saves only what it shows. An emptied
+// optional text is stored as NULL, not as a blank.
+const optionalText = (max: number) =>
+  z
+    .string()
+    .max(max)
+    .transform((s) => s.trim() || null)
+    .nullable()
+    .optional()
+export const profileUpdateSchema = z.object({
+  full_name: z.string().trim().min(1, 'El nombre completo no puede estar vacío.').max(100).optional(),
+  avatar_url: z.string().url().nullable().optional(),
+  phone: optionalText(30),
+  bio: optionalText(280),
+  currency_preference: z.enum(['DOP', 'USD']).optional(),
+  // The column only takes light/dark; "auto" lives in the browser (next-themes).
+  theme_preference: z.enum(['light', 'dark', 'auto']).optional(),
+  monthly_savings_goal: z.coerce
+    .number({ message: 'Ingresa un monto válido para tu meta.' })
+    .finite('Ingresa un monto válido para tu meta.')
+    .nonnegative('Ingresa un monto válido para tu meta.')
+    .optional(),
+  primary_account_id: z.string().uuid().nullable().optional(),
+  tour_completed: z.boolean().optional(),
+})
+
 export const completeOnboardingSchema = z.object({
   fullName: z.string().min(1, 'El nombre es requerido').max(100),
   // Email sign-ups skip the password step and the form sends ''. Treat it as "not provided".
