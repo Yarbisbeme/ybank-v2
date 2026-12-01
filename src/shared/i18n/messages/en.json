@@ -384,7 +384,7 @@
         "manual": "added by you"
       },
       "added": "Digits added.",
-      "addedReprocess": "{count, plural, one {Digits added. # pending email will be processed again.} other {Digits added. # pending emails will be processed again.}}"
+      "addedPending": "{count, plural, one {Digits added. # pending email in the inbox now suggests this account.} other {Digits added. # pending emails in the inbox now suggest this account.}}"
     }
   },
   "common": {

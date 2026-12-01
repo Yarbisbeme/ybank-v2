@@ -25,12 +25,12 @@ export function CardDigitsField({ accountId }: { accountId: string }) {
     add.mutate(
       { accountId, last4: text },
       {
-        onSuccess: (reprocessed) => {
+        onSuccess: (pending) => {
           setText('');
           toast.success(
-            // The DB requeues them; the movements appear when the pipeline processes them.
-            reprocessed > 0
-              ? t('addedReprocess', { count: reprocessed })
+            // Pending emails are not recorded by themselves: they stay in the inbox, suggesting this account.
+            pending > 0
+              ? t('addedPending', { count: pending })
               : t('added'),
           );
         },

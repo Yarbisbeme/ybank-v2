@@ -78,7 +78,8 @@ BEGIN
 END $$;
 RESET ROLE;
 
--- 4. The user confirms n1 on the APAP account: nickname and digits learned, n3 reprocessed.
+-- 4. The user confirms n1 on the APAP account: nickname and digits learned. n3 stays pending:
+-- each email is confirmed on its own (owner's decision, 2026-12-01).
 SELECT set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000c0","role":"authenticated"}', true);
 SET LOCAL ROLE authenticated;
 DO $$ BEGIN
@@ -89,7 +90,8 @@ DO $$ BEGIN
                      'c0000000-0000-0000-0000-000000000002'::uuid, '4 nickname learned');
   PERFORM pg_temp.eq((SELECT count(*) FROM public.account_digit_aliases WHERE account_id = 'c0000000-0000-0000-0000-000000000002' AND last4 = '7777'),
                      1::bigint, '4 destination digits learned');
-  PERFORM pg_temp.eq((pg_temp.email('n3')).status, 'queued', '4 the other email with that nickname is reprocessed');
+  PERFORM pg_temp.eq((pg_temp.email('n3')).status, 'needs_review', '4 the other email with that nickname stays pending');
+  PERFORM pg_temp.eq((pg_temp.email('n1')).reason_code, NULL::text, '4 the confirmed email loses its review reason');
 END $$;
 RESET ROLE;
 
