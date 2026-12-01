@@ -14,7 +14,7 @@ export interface TemplateMatch {
 
 export type ExtractResult =
   | { kind: 'event'; event: Omit<BankEvent, 'bankId' | 'templateId'>; trace: TraceEntry[]; confidence: number }
-  | { kind: 'ignored'; reason: string; trace: TraceEntry[] }
+  | { kind: 'ignored'; reason: string; trace: TraceEntry[]; actionUrl?: string }
 
 export interface BankAdapter {
   bankId: string

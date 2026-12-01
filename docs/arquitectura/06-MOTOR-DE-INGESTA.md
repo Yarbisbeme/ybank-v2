@@ -110,7 +110,11 @@ El backend está listo. Estas tres pantallas faltan. Las cachés se invalidan co
   - Confirmar con el enlace de Gmail.
   - Crear un filtro por los remitentes de los bancos → Reenviar a esa dirección.
   - No marcar "aplicar a conversaciones existentes".
-- **La confirmación de Gmail:** llega como fila de `inbound_emails` con `reason = 'gmail_forwarding_confirmation'` (`ignored`). El enlace está en el cuerpo del correo, que hoy no se expone. Mostrar "Gmail mandó la confirmación". Si hace falta el enlace en la UI, se guarda en una columna (pedirlo al backend).
+- **La confirmación de Gmail:** llega como fila de `inbound_emails` con `reason = 'gmail_forwarding_confirmation'` (`ignored`).
+  - El enlace está en **`confirmation_url`** (migración `20261130200000_gmail_confirmation_url.sql`).
+  - Mostrar un botón **"Confirmar en Gmail"** que abra ese enlace. Usar la fila más reciente con `confirmation_url` no nulo.
+  - **Seguridad:** solo se guardan enlaces `https://mail-settings.google.com/mail/…` o `https://mail.google.com/mail/…`. Lo comprueban el parser, la función y la columna. Un correo falso no puede convertir ese botón en un enlace de phishing.
+  - Si `confirmation_url` es nulo (correo falso o formato desconocido), no mostrar botón: decir "Revisa la confirmación en tu Gmail".
 
 **2. Cola de revisión**
 
