@@ -11,7 +11,8 @@ const MAX_AGE = 1000 * 60 * 60 * 24 * 7
 
 // Only data the app needs offline is written to IndexedDB. Search previews are
 // throwaway; failed or pending queries carry nothing worth restoring.
-const NOT_PERSISTED = new Set(['global-search'])
+// A bank email's text is read on demand and never kept on the device.
+const NOT_PERSISTED = new Set(['global-search', 'inbound-email-body'])
 function shouldPersist(query: Query): boolean {
   return query.state.status === 'success' && !NOT_PERSISTED.has(String(query.queryKey[0]))
 }

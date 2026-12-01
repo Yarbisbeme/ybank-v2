@@ -11,4 +11,9 @@ export const ingestionKeys = {
   pending: ['ingestion', 'pending'] as const,
   /** Card digits learned or added per account (account_digit_aliases). */
   digitAliases: ['ingestion', 'digit-aliases'] as const,
+  /**
+   * The visible text of one bank email. Its own root on purpose: QueryProvider never writes it
+   * to IndexedDB (an email's text stays on the server, not on the device).
+   */
+  emailBody: (emailId: string) => ['inbound-email-body', emailId] as const,
 }

@@ -37,6 +37,7 @@ import type { TransactionFormData } from '@/types';
 import { OwnAccountCard } from './OwnAccountCard';
 import { OwnTransferCard } from './OwnTransferCard';
 import { TransferDestinationCard } from './TransferDestinationCard';
+import { ViewEmailButton, ViewEmailProvider } from './EmailBodySheet';
 
 const DISMISS_UNDO_MS = 2800;
 
@@ -213,7 +214,10 @@ function ReceiptCard({
           )}
         >
           <div className="flex items-center justify-between gap-2 label text-ink-2">
-            <span>{formatShortDate(item.date)}</span>
+            <span className="inline-flex items-baseline gap-2">
+              {formatShortDate(item.date)}
+              <ViewEmailButton emailId={row.id} />
+            </span>
             {total > 1 ? (
               <div className="inline-flex items-center gap-1 tabular-nums">
                 <button
@@ -408,6 +412,7 @@ function PlainNoteRow({
           <p className="label text-ink-2 mt-0.5">
             {dateLabel} · {reasonText(item.reason)}
           </p>
+          <ViewEmailButton emailId={row.id} />
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
@@ -610,6 +615,7 @@ export default function InboxSheet() {
     setDeckIndex(Math.max(0, Math.min(drafts.length - 1, safeDeckIndex + delta)));
 
   return (
+    <ViewEmailProvider>
     <Sheet
       open={isOpen}
       onClose={handleClose}
@@ -715,5 +721,6 @@ export default function InboxSheet() {
         </>
       )}
     </Sheet>
+    </ViewEmailProvider>
   );
 }

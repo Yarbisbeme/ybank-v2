@@ -913,6 +913,18 @@
     }
   },
   "inbox": {
+    "viewEmail": "Ver correo",
+    "email": {
+      "title": "Correo del banco",
+      "from": "De",
+      "subject": "Asunto",
+      "received": "Recibido",
+      "noSubject": "(sin asunto)",
+      "unavailable": "El texto de este correo no está disponible",
+      "unavailableBody": "Los avisos de seguridad no se guardan porque pueden traer claves, y los correos más viejos no tienen el texto.",
+      "error": "No pudimos abrir el correo",
+      "loading": "Abriendo el correo"
+    },
     "title": "Buzón",
     "descPending": "Nada mueve tu saldo hasta que lo confirmes.",
     "descClear": "Todo confirmado al momento.",
