@@ -1,6 +1,6 @@
 # 07 — Auditoría funcional verificada (Fase 0.5)
 
-> Fecha: 2026-11-25 · Actualizada: **2026-11-29** · Estado: **en curso**
+> Fecha: 2026-11-25 · Actualizada: **2026-11-30** · Estado: **en curso**
 > Método: la app en **build de producción** (`next build` + `next start`) contra **Supabase local** (`supabase start`, esquema de las migraciones + `seed.sql` con bancos y categorías). Un usuario de prueba nuevo. Los recorridos son tests de Playwright en `e2e/audit/`, y los saldos se comprueban **en la base de datos**, no solo en pantalla.
 > Leyenda: ✅ funciona (verificado) · ⚠️ funciona a medias · ❌ roto · ❓ no verificado todavía
 
@@ -42,11 +42,26 @@
 | U3 | Desplegables | ⚠️ → ✅ **corregido** | `SearchSelect`: combobox + listbox + `option`, con teclado. Todos los E2E lo usan por rol |
 | U4 | Landing | ⚠️ → ✅ **rehecha** | Mostraba un nombre real en una tarjeta de ejemplo y textos de marketing de banco que no correspondían a la app. La portada nueva solo afirma funciones verificadas (las demás, como "Próximamente"), marca la demo como "Ejemplo" y no usa datos reales. E2E `14-landing`. |
 | C1 | Cuenta en USD: crear y ver su saldo | ✅ | Creada desde el editor en el Inicio: la BD guarda `USD` y el saldo, y el total la muestra aparte de los pesos. E2E `13-usd-accounts`. |
-| D1 | Trigger de cuenta de efectivo inicial | ⚠️ → **corregido en #75** | Buscaba la institución `'Efectivo'` (no existe en ningún entorno; se llama `'Efectivo / Cartera'`) y funcionaba solo por el UUID de respaldo; con otro id cancelaba el registro (FK). Migración `20261129220000_cash_account_institution.sql` + `supabase/tests/cash_account_institution.test.sql`. Se aplica a staging tras el merge y a producción en el próximo release |
+| D1 | Trigger de cuenta de efectivo inicial | ⚠️ → ✅ **corregido (#75)** | Buscaba la institución `'Efectivo'` (no existe en ningún entorno; se llama `'Efectivo / Cartera'`) y funcionaba solo por el UUID de respaldo; con otro id cancelaba el registro (FK). Migración `20261129220000_cash_account_institution.sql` + `supabase/tests/cash_account_institution.test.sql` |
+| I1 | Ajustes → **Correos del banco**: dirección de reenvío, Copiar, estado del reenvío | ✅ | La dirección coincide con `ingestion_addresses`; el estado solo dice lo que llegó. E2E `20-bank-emails-settings` |
+| I2 | Movimientos → **Por revisar**: confirmar registra (`confirm_inbound_email`), descartar no | ✅ | Correo `recorded` y enlazado al movimiento, saldo comprobado; descartado = `dismissed` sin movimiento. E2E `21-review-queue` |
+| I3 | Editor de cuenta → **dígitos de otras tarjetas** | ✅ | Agregar reencola los correos pendientes; quitar no cambia saldos. E2E `22-card-digits` |
+| M1 | Moneda principal: Ajustes guardaba en el perfil, la app leía otra copia en el navegador | ❌ → ✅ **corregido (#95)** | Una sola preferencia, la del perfil; se carga al entrar. E2E `23-main-currency` (incluye un navegador sin caché) |
+| M2 | El selector DOP \| USD de Inicio no cambiaba la preferencia | ❌ → ✅ **corregido (#95)** | Inicio y Ajustes cambian el mismo dato. E2E `23` |
+| M3 | Sin tasa, los totales convertían **1:1** (USD 100 = DOP 100) | ❌ → ✅ **corregido (#95)** | Con tasa: "≈" y qué incluye; sin tasa, cada moneda aparte. Tests de `currency-totals` y `spending` (el bug reproducido) + E2E `23` |
+| M4 | Tasa fija de respaldo (60.50, y 58.00 en código muerto) usada sin avisar | ❌ → ✅ **corregido (#95)** | Sin tasa real no se convierte. Los E2E usan una tasa fija propia (`RATES_API_URL`) |
+| M5 | "Con deudas" restaba el saldo a favor de una tarjeta | ⚠️ → ✅ **corregido (#95)** | Solo resta deudas. E2E `23` |
+| P1 | Ajustes → Perfil: **nombre** | ✅ | Se guarda y el saludo lo usa. E2E `24-preferences` |
+| P2 | Ajustes → Perfil: **teléfono y bio** | ❌ → ✅ **corregido** | Decía "Perfil actualizado" pero no se guardaban (solo se enviaba el nombre). E2E `24` |
+| P3 | Ajustes → Metas: **meta mensual** | ❌ → ✅ **corregido** | Decía "Meta mensual guardada" y guardaba 0: la acción ignoraba el campo. Ahora el perfil se valida con `profileUpdateSchema`. Tests + E2E `24` |
+| P4 | Ajustes → **tema** oscuro/claro | ✅ / ⚠️ | Se aplica y se guarda en el perfil (`24`). ⚠️ El perfil no se lee al entrar: el tema no te sigue a otro dispositivo, y "Automático" no se puede guardar (la columna solo admite light/dark) |
+| P5 | Foto de perfil inválida (no es imagen o pesa más de 2 MB) | ✅ | Error claro y no se sube. E2E `24` |
+| P6 | Ajustes → Perfil: **idioma** | ⚠️ | El selector no se guarda en ningún sitio (no hay columna) y la app solo está en español |
 
 ## Pendiente de verificar (❓)
 
-- **Preferencias** (`/settings`): perfil, avatar, **moneda global** (cambia todos los totales) y tema.
+- **Preferencias**: decidir P4 (tema entre dispositivos) y P6 (idioma). Subir una foto válida (Storage) no tiene test.
+- **Moneda sin tasa en pantalla**: cubierto por tests unitarios; el E2E corre siempre con tasa fija.
 - **Filtro por rango de fechas** en Movimientos.
 - **Búsqueda global** (⌘K): solo tiene tests unitarios.
 - **Vista móvil** completa (390px): hoy solo está probada la inspección de la tarjeta.
