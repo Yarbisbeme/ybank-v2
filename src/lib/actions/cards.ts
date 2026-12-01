@@ -2,6 +2,7 @@
 
 import { createSupabaseClient } from '@/lib/supabase/createServerClient'
 import { getFirstError, recordCardStatementSchema } from '@/lib/validation'
+import { dbErrorText } from '@/shared/supabase/errors'
 
 /**
  * "Registrar corte": the minimum payment (only the bank knows it) and, optionally, the
@@ -24,6 +25,6 @@ export async function recordCardStatement(payload: unknown) {
       source: 'manual',
     },
   })
-  if (error) return { success: false as const, error: error.message }
+  if (error) return { success: false as const, error: dbErrorText(error) }
   return { success: true as const }
 }
