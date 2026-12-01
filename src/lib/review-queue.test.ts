@@ -387,6 +387,8 @@ describe('transferDestinationConfirmation & partitionReviewRows (doc 06 §5.9 E1
       sourceAccountName: 'Scotiabank DOP',
       bankName: 'Scotiabank',
       note: '',
+      suggestedAccountId: '',
+      suggestedAccountName: '',
     })
     expect(transferDestinationPayload(conf!, 'lafise')).toEqual({
       type: 'transfer',
@@ -405,6 +407,31 @@ describe('transferDestinationConfirmation & partitionReviewRows (doc 06 §5.9 E1
 
   it('returns null for other reason codes', () => {
     expect(transferDestinationConfirmation({ ...unknownRow(), reason_code: 'needs_review' }, accounts, [])).toBeNull()
+  })
+
+  it('#136: offers the account the DB suggests, named as the person calls it today', () => {
+    const conf = transferDestinationConfirmation(
+      unknownRow('email-out', { suggestedAccountId: 'lafise', suggestedAccountName: 'LAFISE (old name)' }),
+      accounts,
+      [],
+    )
+    expect(conf).toMatchObject({ suggestedAccountId: 'lafise', suggestedAccountName: 'LAFISE Ahorros' })
+  })
+
+  it('#136: no suggestion the person cannot use (archived, other currency, the source itself, unknown)', () => {
+    const more = [
+      ...accounts,
+      { id: 'old', name: 'Vieja', type: 'savings', currency: 'DOP', is_active: false, institution: null },
+      { id: 'usd', name: 'LAFISE USD', type: 'savings', currency: 'USD', is_active: true, institution: null },
+    ]
+    for (const suggestedAccountId of ['old', 'usd', 'scotia', 'missing']) {
+      const conf = transferDestinationConfirmation(
+        unknownRow('email-out', { suggestedAccountId, suggestedAccountName: 'X' }),
+        more,
+        [],
+      )
+      expect(conf, suggestedAccountId).toMatchObject({ suggestedAccountId: '', suggestedAccountName: '' })
+    }
   })
 
   it('places own_transfer_to_confirm ahead of its linked outgoingEmailId draft', () => {
