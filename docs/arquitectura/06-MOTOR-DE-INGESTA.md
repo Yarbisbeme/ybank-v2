@@ -156,7 +156,7 @@ Todos los errores de las funciones de la BD (`public`) salen por `public.app_err
 
 - **`reason_code`** (snake_case, sin prefijo) y **`reason_params`** (jsonb). `reason` queda como texto en español.
 - **Un error con clave** guarda su código sin el prefijo `ybank.`, por ejemplo `account_not_found_by_digits` con `{currency, last4}`.
-- **Códigos del lector y del flujo:** `declined`, `schedule_notice`, `account_statement`, `forwarded_email` (reenviado a mano: revisar, §5.7), `gmail_forwarding_confirmation`, `paired_with_existing_movement`, `unknown_sender` `{domain}`, `unknown_template`, `extraction_failed`, `invalid_event`, `too_many_attempts`, `unexpected_error`.
+- **Códigos del lector y del flujo:** `declined`, `schedule_notice`, `account_statement`, `security_notice` (el correo guardado se borra), `promotion`, `forwarded_email` (reenviado a mano: revisar, §5.7), `gmail_forwarding_confirmation`, `paired_with_existing_movement`, `unknown_sender` `{domain}`, `unknown_template`, `extraction_failed`, `invalid_event`, `too_many_attempts`, `unexpected_error`.
 
 | Clave (`details.code`) | Parámetros (`details.params`) | Texto en español (`message`) |
 |---|---|---|
@@ -250,7 +250,7 @@ Todos los errores de las funciones de la BD (`public`) salen por `public.app_err
 
 | Banco | Plantillas | Notas |
 |---|---|---|
-| APAP | consumo con tarjeta, intereses de certificado, retiro de cajero, transferencia entrante, estado de cuenta | Intereses → `informative` (revisión: el neto cae en una cuenta que el correo no dice). Estado de cuenta mensual (`statements.apap.com.do`, PDF) → `ignored` (`account_statement`). |
+| APAP | consumo con tarjeta, intereses de certificado, **depósito por cancelación de certificado**, retiro de cajero, transferencia entrante, estado de cuenta, avisos de acceso, publicidad | Intereses → `informative` (revisión: el neto cae en una cuenta que el correo no dice). Estado de cuenta mensual (`statements.apap.com.do`, PDF) → `ignored` (`account_statement`). La cancelación de un certificado → `informative` (revisión, rellenada como ingreso: el capital era del usuario; si lleva el certificado como cuenta, lo registra como traspaso). Avisos de acceso ("clave temporal", token) → `ignored` (`security_notice`) y **el lector borra el correo guardado** (puede traer una contraseña). Publicidad ("Realiza tu próximo retiro…") → `ignored` (`promotion`). |
 | Banreservas | consumo con tarjeta, retiro de cajero, transferencia a tercero, pago de tarjeta de crédito, transferencia recibida | Cada etiqueta ("Monto:") va en una línea y su valor en la de abajo (`below` en `kit.ts`). Las alertas de tarjeta comparten el asunto "Notificaciones Banreservas": la plantilla se elige por la primera línea. Escribe horas de 24 h con sufijo ("18:04 PM"). Trae el impuesto (`taxCharged`) y el nombre del destinatario (§5.6). |
 | BHD | pago de servicio recurrente, transferencia recibida | Montos sin moneda = pesos. |
 | LAFISE | consumo con tarjeta, pago a la tarjeta, transferencia entrante, transferencia enviada | Pago y transferencia enviada sin fecha en el cuerpo: se usa la cabecera en hora de RD. La transferencia enviada no dice la cuenta de origen → la única cuenta del usuario en LAFISE (§5.5). El aviso de horarios LBTR que acompaña cada Pago al Instante → `ignored` (`schedule_notice`). |

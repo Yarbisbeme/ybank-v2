@@ -64,6 +64,31 @@
     "templateId": "account-statement",
     "reason": "account_statement"
   },
+  "apap/06.eml": {
+    "status": "parsed",
+    "templateId": "certificate-cancellation",
+    "event": {
+      "bankId": "apap",
+      "templateId": "certificate-cancellation",
+      "eventType": "informative",
+      "amount": "6931.33",
+      "currency": "DOP",
+      "occurredOn": "2026-12-01",
+      "occurredAt": "14:32",
+      "accountLast4": "6601",
+      "merchant": "Cancelación de certificado"
+    }
+  },
+  "apap/07.eml": {
+    "status": "ignored",
+    "templateId": "security-notice",
+    "reason": "security_notice"
+  },
+  "apap/08.eml": {
+    "status": "ignored",
+    "templateId": "promotion",
+    "reason": "promotion"
+  },
   "banreservas/01.eml": {
     "status": "parsed",
     "templateId": "third-party-transfer",

@@ -100,6 +100,16 @@ describe('prefillFromEvent', () => {
       .toBe('qik')
   })
 
+  it('a certificate\'s money back (informative) is filled in as income on its account, never as an expense', () => {
+    expect(
+      prefillFromEvent(
+        { eventType: 'informative', amount: '6931.33', currency: 'DOP', occurredOn: '2026-12-01', accountLast4: '1234', merchant: 'Cancelación de certificado' },
+        accounts,
+        [],
+      ),
+    ).toEqual({ type: 'income', amount: 6931.33, date: '2026-12-01', account_id: 'pop', transfer_to_account_id: null, description: 'Cancelación de certificado' })
+  })
+
   it('money in is income; money out to another account is a transfer with its destination', () => {
     expect(prefillFromEvent({ eventType: 'transfer_in', amount: '10.00', currency: 'DOP', occurredOn: '2026-11-29' }, accounts, []).type).toBe('income')
     expect(

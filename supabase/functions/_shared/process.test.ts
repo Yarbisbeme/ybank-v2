@@ -11,11 +11,18 @@ const eml = (from: string, subject: string) =>
 const FILES: Record<string, Uint8Array> = {
   'a/bank.eml': eml('alertas@demo-bank.test', 'Consumo aprobado'),
   'a/gmail.eml': eml('forwarding-noreply@google.com', '(#123456789) Confirmación de reenvío de Gmail'),
+  // A fictitious temporary password: the kind of credential YBank must not keep.
+  'a/password.eml': new TextEncoder().encode(`From: no-reply@apap.com.do
+Subject: Notificación: Recuperacion de contraseña
+Message-ID: <p@test>
+
+Tu clave temporal es: Demo-123`),
 }
 
 function fakeDeps(queue: QueuedEmail[]) {
   const ingested: Array<{ emailId: string; result: ParseResult; msgId: number }> = []
   const errors: Array<[string, string]> = []
+  const removed: string[] = []
   const deps: ProcessDeps = {
     readBatch: async (qty) => queue.slice(0, qty),
     download: async (path) => {
@@ -28,8 +35,9 @@ function fakeDeps(queue: QueuedEmail[]) {
       return result.status === 'parsed' ? 'recorded' : result.status
     },
     reportError: async (emailId, message) => void errors.push([emailId, message]),
+    remove: async (path) => void removed.push(path),
   }
-  return { deps, ingested, errors }
+  return { deps, ingested, errors, removed }
 }
 
 describe('processBatch', () => {
@@ -54,6 +62,22 @@ describe('processBatch', () => {
     expect(summary).toEqual({ read: 2, statuses: { unknown_template: 1 }, errors: 1 })
     expect(errors).toEqual([['e1', 'object not found: a/missing.eml']])
     expect(ingested.map((i) => i.emailId)).toEqual(['e2'])
+  })
+
+  it('deletes the stored copy of a security notice once classified (it can carry a password)', async () => {
+    const { deps, ingested, removed } = fakeDeps([
+      { msg_id: 1, email_id: 'e1', storage_path: 'a/password.eml', attempt: 1 },
+      { msg_id: 2, email_id: 'e2', storage_path: 'a/gmail.eml', attempt: 1 },
+    ])
+    await processBatch(deps, ADAPTERS)
+    expect(ingested[0].result).toMatchObject({ status: 'ignored', reason: 'security_notice' })
+    expect(removed).toEqual(['a/password.eml'])
+  })
+
+  it('a failed delete does not turn a classified email into an error', async () => {
+    const { deps } = fakeDeps([{ msg_id: 1, email_id: 'e1', storage_path: 'a/password.eml', attempt: 1 }])
+    deps.remove = async () => { throw new Error('storage down') }
+    expect(await processBatch(deps, ADAPTERS)).toEqual({ read: 1, statuses: { ignored: 1 }, errors: 0, discardErrors: 1 })
   })
 
   it('an empty queue does nothing', async () => {
