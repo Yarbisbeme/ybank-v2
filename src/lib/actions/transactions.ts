@@ -2,11 +2,13 @@
 
 import { createSupabaseClient } from '@/lib/supabase/createServerClient'
 import { ExtendedGetTransactionsParams } from '@/types/database.types'
-import { saveTransactionSchema, getFirstError } from '@/lib/validation'
+import { saveTransactionSchema } from '@/lib/validation'
 import { fetchTransactions } from '@/lib/queries/reads'
 import { z } from 'zod'
 import type { Json } from '@/shared/supabase/database.types'
 import { dbErrorText } from '@/shared/supabase/errors'
+import { failure } from '@/i18n/action-errors'
+import { dbErrorRef, errorRef, zodErrorRef, type ErrorRef } from '@/shared/i18n/errors'
 
 // ==========================================
 // 1. GET TRANSACTIONS (Con Filtros y Paginación)
@@ -39,15 +41,15 @@ export async function getTransactionById(id: string) {
 // Nothing is left half-saved. For transfers, `amount` is what was sent before tax.
 export async function saveTransaction(payload: unknown) {
     const parsed = saveTransactionSchema.safeParse(payload)
-    if (!parsed.success) return { success: false, error: getFirstError(parsed.error) }
+    if (!parsed.success) return failure(zodErrorRef(parsed.error))
 
     const supabase = await createSupabaseClient()
     const built = buildTransaction(parsed.data)
-    if ('error' in built) return { success: false, error: built.error }
+    if ('error' in built) return failure(built.error)
 
     const { data: id, error } = await supabase.rpc('save_transaction', { p_tx: built.tx })
-    if (error) return { success: false, error: dbErrorText(error) }
-    return { success: true, data: { id } }
+    if (error) return failure(dbErrorRef(error))
+    return { success: true as const, data: { id } }
 }
 
 /**
@@ -56,18 +58,18 @@ export async function saveTransaction(payload: unknown) {
  * (same rules), marks the email as recorded and learns the card digits, in one transaction.
  */
 export async function confirmInboundEmail(emailId: string, payload: unknown) {
-    if (!z.string().uuid().safeParse(emailId).success) return { success: false, error: 'Correo inválido' }
+    if (!z.string().uuid().safeParse(emailId).success) return failure(errorRef('validation.emailInvalid'))
     const parsed = saveTransactionSchema.safeParse(payload)
-    if (!parsed.success) return { success: false, error: getFirstError(parsed.error) }
-    if (parsed.data.id) return { success: false, error: 'Un correo crea un movimiento nuevo' }
+    if (!parsed.success) return failure(zodErrorRef(parsed.error))
+    if (parsed.data.id) return failure(errorRef('action.emailCreatesNew'))
 
     const supabase = await createSupabaseClient()
     const built = buildTransaction(parsed.data)
-    if ('error' in built) return { success: false, error: built.error }
+    if ('error' in built) return failure(built.error)
 
     const { data: id, error } = await supabase.rpc('confirm_inbound_email', { p_email_id: emailId, p_tx: built.tx })
-    if (error) return { success: false, error: dbErrorText(error) }
-    return { success: true, data: { id } }
+    if (error) return failure(dbErrorRef(error))
+    return { success: true as const, data: { id } }
 }
 
 /**
@@ -77,14 +79,14 @@ export async function confirmInboundEmail(emailId: string, payload: unknown) {
  * it. save_transaction() derives the other side in Postgres, at the bank's rate when no rate is
  * given, and refuses when there is no rate at all.
  */
-function buildTransaction(v: z.infer<typeof saveTransactionSchema>): { tx: Json } | { error: string } {
+function buildTransaction(v: z.infer<typeof saveTransactionSchema>): { tx: Json } | { error: ErrorRef } {
     const isTransfer = v.type === 'transfer' || v.type === 'payment'
     const destination = isTransfer ? v.destinationAccountId || null : null
     // What must arrive wins over the amount typed, as before.
     const targetAmount = destination && v.destinationAmount !== undefined ? v.destinationAmount : null
     const amount = targetAmount !== null ? null : v.amount ?? null
     if (amount === null && targetAmount === null) {
-        return { error: 'Escribe el monto' }
+        return { error: errorRef('validation.amountRequired') }
     }
     const exchangeRate = destination ? v.exchangeRate ?? null : null
 
@@ -134,9 +136,9 @@ export async function updateSubTransaction(itemId: string, input: {
     })
     .eq('id', itemId);
 
-  if (error) return { success: false, error: dbErrorText(error) };
+  if (error) return failure(dbErrorRef(error));
 
-  return { success: true };
+  return { success: true as const };
 }
 
 // ==========================================
@@ -146,6 +148,6 @@ export async function updateSubTransaction(itemId: string, input: {
 export async function deleteTransaction(id: string) {
     const supabase = await createSupabaseClient()
     const { error } = await supabase.rpc('delete_transaction', { p_id: id })
-    if (error) return { success: false, error: dbErrorText(error) }
-    return { success: true }
+    if (error) return failure(dbErrorRef(error))
+    return { success: true as const }
 }

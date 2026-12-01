@@ -12,6 +12,8 @@ const REASON_CODES: Record<string, string> = {
   declined: 'El banco rechazó esta operación.',
   schedule_notice: 'Es un aviso de un pago programado, no un movimiento.',
   gmail_forwarding_confirmation: 'Es la confirmación de reenvío de Gmail.',
+  forwarded_email: 'Lo reenviaste tú: revisa los datos antes de registrarlo.',
+  account_statement: 'Es un estado de cuenta, no un movimiento.',
   paired_with_existing_movement: 'Emparejado con un movimiento que ya existía.',
 }
 
@@ -100,6 +102,7 @@ const NOTICE_ONLY_REASONS = new Set([
   'schedule_notice',
   'gmail_forwarding_confirmation',
   'paired_with_existing_movement',
+  'account_statement',
 ])
 
 /**

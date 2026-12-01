@@ -40,6 +40,7 @@ export default function OnboardingForm({
     initialBalance: '',
   });
 
+  const tf = useTranslations('feedback.onboarding');
   const handleNext = () => setStep((prev) => prev + 1);
   const handleBack = () => setStep((prev) => prev - 1);
 
@@ -62,7 +63,7 @@ export default function OnboardingForm({
       });
 
       if (result.success) {
-        toast.success('Cuenta configurada');
+        toast.success(tf('done'));
         window.location.href = '/dashboard';
         return;
       }
@@ -71,7 +72,7 @@ export default function OnboardingForm({
       if (error instanceof Error) {
         toast.error(error.message);
       } else {
-        toast.error('Error al completar la configuración.');
+        toast.error(tf('failed'));
       }
     }
     setLoading(false);
