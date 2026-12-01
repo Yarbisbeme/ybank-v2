@@ -57,6 +57,76 @@ export interface ReviewItemView {
   reason: string
 }
 
+export type ReviewItemKind = 'draft' | 'notice'
+
+const NOTICE_ONLY_REASONS = new Set([
+  'declined',
+  'schedule_notice',
+  'gmail_forwarding_confirmation',
+  'paired_with_existing_movement',
+])
+
+/**
+ * Splits pending emails into receipt drafts (movement with an amount to confirm) vs
+ * informative notices (declined, scheduled notice, unrecognized template, or failed parse).
+ */
+export function reviewItemKind(
+  row: Pick<ReviewRow, 'status' | 'reason' | 'event'>,
+): ReviewItemKind {
+  if (row.status === 'failed' || row.status === 'unknown_template') {
+    return 'notice'
+  }
+  if (row.reason && NOTICE_ONLY_REASONS.has(row.reason)) {
+    return 'notice'
+  }
+  const event = asEvent(row.event)
+  const amount = event?.amount !== undefined ? Number(event.amount) : null
+  if (amount === null || !Number.isFinite(amount)) {
+    return 'notice'
+  }
+  return 'draft'
+}
+
+/** Whether a notice supports manual entry (unrecognized or unparsed bank email). */
+export function canAnnotateNotice(row: Pick<ReviewRow, 'status' | 'reason'>): boolean {
+  return row.status === 'unknown_template' || row.status === 'failed'
+}
+
+export function partitionReviewRows(rows: ReviewRow[]): {
+  drafts: ReviewRow[]
+  notices: ReviewRow[]
+} {
+  const drafts: ReviewRow[] = []
+  const notices: ReviewRow[] = []
+  for (const row of rows) {
+    if (reviewItemKind(row) === 'draft') drafts.push(row)
+    else notices.push(row)
+  }
+  return { drafts, notices }
+}
+
+/** Locks swipe axis only after a clear directional drag so vertical scrolling stays safe. */
+export function detectSwipeAxis(
+  dx: number,
+  dy: number,
+): 'horizontal' | 'vertical' | null {
+  if (Math.abs(dx) < 8 && Math.abs(dy) < 8) {
+    return null
+  }
+  return Math.abs(dx) > Math.abs(dy) * 1.25 ? 'horizontal' : 'vertical'
+}
+
+export function resolveSwipeAction(
+  dx: number,
+  width: number,
+  options: { allowRight: boolean },
+): 'right' | 'left' | null {
+  const threshold = Math.min(110, Math.max(72, width * 0.28))
+  if (dx <= -threshold) return 'left'
+  if (dx >= threshold && options.allowRight) return 'right'
+  return null
+}
+
 const asEvent = (event: unknown): ReviewEvent | null =>
   event && typeof event === 'object' ? (event as ReviewEvent) : null
 

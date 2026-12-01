@@ -25,6 +25,8 @@ import {
   type SidebarUser,
 } from '@/components/organisms';
 import { DataVersionSync } from '@/components/providers/DataVersionSync';
+import InboxSheet from '@/components/Transactions/InboxSheet';
+import { InboxTriggerButton } from '@/components/Transactions/InboxTriggerButton';
 import { PageTransition } from './PageTransition';
 import { LICENSE_LABEL, SOURCE_CODE_LABEL, SOURCE_CODE_URL } from '@/shared/config/app';
 
@@ -316,6 +318,8 @@ export function DashboardShell({
                       </IconButton>
                     ) : null}
 
+                    <InboxTriggerButton />
+
                     <Link
                       href="/settings"
                       className="hidden lg:flex h-10 items-center gap-2.5 rounded-control px-1.5 hover:bg-surface-sunk transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
@@ -439,6 +443,7 @@ export function DashboardShell({
       />
 
       <AppTour />
+      <InboxSheet />
       <DataVersionSync />
     </div>
   );

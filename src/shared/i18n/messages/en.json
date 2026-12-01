@@ -24,6 +24,7 @@
     "greeting": "Hi, {name}",
     "search": "Search transactions, cards…",
     "searchLabel": "Search",
+    "inbox": "Open inbox",
     "profileLink": "My profile and settings",
     "themeToLight": "Switch to light theme",
     "themeToDark": "Switch to dark theme"
