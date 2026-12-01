@@ -608,6 +608,7 @@ export type Database = {
           id: string
           is_balance_adjustment: boolean
           match_key: string | null
+          origin: string
           payment_method: Database["public"]["Enums"]["payment_method"] | null
           source_email_id: string | null
           status: Database["public"]["Enums"]["transaction_status"] | null
@@ -630,6 +631,7 @@ export type Database = {
           id?: string
           is_balance_adjustment?: boolean
           match_key?: string | null
+          origin?: string
           payment_method?: Database["public"]["Enums"]["payment_method"] | null
           source_email_id?: string | null
           status?: Database["public"]["Enums"]["transaction_status"] | null
@@ -652,6 +654,7 @@ export type Database = {
           id?: string
           is_balance_adjustment?: boolean
           match_key?: string | null
+          origin?: string
           payment_method?: Database["public"]["Enums"]["payment_method"] | null
           source_email_id?: string | null
           status?: Database["public"]["Enums"]["transaction_status"] | null
