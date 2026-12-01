@@ -45,6 +45,9 @@ export function scrubHtml(a: Anonymizer, html: string): string {
 
   // Document order: "por parte de " in one node, the name in the next (often in <b>).
   let personNext = false
+  // A node that is only "Destino:" labels the next text, even in another row (Banreservas puts
+  // the value in the <tr> below its title).
+  let pendingLabel: string | null = null
   const walk = (nodes: ChildNode[], label: string | null) => {
     for (const node of [...nodes]) {
       if (node.type === 'comment') {
@@ -54,8 +57,11 @@ export function scrubHtml(a: Anonymizer, html: string): string {
         const original = t.data
         if (!original.trim()) continue
         if (personNext) t.data = a.leadingPerson(original)
-        else t.data = label !== null ? a.labelValue(label, original) : scrubLine(a, original)
+        else if (label !== null) t.data = a.labelValue(label, original)
+        else if (pendingLabel !== null) t.data = a.labelValue(pendingLabel, original)
+        else t.data = scrubLine(a, original)
         personNext = a.endsBeforePerson(original)
+        pendingLabel = original.match(/^\s*([^:：\n]{2,40})[:：]\s*$/)?.[1] ?? null
       } else if (node.type === 'tag' || node.type === 'script' || node.type === 'style') {
         const el = node as Element
         if (el.name === 'script') {

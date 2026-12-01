@@ -1,0 +1,48 @@
+import { column, date, defineBank, event, grab, ignored, last4, money, sentInRd, subject, type Ctx } from './kit.ts'
+
+// Banco Popular Dominicano. Fixtures: __fixtures__/popular. The details are a column table: a
+// row of headers ("Monto", "Moneda", "Fecha", "Comercio", "Estatus") and a row of values below.
+// Dates DD/MM/YYYY without time ("27/9/2026"). "RD 1,234.56" is pesos, "US$" dollars.
+const HEADERS = ['Monto', 'Moneda', 'Fecha', 'Comercio', 'Estatus', 'Estado']
+
+const cell = (c: Ctx, field: string, header: string) => column(c, field, header, HEADERS)
+
+function occurredOn(c: Ctx) {
+  return date(cell(c, 'date', 'Fecha'), 'DD/MM/YYYY') ?? sentInRd(c).occurredOn
+}
+
+function declined(c: Ctx) {
+  const status = cell(c, 'status', 'Estatus') ?? cell(c, 'status', 'Estado')
+  return Boolean(status && !/aprobad/i.test(status))
+}
+
+export const popular = defineBank('popular', ['popularenlinea.com'], [
+  {
+    // Cash taken at an ATM with a code generated in the app: no card, so no account digits.
+    id: 'cash-code-withdrawal',
+    matches: (c) => subject(c, /c[oó]digo\s+cash/i),
+    extract(c) {
+      if (declined(c)) return ignored(c, 'declined')
+      return event(c, {
+        eventType: 'cash_withdrawal',
+        money: money(cell(c, 'amount', 'Monto'), 'DOP'),
+        occurredOn: occurredOn(c),
+        merchant: 'Código Cash',
+      })
+    },
+  },
+  {
+    id: 'card-purchase',
+    matches: (c) => subject(c, /notificaci[oó]n\s+de\s+consumo/i) || /gracias\s+por\s+utilizar\s+su\s+tarjeta/i.test(c.text),
+    extract(c) {
+      if (declined(c)) return ignored(c, 'declined')
+      return event(c, {
+        eventType: 'purchase',
+        money: money(cell(c, 'amount', 'Monto'), 'DOP'),
+        occurredOn: occurredOn(c),
+        accountLast4: last4(grab(c, 'accountLast4', /terminada\s+en\s+(\d{4})/i)),
+        merchant: cell(c, 'merchant', 'Comercio'),
+      })
+    },
+  },
+])

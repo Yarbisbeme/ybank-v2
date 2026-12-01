@@ -904,6 +904,77 @@
       "notices": "{count, plural, one {You have # notice in your inbox} other {You have # notices in your inbox}}"
     }
   },
+  "inbox": {
+    "title": "Inbox",
+    "descPending": "Nothing moves your balance until you confirm it.",
+    "descClear": "All confirmed for now.",
+    "clearBadge": "Inbox clear",
+    "clearTitle": "No pending notices",
+    "clearBody": "When a bank email needs your confirmation, it will show up here.",
+    "done": "Done",
+    "noticesTitle": "Bank notices",
+    "hint": "Swipe right to add, left to remove · or use the buttons",
+    "fallbackTitle": "Bank email",
+    "receipt": {
+      "label": "Bank receipt",
+      "previous": "Previous receipt",
+      "next": "Next receipt",
+      "position": "{current} of {total}",
+      "review": "Review and add",
+      "notExpense": "It wasn't a purchase",
+      "swipeRight": "Add →",
+      "swipeLeft": "← Don't add"
+    },
+    "note": {
+      "annotate": "Add",
+      "swipeAnnotate": "Add →",
+      "remove": "Remove",
+      "swipeRemove": "← Remove",
+      "done": "Done",
+      "swipeDone": "← Done"
+    },
+    "toasts": {
+      "draftRemoved": "Receipt removed from the inbox.",
+      "noticeRemoved": "Notice removed. Your balances didn't change.",
+      "undo": "Undo"
+    },
+    "own": {
+      "label": "Transfer",
+      "question": "Is it your {bank} account?",
+      "questionNoBank": "Does it go to one of your accounts?",
+      "body": "If it's yours, it's recorded as a transfer between your accounts, and the next ones to “{nickname}” are recognized automatically.",
+      "from": "From",
+      "to": "To",
+      "chooseAccount": "Choose the account",
+      "yes": "Yes, it's mine",
+      "no": "No, it's someone else's",
+      "savedOwn": "Recorded as a transfer between your accounts.",
+      "savedOther": "Recorded as a transfer to someone else."
+    },
+    "reasons": {
+      "declined": "The bank declined this transaction.",
+      "schedule_notice": "It's a notice of a scheduled payment, not a transaction.",
+      "gmail_forwarding_confirmation": "It's Gmail's forwarding confirmation.",
+      "paired_with_existing_movement": "Matched with a transaction that already existed.",
+      "unknown_sender": "We don't recognize the sender {domain}.",
+      "unknown_template": "We don't recognize this email format yet.",
+      "extraction_failed": "We recognized the email but couldn't read its details.",
+      "invalid_event": "The email's details are incomplete.",
+      "too_many_attempts": "We couldn't process it after several tries.",
+      "unexpected_error": "We couldn't read this email.",
+      "failed": "We couldn't read this email.",
+      "needs_review": "Check it before recording it.",
+      "own_account_to_confirm": "The transfer to \"{nickname}\" seems to go to one of your accounts: confirm it",
+      "account_not_found_by_digits": "We didn't find a {currency} account ending in {last4}",
+      "account_missing_in_email": "The email doesn't name the account and you don't have a single {currency} account at this bank",
+      "event_incomplete": "Incomplete event",
+      "no_cash_account": "ATM withdrawal: there is no single cash account in {currency}",
+      "cross_currency_card_payment": "Card payment across currencies ({currency} from an account in {accountCurrency}): confirm it with the bank rate",
+      "card_payment_without_card": "The card payment has no destination card",
+      "counterparty_not_found": "We didn't find the payment's other account (ending in {last4})",
+      "event_not_recordable": "This kind of notice isn't recorded automatically ({eventType})"
+    }
+  },
   "movementForm": {
     "titles": {
       "loading": "Loading...",

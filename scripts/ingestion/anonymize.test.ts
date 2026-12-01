@@ -37,6 +37,27 @@ describe('anonymizer', () => {
     expect(out).toContain(`Hola ${FAKE_CLIENT},`)
   })
 
+  it('replaces a whole greeting name, with "(a)" and initials ("Estimado (a) JUAN PEREZ GO")', () => {
+    const a = anon()
+    const out = a.text('Estimado (a) JUAN PEREZ GO  Le informamos que')
+    expect(out).not.toMatch(/JUAN|PEREZ|\bGO\b/)
+    expect(out).toContain(`Estimado (a) ${FAKE_CLIENT.toUpperCase()}  Le informamos`)
+    // A holder name already replaced is replaced as a whole too: no real initial is left behind.
+    expect(anon().text('Estimada MARÍA FERNANDA PÉREZ YA:')).not.toMatch(/\bYA\b/)
+  })
+
+  it('replaces a person in "Origen"/"Destino", but not an account', () => {
+    const a = anon()
+    expect(a.labelValue('Destino:', 'SR JUAN PEREZ, Cuenta de ahorro DOP ** - 1234')).toMatch(
+      new RegExp(`^${FAKE_PERSON.toUpperCase()}, Cuenta de ahorro DOP \\*\\* - \\d{4}$`),
+    )
+    expect(a.labelValue('Destino:', 'SR JUAN PEREZ, Cuenta de ahorro DOP ** - 1234')).not.toMatch(/JUAN|PEREZ|1234/)
+    expect(a.labelValue('Origen:', 'PEDRO GOMEZ')).toBe(FAKE_PERSON.toUpperCase())
+    expect(a.labelValue('Destino:', 'Cuenta de Ahorros •••• 1234')).toMatch(/^Cuenta de Ahorros •••• \d{4}$/)
+    expect(a.labelValue('Destino:', 'Visa *1234')).toMatch(/^Visa \*\d{4}$/)
+    expect(a.labelValue('Banco Origen:', 'BANK OF NOVA SCOTIA, THE')).toBe('BANK OF NOVA SCOTIA, THE')
+  })
+
   it('replaces names in person fields, keeping the account digits fictitious', () => {
     const a = anon()
     expect(a.labelValue('Beneficiario', 'JUAN PEREZ ****1234')).toMatch(new RegExp(`^${FAKE_PERSON.toUpperCase()} \\*{4}\\d{4}$`))
