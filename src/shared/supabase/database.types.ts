@@ -250,6 +250,7 @@ export type Database = {
           attempts: number
           bank_id: string | null
           confidence: number | null
+          confirmation_url: string | null
           dedupe_key: string
           event: Json | null
           from_address: string | null
@@ -272,6 +273,7 @@ export type Database = {
           attempts?: number
           bank_id?: string | null
           confidence?: number | null
+          confirmation_url?: string | null
           dedupe_key: string
           event?: Json | null
           from_address?: string | null
@@ -294,6 +296,7 @@ export type Database = {
           attempts?: number
           bank_id?: string | null
           confidence?: number | null
+          confirmation_url?: string | null
           dedupe_key?: string
           event?: Json | null
           from_address?: string | null

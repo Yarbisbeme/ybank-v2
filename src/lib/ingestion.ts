@@ -13,17 +13,44 @@ export const GMAIL_CONFIRMATION_REASON = 'gmail_forwarding_confirmation'
 
 export type ForwardingStatus =
   | { kind: 'waiting' }
-  | { kind: 'gmail_confirmation'; at: string }
+  /** confirmationUrl: Gmail's link to confirm the forwarding, when the email had a valid one. */
+  | { kind: 'gmail_confirmation'; at: string; confirmationUrl: string | null }
   | { kind: 'receiving'; lastReceivedAt: string }
 
+const GMAIL_CONFIRMATION_HOSTS = new Set(['mail-settings.google.com', 'mail.google.com'])
+
+/**
+ * Only an https Gmail settings link under /mail/ is offered as a button. The DB already stores
+ * nothing else (parser, function and a CHECK, backend #96); checked again because it becomes a
+ * link the person clicks.
+ */
+export function isGmailConfirmationUrl(value: string | null | undefined): value is string {
+  if (!value) return false
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' && GMAIL_CONFIRMATION_HOSTS.has(url.hostname) && url.pathname.startsWith('/mail/')
+  } catch {
+    return false
+  }
+}
+
+interface ArrivalRow {
+  received_at: string
+  reason: string | null
+  confirmation_url?: string | null
+}
+
 /** What the forwarding has shown so far, from the emails that arrived (any order). */
-export function forwardingStatus(rows: { received_at: string; reason: string | null }[]): ForwardingStatus {
-  const latest = (list: typeof rows) =>
-    list.reduce<string | null>((max, r) => (max === null || r.received_at > max ? r.received_at : max), null)
-  const bankEmails = rows.filter((r) => r.reason !== GMAIL_CONFIRMATION_REASON)
-  const lastBank = latest(bankEmails)
-  if (lastBank) return { kind: 'receiving', lastReceivedAt: lastBank }
-  const lastConfirmation = latest(rows)
-  if (lastConfirmation) return { kind: 'gmail_confirmation', at: lastConfirmation }
-  return { kind: 'waiting' }
+export function forwardingStatus(rows: ArrivalRow[]): ForwardingStatus {
+  const newestFirst = [...rows].sort((a, b) => (a.received_at < b.received_at ? 1 : -1))
+  const lastBank = newestFirst.find((r) => r.reason !== GMAIL_CONFIRMATION_REASON)
+  if (lastBank) return { kind: 'receiving', lastReceivedAt: lastBank.received_at }
+  const lastConfirmation = newestFirst[0]
+  if (!lastConfirmation) return { kind: 'waiting' }
+  const withLink = newestFirst.find((r) => isGmailConfirmationUrl(r.confirmation_url))
+  return {
+    kind: 'gmail_confirmation',
+    at: lastConfirmation.received_at,
+    confirmationUrl: withLink?.confirmation_url ?? null,
+  }
 }

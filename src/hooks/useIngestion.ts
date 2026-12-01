@@ -27,7 +27,8 @@ export function useIngestionArrivals() {
     queryFn: async () => {
       const { data, error } = await getSupabaseBrowserClient()
         .from('inbound_emails')
-        .select('received_at, reason')
+        // confirmation_url: Gmail's link to confirm the forwarding (doc 06 §3.3, backend #96).
+        .select('received_at, reason, confirmation_url')
         .order('received_at', { ascending: false })
         .limit(20);
       if (error) throw new Error(error.message);
