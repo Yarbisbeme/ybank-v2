@@ -607,6 +607,8 @@
       "card_link_primary_is_secondary": "La tarjeta principal no puede ser secundaria de otra",
       "card_link_primary_to_primary": "Una tarjeta principal no puede enlazarse a otra",
       "own_account_to_confirm": "La transferencia a \"{nickname}\" parece ir a una cuenta tuya: confírmala",
+      "own_transfer_not_pending": "Este correo ya no espera esta confirmación",
+      "own_transfer_changed": "Esa transferencia cambió desde que llegó el correo: revísala a mano",
       "exchange_rate_unavailable": "No hay tasa de cambio: escribe la del comprobante"
     },
     "auth": {
@@ -953,6 +955,29 @@
       "no": "No, es de otra persona",
       "savedOwn": "Anotado como traspaso entre tus cuentas.",
       "savedOther": "Anotado como transferencia a otra persona."
+    },
+    "ownTransfer": {
+      "label": "Traspaso probable",
+      "sentOn": "Enviada el {date}",
+      "question": "¿Es tu transferencia desde {source}?",
+      "hintExisting": "Ya la anotamos como salida a terceros. Si confirmas, pasa a traspaso entre tus cuentas y recuperas el impuesto DGII.",
+      "hintWaiting": "Se anotará un solo traspaso entre tus cuentas y resolveremos también el correo de salida que esperaba destino.",
+      "yes": "Sí, es mi transferencia",
+      "no": "No, es otro ingreso",
+      "savedExisting": "Confirmado: pasó a traspaso propio y recuperaste el impuesto DGII.",
+      "savedWaiting": "Confirmado: un traspaso entre tus cuentas y ambos correos al día."
+    },
+    "destination": {
+      "label": "Transferencia sin destino",
+      "question": "¿A dónde fue esta transferencia desde {source}?",
+      "questionNoSource": "¿A dónde fue esta transferencia?",
+      "hint": "El banco no incluyó a quién ni a qué cuenta fue. Si fue a otra persona, se anota con impuesto DGII.",
+      "to": "Cuenta destino",
+      "chooseAccount": "Elige una de tus cuentas...",
+      "yesOwn": "A mi cuenta",
+      "noOther": "A otra persona",
+      "savedOwn": "Anotado como traspaso entre tus cuentas.",
+      "savedOther": "Anotado como transferencia a tercero (con impuesto DGII)."
     },
     "reasons": {
       "declined": "El banco rechazó esta operación.",

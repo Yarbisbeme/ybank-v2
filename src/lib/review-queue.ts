@@ -132,6 +132,15 @@ export function canAnnotateNotice(row: Pick<ReviewRow, 'status' | 'reason'>): bo
   return row.status === 'unknown_template' || row.status === 'failed'
 }
 
+const asParams = (raw: unknown): Record<string, unknown> =>
+  raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {}
+
+function outgoingEmailIdOf(row: ReviewRow): string | null {
+  if (row.reason_code !== 'own_transfer_to_confirm') return null
+  const id = asParams(row.reason_params).outgoingEmailId
+  return typeof id === 'string' && id ? id : null
+}
+
 export function partitionReviewRows(rows: ReviewRow[]): {
   drafts: ReviewRow[]
   notices: ReviewRow[]
@@ -142,7 +151,15 @@ export function partitionReviewRows(rows: ReviewRow[]): {
     if (reviewItemKind(row) === 'draft') drafts.push(row)
     else notices.push(row)
   }
-  return { drafts, notices }
+  const pairedOutgoingIds = new Set(
+    drafts.map(outgoingEmailIdOf).filter((id): id is string => id !== null),
+  )
+  if (pairedOutgoingIds.size === 0) {
+    return { drafts, notices }
+  }
+  const deferred = drafts.filter((d) => pairedOutgoingIds.has(d.id))
+  const orderedDrafts = [...drafts.filter((d) => !pairedOutgoingIds.has(d.id)), ...deferred]
+  return { drafts: orderedDrafts, notices }
 }
 
 /** Locks swipe axis only after a clear directional drag so vertical scrolling stays safe. */
@@ -199,11 +216,12 @@ const TYPE_BY_EVENT: Record<string, MovementType> = {
 
 interface AccountLike {
   id: string
+  name?: string | null
   currency: string
   type?: string | null
   last_4_digits?: string | null
   is_active?: boolean | null
-  institution?: { bank_code?: string | null } | null
+  institution?: { bank_code?: string | null; name?: string | null } | null
 }
 
 /**
@@ -331,5 +349,142 @@ export function ownAccountPayload(
     amount: confirmation.amount,
     date: confirmation.date,
     note: confirmation.nickname,
+  }
+}
+
+export interface OwnTransferConfirmation {
+  amount: number
+  currency: string
+  /** Arrival date of the incoming email. */
+  date: string
+  /** Date of the outgoing transfer (from reason_params.date, else arrival date). */
+  sentDate: string
+  sourceAccountId: string
+  sourceAccountName: string
+  destinationAccountId: string
+  destinationAccountName: string
+  sourceKind: 'transaction' | 'outgoing_email'
+  transactionId: string | null
+  outgoingEmailId: string | null
+}
+
+/**
+ * "¿Es tu transferencia?" (doc 06 §5.9 E2/E3): an incoming transfer matching an outgoing transfer
+ * whose destination was unknown (recorded as third party, or still waiting in the inbox).
+ */
+export function ownTransferConfirmation(
+  row: ReviewRow,
+  accounts: AccountLike[],
+): OwnTransferConfirmation | null {
+  if (row.reason_code !== 'own_transfer_to_confirm') return null
+  const event = asEvent(row.event)
+  const amount = Number(event?.amount)
+  if (!event || !Number.isFinite(amount) || amount <= 0) return null
+
+  const params = asParams(row.reason_params)
+  const sourceId = typeof params.sourceAccountId === 'string' ? params.sourceAccountId : ''
+  const destId = typeof params.destinationAccountId === 'string' ? params.destinationAccountId : ''
+  if (!sourceId || !destId || sourceId === destId) return null
+
+  const sourceAcc = accounts.find((a) => a.id === sourceId && a.is_active !== false)
+  const destAcc = accounts.find((a) => a.id === destId && a.is_active !== false)
+  if (!sourceAcc || !destAcc) return null
+
+  const transactionId = typeof params.transactionId === 'string' && params.transactionId ? params.transactionId : null
+  const outgoingEmailId = typeof params.outgoingEmailId === 'string' && params.outgoingEmailId ? params.outgoingEmailId : null
+  if (!transactionId && !outgoingEmailId) return null
+
+  const date = event.occurredOn ?? row.received_at.slice(0, 10)
+  const sentDate = typeof params.date === 'string' && params.date ? params.date : date
+  const paramSourceName = typeof params.sourceAccountName === 'string' ? params.sourceAccountName : ''
+
+  return {
+    amount,
+    currency: event.currency ?? 'DOP',
+    date,
+    sentDate,
+    sourceAccountId: sourceAcc.id,
+    sourceAccountName: sourceAcc.name || paramSourceName,
+    destinationAccountId: destAcc.id,
+    destinationAccountName: destAcc.name || '',
+    sourceKind: transactionId ? 'transaction' : 'outgoing_email',
+    transactionId,
+    outgoingEmailId,
+  }
+}
+
+/** Prefills the movement form as a standalone income when the user answers "No, es otro ingreso". */
+export function otherIncomePrefill(
+  row: ReviewRow,
+  confirmation: Pick<OwnTransferConfirmation, 'amount' | 'date' | 'destinationAccountId'>,
+): ReviewPrefill {
+  const event = asEvent(row.event)
+  return {
+    type: 'income',
+    amount: confirmation.amount,
+    date: confirmation.date,
+    account_id: confirmation.destinationAccountId,
+    transfer_to_account_id: null,
+    description: event?.counterpartyName || event?.merchant || '',
+  }
+}
+
+export interface TransferDestinationConfirmation {
+  amount: number
+  currency: string
+  date: string
+  sourceAccountId: string
+  sourceAccountName: string
+  bankName: string | null
+  note: string
+}
+
+/**
+ * "¿A dónde fue?" (doc 06 §5.9 E1/E5): an outgoing bank transfer naming no destination at all.
+ * Null for any other email.
+ */
+export function transferDestinationConfirmation(
+  row: ReviewRow,
+  accounts: AccountLike[],
+  aliases: { account_id: string; last4: string }[],
+): TransferDestinationConfirmation | null {
+  if (row.reason_code !== 'transfer_destination_unknown') return null
+  const event = asEvent(row.event)
+  const amount = Number(event?.amount)
+  if (!event || !Number.isFinite(amount) || amount <= 0) return null
+
+  const params = asParams(row.reason_params)
+  const currency = event.currency ?? 'DOP'
+  const paramSourceId = typeof params.sourceAccountId === 'string' ? params.sourceAccountId : ''
+  const resolvedSourceId =
+    (paramSourceId && accounts.some((a) => a.id === paramSourceId && a.is_active !== false) ? paramSourceId : '') ||
+    accountFor(event.accountLast4, currency, accounts, aliases) ||
+    (event.accountLast4 ? '' : accountAtBank(event.bankId, currency, accounts))
+
+  const sourceAcc = accounts.find((a) => a.id === resolvedSourceId && a.is_active !== false)
+  const paramSourceName = typeof params.sourceAccountName === 'string' ? params.sourceAccountName : ''
+
+  return {
+    amount,
+    currency,
+    date: event.occurredOn ?? row.received_at.slice(0, 10),
+    sourceAccountId: sourceAcc?.id ?? '',
+    sourceAccountName: sourceAcc?.name || paramSourceName,
+    bankName: sourceAcc?.institution?.name ?? null,
+    note: event.counterpartyName || event.merchant || '',
+  }
+}
+
+export function transferDestinationPayload(
+  confirmation: Pick<TransferDestinationConfirmation, 'amount' | 'date' | 'sourceAccountId' | 'note'>,
+  destinationAccountId: string | null,
+) {
+  return {
+    type: 'transfer' as const,
+    accountId: confirmation.sourceAccountId,
+    destinationAccountId,
+    amount: confirmation.amount,
+    date: confirmation.date,
+    note: confirmation.note,
   }
 }
