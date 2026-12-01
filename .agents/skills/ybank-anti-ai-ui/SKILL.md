@@ -18,6 +18,7 @@ Guía operativa para portar y construir toda la interfaz de **YBank v2** bajo lo
 3. **Juego con propósito.** El rebote, `--lime` y los acabados desbloqueables premian acciones útiles (registrar, conciliar, cumplir meta). Nunca decoran sin sentido.
 4. **Un solo carácter de forma.** Esquinas pequeñas y precisas (`radius-chip` 4px, `radius-control` 6px, `radius-tile` 8px, `radius-panel` 10px). La única forma especial es la tarjeta ISO (`radius-card` 14px, ratio `1.586:1`) y el sheet móvil (`radius-sheet` 16px).
 5. **Habla como el usuario.** Español dominicano claro y cercano en *sentence case*. Palabras retiradas: `"nodo"`, `"telemetría"`, `"capital líquido"`.
+6. **Arquetipo por objeto e interacción moderna.** Nada de repetir la misma cajita con icono para todo: los comprobantes se comportan como recibos físicos con margen y gesto táctil; los avisos planificados viven full-bleed borde a borde sin cajas y se resuelven con swipe reversible (`Deshacer` en toast) o botones accesibles, sin modales rojos de alarma innecesarios.
 
 ---
 

@@ -24,6 +24,7 @@
     "greeting": "Hi, {name}",
     "search": "Search transactions, cards…",
     "searchLabel": "Search",
+    "inbox": "{count, plural, =0 {Open inbox} one {Open inbox, # pending} other {Open inbox, # pending}}",
     "profileLink": "My profile and settings",
     "themeToLight": "Switch to light theme",
     "themeToDark": "Switch to dark theme"
