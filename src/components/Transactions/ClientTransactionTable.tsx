@@ -191,14 +191,22 @@ export default function ClientTransactionTable({
   };
 
   const hasDateFilter = Boolean(filters.startDate || filters.endDate);
-  const emptyTitle = hasActiveFilters
+  // Offline the filters run over what this device has (useTransactionsList): the screen says the
+  // result may be incomplete instead of presenting it as the whole history.
+  const isOfflineView =
+    hasActiveFilters && Boolean((data as { offline?: boolean } | undefined)?.offline) && !isPlaceholderData;
+  const emptyTitle = isOfflineView
+    ? t('empty.offline')
+    : hasActiveFilters
     ? hasDateFilter
       ? t('empty.period')
       : t('empty.filtered')
     : urlAccountId
       ? t('empty.account')
       : t('empty.none');
-  const emptyDescription = hasActiveFilters
+  const emptyDescription = isOfflineView
+    ? t('empty.offlineBody')
+    : hasActiveFilters
     ? t('empty.filteredBody')
     : t('empty.body');
   const emptyAction = hasActiveFilters ? (
@@ -249,6 +257,12 @@ export default function ClientTransactionTable({
 
   return (
     <div className="relative flex flex-col gap-4">
+      {isOfflineView ? (
+        <p role="status" className="small text-ink-2">
+          {t('offlineFiltering')}
+        </p>
+      ) : null}
+
       {showFilterSummary &&
       hasActiveFilters &&
       !isQueryLoading &&

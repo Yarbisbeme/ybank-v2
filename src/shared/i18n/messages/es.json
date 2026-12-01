@@ -412,7 +412,7 @@
       "optimal": "Buen ritmo: mantienes tu uso por debajo del 30% de tus límites.",
       "elevated": "Pasaste del 30% recomendado; modera los cargos nuevos antes del corte.",
       "risk": "Estás usando más del 60% de tu límite. Realiza un abono para bajar tu carga.",
-      "cutoffSoon": "{days, plural, one {Tu corte es en # día; conviene abonar antes de cerrar.} other {Tu corte es en # días; conviene abonar antes de cerrar.}}"
+      "cutoffSoon": "{days, plural, =0 {Tu corte es hoy; conviene abonar antes de cerrar.} =1 {Tu corte es mañana; conviene abonar antes de cerrar.} other {Tu corte es en # días; conviene abonar antes de cerrar.}}"
     }
   },
   "cards": {
@@ -858,6 +858,7 @@
     "searchDescription": "Buscar descripción...",
     "searchLabel": "Buscar movimientos",
     "filters": "Filtros",
+    "offlineFiltering": "Sin conexión: buscando en los movimientos guardados en este dispositivo.",
     "filtersCount": "Filtros ({count})",
     "filtersDot": "Filtros · {count}",
     "clear": "Limpiar",
@@ -868,6 +869,8 @@
       "title": "No hay movimientos",
       "body": "Cuando registres un ingreso, gasto o traspaso aparecerá aquí.",
       "period": "No hay movimientos en este período",
+      "offline": "No hay movimientos guardados aquí para este filtro",
+      "offlineBody": "Cuando vuelva la conexión se buscará en todos tus movimientos.",
       "filtered": "Sin movimientos con esos filtros",
       "account": "Esta cuenta aún no tiene movimientos",
       "none": "Aún no hay movimientos registrados",
@@ -1051,6 +1054,9 @@
     "deleteMovement": "Eliminar movimiento",
     "deleteConfirm": "Esta acción eliminará el movimiento de forma permanente y ajustará el saldo de la cuenta.",
     "saving": "Guardando...",
+    "offline": "Sin conexión",
+    "offlineHint": "Puedes llenarlo; se podrá guardar cuando vuelva la conexión.",
+    "offlineNotSaved": "Sin conexión: el movimiento no se guardó. Lo que escribiste sigue aquí.",
     "saveChanges": "Guardar cambios",
     "create": "Registrar movimiento",
     "savedFromEmail": "Movimiento registrado desde el correo",
