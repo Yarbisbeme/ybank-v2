@@ -68,4 +68,6 @@ export interface ParseResult {
   /** A link the user must open (Gmail's forwarding confirmation; Google hosts only). */
   actionUrl?: string
   trace: TraceEntry[]
+  /** What the email says, as plain text, for the inbox's "Ver correo"; absent for security notices. */
+  bodyText?: string
 }
