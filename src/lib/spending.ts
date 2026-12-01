@@ -11,6 +11,8 @@ export interface SpendingRow {
   currency: string
   category_id: string | null
   category_name: string | null
+  /** Translation key of a system category (categories.key); null for the user's own. */
+  category_key?: string | null
   source: 'expense' | 'external_transfer'
   total: number
 }

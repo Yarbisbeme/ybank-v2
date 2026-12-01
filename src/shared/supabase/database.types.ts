@@ -213,6 +213,7 @@ export type Database = {
           created_at: string | null
           icon: string | null
           id: string
+          key: string | null
           name: string
           parent_id: string | null
           type: Database["public"]["Enums"]["transaction_type"] | null
@@ -223,6 +224,7 @@ export type Database = {
           created_at?: string | null
           icon?: string | null
           id?: string
+          key?: string | null
           name: string
           parent_id?: string | null
           type?: Database["public"]["Enums"]["transaction_type"] | null
@@ -233,6 +235,7 @@ export type Database = {
           created_at?: string | null
           icon?: string | null
           id?: string
+          key?: string | null
           name?: string
           parent_id?: string | null
           type?: Database["public"]["Enums"]["transaction_type"] | null
@@ -840,6 +843,7 @@ export type Database = {
         Args: { p_from: string; p_to: string }
         Returns: {
           category_id: string
+          category_key: string | null
           category_name: string
           currency: string
           day: string
