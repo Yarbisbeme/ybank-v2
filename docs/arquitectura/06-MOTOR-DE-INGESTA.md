@@ -156,7 +156,7 @@ Todos los errores de las funciones de la BD (`public`) salen por `public.app_err
 
 - **`reason_code`** (snake_case, sin prefijo) y **`reason_params`** (jsonb). `reason` queda como texto en español.
 - **Un error con clave** guarda su código sin el prefijo `ybank.`, por ejemplo `account_not_found_by_digits` con `{currency, last4}`.
-- **Códigos del lector y del flujo:** `declined`, `schedule_notice`, `gmail_forwarding_confirmation`, `paired_with_existing_movement`, `unknown_sender` `{domain}`, `unknown_template`, `extraction_failed`, `invalid_event`, `too_many_attempts`, `unexpected_error`.
+- **Códigos del lector y del flujo:** `declined`, `schedule_notice`, `account_statement`, `forwarded_email` (reenviado a mano: revisar, §5.7), `gmail_forwarding_confirmation`, `paired_with_existing_movement`, `unknown_sender` `{domain}`, `unknown_template`, `extraction_failed`, `invalid_event`, `too_many_attempts`, `unexpected_error`.
 
 | Clave (`details.code`) | Parámetros (`details.params`) | Texto en español (`message`) |
 |---|---|---|
@@ -427,6 +427,16 @@ Escenario: recibida desde una cuenta propia desconocida
 1. **Muestras:** 2 o 3 transferencias a cuentas propias de cada banco, y alguna recibida donde el ordenante sea el dueño.
 2. ~~**Pregunta al dueño:**~~ respondida: los beneficiarios propios se guardan con apodos ("clien banco-x") → alias confirmado (R1.2) desde el inicio.
 3. **El estado "por confirmar" en la BD:** cómo representar la salida sin destino ni impuesto, sin confundirla con "a terceros". Se diseña con la migración y su prueba.
+
+### 5.7 Correos reenviados a mano (`core/forward/unwrap.ts`) ✅
+
+La app de Gmail del celular no permite configurar el reenvío automático, pero sí reenviar **un** correo. Ese reenvío llega desde la dirección del usuario, con las cabeceras del banco escritas dentro del cuerpo ("---------- Forwarded message ---------" / "Mensaje reenviado", `From`/`De`, `Date`/`Fecha`, `Subject`/`Asunto`).
+
+- **Solo si el remitente no es un banco** se busca ese bloque (el último, si hay varios). Del bloque salen el remitente, el asunto y la fecha originales (en hora de RD); la fecha del bloque reemplaza la del reenvío.
+- **El adaptador del banco lee solo el original:** en Gmail (web y app) se quita el `div.gmail_attr` con las cabeceras; si no hay esa estructura, se usa el texto plano que sigue al bloque. Así un "Fecha:" del reenvío no se confunde con la fecha del banco.
+- **Nunca se registra solo:** cualquiera puede escribir ese bloque (no hay firma del banco que comprobar). Si se entiende, va a **revisión** con los campos rellenados: `reason_code = forwarded_email`. Lo demás (ignorado, plantilla desconocida) queda igual que el original. El rastro empieza con `forwardedFrom` (el remitente del bloque).
+- **Prueba:** cada muestra anonimizada, reenviada como lo hace Gmail en inglés y en español, debe dar el mismo evento que el original (`forward/unwrap.test.ts`).
+- **Riesgo conocido:** si el mismo correo llegó también por el filtro automático, el reenvío aparece como un pendiente más; el usuario lo descarta. Detectar ese duplicado queda pendiente.
 
 ## 6. IA: solo como asistente, nunca como fuente de verdad
 
