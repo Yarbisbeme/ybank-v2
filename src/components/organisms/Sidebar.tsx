@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button, YMark } from '@/components/atoms';
@@ -33,10 +34,11 @@ export function Sidebar({
   className,
 }: SidebarProps) {
   const pathname = usePathname();
+  const t = useTranslations();
 
   return (
     <aside
-      aria-label="Navegación principal"
+      aria-label={t('nav.main')}
       className={cn(
         'flex h-full w-60 shrink-0 flex-col gap-7 border-r border-line bg-canvas px-4 py-6',
         className,
@@ -45,7 +47,7 @@ export function Sidebar({
         <div className="px-3">
           <Link
             href="/dashboard"
-            aria-label="YBank Inicio"
+            aria-label={t('nav.homeLink')}
             className="inline-flex items-center rounded-control focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
           >
             <YMark lockup size={30} />
@@ -70,7 +72,7 @@ export function Sidebar({
                   )}
                 >
                   <Icon size={18} strokeWidth={2} className="shrink-0" />
-                  <span>{item.label}</span>
+                  <span>{t(`nav.${item.labelKey}`)}</span>
                   <NavCount count={badges?.[item.href]} className="ml-auto" />
                 </Link>
               );
@@ -85,7 +87,7 @@ export function Sidebar({
                 leftIcon={<Plus size={18} strokeWidth={2.2} />}
                 onClick={onNewTransaction}
               >
-                Registrar movimiento
+                {t('actions.newMovement')}
               </Button>
 
               <Button
@@ -95,7 +97,7 @@ export function Sidebar({
                 onClick={onSignOut}
                 className="justify-start px-3 text-ink-2 hover:text-debit"
               >
-                Cerrar sesión
+                {t('actions.signOut')}
               </Button>
             </div>
           </aside>

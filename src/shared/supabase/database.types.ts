@@ -64,6 +64,7 @@ export type Database = {
           cutoff_day: number | null
           expiry_date: string | null
           id: string
+          include_in_net_worth: boolean
           initial_balance: number
           institution_id: string | null
           is_active: boolean | null
@@ -94,6 +95,7 @@ export type Database = {
           cutoff_day?: number | null
           expiry_date?: string | null
           id?: string
+          include_in_net_worth?: boolean
           initial_balance?: number
           institution_id?: string | null
           is_active?: boolean | null
@@ -124,6 +126,7 @@ export type Database = {
           cutoff_day?: number | null
           expiry_date?: string | null
           id?: string
+          include_in_net_worth?: boolean
           initial_balance?: number
           institution_id?: string | null
           is_active?: boolean | null
@@ -250,6 +253,7 @@ export type Database = {
           attempts: number
           bank_id: string | null
           confidence: number | null
+          confirmation_url: string | null
           dedupe_key: string
           event: Json | null
           from_address: string | null
@@ -272,6 +276,7 @@ export type Database = {
           attempts?: number
           bank_id?: string | null
           confidence?: number | null
+          confirmation_url?: string | null
           dedupe_key: string
           event?: Json | null
           from_address?: string | null
@@ -294,6 +299,7 @@ export type Database = {
           attempts?: number
           bank_id?: string | null
           confidence?: number | null
+          confirmation_url?: string | null
           dedupe_key?: string
           event?: Json | null
           from_address?: string | null
@@ -370,13 +376,12 @@ export type Database = {
             | null
           full_name: string | null
           id: string
+          language: string
           monthly_savings_goal: number | null
           onboarding_completed: boolean | null
           phone: number | null
           primary_account_id: string | null
-          theme_preference:
-            | Database["public"]["Enums"]["custom_text_theme"]
-            | null
+          theme_preference: string
           tour_completed: boolean
           updated_at: string | null
         }
@@ -388,13 +393,12 @@ export type Database = {
             | null
           full_name?: string | null
           id: string
+          language: string
           monthly_savings_goal?: number | null
           onboarding_completed?: boolean | null
           phone?: number | null
           primary_account_id?: string | null
-          theme_preference?:
-            | Database["public"]["Enums"]["custom_text_theme"]
-            | null
+          theme_preference: string
           tour_completed?: boolean
           updated_at?: string | null
         }
@@ -406,13 +410,12 @@ export type Database = {
             | null
           full_name?: string | null
           id?: string
+          language?: string
           monthly_savings_goal?: number | null
           onboarding_completed?: boolean | null
           phone?: number | null
           primary_account_id?: string | null
-          theme_preference?:
-            | Database["public"]["Enums"]["custom_text_theme"]
-            | null
+          theme_preference: string
           tour_completed?: boolean
           updated_at?: string | null
         }

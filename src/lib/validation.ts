@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { LOCALES } from '@/shared/i18n/locales'
 
 export function getFirstError(error: z.ZodError): string {
   return error.issues[0]?.message ?? 'Dato inválido'
@@ -50,6 +51,7 @@ const accountFieldsSchema = z.object({
   // Payment due day (doc 09 §8): with the cutoff day it gives the card's "Próximo pago".
   payoff_day: z.coerce.number().int().min(1).max(31).optional(),
   is_active: z.boolean(),
+  include_in_net_worth: z.boolean().optional(),
   // Dual-currency cards (doc 09 §3.1, T4d). Not account columns: they tell the server which
   // DB functions to call. dollar_side adds the other-currency side to a card (a new one, or a
   // separate card the person already had, editing only); debt_secondary is what is owed on it.
@@ -133,6 +135,36 @@ export const recordCardStatementSchema = z
     (v) => [v.minimumPrimary, v.minimumSecondary, v.statementPrimary, v.statementSecondary].some((x) => x !== undefined),
     { message: 'Anota al menos un monto del estado de cuenta' },
   )
+
+// Ajustes → profile fields. Everything optional: each tab saves only what it shows. An emptied
+// optional text is stored as NULL, not as a blank.
+const optionalText = (max: number) =>
+  z
+    .string()
+    .max(max)
+    .transform((s) => s.trim() || null)
+    .nullable()
+    .optional()
+export const profileUpdateSchema = z.object({
+  full_name: z.string().trim().min(1, 'El nombre completo no puede estar vacío.').max(100).optional(),
+  avatar_url: z.string().url().nullable().optional(),
+  phone: optionalText(30),
+  bio: optionalText(280),
+  currency_preference: z.enum(['DOP', 'USD']).optional(),
+  // The column takes light | dark | system (#99); the screen calls "system" "auto".
+  theme_preference: z
+    .enum(['light', 'dark', 'system', 'auto'])
+    .transform((v) => (v === 'auto' ? 'system' : v))
+    .optional(),
+  language: z.enum(LOCALES).optional(),
+  monthly_savings_goal: z.coerce
+    .number({ message: 'Ingresa un monto válido para tu meta.' })
+    .finite('Ingresa un monto válido para tu meta.')
+    .nonnegative('Ingresa un monto válido para tu meta.')
+    .optional(),
+  primary_account_id: z.string().uuid().nullable().optional(),
+  tour_completed: z.boolean().optional(),
+})
 
 export const completeOnboardingSchema = z.object({
   fullName: z.string().min(1, 'El nombre es requerido').max(100),

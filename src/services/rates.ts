@@ -2,27 +2,28 @@
 
 import { createSupabaseClient } from '@/lib/supabase/createServerClient'
 import { SmartRateResult, Operation } from '@/types/index'
+import { getServerEnv } from '@/shared/config/env'
 
-const API_URL = 'https://open.er-api.com/v6/latest/USD';
+const DEFAULT_API_URL = 'https://open.er-api.com/v6/latest/USD';
 
-const FALLBACK_RATE = 60.50;
-
-async function fetchMarketRate(): Promise<number> {
+/**
+ * Today's market rate (DOP per USD), or null when it cannot be read. There is no fixed fallback:
+ * a made-up rate would show approximate totals as if they were real, so callers treat null as
+ * "no rate" (show currencies apart, ask the person for the receipt's rate). Owner's decision,
+ * 2026-11-30.
+ */
+async function fetchMarketRate(): Promise<number | null> {
   try {
-    // Revalidamos cada 1 hora (3600 segundos)
-    const response = await fetch(API_URL, { next: { revalidate: 3600 } });
-    
-    if (!response.ok) throw new Error('Error en API de Divisas');
-    
+    const url = getServerEnv().RATES_API_URL ?? DEFAULT_API_URL;
+    // Revalidated hourly.
+    const response = await fetch(url, { next: { revalidate: 3600 } });
+    if (!response.ok) throw new Error(`Rates API answered ${response.status}`);
     const data = await response.json();
-    const rate = data.rates.DOP; // Extraemos el valor del Peso Dominicano
-    
-    if (!rate) throw new Error('No se encontró tasa DOP');
-
-    return rate;
+    const rate = Number(data?.rates?.DOP);
+    return Number.isFinite(rate) && rate > 0 ? rate : null;
   } catch (error) {
-    console.error('⚠️ Usando Tasa Fallback:', error);
-    return FALLBACK_RATE;
+    console.warn('Exchange rate unavailable:', error);
+    return null;
   }
 }
 
@@ -40,6 +41,9 @@ export async function getSmartRate(institutionId: string, type: Operation): Prom
 
     if (error || !bank) {
         console.error('Error fetching bank info:', error)
+        return null
+    }
+    if (marketRate === null) {
         return null
     }
 

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { IconButton } from '@/components/atoms';
@@ -18,12 +19,13 @@ export interface BottomNavProps {
 /** Mobile bottom navigation bar matching YBank 2.0 spacing and active ink state. */
 export function BottomNav({ onNewTransaction, badges, className }: BottomNavProps) {
   const pathname = usePathname();
+  const t = useTranslations();
   const leftItems = NAV_ITEMS.slice(0, 2);
   const rightItems = NAV_ITEMS.slice(2, 4);
 
   return (
     <nav
-      aria-label="Navegación móvil"
+      aria-label={t('nav.mobile')}
       className={cn(
         'y2-vt-bottom-nav md:hidden fixed inset-x-0 bottom-0 z-sticky border-t border-line bg-surface px-2 pb-2 pt-1.5',
         className,
@@ -47,7 +49,7 @@ export function BottomNav({ onNewTransaction, badges, className }: BottomNavProp
                 <Icon size={20} strokeWidth={2} />
                 <NavCount count={badges?.[item.href]} className="absolute -top-2 -right-3" />
               </span>
-              <span className="truncate">{item.mobileLabel ?? item.label}</span>
+              <span className="truncate">{t(`nav.${item.mobileLabelKey ?? item.labelKey}`)}</span>
             </Link>
           );
         })}
@@ -57,7 +59,7 @@ export function BottomNav({ onNewTransaction, badges, className }: BottomNavProp
             data-tour="new-transaction"
             variant="primary"
             size="lg"
-            aria-label="Registrar movimiento"
+            aria-label={t('actions.newMovement')}
             onClick={onNewTransaction}
             className="h-13 w-13 rounded-tile"
           >
@@ -82,7 +84,7 @@ export function BottomNav({ onNewTransaction, badges, className }: BottomNavProp
                 <Icon size={20} strokeWidth={2} />
                 <NavCount count={badges?.[item.href]} className="absolute -top-2 -right-3" />
               </span>
-              <span className="truncate">{item.mobileLabel ?? item.label}</span>
+              <span className="truncate">{t(`nav.${item.mobileLabelKey ?? item.labelKey}`)}</span>
             </Link>
           );
         })}

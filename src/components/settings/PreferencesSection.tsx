@@ -15,6 +15,10 @@ import {
 } from '@/hooks/useCatalogs';
 import { useModalStore } from '@/store/useModalStore';
 import { useYBankStore } from '@/store/useYBankStore';
+import { useCurrencyPreference } from '@/hooks/useCurrencyPreference';
+import { useLocalePreference } from '@/hooks/useLocalePreference';
+import { useTranslations } from 'next-intl';
+import { LOCALES, type Locale } from '@/shared/i18n/locales';
 import { LICENSE_LABEL, SOURCE_CODE_LABEL, SOURCE_CODE_URL } from '@/shared/config/app';
 import { cn } from '@/lib/utils';
 import { Button, Money, Skeleton, formatMoney } from '@/components/atoms';
@@ -53,22 +57,10 @@ interface ProfileDraftState {
   fullName?: string;
   phone?: string;
   bio?: string;
-  language?: string;
   goalInput?: string;
 }
 
-const SETTINGS_TABS: TabOption<SettingsTabId>[] = [
-  { value: 'currency', label: 'Moneda' },
-  { value: 'appearance', label: 'Apariencia' },
-  { value: 'goals', label: 'Metas' },
-  { value: 'emails', label: 'Correos del banco' },
-  { value: 'profile', label: 'Perfil' },
-];
-
-const LANGUAGE_OPTIONS: { value: string; label: string }[] = [
-  { value: 'es', label: 'Español (DO)' },
-  { value: 'en', label: 'English (US)' },
-];
+const SETTINGS_TAB_IDS: SettingsTabId[] = ['currency', 'appearance', 'goals', 'emails', 'profile'];
 
 /** Tabbed YBank 2.0 Settings studio replacing stacked cards with flush hero wash and live previews. */
 export default function PreferencesSection() {
@@ -76,12 +68,17 @@ export default function PreferencesSection() {
   const queryClient = useQueryClient();
   const { theme: activeNextTheme, setTheme } = useTheme();
   const openModal = useModalStore((state) => state.openModal);
-  const {
-    currency: storeCurrency,
-    preferredRate,
-    setCurrency,
-    updateRateContext,
-  } = useYBankStore();
+  const { preferredRate, updateRateContext } = useYBankStore();
+  // One main currency for the whole app (same as Inicio's switch), saved in the profile.
+  const { currency: activeCurrency, setCurrency: setCurrencyPreference } = useCurrencyPreference();
+  const t = useTranslations('settings');
+  const { locale, setLocale } = useLocalePreference();
+  const settingsTabs: TabOption<SettingsTabId>[] = SETTINGS_TAB_IDS.map((id) => ({
+    value: id,
+    label: t(`tabs.${id}`),
+  }));
+  // Each language is named in itself, so it can be found whatever language is on screen.
+  const languageOptions = LOCALES.map((value) => ({ value, label: t(`language.${value}`) }));
 
   const { data: rawProfile, isLoading: isLoadingProfile } = useProfile();
   const { data: accounts = [], isLoading: isLoadingAccounts } = useAccounts();
@@ -97,7 +94,6 @@ export default function PreferencesSection() {
   const baseFullName = profileData?.full_name || '';
   const basePhone = profileData?.phone || '';
   const baseBio = profileData?.bio || '';
-  const baseLanguage = profileData?.language || 'es';
   const baseGoal =
     profileData?.monthly_savings_goal !== null &&
     profileData?.monthly_savings_goal !== undefined
@@ -107,11 +103,8 @@ export default function PreferencesSection() {
   const currentFullName = draft.fullName ?? baseFullName;
   const currentPhone = draft.phone ?? basePhone;
   const currentBio = draft.bio ?? baseBio;
-  const currentLanguage = draft.language ?? baseLanguage;
   const currentGoalInput = draft.goalInput ?? baseGoal;
 
-  const activeCurrency: CurrencyCode =
-    profileData?.currency_preference || storeCurrency || 'DOP';
 
   const currentTheme: AppearancePreviewMode =
     activeNextTheme === 'system'
@@ -260,18 +253,9 @@ export default function PreferencesSection() {
   };
 
   const handleCurrencyChange = (nextCurrency: CurrencyCode) => {
-    setCurrency(nextCurrency);
-    updateProfile(
-      { currency_preference: nextCurrency },
-      {
-        onSuccess: () => {
-          toast.success(`Moneda principal cambiada a ${nextCurrency}`);
-        },
-        onError: (error) => {
-          toast.error(`Error al cambiar moneda: ${error.message}`);
-        },
-      },
-    );
+    setCurrencyPreference(nextCurrency, {
+      onSuccess: () => toast.success(`Moneda principal cambiada a ${nextCurrency}`),
+    });
   };
 
   const handleSaveGoal = () => {
@@ -302,7 +286,8 @@ export default function PreferencesSection() {
     }
 
     updateProfile(
-      { full_name: trimmedName },
+      // The tab shows name, phone and bio: all three are saved.
+      { full_name: trimmedName, phone: currentPhone, bio: currentBio },
       {
         onSuccess: () => {
           setDraft((prev) => ({
@@ -363,9 +348,9 @@ export default function PreferencesSection() {
 
       <div className="mx-auto w-full max-w-6xl px-5 md:px-6 lg:px-10 pt-5 md:pt-6">
         <Tabs
-          aria-label="Secciones de ajustes"
+          aria-label={t('sections')}
           idPrefix="settings"
-          options={SETTINGS_TABS}
+          options={settingsTabs}
           value={activeTab}
           onChange={setActiveTab}
         />
@@ -667,22 +652,14 @@ export default function PreferencesSection() {
             </div>
 
             <div className="border-t border-line pt-5 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="title-s text-ink">Idioma</h2>
-                <p className="small text-ink-2">
-                  Traducción completa al inglés en preparación.
-                </p>
-              </div>
+              <h2 className="title-s text-ink">{t('language.label')}</h2>
 
-              <Segmented
-                aria-label="Seleccionar idioma"
+              <Segmented<Locale>
+                aria-label={t('language.choose')}
                 size="sm"
-                options={LANGUAGE_OPTIONS}
-                value={currentLanguage}
-                onChange={(nextLang) => {
-                  setDraft((prev) => ({ ...prev, language: nextLang }));
-                  toast.info('Idioma guardado localmente. Multiidioma completo en camino.');
-                }}
+                options={languageOptions}
+                value={locale}
+                onChange={setLocale}
               />
             </div>
 

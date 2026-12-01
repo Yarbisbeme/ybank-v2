@@ -9,6 +9,7 @@ import { useYBankStore } from '@/store/useYBankStore';
 import { creditFaceFromSummary, type CardSummaryRow, type CreditFace } from '@/lib/credit-card';
 import type { Account } from '@/types';
 import type { CardCycleRow } from '@/lib/card-payment';
+import { dbErrorText } from '@/shared/supabase/errors';
 
 /** Monthly metrics of one account, computed in Postgres over all of its movements. */
 export function useAccountMonthMetrics(accountId: string | null | undefined) {
@@ -20,7 +21,7 @@ export function useAccountMonthMetrics(accountId: string | null | undefined) {
       const { data, error } = await getSupabaseBrowserClient().rpc('account_month_metrics', {
         p_account_id: accountId,
       });
-      if (error) throw new Error(error.message);
+      if (error) throw new Error(dbErrorText(error));
       const row = (data as AccountMonthMetricsRow[] | null)?.[0];
       return row ? normalizeNumbers(row) : null;
     },
@@ -37,7 +38,7 @@ export function useDashboardSpending() {
         p_from: window.from,
         p_to: window.to,
       });
-      if (error) throw new Error(error.message);
+      if (error) throw new Error(dbErrorText(error));
       return ((data as SpendingRow[] | null) ?? []).map((r) => ({ ...r, total: Number(r.total) || 0 }));
     },
   });
@@ -75,7 +76,7 @@ export function useCreditCardSummaries(cards: Account[]) {
           p_card_id: card.id,
           ...(usdRate ? { p_usd_rate: usdRate } : {}),
         });
-        if (error) throw new Error(error.message);
+        if (error) throw new Error(dbErrorText(error));
         return ((data as CardSummaryRow[] | null) ?? [])[0] ?? null;
       },
     })),
@@ -106,7 +107,7 @@ export function useCreditCardCycle(cardId: string | null | undefined) {
       const { data, error } = await getSupabaseBrowserClient().rpc('credit_card_cycle', {
         p_card_id: cardId as string,
       });
-      if (error) throw new Error(error.message);
+      if (error) throw new Error(dbErrorText(error));
       return ((data as CardCycleRow[] | null) ?? [])[0] ?? null;
     },
   });
@@ -130,13 +131,13 @@ export function useTransferTaxRate(sourceId: string | null, destinationId: strin
         p_source: sourceId as string,
         p_destination: destinationId as string,
       });
-      if (error) throw new Error(error.message);
+      if (error) throw new Error(dbErrorText(error));
       if (!kind) return null;
       const { data: rule, error: ruleError } = await supabase.rpc('transfer_tax_rule', {
         p_date: day,
         p_kind: kind,
       });
-      if (ruleError) throw new Error(ruleError.message);
+      if (ruleError) throw new Error(dbErrorText(ruleError));
       const rate = (rule as { rate: number }[] | null)?.[0]?.rate;
       return rate ? Number(rate) : null;
     },

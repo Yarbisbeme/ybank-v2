@@ -6,6 +6,7 @@ import { ingestionKeys } from '@/lib/ingestion-keys';
 import { metricsKeys } from '@/lib/metrics-keys';
 import { PENDING_REVIEW_STATUSES, type ReviewRow } from '@/lib/review-queue';
 import { confirmInboundEmail } from '@/lib/actions/transactions';
+import { dbErrorText } from '@/shared/supabase/errors';
 
 /** The person's forwarding alias; my_ingestion_address() creates it the first time. */
 export function useIngestionAddress() {
@@ -14,7 +15,7 @@ export function useIngestionAddress() {
     staleTime: Infinity,
     queryFn: async (): Promise<string> => {
       const { data, error } = await getSupabaseBrowserClient().rpc('my_ingestion_address');
-      if (error) throw new Error(error.message);
+      if (error) throw new Error(dbErrorText(error));
       return data as string;
     },
   });
@@ -27,10 +28,11 @@ export function useIngestionArrivals() {
     queryFn: async () => {
       const { data, error } = await getSupabaseBrowserClient()
         .from('inbound_emails')
-        .select('received_at, reason')
+        // confirmation_url: Gmail's link to confirm the forwarding (doc 06 §3.3, backend #96).
+        .select('received_at, reason, confirmation_url')
         .order('received_at', { ascending: false })
         .limit(20);
-      if (error) throw new Error(error.message);
+      if (error) throw new Error(dbErrorText(error));
       return data ?? [];
     },
   });
@@ -46,7 +48,7 @@ export function usePendingReviews() {
         .select('id, status, reason, subject, received_at, event')
         .in('status', [...PENDING_REVIEW_STATUSES])
         .order('received_at', { ascending: false });
-      if (error) throw new Error(error.message);
+      if (error) throw new Error(dbErrorText(error));
       return (data ?? []) as ReviewRow[];
     },
   });
@@ -61,7 +63,7 @@ export function useDigitAliases() {
         .from('account_digit_aliases')
         .select('account_id, last4, source, created_at')
         .order('created_at', { ascending: true });
-      if (error) throw new Error(error.message);
+      if (error) throw new Error(dbErrorText(error));
       return data ?? [];
     },
   });
@@ -108,7 +110,7 @@ export function useAddAccountDigits() {
         p_account_id: accountId,
         p_last4: last4,
       });
-      if (error) throw new Error(error.message);
+      if (error) throw new Error(dbErrorText(error));
       return Number(data) || 0;
     },
     onSettled: invalidate,
@@ -125,7 +127,7 @@ export function useRemoveAccountDigits() {
         .delete()
         .eq('account_id', accountId)
         .eq('last4', last4);
-      if (error) throw new Error(error.message);
+      if (error) throw new Error(dbErrorText(error));
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ingestionKeys.digitAliases }),
   });
@@ -136,7 +138,7 @@ export function useDismissInboundEmail() {
   return useMutation({
     mutationFn: async (emailId: string) => {
       const { error } = await getSupabaseBrowserClient().rpc('dismiss_inbound_email', { p_email_id: emailId });
-      if (error) throw new Error(error.message);
+      if (error) throw new Error(dbErrorText(error));
     },
     onSettled: invalidate,
   });

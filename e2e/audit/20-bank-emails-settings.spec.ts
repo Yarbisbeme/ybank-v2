@@ -12,11 +12,15 @@ function setup() {
   sql(`delete from inbound_emails where user_id = '${userId}'`)
 }
 
-function arrive(reason: string | null, status: string) {
+function arrive(reason: string | null, status: string, confirmationUrl: string | null = null) {
   const key = `e2e-${Date.now()}-${Math.random().toString(36).slice(2)}`
-  sql(`insert into inbound_emails (user_id, dedupe_key, storage_path, status, reason, subject)
-       values ('${userId}', '${key}', 'e2e/${key}.eml', '${status}', ${reason ? `'${reason}'` : 'null'}, 'Prueba')`)
+  sql(`insert into inbound_emails (user_id, dedupe_key, storage_path, status, reason, subject, confirmation_url)
+       values ('${userId}', '${key}', 'e2e/${key}.eml', '${status}', ${reason ? `'${reason}'` : 'null'}, 'Prueba',
+               ${confirmationUrl ? `'${confirmationUrl}'` : 'null'})`)
 }
+
+// A link of the shape Gmail sends (the DB only accepts these hosts, backend #96); fictitious code.
+const GMAIL_LINK = 'https://mail-settings.google.com/mail/vf-%5BANGjdJ_e2eFakeCode%5D'
 
 async function openTab(page: Page) {
   await page.goto('/settings')
@@ -51,11 +55,24 @@ test.describe.serial('Ajustes → Correos del banco', () => {
     await expect(page.getByRole('tabpanel').locator('ol > li')).toHaveCount(4)
   })
 
-  test('llegó la confirmación de Gmail: el siguiente paso es confirmarla', async ({ page }) => {
+  test('llegó la confirmación sin enlace: se pide revisarla en Gmail, sin botón', async ({ page }) => {
     arrive('gmail_forwarding_confirmation', 'ignored')
     await signIn(page)
     await openTab(page)
-    await expect(page.getByText(/Gmail mandó la confirmación de reenvío/)).toBeVisible()
+    await expect(page.getByText(/Revisa la confirmación en tu Gmail/)).toBeVisible()
+    await expect(page.getByRole('link', { name: /Confirmar en Gmail/ })).toHaveCount(0)
+  })
+
+  test('llegó la confirmación con su enlace: botón "Confirmar en Gmail" en una pestaña nueva', async ({ page }) => {
+    const errors = watch(page)
+    arrive('gmail_forwarding_confirmation', 'ignored', GMAIL_LINK)
+    await signIn(page)
+    await openTab(page)
+    const link = page.getByRole('link', { name: /Confirmar en Gmail/ })
+    await expect(link).toHaveAttribute('href', GMAIL_LINK)
+    await expect(link).toHaveAttribute('target', '_blank')
+    await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+    await snap(page, '102-gmail-confirm', errors)
   })
 
   test('ya llegan correos del banco: cuándo llegó el último', async ({ page }) => {

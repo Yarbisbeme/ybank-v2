@@ -43,7 +43,15 @@ export function parseDecoded(email: DecodedEmail, adapters: readonly BankAdapter
     return { ...base, ...ids, status: 'needs_review', confidence: 0, reason: 'template matched but extraction failed' }
   }
   if (result.kind === 'ignored') {
-    return { ...base, ...ids, status: 'ignored', confidence: 1, reason: result.reason, trace: result.trace }
+    return {
+      ...base,
+      ...ids,
+      status: 'ignored',
+      confidence: 1,
+      reason: result.reason,
+      trace: result.trace,
+      ...(result.actionUrl ? { actionUrl: result.actionUrl } : {}),
+    }
   }
 
   const parsed = bankEventSchema.safeParse({ ...result.event, ...ids })

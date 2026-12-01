@@ -1,3 +1,6 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 
 /**
@@ -5,11 +8,12 @@ import { cn } from '@/lib/utils';
  * review). Nothing when there is nothing to do; `pending` is the "needs attention" colour.
  */
 export function NavCount({ count, className }: { count?: number; className?: string }) {
+  const t = useTranslations('nav');
   if (!count || count <= 0) return null;
   return (
     <span
       data-nav-count
-      aria-label={`${count} por revisar`}
+      aria-label={t('pendingCount', { count })}
       className={cn(
         'nav font-semibold tabular-nums rounded-chip bg-pending text-white px-1.5 min-w-5 h-5 inline-flex items-center justify-center',
         className,

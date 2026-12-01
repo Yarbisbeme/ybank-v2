@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { completeOnboardingSchema, createAccountSchema, CREDIT_LIMIT_REQUIRED, saveTransactionSchema } from './validation'
+import { completeOnboardingSchema, createAccountSchema, CREDIT_LIMIT_REQUIRED, profileUpdateSchema, saveTransactionSchema, updateAccountSchema } from './validation'
 
 const base = {
   fullName: 'Usuario',
@@ -59,6 +59,13 @@ describe('createAccountSchema card style', () => {
   it('allows clearing the network and the secondary colour', () => {
     expect(createAccountSchema.safeParse({ ...account, network: null, color_secondary: null }).success).toBe(true)
   })
+
+  it('accepts include_in_net_worth on creation and updates', () => {
+    const created = createAccountSchema.safeParse({ ...account, type: 'investment', include_in_net_worth: false })
+    expect(created.success && created.data.include_in_net_worth).toBe(false)
+    const updated = updateAccountSchema.safeParse({ include_in_net_worth: true })
+    expect(updated.success && updated.data.include_in_net_worth).toBe(true)
+  })
 })
 
 describe('credit card limit', () => {
@@ -107,5 +114,41 @@ describe('saveTransactionSchema destination amount', () => {
 
   it('what arrives needs somewhere to arrive', () => {
     expect(saveTransactionSchema.safeParse({ ...base, destinationAmount: 140 }).success).toBe(false)
+  })
+})
+
+// Ajustes promised to save the goal, phone and bio but the action ignored them (audit spec 24).
+describe('profileUpdateSchema', () => {
+  it('keeps the monthly goal, phone and bio', () => {
+    const r = profileUpdateSchema.safeParse({ monthly_savings_goal: '15000', phone: ' 8095550000 ', bio: 'Hola' })
+    expect(r.success && r.data).toMatchObject({ monthly_savings_goal: 15000, phone: '8095550000', bio: 'Hola' })
+  })
+
+  it('an emptied phone or bio is removed (null), not saved as blank', () => {
+    const r = profileUpdateSchema.safeParse({ phone: '', bio: '   ' })
+    expect(r.success && r.data).toMatchObject({ phone: null, bio: null })
+  })
+
+  it('a negative or non-numeric goal is rejected', () => {
+    expect(profileUpdateSchema.safeParse({ monthly_savings_goal: -5 }).success).toBe(false)
+    expect(profileUpdateSchema.safeParse({ monthly_savings_goal: 'abc' }).success).toBe(false)
+  })
+
+  it('a blank name is rejected', () => {
+    expect(profileUpdateSchema.safeParse({ full_name: '  ' }).success).toBe(false)
+  })
+
+  // #99: profiles.language (es|en) and theme_preference (light|dark|system).
+  it('the language is one of the app languages', () => {
+    const r = profileUpdateSchema.safeParse({ language: 'en' })
+    expect(r.success && r.data.language).toBe('en')
+    expect(profileUpdateSchema.safeParse({ language: 'fr' }).success).toBe(false)
+  })
+
+  it('"auto" (what the screen calls it) is saved as "system" (what the DB accepts)', () => {
+    const r = profileUpdateSchema.safeParse({ theme_preference: 'auto' })
+    expect(r.success && r.data.theme_preference).toBe('system')
+    const dark = profileUpdateSchema.safeParse({ theme_preference: 'dark' })
+    expect(dark.success && dark.data.theme_preference).toBe('dark')
   })
 })

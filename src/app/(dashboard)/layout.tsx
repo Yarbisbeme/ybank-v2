@@ -8,6 +8,7 @@ import { getTransactions } from '@/lib/actions/transactions';
 import { createSupabaseClient } from '@/lib/supabase/createServerClient';
 import { TRANSACTIONS_PAGE_SIZE } from '@/lib/transaction-keys';
 import DashboardProviders from '@/components/providers/DashboardProviders';
+import LocaleSync from '@/components/providers/LocaleSync';
 import { DashboardShell } from '@/components/templates';
 
 interface DashboardInitialData {
@@ -24,6 +25,8 @@ interface DashboardProfile {
   primary_account_id: string | null;
   full_name: string | null;
   avatar_url: string | null;
+  currency_preference?: 'DOP' | 'USD' | null;
+  language?: string | null;
 }
 
 export default async function DashboardLayout({
@@ -63,7 +66,7 @@ export default async function DashboardLayout({
     try {
       const { data: profileData } = await supabase
         .from('profiles')
-        .select('onboarding_completed, primary_account_id, full_name, avatar_url')
+        .select('onboarding_completed, primary_account_id, full_name, avatar_url, currency_preference, language')
         .eq('id', user.id)
         .single();
 
@@ -114,8 +117,10 @@ export default async function DashboardLayout({
     <DashboardProviders
       initialData={initialData}
       primaryAccountId={profile.primary_account_id}
+      currencyPreference={profile.currency_preference ?? null}
       institutionId={null}
     >
+      <LocaleSync profileLanguage={profile.language ?? null} />
       <DashboardShell
         user={navbarUser}
         initialData={{

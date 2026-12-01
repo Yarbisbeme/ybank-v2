@@ -1,0 +1,107 @@
+{
+  "nav": {
+    "home": "Inicio",
+    "accounts": "Cuentas",
+    "accountsShort": "Tarjetas",
+    "movements": "Movimientos",
+    "settings": "Ajustes",
+    "settingsShort": "Tú",
+    "main": "Navegación principal",
+    "mobile": "Navegación móvil",
+    "menu": "Menú de navegación",
+    "openMenu": "Abrir menú",
+    "closeMenu": "Cerrar menú",
+    "homeLink": "YBank Inicio",
+    "pendingCount": "{count, plural, one {# por revisar} other {# por revisar}}"
+  },
+  "actions": {
+    "newMovement": "Registrar movimiento",
+    "newAccount": "Nueva cuenta",
+    "signOut": "Cerrar sesión",
+    "installApp": "Instalar app"
+  },
+  "header": {
+    "greeting": "Hola, {name}",
+    "search": "Buscar movimientos, tarjetas…",
+    "searchLabel": "Buscar",
+    "profileLink": "Mi perfil y ajustes",
+    "themeToLight": "Cambiar a tema claro",
+    "themeToDark": "Cambiar a tema oscuro"
+  },
+  "settings": {
+    "sections": "Secciones de ajustes",
+    "tabs": {
+      "currency": "Moneda",
+      "appearance": "Apariencia",
+      "goals": "Metas",
+      "emails": "Correos del banco",
+      "profile": "Perfil"
+    },
+    "language": {
+      "label": "Idioma",
+      "choose": "Seleccionar idioma",
+      "es": "Español",
+      "en": "English",
+      "saved": "Idioma cambiado",
+      "error": "No se pudo guardar el idioma: {message}"
+    }
+  },
+  "home": {
+    "recentActivity": "Actividad reciente",
+    "seeAll": "Ver todo",
+    "balanceRegion": "Balance general",
+    "loadingBalance": "Cargando balance",
+    "total": "Tienes en total",
+    "net": "Balance neto",
+    "includeDebts": "Incluir deudas",
+    "withoutDebts": "Sin deudas",
+    "withDebts": "Con deudas",
+    "displayCurrency": "Moneda de visualización",
+    "approximate": "aproximado",
+    "includes": "Incluye {amounts} con la tasa del día",
+    "noRate": "Sin tasa del día para combinar monedas",
+    "accountsCount": "{count, plural, one {# cuenta} other {# cuentas}}",
+    "and": " y ",
+    "savingsAccounts": "Cuentas de ahorro",
+    "checkingCash": "Corriente y efectivo",
+    "thisMonth": "Este mes",
+    "vsLastMonth": "−{percent}% vs mes ant.",
+    "spendLeftOut": "Sin gastos en {currencies} (sin tasa)",
+    "breakdownTitle": "En qué se fue {month}",
+    "breakdownEmptyTitle": "Sin gastos este mes",
+    "breakdownEmptyBody": "Cuando registres gastos verás aquí tus categorías principales.",
+    "uncategorized": "Otros gastos",
+    "outsideCapital": "{count, plural, one {# cuenta fuera del capital} other {# cuentas fuera del capital}}"
+  },
+  "health": {
+    "title": "Salud financiera",
+    "usageTitle": "Uso de crédito",
+    "loading": "Calculando salud financiera",
+    "rateUnavailableTitle": "Tasa de cambio no disponible",
+    "rateUnavailableBody": "No pudimos convertir tus tarjetas. Reintenta cuando tengas conexión.",
+    "noDebt": "Sin deuda",
+    "noDebtBody": "No tienes deuda en tarjetas de crédito. Agrega una cuando quieras vigilar tu uso y fecha de corte.",
+    "noCardsTitle": "Sin tarjetas de crédito activas",
+    "noCardsBody": "Cuando agregues una tarjeta de crédito verás aquí tu porcentaje de uso.",
+    "addCard": "Agregar tarjeta",
+    "seeCards": "Ver tarjetas",
+    "improve": "Ver cómo mejorar",
+    "usedAvailable": "{percent}% usado · Disponible {available}",
+    "limitUsed": "Límite utilizado",
+    "available": "Disponible",
+    "usedPercentLabel": "Porcentaje de crédito utilizado",
+    "badge": {
+      "noLimit": "Sin límite",
+      "optimal": "Óptimo",
+      "elevated": "Elevado",
+      "risk": "Riesgo"
+    },
+    "headline": {
+      "noLimit": "Configura un límite de crédito para seguir tu uso mensual.",
+      "optimal": "Buen ritmo: mantienes tu uso por debajo del 30% de tus límites.",
+      "elevated": "Pasaste del 30% recomendado; modera los cargos nuevos antes del corte.",
+      "risk": "Estás usando más del 60% de tu límite. Realiza un abono para bajar tu carga.",
+      "cutoffSoon": "{days, plural, one {Tu corte es en # día; conviene abonar antes de cerrar.} other {Tu corte es en # días; conviene abonar antes de cerrar.}}"
+    }
+  }
+}

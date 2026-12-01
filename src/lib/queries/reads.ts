@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Account, Category, CategoryTree, Tag } from '@/types'
 import type { ExtendedGetTransactionsParams } from '@/types/database.types'
 import { PROFILE_COLUMNS } from '@/lib/profile-columns'
+import { dbErrorText } from '@/shared/supabase/errors'
 
 /**
  * Read queries shared by the server (Server Actions, server layouts) and the browser (TanStack
@@ -30,7 +31,7 @@ export async function fetchAccounts(supabase: SupabaseClient): Promise<Account[]
 
     if (error) {
       console.error('Error al traer cuentas:', error);
-      throw new Error(error.message); // 💡 DEBE SER THROW
+      throw new Error(dbErrorText(error)); // 💡 DEBE SER THROW
     }
     return JSON.parse(JSON.stringify(data)) as Account[]
 
@@ -173,7 +174,7 @@ export async function fetchTransactions(supabase: SupabaseClient, { page = 1, pa
 
     if (error) {
         console.error('Error al traer transacciones:', error);
-        throw new Error(error.message); 
+        throw new Error(dbErrorText(error)); 
     }
 
     // =================================================================

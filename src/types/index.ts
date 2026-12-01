@@ -137,8 +137,9 @@ export interface Account {
   // Dual-currency card: the secondary-currency side points to the primary (shared limit).
   linked_card_id?: string | null;
   
-  // Control de Estado (Borrado Lógico)
-  is_active: boolean; 
+  // Control de Estado (Borrado Lógico) y Capital
+  is_active: boolean;
+  include_in_net_worth?: boolean; 
   
   created_at: string;
   updated_at: string;
@@ -258,6 +259,7 @@ export interface EditCreateAccount {
   payoff_day?: number | null;       // Para tarjetas de crédito
   linked_card_id?: string | null;   // Parte en otra moneda de una tarjeta bimoneda
   is_active?: boolean;
+  include_in_net_worth?: boolean;
   created_at?: string;
   updated_at?: string;
 }
@@ -283,6 +285,7 @@ export interface CreateAccountInput {
   expiry_date?:string;
   cutoff_day?:string;
   is_active:boolean;
+  include_in_net_worth?: boolean;
 }
 
 export interface UpdateAccountInput {
@@ -403,8 +406,11 @@ export interface ProfileUpdateInput {
   avatar_url?: string | null;
   currency_preference?: CurrencyCode;
   primary_account_id?: string | null; 
-  theme_preference?: CustomTextTheme | 'auto';
+  theme_preference?: CustomTextTheme | 'system' | 'auto';
+  language?: 'es' | 'en';
   monthly_savings_goal?: string | number;
+  phone?: string | null;
+  bio?: string | null;
   theme?: CustomTextTheme | 'auto';
   onboarding_completed?: boolean;
   tour_completed?: boolean;

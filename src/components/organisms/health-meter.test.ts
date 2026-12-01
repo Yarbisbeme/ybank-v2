@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { computeCreditHealth } from './health-meter';
 
+// Returns message keys and their values, not sentences: every client (web, mobile) words them in
+// its language from the shared catalog (home.health.*).
 describe('computeCreditHealth', () => {
   it('classifies optimal, elevated, and risk utilization bands', () => {
     expect(
@@ -9,7 +11,8 @@ describe('computeCreditHealth', () => {
       utilizationPercent: 25,
       available: 75000,
       level: 'optimal',
-      badgeLabel: 'Óptimo',
+      badge: 'optimal',
+      headline: { key: 'optimal' },
     });
 
     expect(
@@ -17,7 +20,8 @@ describe('computeCreditHealth', () => {
     ).toMatchObject({
       utilizationPercent: 45,
       level: 'elevated',
-      badgeLabel: 'Elevado',
+      badge: 'elevated',
+      headline: { key: 'elevated' },
     });
 
     expect(
@@ -25,7 +29,8 @@ describe('computeCreditHealth', () => {
     ).toMatchObject({
       utilizationPercent: 75,
       level: 'risk',
-      badgeLabel: 'Riesgo',
+      badge: 'risk',
+      headline: { key: 'risk' },
     });
   });
 
@@ -35,7 +40,7 @@ describe('computeCreditHealth', () => {
       totalUsed: 10000,
       nearestCutoffDays: 3,
     });
-    expect(res.headline).toContain('3 días');
+    expect(res.headline).toEqual({ key: 'cutoffSoon', days: 3 });
   });
 
   it('handles zero credit limit safely', () => {
@@ -43,7 +48,8 @@ describe('computeCreditHealth', () => {
       utilizationPercent: 0,
       clampedPercent: 0,
       available: 0,
-      badgeLabel: 'Sin límite',
+      badge: 'noLimit',
+      headline: { key: 'noLimit' },
     });
   });
 });
