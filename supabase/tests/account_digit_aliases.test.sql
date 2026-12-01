@@ -23,6 +23,9 @@ CREATE FUNCTION pg_temp.queued() RETURNS bigint LANGUAGE sql SECURITY DEFINER AS
 CREATE FUNCTION pg_temp.status(p_key text) RETURNS text LANGUAGE sql SECURITY DEFINER AS $$
   SELECT status FROM public.inbound_emails WHERE dedupe_key = p_key
 $$;
+CREATE FUNCTION pg_temp.reason(p_key text) RETURNS text LANGUAGE sql SECURITY DEFINER AS $$
+  SELECT reason_code FROM public.inbound_emails WHERE dedupe_key = p_key
+$$;
 CREATE FUNCTION pg_temp.email_id(p_key text) RETURNS uuid LANGUAGE sql SECURITY DEFINER AS $$
   SELECT id FROM public.inbound_emails WHERE dedupe_key = p_key
 $$;
@@ -62,7 +65,8 @@ DO $$ BEGIN
 END $$;
 RESET ROLE;
 
--- The user confirms p1 on account ...1111: learns 7777 and requeues p2 (DOP), not p3 (USD).
+-- The user confirms p1 on account ...1111: learns 7777. The other pending emails stay pending:
+-- each one is confirmed on its own (owner's decision, 2026-12-01).
 SELECT set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a7","role":"authenticated"}', true);
 SET LOCAL ROLE authenticated;
 DO $$ BEGIN
@@ -70,17 +74,20 @@ DO $$ BEGIN
     '{"type":"expense","account_id":"7a000000-0000-0000-0000-000000000001","amount":100,"date":"2026-11-28","description":"Tienda Demo"}');
   PERFORM pg_temp.eq((SELECT count(*) FROM public.account_digit_aliases WHERE account_id = '7a000000-0000-0000-0000-000000000001' AND last4 = '7777' AND source = 'learned'),
                      1::bigint, 'digits learned for the confirmed account');
-  PERFORM pg_temp.eq(pg_temp.status('p2'), 'queued', 'the other DOP email is reprocessed');
-  PERFORM pg_temp.eq(pg_temp.status('p3'), 'needs_review', 'the USD one is not (different currency)');
-  PERFORM pg_temp.eq(pg_temp.queued(), 1::bigint, 'one message queued');
+  PERFORM pg_temp.eq(pg_temp.status('p2'), 'needs_review', 'the other DOP email stays pending');
+  PERFORM pg_temp.eq(pg_temp.status('p3'), 'needs_review', 'the USD one too');
+  PERFORM pg_temp.eq(pg_temp.queued(), 0::bigint, 'nothing requeued');
+  PERFORM pg_temp.eq(pg_temp.reason('p1'), NULL::text, 'the confirmed email loses its review reason');
+  -- The user confirms p2 too, on their own.
+  PERFORM public.confirm_inbound_email(pg_temp.email_id('p2'),
+    '{"type":"expense","account_id":"7a000000-0000-0000-0000-000000000001","amount":200,"date":"2026-11-28","description":"Tienda Demo"}');
+  PERFORM pg_temp.eq(pg_temp.status('p2'), 'recorded', 'p2 recorded when the user confirms it');
 END $$;
 RESET ROLE;
 
--- Reprocessing p2 and any new email with 7777 now land on ...1111.
+-- Any NEW email with 7777 now lands on ...1111 by itself.
 SET LOCAL ROLE service_role;
 DO $$ BEGIN
-  PERFORM pg_temp.eq(public.ingest_bank_transaction(pg_temp.email_id('p2'), jsonb_build_object('status', 'parsed', 'confidence', 0.95,
-    'parserVersion', 'core-test', 'trace', '[]'::jsonb, 'event', pg_temp.purchase('7777', '200.00'))), 'recorded', 'requeued email now recorded');
   PERFORM pg_temp.eq(pg_temp.ingest('a7a7a7a7a7a7', 'p4', pg_temp.purchase('7777', '50.00')), 'recorded', 'new email with the card digits recorded');
   PERFORM pg_temp.eq((SELECT current_balance FROM public.accounts WHERE id = '7a000000-0000-0000-0000-000000000001'), 9650::numeric, 'on the right account (10000-100-200-50)');
   PERFORM pg_temp.eq(pg_temp.ingest('a7a7a7a7a7a7', 'p5', pg_temp.purchase('1111', '10.00')), 'recorded', 'the account number still works');
@@ -100,8 +107,8 @@ SELECT pg_temp.fails($$INSERT INTO public.account_digit_aliases (account_id, use
                      'no direct inserts');
 DO $$ BEGIN
   -- The same digits in another currency are a different card: allowed.
-  PERFORM pg_temp.eq(public.add_account_digits('7a000000-0000-0000-0000-000000000003', '7777'), 1, 'manual USD alias requeues the USD email');
-  PERFORM pg_temp.eq(pg_temp.status('p3'), 'queued', 'USD email reprocessed');
+  PERFORM pg_temp.eq(public.add_account_digits('7a000000-0000-0000-0000-000000000003', '7777'), 1, 'manual USD alias: one pending email matches');
+  PERFORM pg_temp.eq(pg_temp.status('p3'), 'needs_review', 'the USD email still waits for the user');
   PERFORM pg_temp.eq((SELECT count(*) FROM public.account_digit_aliases), 2::bigint, 'user sees only their own aliases');
   DELETE FROM public.account_digit_aliases WHERE account_id = '7a000000-0000-0000-0000-000000000003';
   PERFORM pg_temp.eq((SELECT count(*) FROM public.account_digit_aliases), 1::bigint, 'user can remove an alias');
