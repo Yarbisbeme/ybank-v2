@@ -205,6 +205,13 @@ describe('reviewItemKind with reason_code (doc 06 §5.6)', () => {
   it('a transfer to what looks like an own account has an amount: it is a draft', () => {
     expect(reviewItemKind(row('own_account_to_confirm'))).toBe('draft')
   })
+  it('a bank email forwarded by hand is a draft to confirm, with its own reason (doc 06 §5.7)', () => {
+    expect(reviewItemKind(row('forwarded_email'))).toBe('draft')
+    expect(reasonText('forwarded_email', 'needs_review')).toBe('Lo reenviaste tú: revisa los datos antes de registrarlo.')
+  })
+  it('an account statement is only a notice', () => {
+    expect(reviewItemKind(row('account_statement'))).toBe('notice')
+  })
 })
 
 describe('ownAccountConfirmation', () => {
