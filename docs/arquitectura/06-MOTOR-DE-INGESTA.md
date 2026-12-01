@@ -276,6 +276,7 @@ No todos los bancos avisan cuando **reciben** una transferencia (APAP sí, con l
   - mismo monto que llegó (`target_amount`);
   - fechas a ≤ 3 días;
   - un movimiento no reclamado ya por otro correo del mismo tipo. Dos transferencias reales del mismo monto nunca se funden.
+  - **lo recibido no llega antes de lo enviado:** como mucho un día antes (aviso a las 23:59, correo del banco que envía después de medianoche); y **si el aviso de recibido dice quién envió, tiene que parecer el usuario** (`nickname_is_own`). Caso real 2026-12-01: un Toke de otra persona (D-1) se fundió con la transferencia propia del día D y Qik quedó 2,000 por debajo (`20261201360000_ingest_pairing_order_and_sender.sql`, pruebas P1-P4).
 - **Concurrencia:** los correos de un usuario se procesan de a uno (`pg_advisory_xact_lock`).
 - **Cómo se marca:** el correo emparejado queda `recorded` con `reason = 'paired_with_existing_movement'` y el `transaction_id` del movimiento existente.
 - **Fuera de alcance:** transferencias propias **entre monedas**. Hoy el destino no se reconoce si la moneda difiere, así que se registran como enviada a terceros.

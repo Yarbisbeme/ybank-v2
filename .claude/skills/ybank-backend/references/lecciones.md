@@ -6,6 +6,7 @@
 - **Una tasa inventada** (60.50 fija de respaldo) mostraba totales como reales. Se quitó: sin tasa, sin conversión.
 - **Reprocesar al aprender** registraba solos otros pendientes (una nómina confirmada registró un retiro de cajero sin confirmación). Lo aprendido solo vale hacia adelante.
 - **Un motivo de revisión viejo** quedaba en correos ya resueltos ("error inesperado" en un registrado). Resolver limpia el motivo.
+- **Emparejar de más también es perder dinero:** un Toke de otra persona (día D-1) se fundió con la transferencia propia del día D (mismo monto, misma cuenta) y Qik quedó 2,000 por debajo. Emparejar exige orden en el tiempo (lo recibido no llega antes de lo enviado) y que el remitente, si se conoce, sea el usuario. Toda regla que "reutiliza" un movimiento necesita un escenario de dos movimientos distintos que **no** deben fundirse.
 - **"A terceros" no siempre es un tercero:** Scotiabank lo dice de cualquier ACH a otro banco. Sin destino, no se supone.
 - **Orden no determinista** de filas guardadas en la misma sentencia rompía tests: desempate `.order('id')`.
 
