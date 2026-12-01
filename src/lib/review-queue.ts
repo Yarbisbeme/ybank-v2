@@ -212,6 +212,9 @@ const TYPE_BY_EVENT: Record<string, MovementType> = {
   transfer_out: 'transfer',
   card_payment: 'transfer',
   cash_withdrawal: 'transfer',
+  // Money that arrives and needs the user (certificate interest or principal): income by default;
+  // the user switches to a transfer when it came from an account they track.
+  informative: 'income',
 }
 
 interface AccountLike {
