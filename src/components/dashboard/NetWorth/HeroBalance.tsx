@@ -160,7 +160,7 @@ export default function HeroBalance() {
                           key={t.currency}
                           value={t.amount}
                           currency={t.currency as CurrencyCode}
-                          size={i === 0 ? 'hero' : 'l'}
+                          size={i === 0 ? 'hero' : 'hero-sub'}
                           tone={t.amount < 0 ? 'debit' : 'default'}
                         />
                       ))}
@@ -168,7 +168,7 @@ export default function HeroBalance() {
                   ) : (
                     <div className="flex items-baseline gap-2">
                       {total.kind === 'combined' ? (
-                        <span aria-label={tr('approximate')} className="money-l text-ink-2">≈</span>
+                        <span aria-label={tr('approximate')} className="money-hero-sub text-ink-2">≈</span>
                       ) : null}
                       <Money
                         value={total.total}

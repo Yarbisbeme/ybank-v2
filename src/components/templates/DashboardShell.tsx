@@ -274,12 +274,16 @@ export function DashboardShell({
                     {userInitials}
                   </Link>
 
-                  <YMark
-                    size={22}
-                    tone="action"
-                    animation={playWelcome ? 'welcome' : 'none'}
-                    className="md:hidden"
-                  />
+                  <span
+                    aria-hidden="true"
+                    className="md:hidden flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-ink text-canvas"
+                  >
+                    <YMark
+                      size={20}
+                      tone="current"
+                      animation={playWelcome ? 'welcome' : 'none'}
+                    />
+                  </span>
 
                     <div className="flex flex-col min-w-0">
                       <h1 className="title-s sm:title lg:title-l text-ink truncate">
