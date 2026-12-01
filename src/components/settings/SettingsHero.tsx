@@ -200,7 +200,7 @@ export function SettingsHero({
               <div className="w-full max-w-84">
                 <SharedCard
                   accountId={
-                    isSettingsRoute && (isFavoritePrimary || canShareOut)
+                    isHydrated && isSettingsRoute && (isFavoritePrimary || canShareOut)
                       ? primaryAccount.id
                       : null
                   }
