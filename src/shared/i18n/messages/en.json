@@ -214,6 +214,148 @@
       "error": "Could not save the language: {message}"
     }
   },
+  "prefs": {
+    "loading": "Loading studio and preferences",
+    "toasts": {
+      "invalidImage": "Pick a valid image.",
+      "imageTooBig": "The image must not exceed 2 MB.",
+      "photoSaved": "Photo updated",
+      "photoError": "Couldn't save the photo: {message}",
+      "imageError": "Couldn't process the image.",
+      "primarySaved": "Main account updated",
+      "primaryError": "Couldn't update: {message}",
+      "themeError": "Couldn't save the theme: {message}",
+      "currencySaved": "Main currency changed to {currency}",
+      "currencyError": "Couldn't change the currency: {message}",
+      "goalInvalid": "Enter a valid amount for your goal.",
+      "goalSaved": "Monthly goal saved",
+      "goalError": "Couldn't save the goal: {message}",
+      "nameRequired": "Your full name can't be empty.",
+      "profileSaved": "Profile updated",
+      "profileError": "Couldn't save the profile: {message}"
+    },
+    "currency": {
+      "combined": "Combined net worth on Home",
+      "main": "Main currency",
+      "choose": "Choose main currency",
+      "note": "Saved instantly. It unifies Home's totals without changing your accounts' own balances.",
+      "breakdown": "By currency",
+      "dop": "Dominican pesos",
+      "usd": "US dollars",
+      "rate": "Reference rate"
+    },
+    "goals": {
+      "title": "Monthly savings goal",
+      "none": "No goal set",
+      "body": "Set a realistic amount to track how much you put aside each month in {currency}.",
+      "define": "Set monthly goal ({currency})",
+      "saving": "Saving...",
+      "save": "Save goal",
+      "presets": "Quick picks in {currency}"
+    },
+    "profile": {
+      "fullName": "Full name",
+      "phone": "Phone",
+      "bio": "Bio",
+      "bioPlaceholder": "Write a note about your money goals...",
+      "unsaved": "You have unsaved changes",
+      "discard": "Discard",
+      "saving": "Saving...",
+      "save": "Save changes",
+      "tourTitle": "Quick tour",
+      "tourBody": "Walk through YBank's 4 key screens in five steps.",
+      "tourStart": "Start quick tour",
+      "freeSoftware": "YBank 2.0 is free software ({license})",
+      "sourceOnGithub": "Source code on GitHub",
+      "signOut": "Sign out"
+    },
+    "hero": {
+      "region": "Identity and main account",
+      "uploading": "Uploading profile photo",
+      "changePhoto": "Change profile photo",
+      "avatar": "Avatar",
+      "uploadingShort": "Uploading...",
+      "change": "Change",
+      "user": "User",
+      "accounts": "Accounts",
+      "active": "{count, plural, one {# active} other {# active}}",
+      "currency": "Currency",
+      "goal": "Monthly goal",
+      "choosePrimary": "Choose main account",
+      "selectPrimary": "Select main account",
+      "primaryHint": "It comes first on Home and sets your accent",
+      "empty": "Add your first account to color your space.",
+      "design": "Design card"
+    },
+    "emails": {
+      "title": "Your YBank email",
+      "body": "Forward your bank's emails here and your transactions record themselves.",
+      "loading": "Loading your address",
+      "loadError": "We couldn't load your address.",
+      "retry": "Try again",
+      "copied": "Copied",
+      "copy": "Copy",
+      "waiting": "We haven't received any emails yet.",
+      "gmailConfirm": "Gmail sent the forwarding confirmation. Confirm it to start receiving your emails.",
+      "gmailCheck": "Gmail sent the forwarding confirmation. Check it in your Gmail.",
+      "receiving": "Receiving emails. The last one arrived {when}.",
+      "confirmInGmail": "Confirm in Gmail",
+      "stepsTitle": "How to set it up in Gmail",
+      "steps": {
+        "forward": "In Gmail, open Settings → Forwarding and POP/IMAP → Add a forwarding address, and paste your address.",
+        "confirm": "Gmail sends you a confirmation email: open it and confirm with its link.",
+        "filter": "Create a filter with your banks' senders and choose “Forward it to” your YBank address.",
+        "onlyNew": "Don't tick “Also apply filter to matching conversations”: only new emails."
+      }
+    },
+    "appearance": {
+      "modes": {
+        "light": {
+          "title": "Bone",
+          "desc": "Warm light material for daytime, with your tinted cards."
+        },
+        "dark": {
+          "title": "Ink",
+          "desc": "Night-dark material where card finishes stand out more."
+        },
+        "auto": {
+          "title": "Automatic",
+          "desc": "Switches between Bone and Ink following your device's setting."
+        }
+      },
+      "hint": "Tap the button inside the preview to switch",
+      "palette": "{name} color palette",
+      "swatches": {
+        "bone": "Bone",
+        "surface": "Surface",
+        "ink": "Ink",
+        "ultramarine": "Ultramarine",
+        "lime": "Lime"
+      },
+      "cycle": "Change appearance (current: {mode})",
+      "goalMet": "Goal met",
+      "day": "Day",
+      "night": "Night"
+    }
+  },
+  "search": {
+    "title": "Search YBank",
+    "placeholder": "Search accounts, transactions, categories or tags...",
+    "loading": "Searching",
+    "emptyTitle": "Find any transaction or account",
+    "emptyBody": "Type a name, merchant, category or tag.",
+    "noResults": "No results",
+    "noMatches": "We found nothing matching \"{query}\".",
+    "accounts": "Accounts",
+    "movements": "Transactions",
+    "categories": "Categories",
+    "tags": "Tags",
+    "movement": "Transaction",
+    "noCategory": "No category",
+    "filter": "Filter",
+    "keysHint": "Use the arrows and Enter to open",
+    "escHint": "Esc to close"
+  },
   "home": {
     "recentActivity": "Recent activity",
     "seeAll": "See all",

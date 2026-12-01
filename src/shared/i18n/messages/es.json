@@ -214,6 +214,148 @@
       "error": "No se pudo guardar el idioma: {message}"
     }
   },
+  "prefs": {
+    "loading": "Cargando estudio y preferencias",
+    "toasts": {
+      "invalidImage": "Selecciona una imagen válida.",
+      "imageTooBig": "La imagen no debe superar los 2 MB.",
+      "photoSaved": "Foto actualizada",
+      "photoError": "Error al guardar la foto: {message}",
+      "imageError": "Error al procesar la imagen.",
+      "primarySaved": "Cuenta principal actualizada",
+      "primaryError": "No se pudo actualizar: {message}",
+      "themeError": "No se pudo guardar el tema: {message}",
+      "currencySaved": "Moneda principal cambiada a {currency}",
+      "currencyError": "No se pudo cambiar la moneda: {message}",
+      "goalInvalid": "Ingresa un monto válido para tu meta.",
+      "goalSaved": "Meta mensual guardada",
+      "goalError": "Error al guardar meta: {message}",
+      "nameRequired": "El nombre completo no puede estar vacío.",
+      "profileSaved": "Perfil actualizado",
+      "profileError": "Error al guardar perfil: {message}"
+    },
+    "currency": {
+      "combined": "Patrimonio combinado en Inicio",
+      "main": "Moneda principal",
+      "choose": "Seleccionar moneda principal",
+      "note": "Se guarda al instante y unifica los totales de Inicio sin alterar los saldos individuales de tus cuentas.",
+      "breakdown": "Desglose por moneda",
+      "dop": "Pesos dominicanos",
+      "usd": "Dólares estadounidenses",
+      "rate": "Tasa de referencia"
+    },
+    "goals": {
+      "title": "Objetivo mensual de ahorro",
+      "none": "Sin meta configurada",
+      "body": "Fija un monto realista para medir cuánto apartas cada mes en {currency}.",
+      "define": "Definir objetivo mensual ({currency})",
+      "saving": "Guardando...",
+      "save": "Guardar meta",
+      "presets": "Sugerencias rápidas en {currency}"
+    },
+    "profile": {
+      "fullName": "Nombre completo",
+      "phone": "Teléfono",
+      "bio": "Biografía",
+      "bioPlaceholder": "Escribe una nota sobre tus metas financieras...",
+      "unsaved": "Tienes cambios sin guardar",
+      "discard": "Descartar",
+      "saving": "Guardando...",
+      "save": "Guardar cambios",
+      "tourTitle": "Guía rápida",
+      "tourBody": "Recorre las 4 pantallas clave de YBank en cinco pasos.",
+      "tourStart": "Ver guía rápida",
+      "freeSoftware": "YBank 2.0 es software libre ({license})",
+      "sourceOnGithub": "Código fuente en GitHub",
+      "signOut": "Cerrar sesión"
+    },
+    "hero": {
+      "region": "Identidad y cuenta principal",
+      "uploading": "Subiendo foto de perfil",
+      "changePhoto": "Cambiar foto de perfil",
+      "avatar": "Avatar",
+      "uploadingShort": "Subiendo...",
+      "change": "Cambiar",
+      "user": "Usuario",
+      "accounts": "Cuentas",
+      "active": "{count, plural, one {# activa} other {# activas}}",
+      "currency": "Moneda",
+      "goal": "Meta mensual",
+      "choosePrimary": "Elegir cuenta principal",
+      "selectPrimary": "Seleccionar cuenta principal",
+      "primaryHint": "Aparece primero en Inicio y define tu acento",
+      "empty": "Agrega tu primera cuenta para personalizar el color de tu espacio.",
+      "design": "Diseñar tarjeta"
+    },
+    "emails": {
+      "title": "Tu correo de YBank",
+      "body": "Reenvía aquí los correos de tu banco y tus movimientos se registran solos.",
+      "loading": "Cargando tu dirección",
+      "loadError": "No pudimos cargar tu dirección.",
+      "retry": "Reintentar",
+      "copied": "Copiada",
+      "copy": "Copiar",
+      "waiting": "Aún no hemos recibido correos.",
+      "gmailConfirm": "Gmail mandó la confirmación de reenvío. Confírmala para empezar a recibir tus correos.",
+      "gmailCheck": "Gmail mandó la confirmación de reenvío. Revisa la confirmación en tu Gmail.",
+      "receiving": "Recibiendo correos. El último llegó {when}.",
+      "confirmInGmail": "Confirmar en Gmail",
+      "stepsTitle": "Cómo configurarlo en Gmail",
+      "steps": {
+        "forward": "En Gmail, abre Configuración → Reenvío y POP/IMAP → Añadir una dirección de reenvío, y pega tu dirección.",
+        "confirm": "Gmail te manda un correo de confirmación: ábrelo y confirma con su enlace.",
+        "filter": "Crea un filtro con los remitentes de tus bancos y elige “Reenviarlo a” tu dirección de YBank.",
+        "onlyNew": "No marques “Aplicar también a las conversaciones que coinciden”: solo los correos nuevos."
+      }
+    },
+    "appearance": {
+      "modes": {
+        "light": {
+          "title": "Hueso",
+          "desc": "Material claro cálido para usar de día con tus tarjetas teñidas."
+        },
+        "dark": {
+          "title": "Tinta",
+          "desc": "Material oscuro nocturno donde los acabados de tarjeta resaltan más."
+        },
+        "auto": {
+          "title": "Automático",
+          "desc": "Cambia solo entre Hueso y Tinta siguiendo la configuración de tu equipo."
+        }
+      },
+      "hint": "Toca el botón dentro de la vista previa para cambiar",
+      "palette": "Paleta de colores {name}",
+      "swatches": {
+        "bone": "Hueso",
+        "surface": "Superficie",
+        "ink": "Tinta",
+        "ultramarine": "Ultramar",
+        "lime": "Lima"
+      },
+      "cycle": "Cambiar apariencia (actual: {mode})",
+      "goalMet": "Meta cumplida",
+      "day": "Día",
+      "night": "Noche"
+    }
+  },
+  "search": {
+    "title": "Buscar en YBank",
+    "placeholder": "Busca cuentas, movimientos, categorías o etiquetas...",
+    "loading": "Buscando resultados",
+    "emptyTitle": "Encuentra cualquier movimiento o cuenta",
+    "emptyBody": "Escribe un nombre, comercio, categoría o etiqueta.",
+    "noResults": "Sin resultados",
+    "noMatches": "No encontramos coincidencias para \"{query}\".",
+    "accounts": "Cuentas",
+    "movements": "Movimientos",
+    "categories": "Categorías",
+    "tags": "Etiquetas",
+    "movement": "Movimiento",
+    "noCategory": "Sin categoría",
+    "filter": "Filtrar",
+    "keysHint": "Usa las flechas y Enter para abrir",
+    "escHint": "Esc para cerrar"
+  },
   "home": {
     "recentActivity": "Actividad reciente",
     "seeAll": "Ver todo",
