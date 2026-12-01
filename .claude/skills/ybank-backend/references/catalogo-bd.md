@@ -63,7 +63,7 @@ ingesta, el código (sin `ybank.`) se guarda en `inbound_emails.reason_code` y l
 `unknown_sender {domain}`, `unknown_template`, `extraction_failed`, `invalid_event`,
 `too_many_attempts`, `unexpected_error`, `account_not_found_by_digits {currency,last4}`,
 `account_missing_in_email`, `own_account_to_confirm {nickname,suggestedAccountId,bankName}`,
-`transfer_destination_unknown {sourceAccountId,sourceAccountName}`,
+`transfer_destination_unknown {sourceAccountId,sourceAccountName,suggestedAccountId?,suggestedAccountName?}`,
 `own_transfer_to_confirm {transactionId|outgoingEmailId,sourceAccountId,sourceAccountName,destinationAccountId,date}`,
 `cross_currency_card_payment`.
 
