@@ -77,6 +77,7 @@ export default function PreferencesSection() {
   const settingsTabs: TabOption<SettingsTabId>[] = SETTINGS_TAB_IDS.map((id) => ({
     value: id,
     label: t(`tabs.${id}`),
+    mobileLabel: id === 'emails' ? t('tabs.emailsShort') : undefined,
   }));
   // Each language is named in itself, so it can be found whatever language is on screen.
   const languageOptions = LOCALES.map((value) => ({ value, label: t(`language.${value}`) }));
@@ -354,6 +355,7 @@ export default function PreferencesSection() {
           options={settingsTabs}
           value={activeTab}
           onChange={setActiveTab}
+          fullBleedMobile
         />
       </div>
 
