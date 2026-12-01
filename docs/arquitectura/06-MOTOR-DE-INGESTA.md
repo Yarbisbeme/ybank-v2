@@ -455,6 +455,24 @@ Quién **creó** el movimiento. Lo fija la base de datos una sola vez; editarlo 
 - Filas anteriores: ajustes por `is_balance_adjustment`; de correo, `email_reviewed` si el correo se resolvió más de 10 minutos después de llegar, si no `email_auto` (no se guardaba quién lo resolvió; en producción no había ninguna). El relleno corrió con el disparador de saldos apagado: no tocó saldos, clasificaciones ni `updated_at` (verificado con una foto antes/después).
 - La UI puede mostrarlo en el detalle del movimiento (pendiente de la sesión de pantallas).
 
+### 5.9 Transferencias cuyo correo no dice el destino (ACH; `20261201240000_ingest_transfer_destination_unknown.sql`) ✅
+
+Caso real (2026-12-01): una transferencia de Scotiabank a la cuenta LAFISE del dueño. Scotiabank llama "Transferencias a terceros" a **toda** transferencia a otro banco (ACH), incluidas las cuentas propias, y su correo solo trae el monto y la cuenta de origen. Se registraba como **tercero con impuesto DGII**, y el aviso de LAFISE (horas o días después) habría sumado **un ingreso más**: el mismo dinero dos veces y un impuesto que no corresponde.
+
+**Escenarios** (pruebas: `supabase/tests/ingest_transfer_destination_unknown.test.sql`):
+
+- **E1. Sale sin destino.** *Dado* una cuenta Scotiabank y otra LAFISE, *cuando* llega un correo de transferencia enviada que no dice destino (ni dígitos ni beneficiario), *entonces* queda en el buzón "¿A dónde fue?" (`transfer_destination_unknown`), sin registrar nada, sin impuesto y sin tocar saldos.
+- **E2. Llega la recibida mientras la salida espera.** *Dado* E1, *cuando* llega a otra cuenta del usuario un aviso de dinero recibido por el mismo monto y moneda dentro de 7 días, *entonces* no se crea un ingreso: queda en revisión "Parece que es tu transferencia del DD/MM desde Scotia" (`own_transfer_to_confirm`). *Cuando* el usuario la confirma (`confirm_own_transfer`), *entonces* hay **un** movimiento entre sus cuentas, sin impuesto, y los dos correos quedan enlazados a él. No se puede confirmar dos veces.
+- **E3. La salida ya estaba registrada como tercero** (el caso real, de antes de este cambio). *Cuando* llega la recibida, *entonces* revisión sugerida, sin ingreso nuevo. *Cuando* el usuario confirma, *entonces* ese mismo movimiento pasa a ser entre sus cuentas, **desaparece la comisión DGII** y la cuenta de origen la recupera.
+- **E4. El usuario la corrigió a mano antes.** *Cuando* edita la transferencia a terceros como traspaso a LAFISE, *entonces* no lleva impuesto. *Cuando* el aviso de LAFISE llega después (hasta 7 días: un ACH puede cruzar un fin de semana), *entonces* se **empareja** con ella (`paired_with_existing_movement`): ningún movimiento nuevo.
+- **E5. Era un tercero de verdad.** *Cuando* el usuario responde en el buzón que fue a un tercero, *entonces* se registra como tercero con impuesto.
+- **E6. Otra cosa.** Un aviso recibido por otro monto, o más de 7 días después, es un ingreso normal.
+
+Notas:
+- Un correo de salida que **sí** dice el destino (dígitos o nombre del beneficiario) sigue las reglas de §5.3 y §5.6.
+- `resolve_inbound_email` aprende los dígitos de un aviso recibido en la cuenta **donde llegó el dinero** (el destino de una transferencia), no en la de origen.
+- La UI necesita el botón "Sí, es mi transferencia" para `own_transfer_to_confirm` (`rpc('confirm_own_transfer', { p_email_id })`); `reason_params`: `transactionId` u `outgoingEmailId`, `sourceAccountId`, `sourceAccountName`, `destinationAccountId`, `date`.
+
 ## 6. IA: solo como asistente, nunca como fuente de verdad
 
 - Opcional, en la capa gratuita de Gemini.

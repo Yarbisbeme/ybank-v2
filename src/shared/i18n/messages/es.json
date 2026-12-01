@@ -957,6 +957,8 @@
       "declined": "El banco rechazó esta operación.",
       "schedule_notice": "Es un aviso de un pago programado, no un movimiento.",
       "gmail_forwarding_confirmation": "Es la confirmación de reenvío de Gmail.",
+      "transfer_destination_unknown": "El correo no dice a dónde fue la transferencia: dinos si fue a una cuenta tuya o a un tercero.",
+      "own_transfer_to_confirm": "Parece que es tu transferencia del {date} desde {sourceAccountName}: confírmala.",
       "forwarded_email": "Lo reenviaste tú: revisa los datos antes de registrarlo.",
       "account_statement": "Es un estado de cuenta, no un movimiento.",
       "paired_with_existing_movement": "Emparejado con un movimiento que ya existía.",

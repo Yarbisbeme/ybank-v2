@@ -957,6 +957,8 @@
       "declined": "The bank declined this transaction.",
       "schedule_notice": "It's a notice of a scheduled payment, not a transaction.",
       "gmail_forwarding_confirmation": "It's Gmail's forwarding confirmation.",
+      "transfer_destination_unknown": "The email doesn't say where the transfer went: tell us if it was one of your accounts or someone else.",
+      "own_transfer_to_confirm": "This looks like your transfer from {sourceAccountName} on {date}: confirm it.",
       "forwarded_email": "You forwarded it: check the details before recording it.",
       "account_statement": "It's an account statement, not a transaction.",
       "paired_with_existing_movement": "Matched with a transaction that already existed.",
