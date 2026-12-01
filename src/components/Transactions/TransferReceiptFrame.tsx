@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { shortDate } from '@/shared/i18n/format';
 import type { Locale } from '@/shared/i18n/locales';
+import { ViewEmailButton } from './EmailBodySheet';
 
 const stepButton =
   'inline-flex h-6 w-6 items-center justify-center rounded-chip text-ink-2 hover:bg-surface-sunk hover:text-ink disabled:opacity-35 cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2';
@@ -48,7 +49,10 @@ export function TransferReceiptFrame({
         className="relative flex flex-col gap-3.5 rounded-panel border border-line-strong bg-surface p-4 sm:p-5 shadow-card"
       >
         <div className="flex items-center justify-between gap-2 label text-ink-2">
-          <span>{shortDate(date, locale)}</span>
+          <span className="inline-flex items-baseline gap-2">
+            {shortDate(date, locale)}
+            <ViewEmailButton emailId={emailId} />
+          </span>
           {total > 1 ? (
             <div className="inline-flex items-center gap-1 tabular-nums">
               <button

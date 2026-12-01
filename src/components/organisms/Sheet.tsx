@@ -30,6 +30,9 @@ const SIZE_CLASSES: Record<SheetSize, string> = {
   lg: 'md:max-w-2xl',
 };
 
+/** Open sheets, oldest first: the last one is on top and owns the keyboard. */
+const openSheets: symbol[] = [];
+
 const FOCUSABLE_SELECTOR = [
   'a[href]',
   'button:not([disabled])',
@@ -92,7 +95,15 @@ export function Sheet({
       return;
     }
 
+    // A sheet can open over another (the bank email over the Buzón): only the top one answers
+    // Escape and traps Tab, so Escape closes one sheet at a time and focus stays in the top one.
+    const token = Symbol('sheet');
+    openSheets.push(token);
+
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (openSheets[openSheets.length - 1] !== token) {
+        return;
+      }
       if (event.key === 'Escape') {
         event.preventDefault();
         onCloseRef.current();
@@ -125,7 +136,11 @@ export function Sheet({
     };
 
     document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      const at = openSheets.indexOf(token);
+      if (at !== -1) openSheets.splice(at, 1);
+    };
   }, [open]);
 
   if (!open || typeof document === 'undefined') {

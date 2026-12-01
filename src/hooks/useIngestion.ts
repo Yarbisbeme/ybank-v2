@@ -8,6 +8,7 @@ import { PENDING_REVIEW_STATUSES, type ReviewRow } from '@/lib/review-queue';
 import { confirmInboundEmail } from '@/lib/actions/transactions';
 import { dbErrorText } from '@/shared/supabase/errors';
 import { useErrorText } from '@/i18n/use-error-text';
+import { toInboundEmailBody, type InboundEmailBody } from '@/lib/inbound-email-body';
 
 /** The person's forwarding alias; my_ingestion_address() creates it the first time. */
 export function useIngestionAddress() {
@@ -96,6 +97,28 @@ export function useConfirmInboundEmail() {
       return res;
     },
     onSettled: invalidate,
+  });
+}
+
+/**
+ * The visible text of one bank email ("Ver correo", doc 06 §3.3), read only while it is open.
+ * Never written to IndexedDB (see ingestionKeys.emailBody) and dropped from memory soon after.
+ */
+export function useInboundEmailBody(emailId: string | null) {
+  const { dbError } = useErrorText();
+  return useQuery({
+    queryKey: ingestionKeys.emailBody(emailId ?? ''),
+    enabled: Boolean(emailId),
+    staleTime: Infinity,
+    gcTime: 60_000,
+    retry: false,
+    queryFn: async (): Promise<InboundEmailBody> => {
+      const { data, error } = await getSupabaseBrowserClient().rpc('inbound_email_body', {
+        p_email_id: emailId as string,
+      });
+      if (error) throw dbError(error);
+      return toInboundEmailBody(data);
+    },
   });
 }
 

@@ -913,6 +913,18 @@
     }
   },
   "inbox": {
+    "viewEmail": "View email",
+    "email": {
+      "title": "Bank email",
+      "from": "From",
+      "subject": "Subject",
+      "received": "Received",
+      "noSubject": "(no subject)",
+      "unavailable": "The text of this email is not available",
+      "unavailableBody": "Security notices are not kept because they can carry passwords, and older emails have no text.",
+      "error": "We couldn't open the email",
+      "loading": "Opening the email"
+    },
     "title": "Inbox",
     "descPending": "Nothing moves your balance until you confirm it.",
     "descClear": "All confirmed for now.",
