@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { AlertTriangle, CalendarClock, ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Skeleton, formatMoney, type CurrencyCode } from '@/components/atoms';
@@ -56,6 +57,7 @@ export function HealthMeter({
   className,
 }: HealthMeterProps) {
   const isInk = variant === 'ink';
+  const t = useTranslations('health');
 
   if (isLoading) {
     return (
@@ -66,7 +68,7 @@ export function HealthMeter({
           className,
         )}
       >
-        <Skeleton variant="line" className="w-32" label="Calculando salud financiera" />
+        <Skeleton variant="line" className="w-32" label={t('loading')} />
         <Skeleton variant="tile" />
         <Skeleton variant="line" />
       </div>
@@ -84,8 +86,8 @@ export function HealthMeter({
         <EmptyState
           tone="error"
           icon={<AlertTriangle size={22} strokeWidth={2} />}
-          title="Tasa de cambio no disponible"
-          description="No pudimos convertir tus tarjetas. Reintenta cuando tengas conexión."
+          title={t('rateUnavailableTitle')}
+          description={t('rateUnavailableBody')}
         />
       </div>
     );
@@ -95,15 +97,15 @@ export function HealthMeter({
     if (isInk) {
       return (
         <section
-          aria-label="Salud financiera"
+          aria-label={t('title')}
           className={cn(
             'rounded-panel border health-card-ink p-4 md:p-6 flex flex-col justify-between gap-2.5 md:gap-4',
             className,
           )}
         >
           <div className="flex items-baseline justify-between gap-2">
-            <h2 className="title text-current">Salud financiera</h2>
-            <span className="small text-credit">Sin deuda</span>
+            <h2 className="title text-current">{t('title')}</h2>
+            <span className="small text-credit">{t('noDebt')}</span>
           </div>
 
           <div className="flex items-baseline gap-1.5">
@@ -113,7 +115,7 @@ export function HealthMeter({
 
           <div
             role="meter"
-            aria-label="Salud financiera"
+            aria-label={t('title')}
             aria-valuenow={100}
             aria-valuemin={0}
             aria-valuemax={100}
@@ -123,7 +125,7 @@ export function HealthMeter({
           </div>
 
           <p className="body health-card-ink-muted">
-            No tienes deuda en tarjetas de crédito. Agrega una cuando quieras vigilar tu uso y fecha de corte.
+            {t('noDebtBody')}
           </p>
 
           {onAction ? (
@@ -132,14 +134,14 @@ export function HealthMeter({
               onClick={onAction}
               className="self-start body-strong health-card-ink-link hover:underline cursor-pointer"
             >
-              {actionLabel ?? 'Agregar tarjeta'}
+              {actionLabel ?? t('addCard')}
             </button>
           ) : actionHref ? (
             <Link
               href={actionHref}
               className="self-start body-strong health-card-ink-link hover:underline"
             >
-              {actionLabel ?? 'Ver tarjetas'}
+              {actionLabel ?? t('seeCards')}
             </Link>
           ) : null}
         </section>
@@ -155,8 +157,8 @@ export function HealthMeter({
       >
         <EmptyState
           icon={<ShieldCheck size={22} strokeWidth={2} />}
-          title="Sin tarjetas de crédito activas"
-          description="Cuando agregues una tarjeta de crédito verás aquí tu porcentaje de uso."
+          title={t('noCardsTitle')}
+          description={t('noCardsBody')}
         />
       </div>
     );
@@ -170,6 +172,12 @@ export function HealthMeter({
 
   const score = Math.max(0, Math.min(100, 100 - health.utilizationPercent));
 
+  // The insight is a key + values (health-meter.ts); the catalog words it.
+  const headline =
+    health.headline.key === 'cutoffSoon'
+      ? t('headline.cutoffSoon', { days: health.headline.days })
+      : t(`headline.${health.headline.key}`);
+
   const showCutoffIcon =
     typeof nearestCutoffDays === 'number' &&
     nearestCutoffDays <= 5 &&
@@ -178,16 +186,16 @@ export function HealthMeter({
   if (isInk) {
     return (
       <section
-        aria-label="Salud financiera"
+        aria-label={t('title')}
         className={cn(
           'rounded-panel border health-card-ink p-4 md:p-6 flex flex-col justify-between gap-2.5 md:gap-4',
           className,
         )}
       >
         <div className="flex items-baseline justify-between gap-2">
-          <h2 className="title text-current">Salud financiera</h2>
+          <h2 className="title text-current">{t('title')}</h2>
           <span className={cn('small', STATUS_TEXT_INK[health.level])}>
-            {health.badgeLabel}
+            {t(`badge.${health.badge}`)}
           </span>
         </div>
 
@@ -197,14 +205,16 @@ export function HealthMeter({
             <span className="body health-card-ink-muted">/ 100</span>
           </div>
           <p className="hidden md:block small health-card-ink-muted mt-1 tabular-nums">
-            {health.utilizationPercent}% usado · Disponible{' '}
-            {formatMoney(health.available, { currency })}
+            {t('usedAvailable', {
+              percent: health.utilizationPercent,
+              available: formatMoney(health.available, { currency }),
+            })}
           </p>
         </div>
 
         <div
           role="meter"
-          aria-label="Salud financiera"
+          aria-label={t('title')}
           aria-valuenow={score}
           aria-valuemin={0}
           aria-valuemax={100}
@@ -219,14 +229,14 @@ export function HealthMeter({
           />
         </div>
 
-        <p className="body health-card-ink-muted">{health.headline}</p>
+        <p className="body health-card-ink-muted">{headline}</p>
 
         {actionHref ? (
           <Link
             href={actionHref}
             className="self-start body-strong health-card-ink-link hover:underline"
           >
-            {actionLabel ?? 'Ver cómo mejorar'}
+            {actionLabel ?? t('improve')}
           </Link>
         ) : onAction ? (
           <button
@@ -234,7 +244,7 @@ export function HealthMeter({
             onClick={onAction}
             className="self-start body-strong health-card-ink-link hover:underline cursor-pointer"
           >
-            {actionLabel ?? 'Ver cómo mejorar'}
+            {actionLabel ?? t('improve')}
           </button>
         ) : null}
       </section>
@@ -243,7 +253,7 @@ export function HealthMeter({
 
   return (
     <section
-      aria-label="Uso de crédito"
+      aria-label={t('usageTitle')}
       className={cn(
         'rounded-panel border border-line bg-surface p-5 flex flex-col gap-4',
         className,
@@ -252,7 +262,7 @@ export function HealthMeter({
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-ink-2">
           <ShieldCheck size={18} strokeWidth={2} className="text-action" />
-          <h2 className="title-s text-ink">Uso de crédito</h2>
+          <h2 className="title-s text-ink">{t('usageTitle')}</h2>
         </div>
 
         <span
@@ -261,7 +271,7 @@ export function HealthMeter({
             BADGE_CLASSES[health.level],
           )}
         >
-          {health.badgeLabel}
+          {t(`badge.${health.badge}`)}
         </span>
       </div>
 
@@ -270,20 +280,20 @@ export function HealthMeter({
           <p className="money-l text-ink tabular-nums">
             {health.utilizationPercent}%
           </p>
-          <p className="small text-ink-2 mt-1">Límite utilizado</p>
+          <p className="small text-ink-2 mt-1">{t('limitUsed')}</p>
         </div>
 
         <div className="text-right">
           <span className="amount tabular-nums text-ink">
             {formatMoney(health.available, { currency })}
           </span>
-          <p className="small text-ink-2 mt-0.5">Disponible</p>
+          <p className="small text-ink-2 mt-0.5">{t('available')}</p>
         </div>
       </div>
 
       <div
         role="progressbar"
-        aria-label="Porcentaje de crédito utilizado"
+        aria-label={t('usedPercentLabel')}
         aria-valuenow={health.clampedPercent}
         aria-valuemin={0}
         aria-valuemax={100}
@@ -306,7 +316,7 @@ export function HealthMeter({
         ) : (
           <ShieldCheck size={16} strokeWidth={2} className="text-ink-2 shrink-0 mt-0.5" />
         )}
-        <p className="small text-ink-2">{health.headline}</p>
+        <p className="small text-ink-2">{headline}</p>
       </div>
     </section>
   );

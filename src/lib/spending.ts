@@ -21,7 +21,6 @@ export interface DisplayCurrency {
   rate: number | null
 }
 
-export const UNCATEGORIZED_LABEL = 'Otros gastos'
 
 /** True when an amount in `from` cannot be shown in the display currency (no rate). */
 const leftOut = (from: string, { currency, rate }: DisplayCurrency) => from !== currency && !rate
@@ -74,17 +73,20 @@ export function monthSpendTotals(
   return { current, previous, savingsDeltaPct, excluded: [...excluded] }
 }
 
-/** Top categories of this month's expenses, largest first. */
+/**
+ * Top categories of this month's expenses, largest first. `name` is null for expenses without a
+ * category: the client words that in its language.
+ */
 export function categoryBreakdown(
   rows: SpendingRow[],
   monthStart: string,
   display: DisplayCurrency,
   limit = 5,
-) {
-  const byName = new Map<string, number>()
+): { name: string | null; total: number }[] {
+  const byName = new Map<string | null, number>()
   for (const r of rows) {
     if (r.source !== 'expense' || r.day < monthStart || leftOut(r.currency, display)) continue
-    const name = r.category_name || UNCATEGORIZED_LABEL
+    const name = r.category_name || null
     byName.set(name, (byName.get(name) ?? 0) + toDisplay(r.total, r.currency, display))
   }
   return Array.from(byName, ([name, total]) => ({ name, total }))
