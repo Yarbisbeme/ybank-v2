@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Check, ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
@@ -32,13 +33,14 @@ export function SearchSelect({
   invalid = false,
   id,
   'aria-label': ariaLabel,
-  emptyText = 'Sin resultados',
+  emptyText,
   className,
 }: SearchSelectProps) {
   const generatedId = useId();
   const inputId = id ?? `search-select-${generatedId}`;
   const listboxId = `${inputId}-listbox`;
 
+  const tc = useTranslations('common');
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
@@ -221,7 +223,7 @@ export function SearchSelect({
           type="button"
           disabled={disabled}
           tabIndex={-1}
-          aria-label={isOpen ? 'Cerrar opciones' : 'Abrir opciones'}
+          aria-label={isOpen ? tc('closeOptions') : tc('openOptions')}
           onClick={() => {
             if (isOpen) {
               closeMenu();
@@ -251,7 +253,7 @@ export function SearchSelect({
           className="absolute left-0 top-full mt-1.5 w-full max-h-60 overflow-y-auto rounded-panel border border-line-strong bg-surface-raised py-1 shadow-overlay z-dropdown"
         >
           {filteredOptions.length === 0 ? (
-            <li className="px-3 py-3 text-center small text-ink-2">{emptyText}</li>
+            <li className="px-3 py-3 text-center small text-ink-2">{emptyText ?? tc('noResults')}</li>
           ) : (
             filteredOptions.map((opt, index) => {
               const isSelected = opt.id === value;

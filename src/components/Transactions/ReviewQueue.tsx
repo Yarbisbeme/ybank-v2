@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { usePendingReviews } from '@/hooks/useIngestion';
 import { partitionReviewRows } from '@/lib/review-queue';
 import { useInboxStore } from '@/store/useInboxStore';
@@ -11,23 +12,18 @@ import { useInboxStore } from '@/store/useInboxStore';
 export default function ReviewQueue() {
   const { data: rows = [] } = usePendingReviews();
   const openInbox = useInboxStore((s) => s.openInbox);
+  const t = useTranslations('movements.review');
 
   if (rows.length === 0) return null;
 
   const { drafts } = partitionReviewRows(rows);
   const message =
-    drafts.length > 0
-      ? drafts.length === 1
-        ? '1 recibo del banco esperando tu visto bueno'
-        : `${drafts.length} recibos del banco esperando tu visto bueno`
-      : rows.length === 1
-        ? 'Tienes 1 aviso en tu buzón'
-        : `Tienes ${rows.length} avisos en tu buzón`;
+    drafts.length > 0 ? t('drafts', { count: drafts.length }) : t('notices', { count: rows.length });
 
   return (
     <div
       role="region"
-      aria-label="Por revisar"
+      aria-label={t('region')}
       className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 small text-ink-2"
     >
       <span>{message}</span>
@@ -36,7 +32,7 @@ export default function ReviewQueue() {
         onClick={openInbox}
         className="small font-semibold text-action hover:underline cursor-pointer rounded-chip focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
       >
-        Abrir buzón →
+        {t('open')}
       </button>
     </div>
   );

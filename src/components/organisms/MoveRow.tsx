@@ -1,6 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
+import { shortDate } from '@/shared/i18n/format';
+import type { Locale } from '@/shared/i18n/locales';
 import { Check, ChevronDown } from 'lucide-react';
 import { cn, getCategoryIcon } from '@/lib/utils';
 import { IconButton, Money, type CurrencyCode } from '@/components/atoms';
@@ -35,6 +38,8 @@ export function MoveRow({
   className,
 }: MoveRowProps) {
   const [isExpanded, setIsExpanded] = useState(false);
+  const t = useTranslations('movements');
+  const locale = useLocale() as Locale;
 
   const presentation = resolveMovePresentation(transaction, activeAccountId, {
     showAccountName,
@@ -52,13 +57,23 @@ export function MoveRow({
     onSelect?.();
   };
 
+  const { subtitle, accountSuffix, itemCount } = presentation;
+  const kind =
+    subtitle.key === 'category'
+      ? subtitle.name
+      : subtitle.key === 'from'
+        ? subtitle.name
+          ? t('row.from', { name: subtitle.name })
+          : t('row.fromUnknown')
+        : subtitle.key === 'to'
+          ? t('row.to', { name: subtitle.name ?? '' })
+          : t(`row.${subtitle.key}`);
+  const lead = accountSuffix ? `${kind} — ${accountSuffix}` : kind;
+  const items = itemCount > 0 ? t('items', { count: itemCount }) : null;
+  // Grouped by day the date is in the header; the count then reads as an aside ("Súper — 2 ítems").
   const subtitleText = hideDateInSubtitle
-    ? presentation.itemCountLabel
-      ? `${presentation.subtitle} — ${presentation.itemCountLabel}`
-      : presentation.subtitle
-    : presentation.itemCountLabel
-      ? `${presentation.subtitle} · ${presentation.formattedDate} · ${presentation.itemCountLabel}`
-      : `${presentation.subtitle} · ${presentation.formattedDate}`;
+    ? [lead, items].filter(Boolean).join(' — ')
+    : [lead, shortDate(presentation.isoDate, locale), items].filter(Boolean).join(' · ');
 
   const rowInteractive = Boolean(onSelect) || Boolean(selectionActive && onToggleSelect);
 
@@ -76,7 +91,7 @@ export function MoveRow({
             type="button"
             role="checkbox"
             aria-checked={selected}
-            aria-label={`Seleccionar ${transaction.description || 'movimiento'}`}
+            aria-label={t('row.select', { name: transaction.description || t('row.selectFallback') })}
             onClick={onToggleSelect}
             className="group/check relative h-9 w-9 shrink-0 rounded-tile cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
           >
@@ -134,7 +149,7 @@ export function MoveRow({
         >
           <div className="min-w-0">
             <p className="body-strong text-ink truncate">
-              {transaction.description || 'Movimiento'}
+              {transaction.description || t('row.movement')}
             </p>
             <p className="small text-ink-2 truncate">{subtitleText}</p>
           </div>
@@ -153,7 +168,7 @@ export function MoveRow({
           <IconButton
             size="sm"
             variant="ghost"
-            aria-label={isExpanded ? 'Ocultar desglose' : 'Ver desglose'}
+            aria-label={isExpanded ? t('row.hideSplit') : t('row.showSplit')}
             aria-expanded={isExpanded}
             onClick={() => setIsExpanded((prev) => !prev)}
           >
@@ -173,7 +188,7 @@ export function MoveRow({
         <div className="ml-12 mr-4 mb-3 border-l border-line pl-3 flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2">
             <span className="label text-ink-2">
-              Desglose ({presentation.itemCountLabel})
+              {t('row.splitTitle', { items: t('items', { count: presentation.itemCount }) })}
             </span>
             {onSelect ? (
               <button
@@ -181,7 +196,7 @@ export function MoveRow({
                 onClick={onSelect}
                 className="label text-action hover:underline cursor-pointer"
               >
-                Editar
+                {t('row.edit')}
               </button>
             ) : null}
           </div>

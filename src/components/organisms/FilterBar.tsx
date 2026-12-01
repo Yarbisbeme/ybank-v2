@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/atoms';
@@ -38,12 +39,7 @@ export interface FilterBarProps {
 
 type SegmentedFilterValue = 'all' | 'income' | 'expense' | 'transfer';
 
-const TYPE_OPTIONS: { value: SegmentedFilterValue; label: string }[] = [
-  { value: 'all', label: 'Todos' },
-  { value: 'income', label: 'Ingresos' },
-  { value: 'expense', label: 'Gastos' },
-  { value: 'transfer', label: 'Traspasos' },
-];
+const TYPE_VALUES: SegmentedFilterValue[] = ['all', 'income', 'expense', 'transfer'];
 
 /** Flat transaction FilterBar composed from Segmented, SearchSelect, and DatePicker. */
 export function FilterBar({
@@ -66,10 +62,12 @@ export function FilterBar({
   ledger = false,
   className,
 }: FilterBarProps) {
+  const t = useTranslations('movements');
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const TYPE_OPTIONS = TYPE_VALUES.map((value) => ({ value, label: t(`types.${value}`) }));
   const segmentedValue: SegmentedFilterValue = type ?? 'all';
   const categorySelectOptions: SearchSelectOption[] = [
-    { id: '', label: 'Todas las categorías' },
+    { id: '', label: t('allCategories') },
     ...categoryOptions,
   ];
   const ledgerFilterCount =
@@ -83,7 +81,7 @@ export function FilterBar({
 
   const typeSegmented = (
     <Segmented<SegmentedFilterValue>
-      aria-label="Filtrar por tipo de movimiento"
+      aria-label={t('filterByType')}
       size="sm"
       options={TYPE_OPTIONS}
       value={segmentedValue}
@@ -105,8 +103,8 @@ export function FilterBar({
               />
               <TextInput
                 value={search ?? ''}
-                placeholder="Buscar..."
-                aria-label="Buscar movimientos"
+                placeholder={t('search')}
+                aria-label={t('searchLabel')}
                 onChange={(e) => onSearchChange(e.target.value)}
                 className="pl-9"
               />
@@ -123,8 +121,8 @@ export function FilterBar({
             onClick={() => setShowAdvanced((prev) => !prev)}
           >
             {ledgerFilterCount > 0
-              ? `Filtros (${ledgerFilterCount})`
-              : 'Filtros'}
+              ? t('filtersCount', { count: ledgerFilterCount })
+              : t('filters')}
           </Button>
         </div>
 
@@ -137,8 +135,8 @@ export function FilterBar({
                 <SearchSelect
                   options={categorySelectOptions}
                   value={categoryId ?? ''}
-                  placeholder="Categoría..."
-                  aria-label="Filtrar por categoría"
+                  placeholder={t('category')}
+                  aria-label={t('filterByCategory')}
                   onChange={(val) => onCategoryChange(val || null)}
                 />
               </div>
@@ -149,8 +147,8 @@ export function FilterBar({
                 mode="range"
                 startDate={startDate}
                 endDate={endDate}
-                placeholder="Rango de fechas"
-                aria-label="Filtrar por rango de fechas"
+                placeholder={t('dateRange')}
+                aria-label={t('filterByDate')}
                 onRangeChange={onDateRangeChange}
               />
             </div>
@@ -162,7 +160,7 @@ export function FilterBar({
                 leftIcon={<RotateCcw size={14} strokeWidth={2} />}
                 onClick={onClearFilters}
               >
-                Limpiar
+                {t('clear')}
               </Button>
             ) : null}
           </div>
@@ -192,7 +190,7 @@ export function FilterBar({
                 leftIcon={<RotateCcw size={14} strokeWidth={2} />}
                 onClick={onClearFilters}
               >
-                Limpiar
+                {t('clear')}
               </Button>
             ) : null}
 
@@ -206,8 +204,8 @@ export function FilterBar({
               onClick={() => setShowAdvanced((prev) => !prev)}
             >
               {advancedFilterCount > 0
-                ? `Filtros · ${advancedFilterCount}`
-                : 'Filtros'}
+                ? t('filtersDot', { count: advancedFilterCount })
+                : t('filters')}
             </Button>
 
             {extraActions}
@@ -228,8 +226,8 @@ export function FilterBar({
                 />
                 <TextInput
                   value={search ?? ''}
-                  placeholder="Buscar descripción..."
-                  aria-label="Buscar movimientos"
+                  placeholder={t('searchDescription')}
+                  aria-label={t('searchLabel')}
                   onChange={(e) => onSearchChange(e.target.value)}
                   className="pl-9"
                 />
@@ -241,8 +239,8 @@ export function FilterBar({
                 <SearchSelect
                   options={categorySelectOptions}
                   value={categoryId ?? ''}
-                  placeholder="Categoría..."
-                  aria-label="Filtrar por categoría"
+                  placeholder={t('category')}
+                  aria-label={t('filterByCategory')}
                   onChange={(val) => onCategoryChange(val || null)}
                 />
               </div>
@@ -253,8 +251,8 @@ export function FilterBar({
                 mode="range"
                 startDate={startDate}
                 endDate={endDate}
-                placeholder="Rango de fechas"
-                aria-label="Filtrar por rango de fechas"
+                placeholder={t('dateRange')}
+                aria-label={t('filterByDate')}
                 onRangeChange={onDateRangeChange}
               />
             </div>
@@ -273,7 +271,7 @@ export function FilterBar({
     >
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <Segmented<SegmentedFilterValue>
-          aria-label="Filtrar por tipo de movimiento"
+          aria-label={t('filterByType')}
           options={TYPE_OPTIONS}
           value={segmentedValue}
           onChange={(next) =>
@@ -291,8 +289,8 @@ export function FilterBar({
             />
             <TextInput
               value={search ?? ''}
-              placeholder="Buscar descripción..."
-              aria-label="Buscar movimientos"
+              placeholder={t('searchDescription')}
+              aria-label={t('searchLabel')}
               onChange={(e) => onSearchChange(e.target.value)}
               className="pl-9"
             />
@@ -306,8 +304,8 @@ export function FilterBar({
             <SearchSelect
               options={categorySelectOptions}
               value={categoryId ?? ''}
-              placeholder="Categoría..."
-              aria-label="Filtrar por categoría"
+              placeholder={t('category')}
+              aria-label={t('filterByCategory')}
               onChange={(val) => onCategoryChange(val || null)}
             />
           </div>
@@ -318,8 +316,8 @@ export function FilterBar({
             mode="range"
             startDate={startDate}
             endDate={endDate}
-            placeholder="Rango de fechas"
-            aria-label="Filtrar por rango de fechas"
+            placeholder={t('dateRange')}
+            aria-label={t('filterByDate')}
             onRangeChange={onDateRangeChange}
           />
         </div>
@@ -332,7 +330,7 @@ export function FilterBar({
               leftIcon={<RotateCcw size={14} strokeWidth={2} />}
               onClick={onClearFilters}
             >
-              Limpiar
+              {t('clear')}
             </Button>
           ) : null}
           {extraActions}

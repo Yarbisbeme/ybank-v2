@@ -1,6 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
+import { shortDate } from '@/shared/i18n/format';
+import type { Locale } from '@/shared/i18n/locales';
 import { AlertTriangle, ChevronLeft, ChevronRight, Receipt } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
@@ -13,7 +16,7 @@ import {
   type ListMotionPlan,
   type ListSnapshot,
 } from './list-motion';
-import { formatDayGroupLabel } from '@/components/Transactions/transactions-ledger';
+import { dayGroup } from '@/components/Transactions/transactions-ledger';
 
 /** How long a deleted row takes to fold away (the CSS keyframes follow this). */
 const ROW_COLLAPSE_MS = 200;
@@ -86,8 +89,8 @@ export function TransactionTable({
   onToggleSelect,
   groupByDay = false,
   showAccountName = false,
-  emptyTitle = 'No hay movimientos',
-  emptyDescription = 'Cuando registres un ingreso, gasto o traspaso aparecerá aquí.',
+  emptyTitle,
+  emptyDescription,
   emptyAction,
   page = 1,
   totalPages = 1,
@@ -98,6 +101,15 @@ export function TransactionTable({
   listKey,
   isStale = false,
 }: TransactionTableProps) {
+  const t = useTranslations('movements');
+  const tc = useTranslations('common');
+  const locale = useLocale() as Locale;
+  const dayLabel = (isoDate: string) => {
+    const group = dayGroup(isoDate);
+    if (group.key === 'today') return tc('today');
+    if (group.key === 'yesterday') return tc('yesterday');
+    return shortDate(group.isoDate, locale, { withYear: !group.sameYear });
+  };
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const snapshot: ListSnapshot = {
     key: listKey ?? '',
@@ -163,7 +175,7 @@ export function TransactionTable({
           className,
         )}
       >
-        <Skeleton variant="tile" label="Cargando movimientos" />
+        <Skeleton variant="tile" label={t('loading')} />
         <Skeleton variant="tile" />
         <Skeleton variant="tile" />
         <Skeleton variant="tile" />
@@ -183,12 +195,12 @@ export function TransactionTable({
         <EmptyState
           tone="error"
           icon={<AlertTriangle size={24} strokeWidth={2} />}
-          title="No pudimos cargar los movimientos"
+          title={t('loadError')}
           description={error}
           action={
             onRetry ? (
               <Button variant="secondary" onClick={onRetry}>
-                Reintentar
+                {tc('retry')}
               </Button>
             ) : undefined
           }
@@ -221,8 +233,8 @@ export function TransactionTable({
       >
         <EmptyState
           icon={<Receipt size={24} strokeWidth={2} />}
-          title={emptyTitle}
-          description={emptyDescription}
+          title={emptyTitle ?? t('empty.title')}
+          description={emptyDescription ?? t('empty.body')}
           action={emptyAction}
         />
       </div>
@@ -299,8 +311,9 @@ export function TransactionTable({
         )}
       >
         <span className="small text-ink-2 tabular-nums">
-          Página {page} de {totalPages}
-          {typeof totalCount === 'number' ? ` · ${totalCount} en total` : ''}
+          {typeof totalCount === 'number'
+            ? t('pageTotal', { page, total: totalPages, count: totalCount })
+            : t('page', { page, total: totalPages })}
         </span>
 
         <div className="flex items-center gap-2">
@@ -311,7 +324,7 @@ export function TransactionTable({
             leftIcon={<ChevronLeft size={14} strokeWidth={2} />}
             onClick={() => onPageChange(page - 1)}
           >
-            Anterior
+            {t('previous')}
           </Button>
           <Button
             variant="secondary"
@@ -320,7 +333,7 @@ export function TransactionTable({
             rightIcon={<ChevronRight size={14} strokeWidth={2} />}
             onClick={() => onPageChange(page + 1)}
           >
-            Siguiente
+            {t('next')}
           </Button>
         </div>
       </div>
@@ -338,7 +351,7 @@ export function TransactionTable({
         byDate.set(dateKey, bucket);
         groups.push({
           dateKey,
-          label: formatDayGroupLabel(dateKey),
+          label: dayLabel(dateKey),
           rows: bucket,
         });
       }

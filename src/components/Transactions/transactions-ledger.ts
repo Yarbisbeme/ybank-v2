@@ -1,5 +1,4 @@
-import { format, subDays } from 'date-fns';
-import { es } from 'date-fns/locale';
+import { subDays } from 'date-fns';
 import type { CurrencyCode } from '@/components/atoms/money-format';
 import {
   formatLocalDate,
@@ -84,33 +83,20 @@ export function inferPeriodPreset(
   return 'custom';
 }
 
-/** Formats a transaction date string into a quiet day header label ("Hoy", "Ayer", "25 nov"). */
-export function formatDayGroupLabel(
-  isoDate: string,
-  today: Date = new Date(),
-): string {
+export type DayGroup = { key: 'today' | 'yesterday' | 'date'; isoDate: string; sameYear: boolean };
+
+/**
+ * The quiet day header of a list ("Hoy", "Ayer", "25 nov"), as a key and the date: each app words
+ * it in its language. sameYear tells whether the date needs its year.
+ */
+export function dayGroup(isoDate: string, today: Date = new Date()): DayGroup {
   const isoPart = isoDate.split('T')[0];
-  const parsed = parseLocalDate(isoPart);
-  if (!parsed) {
-    return isoPart;
-  }
-
   const normalized = normalizeLocalToday(today);
-  const todayIso = formatLocalDate(normalized);
-  if (isoPart === todayIso) {
-    return 'Hoy';
-  }
-
-  const yesterdayIso = formatLocalDate(subDays(normalized, 1));
-  if (isoPart === yesterdayIso) {
-    return 'Ayer';
-  }
-
-  if (parsed.getFullYear() === normalized.getFullYear()) {
-    return format(parsed, 'd MMM', { locale: es });
-  }
-
-  return format(parsed, 'd MMM yyyy', { locale: es });
+  const parsed = parseLocalDate(isoPart);
+  const sameYear = parsed ? parsed.getFullYear() === normalized.getFullYear() : true;
+  if (isoPart === formatLocalDate(normalized)) return { key: 'today', isoDate: isoPart, sameYear };
+  if (isoPart === formatLocalDate(subDays(normalized, 1))) return { key: 'yesterday', isoDate: isoPart, sameYear };
+  return { key: 'date', isoDate: isoPart, sameYear };
 }
 
 /** Aggregates transaction amounts strictly per currency so DOP and USD never mix. */
