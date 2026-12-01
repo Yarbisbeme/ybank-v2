@@ -778,6 +778,21 @@ export type Database = {
           statement_source: string
         }[]
       }
+      credit_health: {
+        Args: { p_currency?: string }
+        Returns: {
+          cards_counted: number
+          cards_without_limit: number
+          currency: string
+          days_to_cutoff: number | null
+          next_cutoff: string | null
+          next_cutoff_account_id: string | null
+          rate_missing: boolean
+          total_limit: number | null
+          total_used: number | null
+          used_percent: number | null
+        }[]
+      }
       credit_card_summary: {
         Args: { p_card_id: string; p_usd_rate?: number }
         Returns: {

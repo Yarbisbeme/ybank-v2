@@ -151,3 +151,15 @@ Datos del dueño:
 3. **Fecha límite de pago:** el **mismo día cada mes** (`payoff_day`).
 4. **Tasa en pagos US$ desde pesos:** la app **propone** su tasa y el usuario **puede corregirla** con la del comprobante.
 5. **Orden:** T1 → T2 → T3 → T4.
+
+## Salud de crédito en Inicio (`credit_health`, `20261201280000_credit_health.sql`) ✅
+
+Auditoría H1 (doc 07): el navegador sumaba los límites, convertía dólares con la tasa en TypeScript y contaba los días al corte por su cuenta (un corte hoy decía "30 días"; sin día de corte inventaba el 30). `rpc('credit_health', { p_currency })` lo devuelve calculado en Postgres, igual para web y móvil: `total_limit`, `total_used`, `used_percent`, `cards_counted`, `cards_without_limit`, `rate_missing`, `next_cutoff`, `days_to_cutoff`, `next_cutoff_account_id`.
+
+Escenarios (pruebas: `supabase/tests/credit_health.test.sql`):
+- **H1** Tarjetas en pesos y en dólares se suman en la moneda pedida, la otra convertida a la tasa de su banco; el % es usado / límite.
+- **H2** Una tarjeta sin límite no entra en el medidor; se cuenta aparte (`cards_without_limit`).
+- **H3** Un corte que cae **hoy** es hoy (0 días), no el mes siguiente.
+- **H4** En dólares, las de pesos se convierten al revés.
+- **H5** Sin tasa no se inventan totales mezclando monedas (`rate_missing`, totales NULL); el corte sí se conoce.
+- **H6** Cada persona ve solo sus tarjetas; sin día de corte no se inventa uno (NULL).
