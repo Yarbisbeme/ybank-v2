@@ -9,6 +9,7 @@ import { sourceAmountForDestination } from '@/lib/transfer-amount'
 import { fetchTransactions } from '@/lib/queries/reads'
 import { z } from 'zod'
 import type { Json } from '@/shared/supabase/database.types'
+import { dbErrorText } from '@/shared/supabase/errors'
 
 // ==========================================
 // 1. GET TRANSACTIONS (Con Filtros y Paginación)
@@ -29,7 +30,7 @@ export async function getTransactionById(id: string) {
       .eq('id', id)
       .single();
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(dbErrorText(error));
   return JSON.parse(JSON.stringify(data));
 }
 
@@ -48,7 +49,7 @@ export async function saveTransaction(payload: unknown) {
     if ('error' in built) return { success: false, error: built.error }
 
     const { data: id, error } = await supabase.rpc('save_transaction', { p_tx: built.tx })
-    if (error) return { success: false, error: error.message }
+    if (error) return { success: false, error: dbErrorText(error) }
     return { success: true, data: { id } }
 }
 
@@ -68,7 +69,7 @@ export async function confirmInboundEmail(emailId: string, payload: unknown) {
     if ('error' in built) return { success: false, error: built.error }
 
     const { data: id, error } = await supabase.rpc('confirm_inbound_email', { p_email_id: emailId, p_tx: built.tx })
-    if (error) return { success: false, error: error.message }
+    if (error) return { success: false, error: dbErrorText(error) }
     return { success: true, data: { id } }
 }
 
@@ -161,7 +162,7 @@ export async function updateSubTransaction(itemId: string, input: {
     })
     .eq('id', itemId);
 
-  if (error) return { success: false, error: error.message };
+  if (error) return { success: false, error: dbErrorText(error) };
 
   return { success: true };
 }
@@ -173,6 +174,6 @@ export async function updateSubTransaction(itemId: string, input: {
 export async function deleteTransaction(id: string) {
     const supabase = await createSupabaseClient()
     const { error } = await supabase.rpc('delete_transaction', { p_id: id })
-    if (error) return { success: false, error: error.message }
+    if (error) return { success: false, error: dbErrorText(error) }
     return { success: true }
 }

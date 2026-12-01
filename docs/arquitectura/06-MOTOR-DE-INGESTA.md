@@ -140,6 +140,73 @@ El backend está listo. Estas tres pantallas faltan. Las cachés se invalidan co
 
 `database.types.ts` aún no incluye `inbound_emails`, `account_digit_aliases` ni estas rpc. Hay que regenerarlos al empezar.
 
+### 3.4 Errores y motivos traducibles (i18n, `20261130240000_error_keys.sql`)
+
+Todos los errores de las funciones de la BD (`public`) salen por `public.app_error()`:
+
+- **`message`** = `ybank.<snake_case>`. Es la clave estable, y los catálogos de traducción (ICU) la usan tal cual.
+- **`details`** = JSON con los parámetros. Sus nombres coinciden con los marcadores del catálogo: `{last4}`, `{currency}`…
+- **`hint`** = el texto en español. Es el respaldo mientras una pantalla no traduce.
+- **El SQLSTATE de antes se conserva**, así que quien atrapa por condición (`unique_violation`…) sigue funcionando.
+- **En el cliente:** `readDbError(error)` / `dbErrorText(error)` (`src/shared/supabase/errors.ts`).
+- **Regla:** `supabase/tests/error_keys.test.sql` falla si una función nueva usa `RAISE EXCEPTION` sin clave.
+
+**Motivos de la bandeja (`inbound_emails`):**
+
+- **`reason_code`** (snake_case, sin prefijo) y **`reason_params`** (jsonb). `reason` queda como texto en español.
+- **Un error con clave** guarda su código sin el prefijo `ybank.`, por ejemplo `account_not_found_by_digits` con `{currency, last4}`.
+- **Códigos del lector y del flujo:** `declined`, `schedule_notice`, `gmail_forwarding_confirmation`, `paired_with_existing_movement`, `unknown_sender` `{domain}`, `unknown_template`, `extraction_failed`, `invalid_event`, `too_many_attempts`, `unexpected_error`.
+
+| Clave | Parámetros | Texto en español (respaldo) |
+|---|---|---|
+| `ybank.account_digits_taken` | {last4} | Otra cuenta en esa moneda ya termina en {…} |
+| `ybank.account_missing_in_email` | {currency} | El correo no dice la cuenta y no tienes una sola cuenta {…} en este banco |
+| `ybank.account_name_required` | — | El nombre de la cuenta es requerido |
+| `ybank.account_not_found_by_digits` | {currency} {last4} | No encontramos una cuenta {…} terminada en {…} |
+| `ybank.account_not_found` | — | Cuenta no encontrada |
+| `ybank.account_not_owned` | {accountId} | La cuenta no es tuya |
+| `ybank.amount_must_be_positive` | — | El monto debe ser mayor que 0 |
+| `ybank.available_only_credit_cards` | — | Solo las tarjetas de crédito tienen disponible |
+| `ybank.available_required` | — | Escribe el disponible |
+| `ybank.balance_change_not_allowed` | — | Los saldos solo cambian con movimientos |
+| `ybank.balance_required` | — | Escribe el saldo |
+| `ybank.card_cutoff_missing` | — | La tarjeta no tiene día de corte |
+| `ybank.card_link_credit_only` | — | Solo se enlazan tarjetas de crédito |
+| `ybank.card_link_primary_is_secondary` | — | La tarjeta principal no puede ser secundaria de otra |
+| `ybank.card_link_primary_to_primary` | — | Una tarjeta principal no puede enlazarse a otra |
+| `ybank.card_link_same_currency` | — | Las tarjetas enlazadas deben ser de monedas distintas |
+| `ybank.card_link_self` | — | Una tarjeta no puede enlazarse consigo misma |
+| `ybank.card_not_found` | — | Tarjeta no encontrada |
+| `ybank.card_payment_without_card` | — | El pago de tarjeta no tiene una tarjeta de destino |
+| `ybank.counterparty_not_found` | {last4} | No encontramos la otra cuenta del pago (terminada en {…}) |
+| `ybank.credit_limit_required` | — | El límite de crédito es obligatorio para tarjetas de crédito |
+| `ybank.cross_currency_card_payment` | {currency} {accountCurrency} | Pago de tarjeta entre monedas ({…} desde una cuenta en {…}): confírmalo con la tasa del banco |
+| `ybank.cross_currency_target_required` | {exchangeRate} | Una transferencia entre monedas necesita el monto de destino |
+| `ybank.destination_account_not_found` | — | Cuenta destino no encontrada |
+| `ybank.destination_account_not_owned` | {accountId} | La cuenta destino no es tuya |
+| `ybank.dual_card_rate_required` | — | Se necesita la tasa para una tarjeta bimoneda |
+| `ybank.dual_card_use_card_balances` | — | En una tarjeta bimoneda los saldos se editan juntos |
+| `ybank.email_already_resolved` | — | Este correo ya fue resuelto o no existe |
+| `ybank.event_incomplete` | — | Evento incompleto |
+| `ybank.event_not_recordable` | {eventType} | Este tipo de aviso no se registra solo ({…}) |
+| `ybank.inbound_email_not_found` | {emailId} | Correo no encontrado |
+| `ybank.institution_required` | — | Selecciona una institución financiera |
+| `ybank.invalid_parse_status` | {status} | Resultado del lector no válido |
+| `ybank.invalid_resolution` | — | Resolución no válida |
+| `ybank.last4_required` | — | Escribe los 4 últimos dígitos |
+| `ybank.name_required` | — | El nombre es requerido |
+| `ybank.no_cash_account` | {currency} | Retiro de cajero: no hay una única cuenta de efectivo en {…} |
+| `ybank.not_authenticated` | — | Inicia sesión para continuar |
+| `ybank.onboarding_account_type_invalid` | — | Tipo de cuenta no válido para el inicio |
+| `ybank.primary_card_not_found` | — | Tarjeta principal no encontrada |
+| `ybank.receive_fields_required` | — | Faltan datos del correo recibido |
+| `ybank.requeue_not_allowed` | — | Los correos registrados o descartados no se reprocesan |
+| `ybank.same_account_transfer` | — | La cuenta destino debe ser distinta de la de origen |
+| `ybank.secondary_card_not_found` | — | Tarjeta secundaria no encontrada |
+| `ybank.split_total_mismatch` | {itemsTotal} {amount} | La suma del desglose ({…}) no coincide con el monto ({…}) |
+| `ybank.transaction_not_found` | — | Movimiento no encontrado |
+| `ybank.type_and_account_required` | — | Falta el tipo o la cuenta del movimiento |
+
 ## 4. Etapas del parser (`ingestion-core`)
 
 | # | Etapa | Qué hace | Por qué |

@@ -5,6 +5,7 @@ import { ProfileUpdateInput } from '@/types'
 import { PROFILE_COLUMNS } from '@/lib/profile-columns'
 import { fetchProfile } from '@/lib/queries/reads'
 import { getFirstError, profileUpdateSchema } from '@/lib/validation'
+import { dbErrorText } from '@/shared/supabase/errors'
 
 export async function getProfile() {
   const supabase = await createSupabaseClient()
@@ -35,7 +36,7 @@ export async function updateProfile(payload: ProfileUpdateInput) {
     .select(PROFILE_COLUMNS) 
     .single()
 
-  if (error) return { success: false, error: error.message }
+  if (error) return { success: false, error: dbErrorText(error) }
   
   return { success: true, data: JSON.parse(JSON.stringify(data)) }
 }
