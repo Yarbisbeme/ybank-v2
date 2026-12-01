@@ -1,6 +1,10 @@
 'use client'
 
-import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, onlineManager, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
+import { useTranslations } from 'next-intl';
+import { filterCachedMovements, type CachedMovement } from '@/lib/offline-movements';
+import { useIsOnline } from '@/hooks/useIsOnline';
 import { createTag } from '@/lib/actions/tags';
 import { createAccount, updateAccount } from '@/lib/actions/accounts';
 import { saveTransaction, deleteTransaction, updateSubTransaction } from '@/lib/actions/transactions';
@@ -23,6 +27,9 @@ import { transactionKeys, TRANSACTIONS_PAGE_SIZE } from '@/lib/transaction-keys'
 import { metricsKeys } from '@/lib/metrics-keys';
 
 const isOffline = () => typeof window !== 'undefined' && !navigator.onLine;
+
+/** A save refused because there is no connection: its message is already the whole sentence. */
+class OfflineSaveError extends Error {}
 
 export const sanitizeDate = (rawDate: string | Date | null | undefined): string => {
   if (!rawDate) return new Date().toISOString().split('T')[0];
@@ -95,8 +102,9 @@ export function useTransactionsList(page: number = 1) {
 
   const rawAccountId = searchParams.get('accountId');
   const queryAccountId = (!rawAccountId || rawAccountId === 'global') ? null : rawAccountId;
+  const isOnline = useIsOnline();
 
-  return useQuery({
+  const query = useQuery({
     queryKey: transactionKeys.list({
       accountId: queryAccountId,
       type: filters.type,
@@ -109,12 +117,17 @@ export function useTransactionsList(page: number = 1) {
     }),
     queryFn: async () => {
 
-      // 🛑 MODO OFFLINE
-      if (typeof window !== 'undefined' && !navigator.onLine) {
-        const baseKey = transactionKeys.list({ accountId: queryAccountId, page: 1 });
-        const cachedBaseData: any = queryClient.getQueryData(baseKey);
-        if (!cachedBaseData || !cachedBaseData.transactions) return { transactions: [], total: 0 };
-        return { transactions: cachedBaseData.transactions, total: cachedBaseData.transactions.length };
+      // Offline: filter in memory what this device already has for this view (doc 01 A.3), never
+      // an unfiltered page under a filter. The result is marked offline and refetched on reconnect.
+      if (!onlineManager.isOnline()) {
+        const cached = queryClient.getQueriesData<{ transactions?: CachedMovement[] }>({
+          queryKey: ['transactions', queryAccountId],
+        });
+        return filterCachedMovements(
+          cached.map(([, data]) => data?.transactions ?? []),
+          filters,
+          { page, pageSize: TRANSACTIONS_PAGE_SIZE },
+        );
       }
 
       // 🟢 MODO ONLINE
@@ -171,9 +184,19 @@ export function useTransactionsList(page: number = 1) {
 
       return response;
     },
-    placeholderData: keepPreviousData, 
+    placeholderData: keepPreviousData,
     networkMode: 'offlineFirst',
   });
+
+  // An offline result is a partial view; once the connection is back (or when one was restored
+  // from IndexedDB) the server's answer replaces it instead of waiting for staleTime.
+  const { refetch } = query;
+  const showingOffline = Boolean((query.data as { offline?: boolean } | undefined)?.offline);
+  useEffect(() => {
+    if (isOnline && showingOffline) void refetch();
+  }, [isOnline, showingOffline, refetch]);
+
+  return query;
 }
 
 // 💡 HOOK PARA LEER EL PERFIL
@@ -217,11 +240,16 @@ export function useUpdateProfile() {
 
 export function useSaveTransaction() {
   const queryClient = useQueryClient();
+  const tForm = useTranslations('movementForm');
 
   return useMutation({
+    // Never paused: offline the save fails at once and says so, the optimistic row is rolled
+    // back and the form keeps what was typed. A paused save looked saved, could be lost when the
+    // app closed and is not idempotent (save_transaction has no client id yet, doc 01 A.3).
+    networkMode: 'always',
     mutationFn: async (payload: any) => {
-      if (isOffline()) {
-        throw new Error("Estás offline. Los cambios de transacciones se sincronizarán al recuperar la conexión.");
+      if (!onlineManager.isOnline()) {
+        throw new OfflineSaveError(tForm('offlineNotSaved'));
       }
 
       // 💡 INTERCEPTOR DE ESCRITURA (POST/PUT): Limpiamos la fecha antes de enviarla
@@ -273,7 +301,7 @@ export function useSaveTransaction() {
           queryClient.setQueryData(queryKey, data);
         });
       }
-      toast.error(`Error al guardar: ${err.message}`);
+      toast.error(err instanceof OfflineSaveError ? err.message : `Error al guardar: ${err.message}`);
     },
 
     onSettled: () => {
