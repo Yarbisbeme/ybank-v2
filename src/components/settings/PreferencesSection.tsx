@@ -15,6 +15,7 @@ import {
 } from '@/hooks/useCatalogs';
 import { useModalStore } from '@/store/useModalStore';
 import { useYBankStore } from '@/store/useYBankStore';
+import { useCurrencyPreference } from '@/hooks/useCurrencyPreference';
 import { LICENSE_LABEL, SOURCE_CODE_LABEL, SOURCE_CODE_URL } from '@/shared/config/app';
 import { cn } from '@/lib/utils';
 import { Button, Money, Skeleton, formatMoney } from '@/components/atoms';
@@ -76,12 +77,9 @@ export default function PreferencesSection() {
   const queryClient = useQueryClient();
   const { theme: activeNextTheme, setTheme } = useTheme();
   const openModal = useModalStore((state) => state.openModal);
-  const {
-    currency: storeCurrency,
-    preferredRate,
-    setCurrency,
-    updateRateContext,
-  } = useYBankStore();
+  const { preferredRate, updateRateContext } = useYBankStore();
+  // One main currency for the whole app (same as Inicio's switch), saved in the profile.
+  const { currency: activeCurrency, setCurrency: setCurrencyPreference } = useCurrencyPreference();
 
   const { data: rawProfile, isLoading: isLoadingProfile } = useProfile();
   const { data: accounts = [], isLoading: isLoadingAccounts } = useAccounts();
@@ -110,8 +108,6 @@ export default function PreferencesSection() {
   const currentLanguage = draft.language ?? baseLanguage;
   const currentGoalInput = draft.goalInput ?? baseGoal;
 
-  const activeCurrency: CurrencyCode =
-    profileData?.currency_preference || storeCurrency || 'DOP';
 
   const currentTheme: AppearancePreviewMode =
     activeNextTheme === 'system'
@@ -260,18 +256,9 @@ export default function PreferencesSection() {
   };
 
   const handleCurrencyChange = (nextCurrency: CurrencyCode) => {
-    setCurrency(nextCurrency);
-    updateProfile(
-      { currency_preference: nextCurrency },
-      {
-        onSuccess: () => {
-          toast.success(`Moneda principal cambiada a ${nextCurrency}`);
-        },
-        onError: (error) => {
-          toast.error(`Error al cambiar moneda: ${error.message}`);
-        },
-      },
-    );
+    setCurrencyPreference(nextCurrency, {
+      onSuccess: () => toast.success(`Moneda principal cambiada a ${nextCurrency}`),
+    });
   };
 
   const handleSaveGoal = () => {

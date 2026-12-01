@@ -54,6 +54,9 @@ export default defineConfig({
         env: {
           NEXT_PUBLIC_SUPABASE_URL: LOCAL_SUPABASE_URL,
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: LOCAL_PUBLISHABLE_KEY,
+          // A fixed market rate (60 DOP per USD, plus each bank's spread): specs do not depend on
+          // the internet or on today's rate. See services/rates.ts.
+          RATES_API_URL: process.env.E2E_RATES_API_URL ?? 'data:application/json,{"rates":{"DOP":60}}',
           // NEXT_PUBLIC_SITE_URL left unset on purpose: 04-oauth-redirect proves the callback follows the host.
         },
       },
