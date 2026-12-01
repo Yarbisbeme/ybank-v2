@@ -40,6 +40,8 @@ test.describe.serial('Idioma de la app', () => {
 
   test('al recargar sigue en inglés; la fecha en inglés y el dinero igual', async ({ page }) => {
     await signIn(page)
+    // Let the one-time switch to the profile's language (its own reload) finish first.
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
     await page.reload()
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
     await expect(page.getByText(/^Hi, /)).toBeVisible()
@@ -68,6 +70,27 @@ test.describe.serial('Idioma de la app', () => {
     await expect(page.getByText(new RegExp(`^(Money in|Spending) · ${month}$`)).filter({ visible: true }).first()).toBeVisible()
     await expect(
       page.getByText(/Tus tarjetas|Entradas ·|Salidas ·|Consumos ·|Requiere tu atención|Próximo pago|Sin movimientos en esta cuenta/),
+    ).toHaveCount(0)
+  })
+
+  test('editor de cuentas en inglés: pestañas, campos y acabados', async ({ page }) => {
+    await signIn(page)
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    // "Nómina" (savings) comes from 01; the cards are created by later specs.
+    const accountId = sql(`select id from accounts where user_id = '${userId}' and name = 'Nómina'`)
+    await page.goto(`/accounts?accountId=${accountId}`)
+    await page.getByRole('button', { name: 'Open account Nómina' }).click()
+    const editor = page.getByRole('dialog', { name: 'Edit account' })
+    await expect(editor).toBeVisible()
+    await expect(editor.getByRole('tab', { name: 'Details' })).toBeVisible()
+    await expect(editor.getByLabel('Card name')).toBeVisible()
+    await expect(editor.getByLabel('Current balance')).toBeVisible()
+    await expect(editor.getByText('Include in capital')).toBeVisible()
+    await expect(editor.getByRole('button', { name: 'Save changes' })).toBeVisible()
+    await editor.getByRole('tab', { name: 'Finish' }).click()
+    await expect(editor.getByText('Preview · after 30 days with us')).toBeVisible()
+    await expect(
+      editor.getByText(/Nombre de la tarjeta|Guardar cambios|Día de corte|Acabado|Vista previa/),
     ).toHaveCount(0)
   })
 

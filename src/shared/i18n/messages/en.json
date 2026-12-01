@@ -229,5 +229,161 @@
     "minimumIn": "Minimum payment {currency}",
     "balanceIn": "Statement balance {currency}",
     "computedHint": "Optional. If left empty we use {amount}, computed from your transactions."
+  },
+  "accountForm": {
+    "titleNew": "New account",
+    "titleEdit": "Edit account",
+    "newCard": "New card",
+    "tabsLabel": "Card design options",
+    "tabs": {
+      "datos": "Details",
+      "base": "Base",
+      "color": "Color",
+      "forma": "Shape",
+      "acabado": "Finish"
+    },
+    "types": {
+      "savings": "Savings",
+      "checking": "Checking",
+      "credit_card": "Credit",
+      "cash": "Cash",
+      "investment": "Investment"
+    },
+    "stage": {
+      "flat": "Flat: ideal to copy your physical card",
+      "hover": "Hover to see how the light hits it"
+    },
+    "name": "Card name",
+    "namePlaceholder": "E.g. Payroll Popular",
+    "type": "Account type",
+    "typePlaceholder": "Select type...",
+    "institution": "Financial institution",
+    "institutionPlaceholder": "Search bank...",
+    "currency": "Currency",
+    "currencyAria": "Account currency",
+    "linkedSide": "This is the {currency} side of a dual-currency card: it uses the main card's limit and its balance is edited from that card.",
+    "creditLimit": "Credit limit *",
+    "available": "Available balance",
+    "hasDollars": "{currency, select, USD {Has a balance in dollars} other {Has a balance in pesos}}",
+    "dollarSide": "Dollar side",
+    "linkExisting": "I already added it",
+    "addNow": "Add it now",
+    "linkCard": "Your {currency} card",
+    "linkCardHint": "It joins this one: its history is kept and it uses this card's limit.",
+    "chooseCard": "Choose the card",
+    "debtIn": "You owe in {currency}",
+    "hint": {
+      "enterLimit": "Enter the limit to work out how much you have left.",
+      "debtAtRate": "You owe ≈ {amount} · at a rate of {rate}",
+      "debtAtSave": "What you owe in pesos is computed with the day's rate when you save.",
+      "debtOnLink": "When joined, what you owe in pesos is computed from its balance.",
+      "debt": "Debt: {amount}"
+    },
+    "balanceCurrent": "Current balance",
+    "balanceInitial": "Opening balance",
+    "last4": "Last 4 digits",
+    "expiry": "Expiry",
+    "expiryPlaceholder": "MM/YY",
+    "network": "Card network",
+    "networkNone": "None",
+    "netWorth": "Include in capital",
+    "netWorthHint": "Adds its balance to the Home total. Turn it off for investments or money set aside.",
+    "baseTitle": "How the surface is built",
+    "bases": {
+      "plana": {
+        "label": "Flat",
+        "hint": "Clean solid color to copy your physical card"
+      },
+      "degradado": {
+        "label": "Gradient",
+        "hint": "Smooth blend between two tones"
+      },
+      "materia": {
+        "label": "Texture",
+        "hint": "Subtle relief and light that follows the cursor"
+      }
+    },
+    "mainColor": "Main color",
+    "secondColor": "Second gradient color",
+    "colorAria": "Color {name}",
+    "secondColorAria": "Second color {name}",
+    "colors": {
+      "ultramar": "ultramarine",
+      "tinta": "ink",
+      "coral": "coral",
+      "lima": "lime",
+      "menta": "mint",
+      "marino": "navy",
+      "vino": "wine",
+      "rosa": "pink",
+      "hueso": "bone",
+      "turquesa": "turquoise",
+      "uva": "grape",
+      "oro": "gold"
+    },
+    "patternTitle": "Shape over the color",
+    "patterns": {
+      "solid": "None",
+      "geometric": "Geometric",
+      "dots": "Dots",
+      "curve": "Curves",
+      "waves": "Waves",
+      "lines": "Lines",
+      "mesh": "Mesh"
+    },
+    "intensity": "Intensity",
+    "intensities": {
+      "subtle": "Subtle",
+      "medium": "Medium",
+      "strong": "Strong"
+    },
+    "finishTitle": "Applies over any base and shape",
+    "finishes": {
+      "mate": {
+        "label": "Matte",
+        "status": "Available"
+      },
+      "metal": {
+        "label": "Metallic",
+        "status": "Preview · after 30 days with us"
+      },
+      "holo": {
+        "label": "Holographic",
+        "status": "Preview · after meeting 1 budget"
+      }
+    },
+    "active": "Active account",
+    "activeHint": "Shown in balances and filters.",
+    "activeAria": "Turn account on or off",
+    "saving": "Saving...",
+    "saveChanges": "Save changes",
+    "create": "Create account",
+    "errors": {
+      "name": "The account name is required.",
+      "institution": "Select a financial institution.",
+      "limit": "Enter the card's credit limit.",
+      "linkCard": "Choose the {currency} card you want to join.",
+      "save": "Error saving the settings"
+    },
+    "cutoffDay": "Statement day (1–31)",
+    "cutoffPlaceholder": "E.g. 15",
+    "payoffDay": "Payment due day (1–31)",
+    "payoffHint": "The same every month. With the statement day, we tell you when to pay.",
+    "payoffPlaceholder": "E.g. 5",
+    "created": "Created",
+    "updated": "Updated",
+    "digits": {
+      "label": "Other cards on this account",
+      "hint": "The last 4 digits your bank uses for it in its emails.",
+      "add": "Add",
+      "list": "Digits we recognize",
+      "remove": "Remove {last4}",
+      "sources": {
+        "learned": "learned from an email",
+        "manual": "added by you"
+      },
+      "added": "Digits added.",
+      "addedReprocess": "{count, plural, one {Digits added. # pending email will be processed again.} other {Digits added. # pending emails will be processed again.}}"
+    }
   }
 }

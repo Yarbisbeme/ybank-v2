@@ -6,6 +6,7 @@ import {
   useInstitutions,
   useTags,
 } from '@/hooks/useCatalogs';
+import { useTranslations } from 'next-intl';
 import { useModalStore } from '@/store/useModalStore';
 import AccountFormWrapper from '@/components/accounts/AccountFormWrapper';
 import TransactionModalWrapper from '@/components/Transactions/TransactionModalWrapper';
@@ -13,6 +14,7 @@ import { Sheet } from '@/components/organisms';
 
 export default function ModalProvider() {
   const { isOpen, type, payload, closeModal } = useModalStore();
+  const t = useTranslations('accountForm');
   const { data: institutions = [] } = useInstitutions();
   const { data: accounts = [] } = useAccounts();
   const { data: tags = [] } = useTags();
@@ -42,7 +44,7 @@ export default function ModalProvider() {
       <Sheet
         open={type === 'account'}
         onClose={closeModal}
-        title={payload?.accountId ? 'Editar cuenta' : 'Nueva cuenta'}
+        title={payload?.accountId ? t('titleEdit') : t('titleNew')}
         size="lg"
       >
         {type === 'account' ? (

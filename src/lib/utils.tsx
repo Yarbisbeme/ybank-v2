@@ -142,12 +142,13 @@ export const getNodeIcon = (type: string | undefined | null, size: number = 16) 
   return <Landmark size={size} strokeWidth={2.5} />;
 };
 
-export const ACCOUNT_TYPES: { id: AccountType; label: string; icon: React.ElementType }[] = [
-  { id: 'savings', label: 'Ahorros', icon: Wallet },
-  { id: 'checking', label: 'Corriente', icon: Receipt },
-  { id: 'credit_card', label: 'Crédito', icon: CreditCard },
-  { id: 'cash', label: 'Efectivo', icon: Coins },
-  { id: 'investment', label: 'Inversión', icon: TrendingUp }, 
+/** Labels live in the catalog (accountForm.types.*). */
+export const ACCOUNT_TYPES: { id: AccountType; icon: React.ElementType }[] = [
+  { id: 'savings', icon: Wallet },
+  { id: 'checking', icon: Receipt },
+  { id: 'credit_card', icon: CreditCard },
+  { id: 'cash', icon: Coins },
+  { id: 'investment', icon: TrendingUp },
 ];
 
 export const breakdownTax = (finalPrice: number) => {
