@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  formatDayGroupLabel,
+  dayGroup,
   inferPeriodPreset,
   resolvePeriodRange,
   summarizeByCurrency,
@@ -41,14 +41,12 @@ describe('resolvePeriodRange & inferPeriodPreset', () => {
   });
 });
 
-describe('formatDayGroupLabel', () => {
-  it('returns Hoy, Ayer, same-year short date, and previous-year date', () => {
-    expect(formatDayGroupLabel('2026-11-28', ANCHOR)).toBe('Hoy');
-    expect(formatDayGroupLabel('2026-11-27T18:10:00Z', ANCHOR)).toBe('Ayer');
-    expect(formatDayGroupLabel('2026-11-25', ANCHOR)).toMatch(/^25 nov/i);
-    expect(formatDayGroupLabel('2025-12-31', ANCHOR)).toMatch(
-      /^31 dic.*2025$/i,
-    );
+describe('dayGroup', () => {
+  it('today, yesterday, or a date that says whether it is this year (words come from the catalog)', () => {
+    expect(dayGroup('2026-11-28', ANCHOR)).toEqual({ key: 'today', isoDate: '2026-11-28', sameYear: true });
+    expect(dayGroup('2026-11-27T18:10:00Z', ANCHOR)).toEqual({ key: 'yesterday', isoDate: '2026-11-27', sameYear: true });
+    expect(dayGroup('2026-11-25', ANCHOR)).toEqual({ key: 'date', isoDate: '2026-11-25', sameYear: true });
+    expect(dayGroup('2025-12-31', ANCHOR)).toEqual({ key: 'date', isoDate: '2025-12-31', sameYear: false });
   });
 });
 

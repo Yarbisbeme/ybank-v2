@@ -386,5 +386,88 @@
       "added": "Digits added.",
       "addedReprocess": "{count, plural, one {Digits added. # pending email will be processed again.} other {Digits added. # pending emails will be processed again.}}"
     }
+  },
+  "common": {
+    "retry": "Try again",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "thisMonth": "This month",
+    "lastMonth": "Last month",
+    "noResults": "No results",
+    "openOptions": "Open options",
+    "closeOptions": "Close options",
+    "pickDate": "Pick a date",
+    "datePicker": "Date picker",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "since": "From {date}"
+  },
+  "movements": {
+    "title": "Transactions",
+    "listLabel": "Transaction list",
+    "types": {
+      "all": "All",
+      "income": "Income",
+      "expense": "Expenses",
+      "transfer": "Transfers"
+    },
+    "filterByType": "Filter by transaction type",
+    "allCategories": "All categories",
+    "category": "Category...",
+    "filterByCategory": "Filter by category",
+    "dateRange": "Date range",
+    "filterByDate": "Filter by date range",
+    "search": "Search...",
+    "searchDescription": "Search description...",
+    "searchLabel": "Search transactions",
+    "filters": "Filters",
+    "filtersCount": "Filters ({count})",
+    "filtersDot": "Filters · {count}",
+    "clear": "Clear",
+    "loading": "Loading transactions",
+    "loadError": "We couldn't load your transactions",
+    "checkConnection": "Check your connection and try again.",
+    "empty": {
+      "title": "No transactions",
+      "body": "When you record income, an expense or a transfer it will show up here.",
+      "period": "No transactions in this period",
+      "filtered": "No transactions match those filters",
+      "account": "This account has no transactions yet",
+      "none": "No transactions recorded yet",
+      "filteredBody": "Try clearing the filters or widening the date range.",
+      "clearFilters": "Clear filters",
+      "add": "Add transaction"
+    },
+    "page": "Page {page} of {total}",
+    "pageTotal": "Page {page} of {total} · {count} in total",
+    "previous": "Previous",
+    "next": "Next",
+    "row": {
+      "movement": "Transaction",
+      "split": "Split",
+      "transfer": "Transfer",
+      "to": "To {name}",
+      "from": "From {name}",
+      "fromUnknown": "From another account",
+      "select": "Select {name}",
+      "selectFallback": "transaction",
+      "showSplit": "Show breakdown",
+      "hideSplit": "Hide breakdown",
+      "splitTitle": "Breakdown ({items})",
+      "edit": "Edit"
+    },
+    "items": "{count, plural, one {# item} other {# items}}",
+    "selection": {
+      "region": "Selected transactions summary",
+      "all": "All",
+      "none": "None",
+      "clear": "Clear selection"
+    },
+    "review": {
+      "region": "To review",
+      "open": "Open inbox →",
+      "drafts": "{count, plural, one {# bank receipt waiting for your OK} other {# bank receipts waiting for your OK}}",
+      "notices": "{count, plural, one {You have # notice in your inbox} other {You have # notices in your inbox}}"
+    }
   }
 }

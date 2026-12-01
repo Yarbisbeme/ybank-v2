@@ -1,9 +1,5 @@
-import { format } from 'date-fns';
-import { es } from 'date-fns/locale';
 import type { CurrencyCode, MoneySignMode } from '@/components/atoms/money-format';
 import type { MoneyTone } from '@/components/atoms/Money';
-import { formatItemCount } from '@/components/molecules/split-row';
-import { parseLocalDate } from '@/components/molecules/date-picker';
 
 export interface MoveSubItem {
   id?: string;
@@ -11,6 +7,15 @@ export interface MoveSubItem {
   unit_price?: string | number;
   category?: { name?: string } | null;
 }
+
+/**
+ * What the second line of a move says, as a key plus a name: each app words it in its language
+ * (\"Hacia Ahorro\" / \"To Savings\"). A category name is the user's own data and is shown as is.
+ */
+export type MoveSubtitle =
+  | { key: 'movement' | 'split' | 'transfer' }
+  | { key: 'from' | 'to'; name: string | null }
+  | { key: 'category'; name: string };
 
 export interface MoveRowData {
   id?: string;
@@ -47,9 +52,12 @@ export interface MovePresentation {
   displayCurrency: CurrencyCode;
   sign: MoneySignMode;
   tone: MoneyTone;
-  subtitle: string;
-  formattedDate: string;
-  itemCountLabel: string | null;
+  subtitle: MoveSubtitle;
+  /** Local date (YYYY-MM-DD); each app formats it in its language. */
+  isoDate: string;
+  itemCount: number;
+  /** The account's name, only when showAccountName asked for it (never for transfers). */
+  accountSuffix: string | null;
   items: MoveSubItem[];
 }
 
@@ -107,31 +115,23 @@ export function resolveMovePresentation(
     'DOP';
 
   const items = isReceiver || isSplitChild ? [] : (tx.items ?? []);
-  const itemCountLabel =
-    items.length > 0 ? formatItemCount(items.length) : null;
+  const isoDate = tx.date.split('T')[0];
 
-  const isoDatePart = tx.date.split('T')[0];
-  const parsedDate = parseLocalDate(isoDatePart);
-  const formattedDate = parsedDate
-    ? format(parsedDate, 'd MMM', { locale: es })
-    : isoDatePart;
-
-  let subtitle = 'Movimiento';
+  let subtitle: MoveSubtitle = { key: 'movement' };
   if (isReceiver) {
-    subtitle = `Desde ${tx.account?.name || 'otra cuenta'}`;
+    subtitle = { key: 'from', name: tx.account?.name || null };
   } else if (isTransfer && tx.transfer_to_account?.name) {
-    subtitle = `Hacia ${tx.transfer_to_account.name}`;
+    subtitle = { key: 'to', name: tx.transfer_to_account.name };
   } else if (tx.category?.name) {
-    subtitle = tx.category.name;
+    subtitle = { key: 'category', name: tx.category.name };
   } else if (items.length > 0) {
-    subtitle = 'Desglosado';
+    subtitle = { key: 'split' };
   } else if (isTransfer) {
-    subtitle = 'Traspaso';
+    subtitle = { key: 'transfer' };
   }
 
-  if (options?.showAccountName && !isTransfer && tx.account?.name) {
-    subtitle = `${subtitle} — ${tx.account.name}`;
-  }
+  const accountSuffix =
+    options?.showAccountName && !isTransfer && tx.account?.name ? tx.account.name : null;
 
   return {
     displayType,
@@ -140,8 +140,9 @@ export function resolveMovePresentation(
     sign,
     tone,
     subtitle,
-    formattedDate,
-    itemCountLabel,
+    isoDate,
+    itemCount: items.length,
+    accountSuffix,
     items,
   };
 }
