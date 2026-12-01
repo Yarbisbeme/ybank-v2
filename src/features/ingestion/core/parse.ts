@@ -112,8 +112,25 @@ export function parseDecoded(email: DecodedEmail, adapters: readonly BankAdapter
   }
 }
 
+/** Longest text kept for "Ver correo" (the DB caps it too). */
+export const BODY_TEXT_MAX = 20000
+
+/**
+ * The email's visible text, one block per line: what the person reads in "Ver correo". Plain text
+ * built by the normaliser (no HTML, so no trackers or links to follow).
+ */
+export function visibleText(email: DecodedEmail): string {
+  return buildDocument(email).lines.join('\n').slice(0, BODY_TEXT_MAX)
+}
+
 /** Full pipeline from the raw .eml. */
 export async function parseEmail(raw: string | ArrayBuffer | Uint8Array, adapters: readonly BankAdapter[]) {
   const email = await decodeEmail(raw)
-  return { email, result: parseDecoded(email, adapters) }
+  const result = parseDecoded(email, adapters)
+  // A security notice can carry a password: its text is never kept (doc 06).
+  if (result.reason !== 'security_notice') {
+    const text = visibleText(email)
+    if (text) result.bodyText = text
+  }
+  return { email, result }
 }

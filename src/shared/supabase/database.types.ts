@@ -255,6 +255,7 @@ export type Database = {
         Row: {
           attempts: number
           bank_id: string | null
+          body_text: string | null
           confidence: number | null
           confirmation_url: string | null
           dedupe_key: string
@@ -278,6 +279,7 @@ export type Database = {
         Insert: {
           attempts?: number
           bank_id?: string | null
+          body_text?: string | null
           confidence?: number | null
           confirmation_url?: string | null
           dedupe_key: string
@@ -301,6 +303,7 @@ export type Database = {
         Update: {
           attempts?: number
           bank_id?: string | null
+          body_text?: string | null
           confidence?: number | null
           confirmation_url?: string | null
           dedupe_key?: string
@@ -818,6 +821,7 @@ export type Database = {
         Args: { p_institution: string; p_operation?: string }
         Returns: Json
       }
+      inbound_email_body: { Args: { p_email_id: string }; Returns: Json }
       is_usable_category: {
         Args: { p_category_id: string }
         Returns: boolean

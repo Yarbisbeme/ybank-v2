@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { parseDecoded, AUTO_RECORD_CONFIDENCE } from './parse'
+import { parseDecoded, parseEmail, AUTO_RECORD_CONFIDENCE } from './parse'
+import { ADAPTERS } from './banks/index'
 import { findValue } from './document/normalize'
 import { parseMoney } from './values/money'
 import { parseDate, parseTime } from './values/dates'
@@ -103,5 +104,22 @@ describe('parseDecoded', () => {
     expect(zero.status).toBe('needs_review')
     expect(zero.reason).toMatch(/amount/)
     expect(zero.event).toBeUndefined()
+  })
+})
+
+describe('bodyText for "Ver correo"', () => {
+  // Fictitious emails (AGENTS.md §8).
+  const raw = (from: string, subject: string, html: string) =>
+    `From: ${from}\r\nSubject: ${subject}\r\nMessage-ID: <t@test>\r\nContent-Type: text/html; charset="UTF-8"\r\n\r\n${html}`
+
+  it('keeps the visible text as plain lines (no HTML)', async () => {
+    const { result } = await parseEmail(raw('alertas@demo-bank.test', 'Aviso', '<p>Hola <b>Cliente</b></p><p>Su certificado <a href="https://x.test">vence</a> pronto.</p>'), ADAPTERS)
+    expect(result.bodyText).toBe('Hola Cliente\nSu certificado vence pronto.')
+  })
+
+  it('keeps no text for a security notice (it can carry a password)', async () => {
+    const { result } = await parseEmail(raw('no-reply@apap.com.do', 'Notificación: Recuperacion de contraseña', '<p>Tu clave temporal es: Demo-123</p>'), ADAPTERS)
+    expect(result.reason).toBe('security_notice')
+    expect(result.bodyText).toBeUndefined()
   })
 })
