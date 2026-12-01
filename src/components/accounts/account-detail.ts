@@ -2,8 +2,10 @@ import type { Account } from '@/types';
 import { computeAccountBarModel, type CreditUsageTone } from './account-carousel';
 
 export interface AccountLastTransaction {
-  description: string;
-  dateLabel: string;
+  /** Null when the movement has no description: the client words that. */
+  description: string | null;
+  /** YYYY-MM-DD; each client formats it in its language. */
+  date: string;
 }
 
 /** Row returned by public.account_month_metrics() (computed in Postgres over all movements). */
@@ -22,8 +24,9 @@ export interface AccountMonthMetricsRow {
 }
 
 export interface AccountDetailMetrics {
-  monthLabel: string;
-  prevMonthLabel: string;
+  /** 0-11 of the current and previous month; each client names them (Intl). */
+  monthIndex: number;
+  prevMonthIndex: number;
   monthSpend: number;
   monthIncome: number;
   monthInflow: number;
@@ -43,54 +46,6 @@ export interface AccountDetailMetrics {
   cutoffDay: number | null;
   daysUntilCutoff: number | null;
   showCutoffAlert: boolean;
-}
-
-const SPANISH_MONTHS = [
-  'enero',
-  'febrero',
-  'marzo',
-  'abril',
-  'mayo',
-  'junio',
-  'julio',
-  'agosto',
-  'septiembre',
-  'octubre',
-  'noviembre',
-  'diciembre',
-];
-
-const SHORT_SPANISH_MONTHS = [
-  'ene',
-  'feb',
-  'mar',
-  'abr',
-  'may',
-  'jun',
-  'jul',
-  'ago',
-  'sep',
-  'oct',
-  'nov',
-  'dic',
-];
-
-function formatShortSpanishDate(isoDate: string): string {
-  const parts = isoDate.slice(0, 10).split('-');
-  if (parts.length !== 3) {
-    return isoDate;
-  }
-  const monthIdx = Number(parts[1]) - 1;
-  const day = Number(parts[2]);
-  if (
-    Number.isNaN(monthIdx) ||
-    Number.isNaN(day) ||
-    monthIdx < 0 ||
-    monthIdx > 11
-  ) {
-    return isoDate;
-  }
-  return `${day} ${SHORT_SPANISH_MONTHS[monthIdx]}`;
 }
 
 /** Returns whole calendar days from referenceDate until the next cutoff day occurrence. */
@@ -172,8 +127,8 @@ export function buildAccountDetailMetrics(
 
   const lastTransaction: AccountLastTransaction | null = m.last_date
     ? {
-        description: m.last_description?.trim() || 'Movimiento',
-        dateLabel: formatShortSpanishDate(m.last_date),
+        description: m.last_description?.trim() || null,
+        date: m.last_date.slice(0, 10),
       }
     : null;
 
@@ -182,8 +137,8 @@ export function buildAccountDetailMetrics(
     barModel.isCreditCard && barModel.creditUsed > 0 && daysUntilCutoff !== null;
 
   return {
-    monthLabel: SPANISH_MONTHS[curMonth],
-    prevMonthLabel: SPANISH_MONTHS[prevMonthDate.getMonth()],
+    monthIndex: curMonth,
+    prevMonthIndex: prevMonthDate.getMonth(),
     monthSpend: m.month_spend,
     monthIncome: m.month_income,
     monthInflow: m.month_inflow,
