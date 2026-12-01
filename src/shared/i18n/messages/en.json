@@ -45,5 +45,62 @@
       "saved": "Language changed",
       "error": "Could not save the language: {message}"
     }
+  },
+  "home": {
+    "recentActivity": "Recent activity",
+    "seeAll": "See all",
+    "balanceRegion": "Overall balance",
+    "loadingBalance": "Loading balance",
+    "total": "Your total",
+    "net": "Net balance",
+    "includeDebts": "Include debts",
+    "withoutDebts": "Without debts",
+    "withDebts": "With debts",
+    "displayCurrency": "Display currency",
+    "approximate": "approximate",
+    "includes": "Includes {amounts} at today's rate",
+    "noRate": "No rate today to combine currencies",
+    "accountsCount": "{count, plural, one {# account} other {# accounts}}",
+    "and": " and ",
+    "savingsAccounts": "Savings accounts",
+    "checkingCash": "Checking and cash",
+    "thisMonth": "This month",
+    "vsLastMonth": "−{percent}% vs last month",
+    "spendLeftOut": "Without {currencies} spending (no rate)",
+    "breakdownTitle": "Where {month} went",
+    "breakdownEmptyTitle": "No spending this month",
+    "breakdownEmptyBody": "Once you record expenses, your top categories show up here.",
+    "uncategorized": "Other expenses"
+  },
+  "health": {
+    "title": "Financial health",
+    "usageTitle": "Credit usage",
+    "loading": "Calculating financial health",
+    "rateUnavailableTitle": "Exchange rate unavailable",
+    "rateUnavailableBody": "We couldn't convert your cards. Try again when you're online.",
+    "noDebt": "No debt",
+    "noDebtBody": "You have no credit card debt. Add a card whenever you want to track its usage and statement date.",
+    "noCardsTitle": "No active credit cards",
+    "noCardsBody": "Once you add a credit card, its usage shows up here.",
+    "addCard": "Add card",
+    "seeCards": "See cards",
+    "improve": "How to improve",
+    "usedAvailable": "{percent}% used · {available} available",
+    "limitUsed": "Limit used",
+    "available": "Available",
+    "usedPercentLabel": "Share of credit used",
+    "badge": {
+      "noLimit": "No limit",
+      "optimal": "Optimal",
+      "elevated": "High",
+      "risk": "At risk"
+    },
+    "headline": {
+      "noLimit": "Set a credit limit to track your monthly usage.",
+      "optimal": "Good pace: you stay under 30% of your limits.",
+      "elevated": "You are past the recommended 30%; slow down new charges before the statement date.",
+      "risk": "You are using more than 60% of your limit. A payment would bring it down.",
+      "cutoffSoon": "{days, plural, one {Your statement closes in # day; paying before it closes helps.} other {Your statement closes in # days; paying before it closes helps.}}"
+    }
   }
 }

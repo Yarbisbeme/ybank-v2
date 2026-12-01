@@ -6,16 +6,27 @@ export interface CreditHealthInput {
   nearestCutoffDays?: number | null;
 }
 
+/** Key of home.health.badge.* in the shared catalog. */
+export type CreditHealthBadge = CreditHealthLevel | 'noLimit';
+
+/** Key of home.health.headline.* and the values its message needs. */
+export type CreditHealthHeadline =
+  | { key: 'noLimit' | 'optimal' | 'elevated' | 'risk' }
+  | { key: 'cutoffSoon'; days: number };
+
 export interface CreditHealthResult {
   utilizationPercent: number;
   clampedPercent: number;
   available: number;
   level: CreditHealthLevel;
-  badgeLabel: string;
-  headline: string;
+  badge: CreditHealthBadge;
+  headline: CreditHealthHeadline;
 }
 
-/** Computes credit utilization level and a clear Spanish insight sentence. */
+/**
+ * Credit utilization level and which insight to show. Returns message keys, not sentences, so
+ * every client words it in its own language (src/shared/i18n).
+ */
 export function computeCreditHealth({
   totalLimit,
   totalUsed,
@@ -31,8 +42,8 @@ export function computeCreditHealth({
       clampedPercent: 0,
       available: 0,
       level: 'optimal',
-      badgeLabel: 'Sin límite',
-      headline: 'Configura un límite de crédito para seguir tu uso mensual.',
+      badge: 'noLimit',
+      headline: { key: 'noLimit' },
     };
   }
 
@@ -46,37 +57,17 @@ export function computeCreditHealth({
         ? 'elevated'
         : 'risk';
 
-  const badgeLabel =
-    level === 'optimal'
-      ? 'Óptimo'
-      : level === 'elevated'
-        ? 'Elevado'
-        : 'Riesgo';
-
-  let headline: string;
-  if (
-    typeof nearestCutoffDays === 'number' &&
-    nearestCutoffDays <= 5 &&
-    safeUsed > 0
-  ) {
-    headline = `Tu corte es en ${nearestCutoffDays} ${nearestCutoffDays === 1 ? 'día' : 'días'}; conviene abonar antes de cerrar.`;
-  } else if (level === 'risk') {
-    headline =
-      'Estás usando más del 60% de tu límite. Realiza un abono para bajar tu carga.';
-  } else if (level === 'elevated') {
-    headline =
-      'Pasaste del 30% recomendado; modera los cargos nuevos antes del corte.';
-  } else {
-    headline =
-      'Buen ritmo: mantienes tu uso por debajo del 30% de tus límites.';
-  }
+  const headline: CreditHealthHeadline =
+    typeof nearestCutoffDays === 'number' && nearestCutoffDays <= 5 && safeUsed > 0
+      ? { key: 'cutoffSoon', days: nearestCutoffDays }
+      : { key: level };
 
   return {
     utilizationPercent,
     clampedPercent,
     available,
     level,
-    badgeLabel,
+    badge: level,
     headline,
   };
 }

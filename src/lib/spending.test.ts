@@ -67,6 +67,12 @@ describe('categoryBreakdown', () => {
       { name: 'Gym', total: 600 },
     ])
   })
+
+  // The label of "no category" is the client's (each language words it): here it is null.
+  it('expenses without a category are grouped under null, not a Spanish label', () => {
+    const rows = [row({ category_name: null, total: 300 }), row({ category_name: null, total: 50 })]
+    expect(categoryBreakdown(rows, '2026-11-01', DOP)).toEqual([{ name: null, total: 350 }])
+  })
 })
 
 // Without a real rate the other currency is never added 1:1 (owner's decision, 2026-11-30): it
