@@ -295,7 +295,21 @@ Algunos correos no dicen de qué cuenta salió el dinero. Por ejemplo, "Transfer
 - **Si el correo trae dígitos, mandan los dígitos.**
 - Un banco nuevo necesita su `bank_code` para que esto funcione con él.
 
-### 5.6 Destino propio que la app no conoce: proponer, no crear (I5, diseño aprobado, sin implementar)
+### 5.6 Destino propio que la app no conoce: proponer, no crear (I5)
+
+> **Implementado** (`20261201120000_ingest_own_account_nicknames.sql`, prueba `ingest_own_account_nicknames.test.sql`), con el patrón real del dueño: sus cuentas propias se llaman "**<nombre> <banco>**" ("cliente apap").
+>
+> | Llega | Resultado |
+> |---|---|
+> | Apodo ya confirmado (`beneficiary_aliases`) | Transferencia propia, sin impuesto |
+> | Apodo con una palabra de ≥ 4 letras que es el comienzo del nombre de pila | **Revisión** `reason_code = own_account_to_confirm`, `reason_params = {nickname, suggestedAccountId, bankName}`. Sugiere la cuenta si el apodo nombra un solo banco y hay una sola cuenta allí en esa moneda |
+> | Cualquier otro nombre | A terceros con DGII, como antes |
+>
+> - **Al confirmar** (`confirm_inbound_email` con `transfer_to_account_id`) se aprenden el apodo y los 4 dígitos del destino, y se reprocesan los demás pendientes con ese apodo.
+> - **Ajuste a R2:** la primera vez **no se registra nada hasta confirmar**. Ni siquiera la salida de la cuenta origen, porque eso exigiría un estado "transferencia sin destino ni impuesto" en la BD, con más riesgo para los saldos, a cambio de poco: con la sugerencia, confirmar es un toque.
+> - **Pendiente:** R4 (recibida con Ordenante = el usuario desde una cuenta desconocida).
+>
+> El diseño original sigue abajo.
 
 **Origen.** La primera transferencia real reenviada (LAFISE → Qik, 2026-11-30) se registró "a terceros", con impuesto. La cuenta Qik del usuario tenía mal los 4 dígitos. Si el usuario no tiene registrada la cuenta destino, pasa lo mismo: la app cobra un impuesto que no aplica.
 
@@ -319,10 +333,10 @@ Ninguna "enviada" trae el nombre legal del usuario. La señal útil en las envia
 
 - **R1. Señales de "el destino es mío"**, de mayor a menor fuerza:
   1. **Dígitos:** coinciden con una cuenta o un alias de dígitos del usuario (§5.4). Ya funciona.
-  2. **Alias de beneficiario confirmado** (el usuario ya dijo que "yarbi qik" es su cuenta Qik): **se registra solo** como transferencia propia. Se aprende al confirmar en la revisión, junto con los 4 dígitos (§5.4), y es propio de cada usuario.
-  3. **Nombre probable:** el nombre del destinatario u ordenante contiene el **nombre de pila del usuario o su comienzo** (≥ 4 letras: "yarbi" de "Yarbis"), o coincide con nombre de pila + un apellido de `profiles.full_name`. Sin importar tildes ni mayúsculas. **Nunca registra solo:** deja la transferencia "por confirmar" (R2), porque otra persona puede tener un nombre parecido. Un apellido solo **no** cuenta.
+  2. **Alias de beneficiario confirmado** (el usuario ya dijo que "clien qik" es su cuenta Qik): **se registra solo** como transferencia propia. Se aprende al confirmar en la revisión, junto con los 4 dígitos (§5.4), y es propio de cada usuario.
+  3. **Nombre probable:** el nombre del destinatario u ordenante contiene el **nombre de pila del usuario o su comienzo** (≥ 4 letras: "clien" de "Cliente"), o coincide con nombre de pila + un apellido de `profiles.full_name`. Sin importar tildes ni mayúsculas. **Nunca registra solo:** deja la transferencia "por confirmar" (R2), porque otra persona puede tener un nombre parecido. Un apellido solo **no** cuenta.
 
-  **Dato del dueño (2026-11-30):** guarda sus cuentas propias como beneficiarios con **apodos**, del estilo "yarbi banco-x", nunca con el nombre legal. Por eso el alias confirmado (R1.2) es la señal principal desde el inicio, y el nombre probable (R1.3) solo sirve para preguntar la primera vez.
+  **Dato del dueño (2026-11-30):** guarda sus cuentas propias como beneficiarios con **apodos**, del estilo "clien banco-x", nunca con el nombre legal. Por eso el alias confirmado (R1.2) es la señal principal desde el inicio, y el nombre probable (R1.3) solo sirve para preguntar la primera vez.
   4. **Sin señal:** transferencia **a terceros** con DGII (como hoy).
 - **R2. Con señal 2 o 3 y cuenta destino desconocida, se registra "por confirmar":**
   - la salida en la cuenta origen, **sin impuesto** (la señal dice que es propia);
@@ -409,7 +423,7 @@ Escenario: recibida desde una cuenta propia desconocida
 #### Pendientes antes de implementar
 
 1. **Muestras:** 2 o 3 transferencias a cuentas propias de cada banco, y alguna recibida donde el ordenante sea el dueño.
-2. ~~**Pregunta al dueño:**~~ respondida: los beneficiarios propios se guardan con apodos ("yarbi banco-x") → alias confirmado (R1.2) desde el inicio.
+2. ~~**Pregunta al dueño:**~~ respondida: los beneficiarios propios se guardan con apodos ("clien banco-x") → alias confirmado (R1.2) desde el inicio.
 3. **El estado "por confirmar" en la BD:** cómo representar la salida sin destino ni impuesto, sin confundirla con "a terceros". Se diseña con la migración y su prueba.
 
 ## 6. IA: solo como asistente, nunca como fuente de verdad

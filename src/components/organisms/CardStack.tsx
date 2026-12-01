@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef } from 'react';
+import { useTranslations } from 'next-intl';
 import { CreditCard, Plus, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Account } from '@/types';
@@ -65,6 +66,7 @@ export function CardStack({
     null,
   );
   const containerRef = useRef<HTMLDivElement>(null);
+  const t = useTranslations('cards');
   const didDragRef = useRef(false);
   const capturedPointerIdRef = useRef<number | null>(null);
 
@@ -78,8 +80,8 @@ export function CardStack({
       >
         <EmptyState
           icon={<CreditCard size={24} strokeWidth={2} />}
-          title="Aún no tienes cuentas"
-          description="Agrega tu primera cuenta o tarjeta para ver tu balance aquí."
+          title={t('emptyTitle')}
+          description={t('emptyBody')}
           action={
             onAddAccount ? (
               <Button
@@ -87,7 +89,7 @@ export function CardStack({
                 leftIcon={<Plus size={16} strokeWidth={2} />}
                 onClick={onAddAccount}
               >
-                Agregar cuenta
+                {t('addAccount')}
               </Button>
             ) : undefined
           }
@@ -138,8 +140,8 @@ export function CardStack({
       ref={containerRef}
       tabIndex={0}
       role="region"
-      aria-roledescription="carrusel"
-      aria-label="Tus tarjetas"
+      aria-roledescription={t('carousel')}
+      aria-label={t('yourCards')}
       onKeyDown={handleKeyDown}
       className={cn('y2 y2-stack w-full focus-visible:outline-none', className)}
     >
@@ -263,7 +265,7 @@ export function CardStack({
         <div className="foot">
           <button
             type="button"
-            aria-label="Tarjeta anterior"
+            aria-label={t('previous')}
             disabled={safeIndex === 0}
             onClick={() => goTo(safeIndex - 1)}
           >
@@ -271,7 +273,7 @@ export function CardStack({
           </button>
           <div
             className="segs"
-            aria-label={`Tarjeta ${safeIndex + 1} de ${accounts.length}`}
+            aria-label={t('position', { current: safeIndex + 1, total: accounts.length })}
           >
             {accounts.map((acc, k) => (
               <span key={acc.id} className={k === safeIndex ? 'on' : ''} />
@@ -279,7 +281,7 @@ export function CardStack({
           </div>
           <button
             type="button"
-            aria-label="Tarjeta siguiente"
+            aria-label={t('next')}
             disabled={safeIndex === accounts.length - 1}
             onClick={() => goTo(safeIndex + 1)}
           >
@@ -296,7 +298,7 @@ export function CardStack({
 
   return (
     <section
-      aria-label="Tus cuentas"
+      aria-label={t('yourAccounts')}
       style={{ backgroundColor: hexToWash(activeColor ?? '', 0.12) }}
       className="rounded-panel border border-line p-4 sm:p-5 flex flex-col gap-4 transition-colors duration-250"
     >

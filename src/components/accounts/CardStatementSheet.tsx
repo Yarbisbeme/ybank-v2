@@ -1,6 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
+import { INTL_LOCALE } from '@/shared/i18n/catalogs';
+import type { Locale } from '@/shared/i18n/locales';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button, formatMoney, toast, type CurrencyCode } from '@/components/atoms';
 import { AmountInput, Field } from '@/components/molecules';
@@ -17,9 +20,9 @@ export interface CardStatementSheetProps {
   currencies: { primary: string; secondary: string | null };
 }
 
-const dateLabel = (iso: string) => {
+const dateLabel = (iso: string, locale: Locale) => {
   const [y, m, d] = iso.split('-').map(Number);
-  return new Intl.DateTimeFormat('es-DO', { day: 'numeric', month: 'long' }).format(new Date(y, m - 1, d));
+  return new Intl.DateTimeFormat(INTL_LOCALE[locale], { day: 'numeric', month: 'long' }).format(new Date(y, m - 1, d));
 };
 
 /**
@@ -34,6 +37,8 @@ export function CardStatementSheet(props: CardStatementSheetProps) {
 
 function CardStatementSheetBody({ onClose, cardName, cycle, currencies }: CardStatementSheetProps) {
   const queryClient = useQueryClient();
+  const t = useTranslations('statement');
+  const locale = useLocale();
   const hasSecondary = Boolean(cycle.secondary_id && currencies.secondary);
   const initial = (value: number | null) => (value !== null && value !== undefined ? String(value) : '');
 
@@ -59,10 +64,10 @@ function CardStatementSheetBody({ onClose, cardName, cycle, currencies }: CardSt
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: metricsKeys.all });
-      toast.success('Corte registrado');
+      toast.success(t('saved'));
       onClose();
     },
-    onError: (e) => setError(e instanceof Error ? e.message : 'No se pudo guardar.'),
+    onError: (e) => setError(e instanceof Error ? e.message : t('error')),
   });
 
   const primary = currencies.primary as CurrencyCode;
@@ -70,40 +75,40 @@ function CardStatementSheetBody({ onClose, cardName, cycle, currencies }: CardSt
   const computedHint = (value: number | null, currency: CurrencyCode) =>
     fromBank
       ? undefined
-      : `Opcional. Si lo dejas vacío usamos ${formatMoney(Number(value) || 0, { currency })}, calculado de tus movimientos.`;
+      : t('computedHint', { amount: formatMoney(Number(value) || 0, { currency }) });
 
   return (
     <Sheet
       open
       onClose={onClose}
-      title="Registrar corte"
-      description={`${cardName} · corte del ${cycle.last_cutoff ? dateLabel(cycle.last_cutoff) : ''}`}
+      title={t('title')}
+      description={t('subtitle', { name: cardName, date: cycle.last_cutoff ? dateLabel(cycle.last_cutoff, locale) : '' })}
       size="sm"
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={save.isPending}>
-            Cancelar
+            {t('cancel')}
           </Button>
           <Button onClick={() => save.mutate()} loading={save.isPending}>
-            Guardar
+            {t('save')}
           </Button>
         </>
       }
     >
       <div className="flex flex-col gap-4">
-        <p className="small text-ink-2">Cópialos de tu estado de cuenta.</p>
+        <p className="small text-ink-2">{t('intro')}</p>
 
-        <Field label={`Pago mínimo ${primary}`} htmlFor="st-min-primary">
+        <Field label={t('minimumIn', { currency: primary })} htmlFor="st-min-primary">
           <AmountInput id="st-min-primary" currency={primary} value={minPrimary} onChange={setMinPrimary} />
         </Field>
         {hasSecondary ? (
-          <Field label={`Pago mínimo ${secondary}`} htmlFor="st-min-secondary">
+          <Field label={t('minimumIn', { currency: secondary })} htmlFor="st-min-secondary">
             <AmountInput id="st-min-secondary" currency={secondary} value={minSecondary} onChange={setMinSecondary} />
           </Field>
         ) : null}
 
         <Field
-          label={`Balance al corte ${primary}`}
+          label={t('balanceIn', { currency: primary })}
           htmlFor="st-balance-primary"
           hint={computedHint(cycle.statement_balance_primary, primary)}
         >
@@ -111,7 +116,7 @@ function CardStatementSheetBody({ onClose, cardName, cycle, currencies }: CardSt
         </Field>
         {hasSecondary ? (
           <Field
-            label={`Balance al corte ${secondary}`}
+            label={t('balanceIn', { currency: secondary })}
             htmlFor="st-balance-secondary"
             hint={computedHint(cycle.statement_balance_secondary, secondary)}
           >

@@ -89,8 +89,8 @@ describe('buildAccountDetailMetrics', () => {
       }),
       new Date(2026, 10, 27),
     );
-    expect(metrics.monthLabel).toBe('noviembre');
-    expect(metrics.prevMonthLabel).toBe('octubre');
+    expect(metrics.monthIndex).toBe(10);
+    expect(metrics.prevMonthIndex).toBe(9);
     expect(metrics.monthSpend).toBe(1700);
     expect(metrics.monthIncome).toBe(15000);
     expect(metrics.monthInflow).toBe(20800);
@@ -99,7 +99,7 @@ describe('buildAccountDetailMetrics', () => {
     expect(metrics.savingsDeltaPct).toBe(15);
     expect(metrics.uncategorizedCount).toBe(2);
     expect(metrics.firstUncategorizedId).toBe('tx-9');
-    expect(metrics.lastTransaction).toEqual({ description: 'Traspaso recibido', dateLabel: '28 nov' });
+    expect(metrics.lastTransaction).toEqual({ description: 'Traspaso recibido', date: '2026-11-28' });
   });
 
   it('shows empty figures while the metrics are not loaded yet', () => {
