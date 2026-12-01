@@ -384,7 +384,7 @@
         "manual": "agregados por ti"
       },
       "added": "Dígitos agregados.",
-      "addedReprocess": "{count, plural, one {Dígitos agregados. # correo pendiente se vuelve a procesar.} other {Dígitos agregados. # correos pendientes se vuelven a procesar.}}"
+      "addedPending": "{count, plural, one {Dígitos agregados. # correo pendiente del buzón ya sugiere esta cuenta.} other {Dígitos agregados. # correos pendientes del buzón ya sugieren esta cuenta.}}"
     }
   },
   "common": {
