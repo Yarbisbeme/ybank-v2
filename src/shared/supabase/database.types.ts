@@ -64,6 +64,7 @@ export type Database = {
           cutoff_day: number | null
           expiry_date: string | null
           id: string
+          include_in_net_worth: boolean
           initial_balance: number
           institution_id: string | null
           is_active: boolean | null
@@ -94,6 +95,7 @@ export type Database = {
           cutoff_day?: number | null
           expiry_date?: string | null
           id?: string
+          include_in_net_worth?: boolean
           initial_balance?: number
           institution_id?: string | null
           is_active?: boolean | null
@@ -124,6 +126,7 @@ export type Database = {
           cutoff_day?: number | null
           expiry_date?: string | null
           id?: string
+          include_in_net_worth?: boolean
           initial_balance?: number
           institution_id?: string | null
           is_active?: boolean | null

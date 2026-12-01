@@ -144,9 +144,10 @@ El backend está listo. Estas tres pantallas faltan. Las cachés se invalidan co
 
 Todos los errores de las funciones de la BD (`public`) salen por `public.app_error()`:
 
-- **`message`** = `ybank.<snake_case>`. Es la clave estable, y los catálogos de traducción (ICU) la usan tal cual.
-- **`details`** = JSON con los parámetros. Sus nombres coinciden con los marcadores del catálogo: `{last4}`, `{currency}`…
-- **`hint`** = el texto en español. Es el respaldo mientras una pantalla no traduce.
+- **`message`** = el texto en español, como siempre. Un cliente que no traduce (una pantalla vieja, una app móvil) sigue mostrando texto legible, nunca una clave.
+- **`details`** = `{"code": "ybank.<snake_case>", "params": {...}}`.
+  - `code` es la clave estable, y los catálogos de traducción (ICU) la usan tal cual.
+  - Los nombres de `params` coinciden con los marcadores del catálogo: `{last4}`, `{currency}`…
 - **El SQLSTATE de antes se conserva**, así que quien atrapa por condición (`unique_violation`…) sigue funcionando.
 - **En el cliente:** `readDbError(error)` / `dbErrorText(error)` (`src/shared/supabase/errors.ts`).
 - **Regla:** `supabase/tests/error_keys.test.sql` falla si una función nueva usa `RAISE EXCEPTION` sin clave.
@@ -157,7 +158,7 @@ Todos los errores de las funciones de la BD (`public`) salen por `public.app_err
 - **Un error con clave** guarda su código sin el prefijo `ybank.`, por ejemplo `account_not_found_by_digits` con `{currency, last4}`.
 - **Códigos del lector y del flujo:** `declined`, `schedule_notice`, `gmail_forwarding_confirmation`, `paired_with_existing_movement`, `unknown_sender` `{domain}`, `unknown_template`, `extraction_failed`, `invalid_event`, `too_many_attempts`, `unexpected_error`.
 
-| Clave | Parámetros | Texto en español (respaldo) |
+| Clave (`details.code`) | Parámetros (`details.params`) | Texto en español (`message`) |
 |---|---|---|
 | `ybank.account_digits_taken` | {last4} | Otra cuenta en esa moneda ya termina en {…} |
 | `ybank.account_missing_in_email` | {currency} | El correo no dice la cuenta y no tienes una sola cuenta {…} en este banco |

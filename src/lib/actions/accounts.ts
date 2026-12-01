@@ -69,6 +69,13 @@ export async function createAccount(input: any) {
       },
     })
     if (createError) return { success: false, error: createError.message }
+    if (valid.include_in_net_worth === false) {
+      const { error: secondaryNetWorthError } = await supabase
+        .from('accounts')
+        .update({ include_in_net_worth: false })
+        .eq('linked_card_id', cardId as string)
+      if (secondaryNetWorthError) return { success: false, error: secondaryNetWorthError.message }
+    }
     const { data, error: styleError } = await supabase
       .from('accounts')
       .update({
@@ -77,6 +84,7 @@ export async function createAccount(input: any) {
         expiry_date: valid.expiry_date || null,
         custom_pattern: valid.custom_pattern || 'curve',
         custom_text_theme: valid.custom_text_theme || 'light',
+        include_in_net_worth: valid.include_in_net_worth ?? true,
         ...(valid.card_base !== undefined && { card_base: valid.card_base }),
         ...(valid.card_shape_intensity !== undefined && { card_shape_intensity: valid.card_shape_intensity }),
         ...(valid.card_finish !== undefined && { card_finish: valid.card_finish }),
@@ -116,7 +124,8 @@ export async function createAccount(input: any) {
     ...(valid.card_finish !== undefined && { card_finish: valid.card_finish }),
     custom_pattern: valid.custom_pattern || 'curve',
     custom_text_theme: valid.custom_text_theme || 'light',
-    is_active: valid.is_active
+    is_active: valid.is_active,
+    include_in_net_worth: valid.include_in_net_worth ?? true
   })
   .select(ACCOUNT_SELECT_QUERY)
   .single()
@@ -139,7 +148,7 @@ export async function updateAccount(accountId: string, input: any) {
   // The limit rule depends on the stored account (type and limit may come from either side).
   const { data: stored, error: storedError } = await supabase
     .from('accounts')
-    .select('type, credit_limit, current_balance, linked_card_id, institution_id')
+    .select('type, credit_limit, current_balance, linked_card_id, institution_id, include_in_net_worth')
     .eq('id', accountId)
     .single()
   if (storedError) return { success: false, error: storedError.message }
@@ -154,13 +163,25 @@ export async function updateAccount(accountId: string, input: any) {
   if (isCard && !isSecondary && !(fields.credit_limit ?? stored.credit_limit)) {
     return { success: false, error: CREDIT_LIMIT_REQUIRED }
   }
-  if (isSecondary) delete fields.credit_limit
+  if (isSecondary) {
+    delete fields.credit_limit
+    // Secondary side of a dual card inherits its capital inclusion from the primary card.
+    delete fields.include_in_net_worth
+  }
   // Both sides of a dual card must keep different currencies (validate_card_link).
   if (isDualPrimary) delete fields.currency
 
   // updated_at is set by the DB trigger.
   if (Object.keys(fields).length > 0) {
     const { error } = await supabase.from('accounts').update(fields).eq('id', accountId)
+    if (error) return { success: false, error: dbErrorText(error) }
+  }
+
+  if (isDualPrimary && fields.include_in_net_worth !== undefined) {
+    const { error } = await supabase
+      .from('accounts')
+      .update({ include_in_net_worth: fields.include_in_net_worth })
+      .eq('linked_card_id', accountId)
     if (error) return { success: false, error: dbErrorText(error) }
   }
 
@@ -182,7 +203,7 @@ export async function updateAccount(accountId: string, input: any) {
       if (step === 'create_secondary') {
         const { data: card } = await supabase
           .from('accounts')
-          .select('user_id, name, currency, institution_id, last_4_digits, network, cutoff_day, payoff_day')
+          .select('user_id, name, currency, institution_id, last_4_digits, network, cutoff_day, payoff_day, include_in_net_worth')
           .eq('id', accountId)
           .single()
         if (!card) return { success: false, error: 'Tarjeta no encontrada' }
@@ -202,12 +223,19 @@ export async function updateAccount(accountId: string, input: any) {
           cutoff_day: card.cutoff_day,
           payoff_day: card.payoff_day,
           is_active: true,
+          include_in_net_worth: card.include_in_net_worth,
           linked_card_id: accountId,
         })
         if (error) return { success: false, error: dbErrorText(error) }
       } else if (step === 'link_secondary' && dollar_side?.mode === 'link') {
         const { error } = await supabase.rpc('link_credit_cards', { p_primary: accountId, p_secondary: dollar_side.account_id })
         if (error) return { success: false, error: dbErrorText(error) }
+        const inheritedNetWorth = fields.include_in_net_worth ?? stored.include_in_net_worth
+        const { error: syncError } = await supabase
+          .from('accounts')
+          .update({ include_in_net_worth: inheritedNetWorth })
+          .eq('id', dollar_side.account_id)
+        if (syncError) return { success: false, error: dbErrorText(syncError) }
       } else if (step === 'set_card_balances') {
         const usdRate = await rate()
         if (!usdRate) return { success: false, error: 'No hay tasa de cambio para calcular el disponible. Intenta más tarde.' }

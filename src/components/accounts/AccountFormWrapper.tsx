@@ -125,6 +125,7 @@ export default function AccountFormWrapper({
     if (initialData) {
       return {
         ...initialData,
+        include_in_net_worth: initialData.include_in_net_worth ?? true,
         color:
           initialData.color ||
           initialData.institution?.brand_color_primary ||
@@ -153,6 +154,7 @@ export default function AccountFormWrapper({
       institution: null,
       institution_id: null,
       is_active: true,
+      include_in_net_worth: true,
     };
   });
 
@@ -325,6 +327,7 @@ export default function AccountFormWrapper({
         ...(debtToSend !== undefined ? { debt_secondary: debtToSend } : {}),
         ...(isCard && withDollars && appRate ? { usd_rate: appRate } : {}),
         is_active: accountData.is_active ?? true,
+        include_in_net_worth: accountData.include_in_net_worth ?? true,
         color: accountData.color,
         custom_pattern: accountData.custom_pattern,
         custom_text_theme: accountData.custom_text_theme,
@@ -653,6 +656,30 @@ export default function AccountFormWrapper({
                               );
                             })}
                           </div>
+                        </div>
+                      ) : null}
+
+                      {!accountData.linked_card_id ? (
+                        <div className="flex items-center justify-between gap-3 rounded-tile border border-line bg-surface-sunk px-3.5 py-2.5">
+                          <div>
+                            <label
+                              htmlFor="acc-include-in-net-worth"
+                              className="body-strong text-ink cursor-pointer"
+                            >
+                              Incluir en el capital
+                            </label>
+                            <p className="small text-ink-2">
+                              Suma su saldo al total de Inicio. Desactívalo para inversiones o dinero aparte.
+                            </p>
+                          </div>
+                          <Switch
+                            id="acc-include-in-net-worth"
+                            checked={Boolean(accountData.include_in_net_worth ?? true)}
+                            onCheckedChange={(checked) =>
+                              handlePatch({ include_in_net_worth: checked })
+                            }
+                            aria-label="Incluir en el capital"
+                          />
                         </div>
                       ) : null}
 

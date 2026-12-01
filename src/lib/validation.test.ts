@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { completeOnboardingSchema, createAccountSchema, CREDIT_LIMIT_REQUIRED, profileUpdateSchema, saveTransactionSchema } from './validation'
+import { completeOnboardingSchema, createAccountSchema, CREDIT_LIMIT_REQUIRED, profileUpdateSchema, saveTransactionSchema, updateAccountSchema } from './validation'
 
 const base = {
   fullName: 'Usuario',
@@ -58,6 +58,13 @@ describe('createAccountSchema card style', () => {
 
   it('allows clearing the network and the secondary colour', () => {
     expect(createAccountSchema.safeParse({ ...account, network: null, color_secondary: null }).success).toBe(true)
+  })
+
+  it('accepts include_in_net_worth on creation and updates', () => {
+    const created = createAccountSchema.safeParse({ ...account, type: 'investment', include_in_net_worth: false })
+    expect(created.success && created.data.include_in_net_worth).toBe(false)
+    const updated = updateAccountSchema.safeParse({ include_in_net_worth: true })
+    expect(updated.success && updated.data.include_in_net_worth).toBe(true)
   })
 })
 

@@ -51,6 +51,7 @@ const accountFieldsSchema = z.object({
   // Payment due day (doc 09 §8): with the cutoff day it gives the card's "Próximo pago".
   payoff_day: z.coerce.number().int().min(1).max(31).optional(),
   is_active: z.boolean(),
+  include_in_net_worth: z.boolean().optional(),
   // Dual-currency cards (doc 09 §3.1, T4d). Not account columns: they tell the server which
   // DB functions to call. dollar_side adds the other-currency side to a card (a new one, or a
   // separate card the person already had, editing only); debt_secondary is what is owed on it.
