@@ -88,7 +88,9 @@ test.describe.serial('Idioma de la app', () => {
     await expect(editor.getByText('Include in capital')).toBeVisible()
     await expect(editor.getByRole('button', { name: 'Save changes' })).toBeVisible()
     await editor.getByRole('tab', { name: 'Finish' }).click()
-    await expect(editor.getByText('Preview · after 30 days with us')).toBeVisible()
+    // The option itself: the hint under the card repeats it when the card already has that finish
+    // (06 leaves "Nómina" metallic in a full run).
+    await expect(editor.getByRole('button', { name: /^Metallic/ })).toContainText('Preview · after 30 days with us')
     await expect(
       editor.getByText(/Nombre de la tarjeta|Guardar cambios|Día de corte|Acabado|Vista previa/),
     ).toHaveCount(0)
