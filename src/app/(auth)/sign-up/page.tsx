@@ -21,6 +21,7 @@ export default function SignUpPage() {
     email: '',
     password: '',
   });
+  const tf = useTranslations('feedback.signUp');
 
   const handleSignUp = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -32,20 +33,18 @@ export default function SignUpPage() {
 
       if (result.success) {
         if (result.needsEmailConfirmation) {
-          toast.success(
-            'Cuenta creada. Revisa tu correo para confirmar tu email antes de continuar.',
-          );
+          toast.success(tf('createdConfirm'));
         } else {
-          toast.success('Cuenta creada');
+          toast.success(tf('created'));
           router.push('/onboarding');
         }
       } else {
-        const message = result.error || 'Error al crear la cuenta';
+        const message = result.error || tf('failed');
         setFormError(message);
         toast.error(message);
       }
     } catch {
-      const fallback = 'Ocurrió un error inesperado al crear la cuenta.';
+      const fallback = tf('unexpected');
       setFormError(fallback);
       toast.error(fallback);
     } finally {

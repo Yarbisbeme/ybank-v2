@@ -2,7 +2,8 @@
 
 import { createSupabaseClient } from '@/lib/supabase/createServerClient'
 import { fetchTags } from '@/lib/queries/reads'
-import { dbErrorText } from '@/shared/supabase/errors'
+import { failure } from '@/i18n/action-errors'
+import { dbErrorRef, errorRef } from '@/shared/i18n/errors'
 
 // =========================================================
 // 1. GET TAGS
@@ -18,7 +19,7 @@ export async function createTag(name: string) {
   const supabase = await createSupabaseClient()
 
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { success: false, error: 'Autenticación requerida' }
+  if (!user) return failure(errorRef('db.not_authenticated'))
 
   const { data, error } = await supabase.from('tags').insert({
     user_id: user.id,
@@ -27,9 +28,9 @@ export async function createTag(name: string) {
   .select('*') 
   .single() 
 
-  if (error) return { success: false, error: dbErrorText(error) }
+  if (error) return failure(dbErrorRef(error))
   
-  return { success: true, data: JSON.parse(JSON.stringify(data)) }
+  return { success: true as const, data: JSON.parse(JSON.stringify(data)) }
 }
 
 // =========================================================
@@ -45,9 +46,9 @@ export async function updateTag(id: string, newName: string) {
     .select('*') // 💡 FIX: Pedimos que nos devuelva la etiqueta actualizada
     .single()
 
-  if (error) return { success: false, error: dbErrorText(error) }
+  if (error) return failure(dbErrorRef(error))
 
-  return { success: true, data: JSON.parse(JSON.stringify(data)) }
+  return { success: true as const, data: JSON.parse(JSON.stringify(data)) }
 }
 
 // =========================================================
@@ -63,7 +64,7 @@ export async function deleteTag(id: string) {
     .select('id') // 💡 Opcional: Devolver el ID borrado es buena práctica
     .single()
   
-  if (error) return { success: false, error: dbErrorText(error) }
+  if (error) return failure(dbErrorRef(error))
   
-  return { success: true, data }
+  return { success: true as const, data }
 }
