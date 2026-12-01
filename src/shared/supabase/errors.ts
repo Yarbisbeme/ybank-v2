@@ -1,41 +1,44 @@
 /**
- * Database errors carry a stable key for i18n (migration 20261130240000_error_keys.sql):
- *   message = 'ybank.<snake_case>'  key, used as is by the translation catalogs
- *   details = JSON of parameters     names match the catalog placeholders ({last4}, {currency}…)
- *   hint    = Spanish text           fallback while a screen does not translate yet
- * Errors that are not keyed (network, auth, constraint) keep their own message.
+ * Database errors carry a stable code for i18n (migration 20261130240000_error_keys.sql):
+ *   message = the Spanish text (readable as is: a client that does not translate still works)
+ *   details = {"code": "ybank.<snake_case>", "params": {...}}
+ *             code: the catalog key, used as is; params: named like its placeholders
+ * Errors without a code (network, auth, constraints) keep only their message.
  */
 
 export interface AppError {
-  /** 'ybank.<snake_case>', or null for errors that are not keyed. */
+  /** 'ybank.<snake_case>', or null for errors without a code. */
   key: string | null
   params: Record<string, unknown>
-  /** What to show today: the Spanish fallback for keyed errors, the message otherwise. */
+  /** What to show without translating: the error's own (Spanish) message. */
   text: string
 }
 
 interface ErrorLike {
   message?: string | null
   details?: string | null
-  hint?: string | null
 }
 
 const KEY = /^ybank\.[a-z0-9_]+$/
 
 export function readDbError(error: ErrorLike | null | undefined): AppError {
-  const message = error?.message ?? 'Error desconocido'
-  if (!KEY.test(message)) return { key: null, params: {}, text: message }
-  let params: Record<string, unknown> = {}
+  const text = error?.message || 'Error desconocido'
   try {
-    const parsed: unknown = error?.details ? JSON.parse(error.details) : {}
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) params = parsed as Record<string, unknown>
+    const parsed: unknown = error?.details ? JSON.parse(error.details) : null
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      const { code, params } = parsed as { code?: unknown; params?: unknown }
+      if (typeof code === 'string' && KEY.test(code)) {
+        const safeParams = params && typeof params === 'object' && !Array.isArray(params) ? (params as Record<string, unknown>) : {}
+        return { key: code, params: safeParams, text }
+      }
+    }
   } catch {
-    // Not JSON: no parameters.
+    // details is not JSON: an error without a code.
   }
-  return { key: message, params, text: error?.hint || message }
+  return { key: null, params: {}, text }
 }
 
-/** The text to show for a database error today (Spanish fallback for keyed errors). */
+/** The text to show for a database error without translating it. */
 export function dbErrorText(error: ErrorLike | null | undefined): string {
   return readDbError(error).text
 }

@@ -35,25 +35,27 @@ INSERT INTO public.accounts (id, user_id, name, type, currency, initial_balance,
 SELECT set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000ab","role":"authenticated"}', true);
 SET LOCAL ROLE authenticated;
 DO $$
-DECLARE m text; s text; d text; h text;
+DECLARE m text; s text; d text;
 BEGIN
   BEGIN
     PERFORM public.add_account_digits('ab000000-0000-0000-0000-000000000002', '1111');
   EXCEPTION WHEN unique_violation THEN
-    GET STACKED DIAGNOSTICS m = MESSAGE_TEXT, s = RETURNED_SQLSTATE, d = PG_EXCEPTION_DETAIL, h = PG_EXCEPTION_HINT;
+    GET STACKED DIAGNOSTICS m = MESSAGE_TEXT, s = RETURNED_SQLSTATE, d = PG_EXCEPTION_DETAIL;
   END;
-  PERFORM pg_temp.eq(m, 'ybank.account_digits_taken', 'message is the key');
+  PERFORM pg_temp.eq(m, 'Otra cuenta en esa moneda ya termina en 1111', 'message stays readable Spanish (old clients keep working)');
   PERFORM pg_temp.eq(s, '23505', 'SQLSTATE kept (callers catching by condition still work)');
-  PERFORM pg_temp.eq(d::jsonb, '{"last4": "1111"}'::jsonb, 'parameters named like the catalog placeholders');
-  PERFORM pg_temp.eq(h, 'Otra cuenta en esa moneda ya termina en 1111', 'Spanish fallback with the value');
+  PERFORM pg_temp.eq(d::jsonb, '{"code": "ybank.account_digits_taken", "params": {"last4": "1111"}}'::jsonb,
+                     'detail carries the code and parameters named like the catalog placeholders');
+  PERFORM pg_temp.eq(left(d, 16), '{"code": "ybank.', 'detail starts with the code (what ingest_bank_transaction checks)');
 
   -- A function that runs with the user's rights (save_transaction) can raise through app_error.
   BEGIN
     PERFORM public.save_transaction('{"type":"expense","account_id":"ab000000-0000-0000-0000-000000000001","amount":0}');
   EXCEPTION WHEN check_violation THEN
-    GET STACKED DIAGNOSTICS m = MESSAGE_TEXT, h = PG_EXCEPTION_HINT;
+    GET STACKED DIAGNOSTICS m = MESSAGE_TEXT, d = PG_EXCEPTION_DETAIL;
   END;
-  PERFORM pg_temp.eq(m || ' / ' || h, 'ybank.amount_must_be_positive / El monto debe ser mayor que 0', 'user-rights function raises its key');
+  PERFORM pg_temp.eq(m || ' / ' || (d::jsonb ->> 'code'), 'El monto debe ser mayor que 0 / ybank.amount_must_be_positive',
+                     'user-rights function raises its text and code');
 END $$;
 RESET ROLE;
 
@@ -62,5 +64,20 @@ DO $$ BEGIN
   PERFORM pg_temp.eq(public.ingest_reason_params('unknown sender demo-bank.test'), '{"domain": "demo-bank.test"}'::jsonb, 'with its parameter');
   PERFORM pg_temp.eq(public.ingest_reason_code('declined'), 'declined', 'codes stay codes');
 END $$;
+
+-- An email that goes to review stores the code, its parameters and the Spanish text.
+INSERT INTO public.ingestion_addresses (user_id, alias) VALUES ('00000000-0000-0000-0000-0000000000ab', 'abababababab');
+SET LOCAL ROLE service_role;
+DO $$
+DECLARE v_id uuid;
+BEGIN
+  SELECT r.email_id INTO v_id FROM public.ingestion_receive('abababababab', 'k1', 'alertas@demo-bank.test', 's', now(), 'raw/k1') r;
+  PERFORM public.ingest_bank_transaction(v_id, '{"status":"parsed","confidence":0.95,"parserVersion":"t","trace":[],
+    "event":{"eventType":"purchase","amount":"5.00","currency":"DOP","occurredOn":"2026-11-30","accountLast4":"9999"}}');
+  PERFORM pg_temp.eq((SELECT status || ' | ' || reason_code || ' | ' || reason_params::text || ' | ' || reason FROM public.inbound_emails WHERE id = v_id),
+                     'needs_review | account_not_found_by_digits | {"last4": "9999", "currency": "DOP"} | No encontramos una cuenta DOP terminada en 9999',
+                     'review reason: code, params and Spanish text');
+END $$;
+RESET ROLE;
 
 ROLLBACK;
