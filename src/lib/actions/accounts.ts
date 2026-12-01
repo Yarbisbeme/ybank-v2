@@ -6,6 +6,7 @@ import { getSmartRate } from '@/services/rates'
 import { createAccountSchema, updateAccountSchema, getFirstError, CREDIT_LIMIT_REQUIRED } from '@/lib/validation'
 import { planCardSave } from '@/lib/dual-card-form'
 import { ACCOUNT_SELECT_QUERY, fetchAccounts } from '@/lib/queries/reads'
+import { dbErrorText } from '@/shared/supabase/errors'
 
 
 
@@ -120,7 +121,7 @@ export async function createAccount(input: any) {
   .select(ACCOUNT_SELECT_QUERY)
   .single()
 
-  if (error) return { success: false, error: error.message }
+  if (error) return { success: false, error: dbErrorText(error) }
 
   return { success: true, data: JSON.parse(JSON.stringify(data)) }
 }
@@ -160,7 +161,7 @@ export async function updateAccount(accountId: string, input: any) {
   // updated_at is set by the DB trigger.
   if (Object.keys(fields).length > 0) {
     const { error } = await supabase.from('accounts').update(fields).eq('id', accountId)
-    if (error) return { success: false, error: error.message }
+    if (error) return { success: false, error: dbErrorText(error) }
   }
 
   // Balances change only when the person edited an amount (planCardSave): saving the style of
@@ -203,10 +204,10 @@ export async function updateAccount(accountId: string, input: any) {
           is_active: true,
           linked_card_id: accountId,
         })
-        if (error) return { success: false, error: error.message }
+        if (error) return { success: false, error: dbErrorText(error) }
       } else if (step === 'link_secondary' && dollar_side?.mode === 'link') {
         const { error } = await supabase.rpc('link_credit_cards', { p_primary: accountId, p_secondary: dollar_side.account_id })
-        if (error) return { success: false, error: error.message }
+        if (error) return { success: false, error: dbErrorText(error) }
       } else if (step === 'set_card_balances') {
         const usdRate = await rate()
         if (!usdRate) return { success: false, error: 'No hay tasa de cambio para calcular el disponible. Intenta más tarde.' }
@@ -217,7 +218,7 @@ export async function updateAccount(accountId: string, input: any) {
           p_debt_secondary: dollar_side?.mode === 'create' ? null : debt_secondary ?? null,
           p_usd_rate: usdRate,
         })
-        if (error) return { success: false, error: error.message }
+        if (error) return { success: false, error: dbErrorText(error) }
         adjusted = true
       } else if (step === 'set_secondary_balance') {
         const { data: side } = await supabase.from('accounts').select('id').eq('linked_card_id', accountId).single()
@@ -226,14 +227,14 @@ export async function updateAccount(accountId: string, input: any) {
           p_account_id: side.id,
           p_target: -(debt_secondary as number),
         })
-        if (error) return { success: false, error: error.message }
+        if (error) return { success: false, error: dbErrorText(error) }
         adjusted = adjusted || adjustmentId !== null
       } else if (step === 'set_available') {
         const { data: adjustmentId, error } = await supabase.rpc('set_account_available', {
           p_account_id: accountId,
           p_available: available_balance as number,
         })
-        if (error) return { success: false, error: error.message }
+        if (error) return { success: false, error: dbErrorText(error) }
         adjusted = adjustmentId !== null
       }
     }
@@ -274,6 +275,6 @@ export async function archiveAccount(accountId: string) {
 
     return { success: true, data }
   } catch (error: any) {
-    return { success: false, error: error.message }
+    return { success: false, error: dbErrorText(error) }
   }
 }
