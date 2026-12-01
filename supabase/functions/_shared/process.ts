@@ -21,13 +21,23 @@ export interface ProcessDeps {
   download(path: string): Promise<Uint8Array>
   ingest(emailId: string, result: ParseResult, msgId: number): Promise<string>
   reportError(emailId: string, message: string): Promise<void>
+  /** Deletes the stored raw email. */
+  remove(path: string): Promise<void>
 }
 
 export interface BatchSummary {
   read: number
   statuses: Record<string, number>
   errors: number
+  /** Raw emails that had to be deleted and could not be (they are logged by the caller). */
+  discardErrors?: number
 }
+
+/**
+ * Emails YBank must not keep once classified: an access notice can carry a temporary password
+ * ("Tu clave temporal es: …"). The verdict is stored; the raw email is deleted.
+ */
+export const DISCARD_RAW_REASONS: ReadonlySet<string> = new Set(['security_notice'])
 
 export async function processBatch(deps: ProcessDeps, adapters: readonly BankAdapter[], qty = 10): Promise<BatchSummary> {
   const batch = await deps.readBatch(qty)
@@ -38,6 +48,12 @@ export async function processBatch(deps: ProcessDeps, adapters: readonly BankAda
       const { result } = await parseEmail(raw, adapters)
       const status = await deps.ingest(item.email_id, result, item.msg_id)
       summary.statuses[status] = (summary.statuses[status] ?? 0) + 1
+      if (result.status === 'ignored' && result.reason && DISCARD_RAW_REASONS.has(result.reason)) {
+        // Already classified: a failed delete must not turn the email into an error.
+        await deps.remove(item.storage_path).catch(() => {
+          summary.discardErrors = (summary.discardErrors ?? 0) + 1
+        })
+      }
     } catch (error) {
       summary.errors += 1
       const message = error instanceof Error ? error.message : String(error)
