@@ -93,6 +93,8 @@ function buildTransaction(v: z.infer<typeof saveTransactionSchema>): { tx: Json 
     return {
         tx: {
             id: v.id ?? null,
+            // Only for a new movement: save_transaction returns the existing one on a retry.
+            client_id: v.id ? null : v.clientId ?? null,
             type: v.type,
             account_id: v.accountId,
             transfer_to_account_id: destination,
