@@ -39,7 +39,14 @@ Como offline solo **creamos** (no editamos ni borramos datos que ya existen en e
 
 Lo que sí hacemos desde el día 1, y sirve igual para ambas opciones:
 
-1. **IDs generados en el cliente** (`crypto.randomUUID()`). La RPC `save_transaction` hace `INSERT … ON CONFLICT (id) DO NOTHING`, así que reintentar es seguro (idempotente).
+1. **IDs generados en el cliente** (`crypto.randomUUID()`). La RPC `save_transaction` hace `INSERT … ON CONFLICT (id) DO NOTHING`, así que reintentar es seguro (idempotente). ✅ **Backend listo** (`20261201260000_save_transaction_client_id.sql`): el campo nuevo `client_id` significa "crear con este id"; `id` sigue significando "editar". Escenarios (pruebas: `supabase/tests/save_transaction_client_id.test.sql`):
+   - **C1** *Dado* un movimiento nuevo con `client_id`, *entonces* se crea con ese id y el saldo se mueve una vez.
+   - **C2** *Cuando* el mismo guardado llega otra vez (la respuesta se perdió), *entonces* devuelve el mismo movimiento: ninguno nuevo, el saldo no cambia.
+   - **C3** Una transferencia reintentada no duplica sus partidas ni acredita dos veces el destino.
+   - **C4** Editar sigue funcionando con `id`.
+   - **C5** El id de un movimiento de **otra persona** se rechaza (`ybank.client_id_taken`) sin tocar nada.
+   - **C6** Un `client_id` mal formado (`ybank.invalid_client_id`) o junto con `id` (`ybank.client_id_with_id`) se rechaza.
+   - Falta en la app: generar el id al crear y guardarlo con el movimiento en la cola sin conexión (`clientId` en `saveTransaction`).
 2. **Columnas `updated_at` y `deleted_at`** en las tablas sincronizables. Permiten bajar cambios incrementales y saber qué se borró.
 3. **El servidor es la fuente de verdad del saldo.** Offline, el cliente muestra un "saldo proyectado" = saldo confirmado ± transacciones pendientes, con un indicador visual.
 
