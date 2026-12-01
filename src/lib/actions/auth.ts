@@ -7,6 +7,7 @@ import { publicEnv } from '@/shared/config/env';
 import { PROFILE_COLUMNS } from '@/lib/profile-columns';
 import { headers } from 'next/headers';
 import { resolveOrigin } from '@/shared/config/origin';
+import { getLocale } from 'next-intl/server';
 
 /** Auth redirects must return to the site the user is on (prod, preview or local). */
 async function authCallbackUrl(): Promise<string> {
@@ -106,6 +107,9 @@ export async function completeOnboarding(input: unknown) {
       account_name: formData.accountName,
       institution_id: formData.institutionId,
       initial_balance: formData.initialBalance,
+      // The language the person was using while signing up (cookie or browser); the DB keeps
+      // 'es' or 'en' and ignores anything else.
+      language: await getLocale(),
     },
   });
   if (error) return { success: false, error: error.message };

@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import { getTranslations } from 'next-intl/server';
 import { getInstitutions } from '@/lib/actions/institutions';
 import { createSupabaseClient } from '@/lib/supabase/createServerClient';
 import { YMark } from '@/components/atoms';
@@ -16,6 +17,7 @@ export default async function OnboardingPage() {
 
   const hasName = Boolean(user?.user_metadata?.full_name);
   const institutions = await getInstitutions();
+  const t = await getTranslations('onboarding');
   const needsPassword = !user?.app_metadata?.providers?.includes('email');
 
   return (
@@ -26,9 +28,9 @@ export default async function OnboardingPage() {
 
       <div className="w-full max-w-md flex flex-col gap-6">
         <div className="text-center flex flex-col gap-1.5">
-          <h1 className="title-l text-ink">Configura tu cuenta</h1>
+          <h1 className="title-l text-ink">{t('title')}</h1>
           <p className="body text-ink-2">
-            Solo tomará un minuto dejar YBank listo.
+            {t('subtitle')}
           </p>
         </div>
 
