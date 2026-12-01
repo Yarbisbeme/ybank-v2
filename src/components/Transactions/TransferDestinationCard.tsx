@@ -39,7 +39,8 @@ export function TransferDestinationCard({
   const t = useTranslations('inbox');
   const confirm = useConfirmInboundEmail();
   const [sourceId, setSourceId] = useState(confirmation.sourceAccountId);
-  const [destinationId, setDestinationId] = useState('');
+  // The DB's suggestion (#136) comes already chosen; recording still takes the person's tap.
+  const [destinationId, setDestinationId] = useState(confirmation.suggestedAccountId);
   const [choice, setChoice] = useState<'own' | 'other' | null>(null);
 
   const sameCurrency = accounts.filter((a) => a.is_active !== false && a.currency === confirmation.currency);
@@ -49,6 +50,8 @@ export function TransferDestinationCard({
   const askSource = confirmation.sourceAccountId === '';
   const selectedSourceName =
     accounts.find((a) => a.id === sourceId)?.name || confirmation.sourceAccountName;
+  const showingSuggestion =
+    Boolean(confirmation.suggestedAccountId) && destinationId === confirmation.suggestedAccountId;
 
   const record = (destination: string | null) => {
     setChoice(destination ? 'own' : 'other');
@@ -92,11 +95,17 @@ export function TransferDestinationCard({
       <div className="flex flex-col gap-3 border-t border-dashed border-line-strong pt-3">
         <div className="flex flex-col gap-1">
           <p className="body-strong text-ink">
-            {selectedSourceName
-              ? t('destination.question', { source: selectedSourceName })
-              : t('destination.questionNoSource')}
+            {showingSuggestion
+              ? t('destination.questionSuggested', { account: confirmation.suggestedAccountName })
+              : selectedSourceName
+                ? t('destination.question', { source: selectedSourceName })
+                : t('destination.questionNoSource')}
           </p>
-          <p className="small text-ink-2">{t('destination.hint')}</p>
+          <p className="small text-ink-2">
+            {showingSuggestion && selectedSourceName
+              ? t('destination.hintSuggested', { source: selectedSourceName })
+              : t('destination.hint')}
+          </p>
         </div>
 
         {askSource ? (

@@ -16,7 +16,7 @@ function createAccount(name: string, bankCode: string, balance: number) {
     returning id`).split('\n')[0]
 }
 
-function seedUnknownDestination(amount: string, date: string) {
+function seedUnknownDestination(amount: string, date: string, extra: Record<string, string> = {}) {
   const dedupe = `e2e-dest-unknown-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
   const event = {
     eventType: 'transfer_out',
@@ -25,7 +25,7 @@ function seedUnknownDestination(amount: string, date: string) {
     currency: 'DOP',
     occurredOn: date,
   }
-  const params = { sourceAccountId: sourceId, sourceAccountName: SOURCE }
+  const params = { sourceAccountId: sourceId, sourceAccountName: SOURCE, ...extra }
   return sql(`insert into inbound_emails (user_id, dedupe_key, storage_path, status, reason, reason_code, reason_params, subject, event, received_at)
     values ('${userId}', '${dedupe}', 'e2e/${dedupe}.eml', 'needs_review',
             'El correo no dice a dónde fue la transferencia: dinos si fue a una cuenta tuya o a un tercero',
@@ -162,6 +162,51 @@ test.describe.serial('Buzón → Transferencias propias ACH (E1-E5)', () => {
     const txId = sql(`select transaction_id from inbound_emails where id = '${outEmailId}'`)
     expect(sql(`select transfer_kind from transactions where id = '${txId}'`)).toBe('third_party')
     expect(Number(sql(`select count(*) from transaction_items where transaction_id = '${txId}' and (tax_rule_id is not null or name like 'Comisión DGII%')`))).toBeGreaterThan(0)
+  })
+
+  // #136: the DB suggests the own account this source most often transferred to.
+  test('con sugerencia: "¿A tu cuenta …?" ya elegida; un toque la anota entre mis cuentas, sin DGII', async ({ page }) => {
+    const balance = (id: string) => Number(sql(`select current_balance from accounts where id = '${id}'`))
+    const [sourceBefore, destBefore] = [balance(sourceId), balance(destId)]
+    const outEmailId = seedUnknownDestination('700.00', '2026-12-01', { suggestedAccountId: destId, suggestedAccountName: DEST })
+    await openInbox(page)
+    const card = inbox(page).locator(`[data-review-id="${outEmailId}"]`)
+    await expect(card.getByText(`¿A tu cuenta ${DEST}?`)).toBeVisible()
+    await expect(card.getByRole('combobox')).toHaveValue(new RegExp(DEST))
+    await snap(page, '32-destination-suggested', [])
+    expect(sql(`select status from inbound_emails where id = '${outEmailId}'`), 'only a suggestion').toBe('needs_review')
+
+    await card.getByRole('button', { name: 'A mi cuenta' }).click()
+    await expect(page.getByText('Anotado como traspaso entre tus cuentas.')).toBeVisible()
+    await expect.poll(() => sql(`select status from inbound_emails where id = '${outEmailId}'`)).toBe('recorded')
+    const txId = sql(`select transaction_id from inbound_emails where id = '${outEmailId}'`)
+    expect(sql(`select transfer_to_account_id from transactions where id = '${txId}'`)).toBe(destId)
+    expect(sql(`select transfer_kind from transactions where id = '${txId}'`)).not.toBe('third_party')
+    await expect.poll(() => balance(sourceId)).toBe(sourceBefore - 700)
+    expect(balance(destId)).toBe(destBefore + 700)
+  })
+
+  test('con sugerencia, elijo otra de mis cuentas: se anota la que elegí', async ({ page }) => {
+    const other = createAccount('Popular QA ach', 'popular', 0)
+    try {
+      const outEmailId = seedUnknownDestination('50.00', '2026-12-01', { suggestedAccountId: destId, suggestedAccountName: DEST })
+      await openInbox(page)
+      const card = inbox(page).locator(`[data-review-id="${outEmailId}"]`)
+      const select = card.getByRole('combobox')
+      await select.click()
+      await select.fill('Popular QA')
+      await page.getByRole('option').filter({ hasText: 'Popular QA ach' }).first().click()
+      await expect(card.getByText(`¿A tu cuenta ${DEST}?`)).toHaveCount(0)
+      await card.getByRole('button', { name: 'A mi cuenta' }).click()
+
+      await expect.poll(() => sql(`select status from inbound_emails where id = '${outEmailId}'`)).toBe('recorded')
+      const txId = sql(`select transaction_id from inbound_emails where id = '${outEmailId}'`)
+      expect(sql(`select transfer_to_account_id from transactions where id = '${txId}'`)).toBe(other)
+    } finally {
+      sql(`delete from inbound_emails where transaction_id in (select id from transactions where transfer_to_account_id = '${other}')`)
+      sql(`delete from transactions where transfer_to_account_id = '${other}'`)
+      sql(`delete from accounts where id = '${other}'`)
+    }
   })
 
   test('en inglés: muestra los textos y botones traducidos sin fugas en español', async ({ page }) => {

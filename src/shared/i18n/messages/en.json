@@ -986,6 +986,8 @@
       "label": "Destination unknown",
       "question": "Where did this transfer from {source} go?",
       "questionNoSource": "Where did this transfer go?",
+      "questionSuggested": "To your account {account}?",
+      "hintSuggested": "It is the account you transfer to most from {source}. If it went to someone else, it records with DGII tax.",
       "hint": "Your bank didn't name a destination. If it went to someone else, it records with DGII tax.",
       "to": "Destination account",
       "chooseAccount": "Choose one of your accounts...",

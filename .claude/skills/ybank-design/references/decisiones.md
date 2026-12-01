@@ -11,6 +11,7 @@ una decisión nueva, se agrega aquí (fecha, decisión, por qué).
 | 2026-11 | **Sin count-up** en saldos | Mostraba 180 → 0 → 180 al ir de Inicio a una cuenta |
 | 2026-11 | Cambio entre páginas suave, no abrupto (View Transitions) | El salto se sentía brusco |
 | 2026-11 | La tarjeta "vuela" entre Inicio y Cuentas (en ambos sentidos) | Continuidad: es el mismo objeto |
+| 2026-12-01 | **Ir a Cuentas desde el menú no hace volar ninguna tarjeta.** Solo vuela la tarjeta que se tocó (y la que vuelve) | Tocar una tarjeta es abrir ese objeto; el menú solo navega: animar una tarjeta que no tocaste es animar una presencia (spec `09`) |
 | 2026-11 | Listas: filas que entran escalonadas, resaltado del movimiento nuevo, colapso al borrar; pulsación al 97 % en ambas pantallas | Aprobado en el Preview |
 | 2026-11 | Efecto en intensidad **media** | La sutil no se notaba en el Preview |
 | 2026-11 | Inspeccionar tarjeta en móvil: mantener pulsado, se agranda, se inclina con el dedo, se queda hasta tocar; tamaños y contenido no cambian; movimiento no mecánico | Historia de usuario del dueño y sus correcciones |
