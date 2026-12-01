@@ -8,7 +8,8 @@ export interface AccountMonthSummary {
 }
 
 export interface AccountBarModel {
-  label: string;
+  /** Key of accounts.bar.* (each client words it). */
+  labelKey: 'creditUsage' | 'monthSpend';
   isCreditCard: boolean;
   creditUsed: number;
   creditLimit: number;
@@ -69,7 +70,7 @@ export function computeAccountBarModel(
     percent >= 75 ? 'debit' : percent >= 30 ? 'pending' : 'credit';
 
   return {
-    label: isCreditCard ? 'Uso de límite' : 'Gastos este mes',
+    labelKey: isCreditCard ? 'creditUsage' : 'monthSpend',
     isCreditCard,
     creditUsed,
     creditLimit,

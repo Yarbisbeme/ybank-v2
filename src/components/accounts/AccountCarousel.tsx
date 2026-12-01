@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from '@teispace/next-themes';
+import { useTranslations } from 'next-intl';
 import { ChevronLeft, ChevronRight, CreditCard, Plus } from 'lucide-react';
 import type { Account } from '@/types';
 import {
@@ -65,7 +66,7 @@ export default function AccountCarousel({
   activeAccountId,
   onActiveAccountChange,
   onActiveCardClick,
-  title = 'Tus tarjetas',
+  title,
   showFooterSummary = true,
   layoutMode = 'responsive',
   sideContent,
@@ -86,6 +87,8 @@ export default function AccountCarousel({
   // Inicio that is the card just tapped to open it, or the card coming back from
   // Cuentas; Cuentas always names the card in hand.
   const isDesktop = useMediaQuery(MD_UP);
+  const t = useTranslations('cards');
+  const tAccounts = useTranslations('accounts');
   const openingAccountId = useCardContinuityStore((s) => s.openingAccountId);
   const markOpening = useCardContinuityStore((s) => s.markOpening);
   const clearOpening = useCardContinuityStore((s) => s.clearOpening);
@@ -241,7 +244,7 @@ export default function AccountCarousel({
   if (isLoadingAccounts || isLoadingProfile) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        <Skeleton variant="card" label="Cargando cuentas" />
+        <Skeleton variant="card" label={t('loading')} />
         <Skeleton variant="card" className="hidden md:block" />
       </div>
     );
@@ -252,15 +255,15 @@ export default function AccountCarousel({
       <div className="rounded-panel border border-line bg-surface p-4">
         <EmptyState
           icon={<CreditCard size={24} strokeWidth={2} />}
-          title="Aún no tienes cuentas registradas"
-          description="Agrega tu cuenta bancaria, tarjeta o efectivo para empezar."
+          title={t('emptyRegisteredTitle')}
+          description={t('emptyRegisteredBody')}
           action={
             <Button
               variant="primary"
               leftIcon={<Plus size={16} strokeWidth={2} />}
               onClick={() => openModal('account')}
             >
-              Diseñar tarjeta
+              {t('design')}
             </Button>
           }
         />
@@ -309,7 +312,7 @@ export default function AccountCarousel({
   return (
     <>
       <section
-        aria-label="Tus tarjetas"
+        aria-label={t('yourCards')}
         data-tour={isStackOnly ? 'accounts-stage' : undefined}
       style={{
         backgroundColor: hexToWash(activeColor ?? '', getCardWashAlpha(isDark)),
@@ -327,17 +330,17 @@ export default function AccountCarousel({
             : 'flex flex-wrap items-center justify-between gap-3 md:px-6'
         }
       >
-        <h2 className="title text-ink">{title}</h2>
+        <h2 className="title text-ink">{title ?? t('yourCards')}</h2>
 
         <div className="flex items-center gap-2">
           <Button
             size="sm"
             variant="secondary"
             leftIcon={<Plus size={15} strokeWidth={2} />}
-            aria-label="Diseñar nueva tarjeta"
+            aria-label={t('designNew')}
             onClick={() => openModal('account')}
           >
-            Nueva
+            {t('new')}
           </Button>
 
           {!isStackOnly ? (
@@ -345,7 +348,7 @@ export default function AccountCarousel({
               <IconButton
                 size="sm"
                 variant="surface"
-                aria-label="Tarjeta anterior"
+                aria-label={t('previous')}
                 disabled={safeIndex === 0}
                 onClick={() => stepActive(-1)}
               >
@@ -354,7 +357,7 @@ export default function AccountCarousel({
               <IconButton
                 size="sm"
                 variant="surface"
-                aria-label="Tarjeta siguiente"
+                aria-label={t('next')}
                 disabled={safeIndex === sortedAccounts.length - 1}
                 onClick={() => stepActive(1)}
               >
@@ -465,7 +468,7 @@ export default function AccountCarousel({
                   ) : null}
                   {activeAccount.include_in_net_worth === false ? (
                     <span className="rounded-chip border border-line bg-surface-sunk px-2 py-0.5 nav text-ink-2">
-                      Fuera del capital
+                      {tAccounts('outsideCapital')}
                     </span>
                   ) : null}
                 </div>
@@ -473,7 +476,7 @@ export default function AccountCarousel({
                 <div className="shrink-0 flex items-center gap-2.5">
                   <div
                     role="meter"
-                    aria-label={barModel.label}
+                    aria-label={tAccounts(`bar.${barModel.labelKey}`)}
                     aria-valuenow={barModel.percent}
                     aria-valuemin={0}
                     aria-valuemax={100}
@@ -495,10 +498,10 @@ export default function AccountCarousel({
             ) : (
               <div className="min-h-10 md:min-h-8 flex items-center justify-between gap-4 small">
                 <div className="min-w-0 flex flex-wrap items-center gap-2">
-                  <span className="text-ink-2">{barModel.label}</span>
+                  <span className="text-ink-2">{tAccounts(`bar.${barModel.labelKey}`)}</span>
                   {activeAccount.include_in_net_worth === false ? (
                     <span className="rounded-chip border border-line bg-surface-sunk px-2 py-0.5 nav text-ink-2">
-                      Fuera del capital
+                      {tAccounts('outsideCapital')}
                     </span>
                   ) : null}
                 </div>
@@ -511,11 +514,11 @@ export default function AccountCarousel({
                         currency: activeAccount.currency,
                       })}{' '}
                       <span className="text-ink-2">
-                        · {barModel.monthCount} mov.
+                        · {tAccounts('bar.movesCount', { count: barModel.monthCount })}
                       </span>
                     </span>
                   ) : (
-                    <span className="text-ink-2">Sin gastos este mes</span>
+                    <span className="text-ink-2">{tAccounts('bar.noSpend')}</span>
                   )}
                 </div>
               </div>

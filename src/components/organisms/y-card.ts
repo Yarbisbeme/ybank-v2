@@ -136,20 +136,19 @@ export function hexToWash(hex: string, alpha = 0.12): string {
 }
 
 /** Maps account types to clear Spanish labels (closes U1: savings is never DEBIT). */
-export function getAccountTypeLabel(type: AccountType | string | undefined | null): string {
+export type AccountTypeKey = 'savings' | 'checking' | 'credit_card' | 'cash' | 'investment' | 'other';
+
+/** Key of accounts.types.* for an account type (each client words it in its language). */
+export function accountTypeKey(type: AccountType | string | undefined | null): AccountTypeKey {
   switch (type) {
     case 'savings':
-      return 'Ahorro';
     case 'checking':
-      return 'Corriente';
     case 'credit_card':
-      return 'Crédito';
     case 'cash':
-      return 'Efectivo';
     case 'investment':
-      return 'Inversión';
+      return type;
     default:
-      return 'Cuenta';
+      return 'other';
   }
 }
 

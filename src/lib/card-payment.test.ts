@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   defaultPaySide,
-  dueLabel,
+  dueStatus,
   nextPaymentView,
   payOptions,
   type CardCycleRow,
@@ -96,13 +96,13 @@ describe('nextPaymentView', () => {
   })
 })
 
-describe('dueLabel', () => {
+describe('dueStatus (worded by each client: accounts.due.*)', () => {
   it('speaks in days, like people do', () => {
-    expect(dueLabel(6)).toBe('Vence en 6 días')
-    expect(dueLabel(1)).toBe('Vence mañana')
-    expect(dueLabel(0)).toBe('Vence hoy')
-    expect(dueLabel(-1)).toBe('Venció ayer')
-    expect(dueLabel(-3)).toBe('Venció hace 3 días')
+    expect(dueStatus(6)).toEqual({ key: 'inDays', days: 6 })
+    expect(dueStatus(1)).toEqual({ key: 'tomorrow', days: 1 })
+    expect(dueStatus(0)).toEqual({ key: 'today', days: 0 })
+    expect(dueStatus(-1)).toEqual({ key: 'yesterday', days: 1 })
+    expect(dueStatus(-3)).toEqual({ key: 'overdue', days: 3 })
   })
 })
 
@@ -116,9 +116,9 @@ describe('Pagar: options and defaults', () => {
 
   it('Mínimo · Al corte · Todo with the amount of each for the chosen side', () => {
     expect(payOptions('primary', cycle(), summary())).toEqual([
-      { option: 'minimum', label: 'Mínimo', amount: 600 },
-      { option: 'statement', label: 'Al corte', amount: 12000 },
-      { option: 'total', label: 'Todo', amount: 15000 },
+      { option: 'minimum', amount: 600 },
+      { option: 'statement', amount: 12000 },
+      { option: 'total', amount: 15000 },
     ])
     expect(payOptions('secondary', cycle(), summary()).map((o) => o.amount)).toEqual([15, 140, 180])
   })

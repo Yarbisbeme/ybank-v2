@@ -46,8 +46,16 @@ describe('i18n catalogs', () => {
       for (const key of source) {
         const message = messageAt(CATALOGS[locale] as Tree, key)
         expect(message.trim(), `${locale}.${key} is empty`).not.toBe('')
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- keys are checked at runtime here
-        t(key as any, sampleValues(message))
+        // Rich messages (<strong>…</strong>) need a function per tag, as the screens pass them.
+        const tags = [...message.matchAll(/<(\w+)>/g)].map((m) => m[1])
+        if (tags.length > 0) {
+          const handlers = Object.fromEntries(tags.map((tag) => [tag, (chunks: string) => chunks]))
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- keys are checked at runtime here
+          t.markup(key as any, { ...sampleValues(message), ...handlers })
+        } else {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- keys are checked at runtime here
+          t(key as any, sampleValues(message))
+        }
       }
       expect(errors).toEqual([])
     })

@@ -58,6 +58,19 @@ test.describe.serial('Idioma de la app', () => {
     await expect(page.getByText(/Tienes en total|Salud financiera|Actividad reciente|En qué se fue/)).toHaveCount(0)
   })
 
+  test('Cuentas en inglés: tarjetas, resumen del mes y nada en español', async ({ page }) => {
+    await signIn(page)
+    // A fresh browser switches to the profile's language once (a reload); then navigate.
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    await page.goto('/accounts')
+    await expect(page.getByRole('heading', { name: 'Your cards' }).filter({ visible: true }).first()).toBeVisible()
+    const month = new Intl.DateTimeFormat('en-US', { month: 'long', timeZone: 'America/Santo_Domingo' }).format(new Date())
+    await expect(page.getByText(new RegExp(`^(Money in|Spending) · ${month}$`)).filter({ visible: true }).first()).toBeVisible()
+    await expect(
+      page.getByText(/Tus tarjetas|Entradas ·|Salidas ·|Consumos ·|Requiere tu atención|Próximo pago|Sin movimientos en esta cuenta/),
+    ).toHaveCount(0)
+  })
+
   test('en otro navegador (sin cookie) arranca en el idioma del perfil', async ({ browser }) => {
     const context = await browser.newContext({ locale: 'es-DO' })
     const page = await context.newPage()
@@ -69,6 +82,7 @@ test.describe.serial('Idioma de la app', () => {
 
   test('vuelvo a Español: todo vuelve', async ({ page }) => {
     await signIn(page)
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
     await page.goto('/settings')
     await page.getByRole('tab', { name: 'Profile' }).click()
     await page.getByRole('radiogroup', { name: 'Choose language' }).getByRole('radio', { name: 'Español' }).click()
