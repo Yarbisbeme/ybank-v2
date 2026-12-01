@@ -333,6 +333,37 @@
   }
 }
 
+@keyframes ymark-welcome {
+  0% {
+    opacity: 0;
+    transform: translateY(4px) scale(0.88);
+  }
+
+  65% {
+    opacity: 1;
+    transform: translateY(-1px) scale(1.04);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ymark-welcome-leaf {
+  0% {
+    transform: rotate(12deg) scale(0.9);
+  }
+
+  55% {
+    transform: rotate(-6deg) scale(1.05);
+  }
+
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+}
+
 @keyframes leaf-wave-drift {
   0% {
     transform: translateX(0);
@@ -369,6 +400,16 @@
   transform-box: fill-box;
   transform-origin: center;
   animation: ymark-loop 1.8s var(--ease-standard) infinite;
+}
+
+.animate-ymark-welcome {
+  animation: ymark-welcome 680ms var(--ease-standard) both;
+}
+
+.animate-ymark-welcome .ymark-leaf-small {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ymark-welcome-leaf 780ms var(--ease-standard) both;
 }
 
 .animate-leaf-wave {

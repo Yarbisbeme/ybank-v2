@@ -78,6 +78,7 @@ export function DashboardShell({
   const { theme, setTheme } = useTheme();
 
   const isHydrated = useSyncExternalStore(emptySubscribe, () => true, () => false);
+  const [playWelcome, setPlayWelcome] = useState(true);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -93,6 +94,13 @@ export function DashboardShell({
   const accounts = liveAccounts ?? initialData.accounts;
   const categories = liveCategories ?? initialData.categories;
   const tags = liveTags ?? initialData.tags;
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setPlayWelcome(false);
+    }, 850);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -221,7 +229,7 @@ export function DashboardShell({
                   ? 'flex-1 overflow-y-auto overflow-x-hidden px-0 pt-0 pb-24 lg:pb-12 flex flex-col'
                   : isAccounts
                     ? 'flex-1 overflow-y-auto overflow-x-hidden px-5 md:px-6 lg:px-10 pt-0 md:pt-5 lg:pt-6 pb-24 lg:pb-12 flex flex-col'
-                    : 'flex-1 overflow-y-auto overflow-x-hidden px-5 md:px-6 lg:px-10 pt-4 md:pt-5 lg:pt-6 pb-24 lg:pb-12 flex flex-col'
+                    : 'flex-1 overflow-y-auto overflow-x-hidden px-5 md:px-6 lg:px-10 pt-3 md:pt-5 lg:pt-6 pb-24 lg:pb-12 flex flex-col'
               }
             >
               {!showTopHeader ? (
@@ -243,11 +251,11 @@ export function DashboardShell({
                 </div>
               ) : (
               <header
-                className={`y2-vt-header mx-auto mb-3 md:mb-7 ${
+                className={`y2-vt-header mx-auto mb-2 md:mb-7 ${
                   isAccounts ? 'hidden md:flex' : 'flex'
-                } w-full max-w-6xl flex-wrap items-center justify-between gap-4`}
+                } w-full max-w-6xl flex-nowrap items-center justify-between gap-3 md:gap-4`}
               >
-                <div className="flex items-center gap-3 min-w-0">
+                <div className="flex items-center gap-2.5 md:gap-3 min-w-0">
                   <IconButton
                     variant="surface"
                     size="md"
@@ -261,22 +269,29 @@ export function DashboardShell({
                   <Link
                     href="/settings"
                     aria-label={t('header.profileLink')}
-                    className="lg:hidden flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-ink text-canvas label focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+                    className="hidden md:flex lg:hidden h-10 w-10 shrink-0 items-center justify-center rounded-control bg-ink text-canvas label focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
                   >
                     {userInitials}
                   </Link>
 
+                  <YMark
+                    size={22}
+                    tone="action"
+                    animation={playWelcome ? 'welcome' : 'none'}
+                    className="md:hidden"
+                  />
+
                     <div className="flex flex-col min-w-0">
-                      <h1 className="title lg:title-l text-ink truncate">
+                      <h1 className="title-s sm:title lg:title-l text-ink truncate">
                         {t('header.greeting', { name: firstName })}
                       </h1>
-                      <p className="small text-ink-2 capitalize truncate">
+                      <p className="hidden md:block small text-ink-2 capitalize truncate">
                         {todayLabel}
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex items-center gap-2 md:gap-2.5 shrink-0">
                     <button
                       type="button"
                       onClick={() => setIsSearchOpen(true)}
@@ -309,6 +324,7 @@ export function DashboardShell({
                             : t('header.themeToDark')
                         }
                         onClick={handleToggleTheme}
+                        className="hidden md:inline-flex"
                       >
                         {theme === 'dark' ? (
                           <Sun size={18} strokeWidth={2} />

@@ -203,6 +203,7 @@
       "appearance": "Apariencia",
       "goals": "Metas",
       "emails": "Correos del banco",
+      "emailsShort": "Correos",
       "profile": "Perfil"
     },
     "language": {

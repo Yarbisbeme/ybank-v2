@@ -1,7 +1,7 @@
 import { cn } from '@/lib/utils';
 
 export type YMarkTone = 'action' | 'ink' | 'white' | 'current';
-export type YMarkAnimation = 'none' | 'brote' | 'logro' | 'loop';
+export type YMarkAnimation = 'none' | 'brote' | 'logro' | 'loop' | 'welcome';
 
 export interface YMarkProps {
   tone?: YMarkTone;
@@ -24,6 +24,7 @@ const ANIMATION_CLASSES: Record<YMarkAnimation, string> = {
   brote: 'animate-ymark-brote',
   logro: 'animate-ymark-logro',
   loop: 'animate-ymark-loop',
+  welcome: 'animate-ymark-welcome',
 };
 
 /** Official two-leaf YBank mark and optional "YBank" wordmark lockup. */
@@ -57,11 +58,14 @@ export function YMark({
         fill="currentColor"
         d="M794.0 223.0 C945.6 309.2 812.3 573.2 653.0 495.0 C779.6 445.3 798.8 347.3 794.0 223.0Z"
       />
-      <g transform="rotate(-15 700 350)" className="ymark-leaf-small">
-        <path
-          fill="currentColor"
-          d="M651.0 223.0 C640.3 321.5 731.3 334.4 696.0 430.0 C803.7 374.2 754.0 245.0 651.0 223.0Z"
-        />
+      {/* Keep SVG base rotation separate so CSS keyframes on .ymark-leaf-small do not snap when ending. */}
+      <g transform="rotate(-15 700 350)">
+        <g className="ymark-leaf-small">
+          <path
+            fill="currentColor"
+            d="M651.0 223.0 C640.3 321.5 731.3 334.4 696.0 430.0 C803.7 374.2 754.0 245.0 651.0 223.0Z"
+          />
+        </g>
       </g>
     </svg>
   );
