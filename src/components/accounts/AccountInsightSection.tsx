@@ -115,9 +115,16 @@ export default function AccountInsightSection() {
       {metrics.isCreditCard ? (
         <div className="flex flex-col justify-between gap-2 min-h-30">
           <div className="flex flex-col gap-1.5">
-            <span className="small text-ink-2">
-              Consumos · {metrics.monthLabel}
-            </span>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="small text-ink-2">
+                Consumos · {metrics.monthLabel}
+              </span>
+              {activeAccount.include_in_net_worth === false ? (
+                <span className="rounded-chip border border-line bg-surface-sunk px-2 py-0.5 nav text-ink-2">
+                  Fuera del capital
+                </span>
+              ) : null}
+            </div>
 
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <Money
@@ -166,9 +173,16 @@ export default function AccountInsightSection() {
         <>
           <div className="md:hidden flex flex-col justify-between gap-2 min-h-30">
             <div className="flex flex-col gap-1.5">
-              <span className="small text-ink-2">
-                Entradas · {metrics.monthLabel}
-              </span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="small text-ink-2">
+                  Entradas · {metrics.monthLabel}
+                </span>
+                {activeAccount.include_in_net_worth === false ? (
+                  <span className="rounded-chip border border-line bg-surface-sunk px-2 py-0.5 nav text-ink-2">
+                    Fuera del capital
+                  </span>
+                ) : null}
+              </div>
               <Money
                 value={metrics.monthInflow}
                 currency={activeAccount.currency}
@@ -229,7 +243,14 @@ export default function AccountInsightSection() {
               </div>
             </div>
 
-            <p className="small text-ink-2 truncate">{lastMovementText}</p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="small text-ink-2 truncate">{lastMovementText}</p>
+              {activeAccount.include_in_net_worth === false ? (
+                <span className="rounded-chip border border-line bg-surface-sunk px-2 py-0.5 nav text-ink-2 shrink-0">
+                  Fuera del capital
+                </span>
+              ) : null}
+            </div>
           </div>
         </>
       )}

@@ -5,7 +5,11 @@ import type { Account } from '@/types';
 import { useAccounts } from '@/hooks/useCatalogs';
 import { useDashboardSpending } from '@/hooks/useMetrics';
 import { monthSpendTotals } from '@/lib/spending';
-import { combineTotals, netWorthEntries } from '@/lib/currency-totals';
+import {
+  combineTotals,
+  netWorthEntries,
+  partitionNetWorthAccounts,
+} from '@/lib/currency-totals';
 import { useYBankStore } from '@/store/useYBankStore';
 import { useCurrencyPreference } from '@/hooks/useCurrencyPreference';
 import {
@@ -39,17 +43,23 @@ export default function HeroBalance() {
   // Complete figures from Postgres (the table only holds one page of movements).
   const { data: spendingRows = [], isLoading: isLoadingTx, window: spendWindow } = useDashboardSpending();
 
+  const { included: capitalAccounts, excluded: excludedAccounts } = useMemo(
+    () => partitionNetWorthAccounts(accounts),
+    [accounts],
+  );
+
   useEffect(() => {
     if (isLoadingAccs || accounts.length === 0) {
       return;
     }
 
+    const pool = capitalAccounts.length > 0 ? capitalAccounts : accounts;
     const focusAccount =
-      accounts.find(
+      pool.find(
         (a: Account) => a.id === useYBankStore.getState().preferredAccountId,
       ) ||
-      accounts.find((a: Account) => a.type !== 'credit_card') ||
-      accounts[0];
+      pool.find((a: Account) => a.type !== 'credit_card') ||
+      pool[0];
 
     const institutionId = focusAccount?.institution_id;
 
@@ -59,16 +69,24 @@ export default function HeroBalance() {
     ) {
       updateRateContext(institutionId);
     }
-  }, [accounts, isLoadingAccs, preferredRate, updateRateContext]);
+  }, [accounts, capitalAccounts, isLoadingAccs, preferredRate, updateRateContext]);
 
     // Converted only with a real rate, never 1:1; debts subtract, money in favour does not.
-    const { total, savingsCount, liquidCount } = useMemo(
+    const {
+      total,
+      savingsCount,
+      liquidCount,
+      includedVisibleCount,
+      excludedVisibleCount,
+    } = useMemo(
       () => ({
         total: combineTotals(netWorthEntries(accounts, includeCredit), currency, preferredRate?.rate ?? null),
-        savingsCount: accounts.filter((a: Account) => a.type === 'savings').length,
-        liquidCount: accounts.filter((a: Account) => a.type === 'checking' || a.type === 'cash').length,
+        savingsCount: capitalAccounts.filter((a: Account) => a.type === 'savings').length,
+        liquidCount: capitalAccounts.filter((a: Account) => a.type === 'checking' || a.type === 'cash').length,
+        includedVisibleCount: capitalAccounts.filter((a: Account) => !a.linked_card_id).length,
+        excludedVisibleCount: excludedAccounts.filter((a: Account) => !a.linked_card_id).length,
       }),
-      [accounts, currency, preferredRate, includeCredit],
+      [accounts, capitalAccounts, excludedAccounts, currency, preferredRate, includeCredit],
     );
 
   const { monthExpenses, savingsDeltaPct, spendLeftOut } = useMemo(() => {
@@ -159,13 +177,22 @@ export default function HeroBalance() {
                       />
                     </div>
                   )}
-                  <span className="small md:body text-ink-2 tabular-nums">
-                    {total.kind === 'combined'
-                      ? `Incluye ${total.included.map((o) => formatMoney(o.amount, { currency: o.currency as CurrencyCode })).join(' y ')} con la tasa del día`
-                      : total.kind === 'separate'
-                        ? 'Sin tasa del día para combinar monedas'
-                        : `${accounts.length} ${accounts.length === 1 ? 'cuenta' : 'cuentas'}`}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="small md:body text-ink-2 tabular-nums">
+                      {total.kind === 'combined'
+                        ? `Incluye ${total.included.map((o) => formatMoney(o.amount, { currency: o.currency as CurrencyCode })).join(' y ')} con la tasa del día`
+                        : total.kind === 'separate'
+                          ? 'Sin tasa del día para combinar monedas'
+                          : `${includedVisibleCount} ${includedVisibleCount === 1 ? 'cuenta' : 'cuentas'}`}
+                    </span>
+                    {excludedVisibleCount > 0 ? (
+                      <span className="rounded-chip border border-line bg-surface-sunk px-2 py-0.5 nav text-ink-2 tabular-nums">
+                        {excludedVisibleCount === 1
+                          ? '1 cuenta fuera del capital'
+                          : `${excludedVisibleCount} cuentas fuera del capital`}
+                      </span>
+                    ) : null}
+                  </div>
                 </div>
 
                 <div className="hidden md:flex flex-wrap items-center gap-x-10 gap-y-3 border-t border-line pt-4">

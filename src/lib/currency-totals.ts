@@ -49,9 +49,39 @@ export function combineTotals(entries: CurrencyAmount[], main: string, rate: num
 }
 
 interface AccountLike {
+  id?: string
   type: string
   currency?: string | null
   current_balance?: number | string | null
+  include_in_net_worth?: boolean | null
+  linked_card_id?: string | null
+}
+
+/**
+ * Splits accounts into those counted in the net worth total and those marked as outside it.
+ * The secondary side of a dual-currency card follows its primary card.
+ */
+export function partitionNetWorthAccounts<T extends AccountLike>(
+  accounts: T[],
+): { included: T[]; excluded: T[] } {
+  const excludedPrimaryIds = new Set(
+    accounts
+      .filter((a) => a.id && a.include_in_net_worth === false)
+      .map((a) => a.id as string),
+  )
+
+  const included: T[] = []
+  const excluded: T[] = []
+
+  for (const a of accounts) {
+    const isExcluded =
+      a.include_in_net_worth === false ||
+      (Boolean(a.linked_card_id) && excludedPrimaryIds.has(a.linked_card_id as string))
+    if (isExcluded) excluded.push(a)
+    else included.push(a)
+  }
+
+  return { included, excluded }
 }
 
 /**
@@ -60,7 +90,8 @@ interface AccountLike {
  */
 export function netWorthEntries(accounts: AccountLike[], includeDebts: boolean): CurrencyAmount[] {
   const entries: CurrencyAmount[] = []
-  for (const a of accounts) {
+  const { included } = partitionNetWorthAccounts(accounts)
+  for (const a of included) {
     const balance = Number(a.current_balance) || 0
     const currency = a.currency ?? 'DOP'
     if (a.type !== 'credit_card') entries.push({ currency, amount: balance })
