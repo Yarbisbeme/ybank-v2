@@ -136,6 +136,21 @@ export function useRemoveAccountDigits() {
   });
 }
 
+export function useConfirmOwnTransfer() {
+  const invalidate = useInvalidateAfterReview();
+  const { dbError } = useErrorText();
+  return useMutation({
+    mutationFn: async (emailId: string): Promise<string> => {
+      const { data, error } = await getSupabaseBrowserClient().rpc('confirm_own_transfer', {
+        p_email_id: emailId,
+      });
+      if (error) throw dbError(error);
+      return data as string;
+    },
+    onSettled: invalidate,
+  });
+}
+
 export function useDismissInboundEmail() {
   const invalidate = useInvalidateAfterReview({ keepPending: true });
   const { dbError } = useErrorText();

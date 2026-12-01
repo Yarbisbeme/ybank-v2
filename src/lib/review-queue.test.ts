@@ -11,6 +11,10 @@ import {
   reviewItemView,
   ownAccountConfirmation,
   ownAccountPayload,
+  ownTransferConfirmation,
+  otherIncomePrefill,
+  transferDestinationConfirmation,
+  transferDestinationPayload,
   reviewReason,
 } from './review-queue'
 
@@ -269,5 +273,143 @@ describe('prefillFromEvent: source by the sending bank when the email has no dig
       { id: 'card', type: 'credit_card', currency: 'DOP', is_active: true, institution: { bank_code: 'lafise' } },
     ]
     expect(prefillFromEvent({ eventType: 'purchase', amount: '10.00', currency: 'DOP', bankId: 'lafise' }, accounts, []).account_id).toBe('lafise')
+  })
+})
+
+describe('ownTransferConfirmation & otherIncomePrefill (doc 06 §5.9 E2/E3)', () => {
+  const accounts = [
+    { id: 'scotia', name: 'Scotiabank DOP', type: 'savings', currency: 'DOP', last_4_digits: '1111', is_active: true, institution: { bank_code: 'scotiabank', name: 'Scotiabank' } },
+    { id: 'lafise', name: 'LAFISE Ahorros', type: 'savings', currency: 'DOP', last_4_digits: '2222', is_active: true, institution: { bank_code: 'lafise', name: 'Banco LAFISE' } },
+    { id: 'inactive', name: 'Cerrada', type: 'savings', currency: 'DOP', is_active: false, institution: { bank_code: 'apap' } },
+  ]
+  const row = (params: Record<string, unknown>, overrides: Record<string, unknown> = {}) => ({
+    id: 'email-in',
+    status: 'needs_review',
+    reason: null,
+    reason_code: 'own_transfer_to_confirm',
+    reason_params: {
+      sourceAccountId: 'scotia',
+      sourceAccountName: 'Scotiabank DOP',
+      destinationAccountId: 'lafise',
+      date: '2026-11-28',
+      ...params,
+    },
+    subject: 'Transferencia recibida',
+    received_at: '2026-12-01T14:00:00Z',
+    event: {
+      eventType: 'transfer_in',
+      bankId: 'lafise',
+      amount: '15000.00',
+      currency: 'DOP',
+      occurredOn: '2026-12-01',
+    },
+    ...overrides,
+  })
+
+  it('builds E3 confirmation when outgoing transfer already exists (transactionId)', () => {
+    expect(ownTransferConfirmation(row({ transactionId: 'tx-out' }), accounts)).toEqual({
+      amount: 15000,
+      currency: 'DOP',
+      date: '2026-12-01',
+      sentDate: '2026-11-28',
+      sourceAccountId: 'scotia',
+      sourceAccountName: 'Scotiabank DOP',
+      destinationAccountId: 'lafise',
+      destinationAccountName: 'LAFISE Ahorros',
+      sourceKind: 'transaction',
+      transactionId: 'tx-out',
+      outgoingEmailId: null,
+    })
+  })
+
+  it('builds E2 confirmation when outgoing email is waiting in inbox (outgoingEmailId)', () => {
+    expect(ownTransferConfirmation(row({ outgoingEmailId: 'email-out' }), accounts)).toMatchObject({
+      sourceKind: 'outgoing_email',
+      transactionId: null,
+      outgoingEmailId: 'email-out',
+    })
+  })
+
+  it('returns null when reason_code does not match, accounts are inactive/same, or link id is missing', () => {
+    expect(ownTransferConfirmation(row({ transactionId: 'tx-1' }, { reason_code: 'declined' }), accounts)).toBeNull()
+    expect(ownTransferConfirmation(row({}), accounts)).toBeNull()
+    expect(ownTransferConfirmation(row({ transactionId: 'tx-1', destinationAccountId: 'inactive' }), accounts)).toBeNull()
+    expect(ownTransferConfirmation(row({ transactionId: 'tx-1', destinationAccountId: 'scotia' }), accounts)).toBeNull()
+  })
+
+  it('pre-fills another income directly on destination account', () => {
+    const emailRow = row({ transactionId: 'tx-out' })
+    const conf = ownTransferConfirmation(emailRow, accounts)!
+    expect(otherIncomePrefill(emailRow, conf)).toEqual({
+      type: 'income',
+      amount: 15000,
+      date: '2026-12-01',
+      account_id: 'lafise',
+      transfer_to_account_id: null,
+      description: '',
+    })
+  })
+})
+
+describe('transferDestinationConfirmation & partitionReviewRows (doc 06 §5.9 E1/E5)', () => {
+  const accounts = [
+    { id: 'scotia', name: 'Scotiabank DOP', type: 'savings', currency: 'DOP', is_active: true, institution: { bank_code: 'scotiabank', name: 'Scotiabank' } },
+    { id: 'lafise', name: 'LAFISE Ahorros', type: 'savings', currency: 'DOP', is_active: true, institution: { bank_code: 'lafise', name: 'Banco LAFISE' } },
+  ]
+  const unknownRow = (id = 'email-out', params: Record<string, unknown> = {}) => ({
+    id,
+    status: 'needs_review',
+    reason: null,
+    reason_code: 'transfer_destination_unknown',
+    reason_params: { sourceAccountId: 'scotia', sourceAccountName: 'Scotiabank DOP', ...params },
+    subject: 'Transferencia a terceros',
+    received_at: '2026-11-28T10:00:00Z',
+    event: { eventType: 'transfer_out', bankId: 'scotiabank', amount: '8400.00', currency: 'DOP', occurredOn: '2026-11-28' },
+  })
+
+  it('extracts source account and builds own or third-party payload', () => {
+    const conf = transferDestinationConfirmation(unknownRow(), accounts, [])
+    expect(conf).toEqual({
+      amount: 8400,
+      currency: 'DOP',
+      date: '2026-11-28',
+      sourceAccountId: 'scotia',
+      sourceAccountName: 'Scotiabank DOP',
+      bankName: 'Scotiabank',
+      note: '',
+    })
+    expect(transferDestinationPayload(conf!, 'lafise')).toEqual({
+      type: 'transfer',
+      accountId: 'scotia',
+      destinationAccountId: 'lafise',
+      amount: 8400,
+      date: '2026-11-28',
+      note: '',
+    })
+    expect(transferDestinationPayload(conf!, null)).toMatchObject({
+      type: 'transfer',
+      accountId: 'scotia',
+      destinationAccountId: null,
+    })
+  })
+
+  it('returns null for other reason codes', () => {
+    expect(transferDestinationConfirmation({ ...unknownRow(), reason_code: 'needs_review' }, accounts, [])).toBeNull()
+  })
+
+  it('places own_transfer_to_confirm ahead of its linked outgoingEmailId draft', () => {
+    const out = unknownRow('email-out')
+    const incoming = {
+      id: 'email-in',
+      status: 'needs_review',
+      reason: null,
+      reason_code: 'own_transfer_to_confirm',
+      reason_params: { outgoingEmailId: 'email-out', sourceAccountId: 'scotia', destinationAccountId: 'lafise' },
+      subject: 'Transferencia recibida',
+      received_at: '2026-12-01T14:00:00Z',
+      event: { eventType: 'transfer_in', amount: '8400.00', currency: 'DOP', occurredOn: '2026-12-01' },
+    }
+    const { drafts } = partitionReviewRows([out, incoming])
+    expect(drafts.map((d) => d.id)).toEqual(['email-in', 'email-out'])
   })
 })

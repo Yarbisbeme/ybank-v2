@@ -1,0 +1,191 @@
+import { test, expect, type Page } from '@playwright/test'
+import { auditUser, signIn, snap, sql } from './helpers'
+
+// "¿Es tu transferencia?" and "¿A dónde fue?" (doc 06 §5.9, scenarios E1-E5).
+// Checked against local Postgres (balances, DGII tax items, email status). Requires 01.
+
+const SOURCE = 'Scotia QA ach'
+const DEST = 'LAFISE QA ach'
+let userId = ''
+let sourceId = ''
+let destId = ''
+
+function createAccount(name: string, bankCode: string, balance: number) {
+  return sql(`insert into accounts (user_id, institution_id, name, type, currency, initial_balance, current_balance)
+    values ('${userId}', (select id from institutions where bank_code = '${bankCode}'), '${name}', 'savings', 'DOP', ${balance}, ${balance})
+    returning id`).split('\n')[0]
+}
+
+function seedUnknownDestination(amount: string, date: string) {
+  const dedupe = `e2e-dest-unknown-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+  const event = {
+    eventType: 'transfer_out',
+    bankId: 'scotiabank',
+    amount,
+    currency: 'DOP',
+    occurredOn: date,
+  }
+  const params = { sourceAccountId: sourceId, sourceAccountName: SOURCE }
+  return sql(`insert into inbound_emails (user_id, dedupe_key, storage_path, status, reason, reason_code, reason_params, subject, event, received_at)
+    values ('${userId}', '${dedupe}', 'e2e/${dedupe}.eml', 'needs_review',
+            'El correo no dice a dónde fue la transferencia: dinos si fue a una cuenta tuya o a un tercero',
+            'transfer_destination_unknown', '${JSON.stringify(params)}'::jsonb, 'Transferencia a terceros',
+            '${JSON.stringify(event)}'::jsonb, now() - interval '1 hour')
+    returning id`).split('\n')[0]
+}
+
+function seedOwnTransferToConfirm(
+  amount: string,
+  sentDate: string,
+  arrivalDate: string,
+  link: { transactionId: string } | { outgoingEmailId: string },
+) {
+  const dedupe = `e2e-own-tx-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+  const event = {
+    eventType: 'transfer_in',
+    bankId: 'lafise',
+    amount,
+    currency: 'DOP',
+    occurredOn: arrivalDate,
+  }
+  const params = {
+    ...link,
+    sourceAccountId: sourceId,
+    sourceAccountName: SOURCE,
+    destinationAccountId: destId,
+    date: sentDate,
+  }
+  return sql(`insert into inbound_emails (user_id, dedupe_key, storage_path, status, reason, reason_code, reason_params, subject, event, received_at)
+    values ('${userId}', '${dedupe}', 'e2e/${dedupe}.eml', 'needs_review',
+            'Parece que es tu transferencia del ${sentDate} desde ${SOURCE}: confírmala',
+            'own_transfer_to_confirm', '${JSON.stringify(params)}'::jsonb, 'Transferencia recibida',
+            '${JSON.stringify(event)}'::jsonb, now())
+    returning id`).split('\n')[0]
+}
+
+const inbox = (page: Page) => page.getByRole('dialog', { name: 'Buzón' })
+
+async function openInbox(page: Page) {
+  await signIn(page)
+  await page.goto('/transactions')
+  await page.getByRole('button', { name: /^Abrir buzón, / }).click()
+  await expect(inbox(page)).toBeVisible()
+}
+
+test.describe.serial('Buzón → Transferencias propias ACH (E1-E5)', () => {
+  test.beforeAll(() => {
+    const { email } = auditUser()
+    userId = sql(`select id from auth.users where email = '${email}'`)
+    sql(`delete from inbound_emails where user_id = '${userId}'`)
+    sql(`delete from transactions where account_id in (select id from accounts where user_id = '${userId}' and name in ('${SOURCE}', '${DEST}'))
+         or transfer_to_account_id in (select id from accounts where user_id = '${userId}' and name in ('${SOURCE}', '${DEST}'))`)
+    sql(`delete from accounts where user_id = '${userId}' and name in ('${SOURCE}', '${DEST}')`)
+    sourceId = createAccount(SOURCE, 'scotiabank', 50000)
+    destId = createAccount(DEST, 'lafise', 10000)
+  })
+
+  test('E2: salida esperando en buzón + recibida; "Sí, es mi transferencia" crea 1 traspaso sin DGII y cierra ambos correos', async ({ page }) => {
+    const outEmailId = seedUnknownDestination('2000.00', '2026-11-28')
+    const inEmailId = seedOwnTransferToConfirm('2000.00', '2026-11-28', '2026-12-01', { outgoingEmailId: outEmailId })
+
+    await openInbox(page)
+    const card = inbox(page).locator(`[data-review-id="${inEmailId}"]`)
+    await expect(card.getByText(SOURCE, { exact: true })).toBeVisible()
+    await expect(card.getByText(DEST, { exact: true })).toBeVisible()
+    await expect(card.getByText(/resolveremos también el correo de salida/)).toBeVisible()
+    await snap(page, '32-own-transfer-e2', [])
+
+    await card.getByRole('button', { name: 'Sí, es mi transferencia' }).click()
+    await expect(page.getByText('Confirmado: un traspaso entre tus cuentas y ambos correos al día.')).toBeVisible()
+
+    await expect.poll(() => sql(`select status from inbound_emails where id = '${inEmailId}'`)).toBe('recorded')
+    expect(sql(`select status from inbound_emails where id = '${outEmailId}'`)).toBe('recorded')
+    const txId = sql(`select transaction_id from inbound_emails where id = '${inEmailId}'`)
+    expect(sql(`select transaction_id from inbound_emails where id = '${outEmailId}'`)).toBe(txId)
+    expect(sql(`select count(*) from transaction_items where transaction_id = '${txId}' and (tax_rule_id is not null or name like 'Comisión DGII%')`)).toBe('0')
+    expect(sql(`select current_balance::numeric(14,2) from accounts where id = '${sourceId}'`)).toBe('48000.00')
+    expect(sql(`select current_balance::numeric(14,2) from accounts where id = '${destId}'`)).toBe('12000.00')
+  })
+
+  test('E3: salida ya registrada como tercero con DGII; "Sí, es mi transferencia" la convierte y devuelve el impuesto', async ({ page }) => {
+    const claims = JSON.stringify({ sub: userId, role: 'authenticated' })
+    const txPayload = JSON.stringify({
+      type: 'transfer',
+      account_id: sourceId,
+      amount: 5000,
+      date: '2026-11-29',
+      description: 'Transferencia a terceros QA',
+    })
+    const thirdPartyTxId = sql(
+      `select set_config('request.jwt.claims', '${claims}', true), public.save_transaction('${txPayload}'::jsonb) as id`,
+    ).split('|')[1]
+    expect(Number(sql(`select current_balance::numeric(14,2) from accounts where id = '${sourceId}'`))).toBeLessThan(43000)
+
+    const inEmailId = seedOwnTransferToConfirm('5000.00', '2026-11-29', '2026-12-01', { transactionId: thirdPartyTxId })
+    await openInbox(page)
+    const card = inbox(page).locator(`[data-review-id="${inEmailId}"]`)
+    await expect(card.getByText(/recuperas el impuesto DGII/)).toBeVisible()
+    await card.getByRole('button', { name: 'Sí, es mi transferencia' }).click()
+    await expect(page.getByText('Confirmado: pasó a traspaso propio y recuperaste el impuesto DGII.')).toBeVisible()
+
+    await expect.poll(() => sql(`select status from inbound_emails where id = '${inEmailId}'`)).toBe('recorded')
+    expect(sql(`select transfer_to_account_id from transactions where id = '${thirdPartyTxId}'`)).toBe(destId)
+    expect(sql(`select count(*) from transaction_items where transaction_id = '${thirdPartyTxId}' and (tax_rule_id is not null or name like 'Comisión DGII%')`)).toBe('0')
+    expect(sql(`select current_balance::numeric(14,2) from accounts where id = '${sourceId}'`)).toBe('43000.00')
+    expect(sql(`select current_balance::numeric(14,2) from accounts where id = '${destId}'`)).toBe('17000.00')
+  })
+
+  test('"No, es otro ingreso" abre el formulario prellenado como Entrada sin tocar saldos', async ({ page }) => {
+    const outEmailId = seedUnknownDestination('1200.00', '2026-11-30')
+    const inEmailId = seedOwnTransferToConfirm('1200.00', '2026-11-30', '2026-12-01', { outgoingEmailId: outEmailId })
+    try {
+      await openInbox(page)
+      const card = inbox(page).locator(`[data-review-id="${inEmailId}"]`)
+      await card.getByRole('button', { name: 'No, es otro ingreso' }).click()
+      await expect(page.getByRole('dialog', { name: 'Registrar desde el correo' })).toBeVisible()
+      await expect(page.getByRole('radio', { name: 'Entrada' })).toBeChecked()
+      expect(sql(`select status from inbound_emails where id = '${inEmailId}'`)).toBe('needs_review')
+    } finally {
+      sql(`delete from inbound_emails where id in ('${inEmailId}', '${outEmailId}')`)
+    }
+  })
+
+  test('E1/E5: correo sin destino permite anotar a tercera persona en 1 toque con DGII', async ({ page }) => {
+    const outEmailId = seedUnknownDestination('1000.00', '2026-12-01')
+    await openInbox(page)
+    const card = inbox(page).locator(`[data-review-id="${outEmailId}"]`)
+    await expect(card.getByRole('button', { name: 'A mi cuenta' })).toBeDisabled()
+    await card.getByRole('button', { name: 'A otra persona' }).click()
+    await expect(page.getByText('Anotado como transferencia a tercero (con impuesto DGII).')).toBeVisible()
+
+    await expect.poll(() => sql(`select status from inbound_emails where id = '${outEmailId}'`)).toBe('recorded')
+    const txId = sql(`select transaction_id from inbound_emails where id = '${outEmailId}'`)
+    expect(sql(`select transfer_kind from transactions where id = '${txId}'`)).toBe('third_party')
+    expect(Number(sql(`select count(*) from transaction_items where transaction_id = '${txId}' and (tax_rule_id is not null or name like 'Comisión DGII%')`))).toBeGreaterThan(0)
+  })
+
+  test('en inglés: muestra los textos y botones traducidos sin fugas en español', async ({ page }) => {
+    const outEmailId = seedUnknownDestination('300.00', '2026-12-01')
+    const inEmailId = seedOwnTransferToConfirm('300.00', '2026-12-01', '2026-12-01', { outgoingEmailId: outEmailId })
+    sql(`update profiles set language = 'en' where id = '${userId}'`)
+    try {
+      await signIn(page)
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+      await page.goto('/transactions')
+      await page.getByRole('button', { name: /^Open inbox, / }).click()
+      const sheet = page.getByRole('dialog', { name: 'Inbox' })
+      await expect(sheet.getByRole('button', { name: "Yes, it's my transfer" })).toBeVisible()
+      await expect(sheet.getByRole('button', { name: "No, it's another income" })).toBeVisible()
+      await expect(sheet.getByText(/Sí, es mi transferencia|Traspaso probable|Buzón/)).toHaveCount(0)
+    } finally {
+      sql(`update profiles set language = 'es' where id = '${userId}'`)
+      sql(`delete from inbound_emails where id in ('${inEmailId}', '${outEmailId}')`)
+    }
+  })
+
+  test.afterAll(() => {
+    if (userId) {
+      sql(`delete from inbound_emails where user_id = '${userId}'`)
+    }
+  })
+})
