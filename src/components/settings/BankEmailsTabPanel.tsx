@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Check, Copy } from 'lucide-react';
+import { Check, Copy, ExternalLink } from 'lucide-react';
 import { Button, Skeleton } from '@/components/atoms';
 import { useIngestionAddress, useIngestionArrivals } from '@/hooks/useIngestion';
 import { forwardingStatus, ingestionAddress } from '@/lib/ingestion';
@@ -87,9 +87,24 @@ export function BankEmailsTabPanel() {
             : status.kind === 'waiting'
               ? 'Aún no hemos recibido correos.'
               : status.kind === 'gmail_confirmation'
-                ? 'Gmail mandó la confirmación de reenvío: ábrela en Gmail y confirma.'
+                ? status.confirmationUrl
+                  ? 'Gmail mandó la confirmación de reenvío. Confírmala para empezar a recibir tus correos.'
+                  : 'Gmail mandó la confirmación de reenvío. Revisa la confirmación en tu Gmail.'
                 : `Recibiendo correos. El último llegó ${since(status.lastReceivedAt)}.`}
         </p>
+
+        {status?.kind === 'gmail_confirmation' && status.confirmationUrl ? (
+          // Gmail's own page; nothing of the app goes with it (noopener noreferrer).
+          <a
+            href={status.confirmationUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-10 items-center justify-center gap-2 self-start rounded-control bg-action px-4 body-strong text-action-ink hover:bg-action-press focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+          >
+            Confirmar en Gmail
+            <ExternalLink size={16} strokeWidth={2} aria-hidden="true" />
+          </a>
+        ) : null}
       </section>
 
       <section aria-labelledby="bank-emails-steps" className="lg:col-span-5 flex flex-col gap-3">
