@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -11,6 +12,7 @@ import { Field, TextInput } from '@/components/molecules';
 import { AuthShell } from '@/components/templates';
 
 export default function SignUpPage() {
+  const t = useTranslations('auth');
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -53,24 +55,24 @@ export default function SignUpPage() {
 
   return (
     <AuthShell
-      title="Crea tu cuenta"
-      subtitle="Empieza a organizar tus cuentas en DOP y USD en un minuto."
+      title={t('signUp.title')}
+      subtitle={t('signUp.subtitle')}
       footer={
         <p>
-          ¿Ya tienes cuenta?{' '}
+          {t('signUp.haveAccount')}{' '}
           <Link href="/sign-in" className="body-strong text-action hover:underline">
-            Inicia sesión
+            {t('signUp.signIn')}
           </Link>
         </p>
       }
     >
       <form onSubmit={handleSignUp} className="flex flex-col gap-4">
-        <Field label="Nombre completo" htmlFor="signup-name" required>
+        <Field label={t('signUp.fullName')} htmlFor="signup-name" required>
           <TextInput
             id="signup-name"
             type="text"
             autoComplete="name"
-            placeholder="Nombre completo"
+            placeholder={t('signUp.fullName')}
             required
             value={formData.fullName}
             onChange={(e) =>
@@ -79,12 +81,12 @@ export default function SignUpPage() {
           />
         </Field>
 
-        <Field label="Correo electrónico" htmlFor="signup-email" required>
+        <Field label={t('email')} htmlFor="signup-email" required>
           <TextInput
             id="signup-email"
             type="email"
             autoComplete="email"
-            placeholder="Correo electrónico"
+            placeholder={t('email')}
             required
             value={formData.email}
             onChange={(e) =>
@@ -94,7 +96,7 @@ export default function SignUpPage() {
         </Field>
 
         <Field
-          label="Contraseña"
+          label={t('password')}
           htmlFor="signup-password"
           required
           error={formError ?? undefined}
@@ -103,7 +105,7 @@ export default function SignUpPage() {
             id="signup-password"
             type="password"
             autoComplete="new-password"
-            placeholder="Contraseña (mín. 6 caracteres)"
+            placeholder={t('signUp.passwordPlaceholder')}
             required
             value={formData.password}
             invalid={Boolean(formError)}
@@ -119,15 +121,15 @@ export default function SignUpPage() {
           size="lg"
           fullWidth
           loading={loading}
-          loadingLabel="Creando cuenta..."
+          loadingLabel={t('signUp.loading')}
         >
-          Comenzar ahora
+          {t('signUp.submit')}
         </Button>
       </form>
 
       <div className="flex items-center gap-3">
         <div className="h-px flex-1 bg-line" />
-        <span className="small text-ink-2">o regístrate con</span>
+        <span className="small text-ink-2">{t('signUp.or')}</span>
         <div className="h-px flex-1 bg-line" />
       </div>
 
@@ -147,7 +149,7 @@ export default function SignUpPage() {
             />
           }
         >
-          Registrarse con Google
+          {t('signUp.google')}
         </Button>
       </form>
     </AuthShell>

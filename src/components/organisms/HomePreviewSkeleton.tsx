@@ -1,6 +1,7 @@
 'use client';
 
 import { Monitor, Moon, Sun } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/atoms';
 import {
@@ -17,12 +18,6 @@ export interface HomePreviewSkeletonProps {
   onCycleTheme?: () => void;
   className?: string;
 }
-
-const MODE_LABELS: Record<AppearancePreviewMode, string> = {
-  light: 'Hueso',
-  dark: 'Tinta',
-  auto: 'Automático',
-};
 
 function ModeIcon({ mode }: { mode: AppearancePreviewMode }) {
   if (mode === 'dark') {
@@ -47,6 +42,7 @@ function HomeSkeletonFrame({
   activeMode: AppearancePreviewMode;
   onCycleTheme?: () => void;
 }) {
+  const t = useTranslations('prefs.appearance');
   const isDark = theme === 'dark';
   const washBg = hexToWash(cardHex, getCardWashAlpha(isDark));
 
@@ -78,11 +74,11 @@ function HomeSkeletonFrame({
             <button
               type="button"
               onClick={onCycleTheme}
-              aria-label={`Cambiar apariencia (actual: ${MODE_LABELS[activeMode]})`}
+              aria-label={t('cycle', { mode: t(`modes.${activeMode}.title`) })}
               className="inline-flex h-8 items-center gap-1.5 rounded-control border border-line-strong bg-surface px-2.5 label text-ink hover:border-action active:scale-95 transition-all duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
             >
               <ModeIcon mode={activeMode} />
-              <span>{MODE_LABELS[activeMode]}</span>
+              <span>{t(`modes.${activeMode}.title`)}</span>
             </button>
           ) : (
             <Skeleton className="h-8 w-8 rounded-control border border-line bg-surface" />
@@ -178,6 +174,7 @@ export function HomePreviewSkeleton({
   onCycleTheme,
   className,
 }: HomePreviewSkeletonProps) {
+  const t = useTranslations('prefs.appearance');
   const cardHex = resolveCardHex(primaryCardColor);
 
   if (mode === 'auto') {
@@ -191,14 +188,14 @@ export function HomePreviewSkeleton({
         <HomeSkeletonFrame
           theme="light"
           cardHex={cardHex}
-          badgeLabel="Día"
+          badgeLabel={t('day')}
           activeMode={mode}
           onCycleTheme={onCycleTheme}
         />
         <HomeSkeletonFrame
           theme="dark"
           cardHex={cardHex}
-          badgeLabel="Noche"
+          badgeLabel={t('night')}
           activeMode={mode}
           onCycleTheme={onCycleTheme}
         />

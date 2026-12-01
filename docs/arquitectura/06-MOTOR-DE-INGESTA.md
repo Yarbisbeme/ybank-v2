@@ -135,7 +135,7 @@ El backend está listo. Estas tres pantallas faltan. Las cachés se invalidan co
 **3. Dígitos de tarjeta en el editor de cuenta**
 
 - **Lista:** `SELECT` de `account_digit_aliases` (`account_id, last4, source, created_at`). **Borrar:** `DELETE` directo (la RLS lo permite).
-- **Agregar:** `rpc('add_account_digits', { p_account_id, p_last4 })`. Devuelve cuántos correos se reprocesaron.
+- **Agregar:** `rpc('add_account_digits', { p_account_id, p_last4 })`. Devuelve cuántos correos pendientes tienen esos dígitos (siguen en el buzón, ahora sugiriendo la cuenta; no se registran solos).
   - Errores: "Otra cuenta en esa moneda ya termina en 1234", "Escribe los 4 últimos dígitos", "Cuenta no encontrada".
 
 `database.types.ts` aún no incluye `inbound_emails`, `account_digit_aliases` ni estas rpc. Hay que regenerarlos al empezar.
@@ -282,7 +282,7 @@ No todos los bancos avisan cuando **reciben** una transferencia (APAP sí, con l
 
 Un consumo con **tarjeta de débito** trae los 4 dígitos de la **tarjeta**, no los de la cuenta (APAP: "Tarjeta de Débito terminada en …"). Por eso una cuenta puede conocerse por más de un juego de dígitos (`account_digit_aliases`), y `ingest_find_account` usa ambos.
 
-- **Se aprende al confirmar en la revisión:** si el usuario registra el correo en una cuenta de la **misma moneda**, se guardan esos dígitos para esa cuenta. Se **reprocesan solos** sus otros correos pendientes con esos dígitos en esa moneda.
+- **Se aprende al confirmar en la revisión:** si el usuario registra el correo en una cuenta de la **misma moneda**, se guardan esos dígitos para esa cuenta. Lo aprendido vale **solo para los correos que lleguen después**: los otros pendientes con esos dígitos **no se registran solos**, se quedan en el buzón con la cuenta ya sugerida y se confirman uno por uno (decisión del dueño, 2026-12-01: en staging, confirmar una nómina registró solo un retiro de cajero).
 - **También a mano:** con `add_account_digits(cuenta, últimos4)`. El usuario los ve y los borra (RLS); nadie los inserta directo.
 - **Nunca ambiguo:** no se aprenden dígitos que otra cuenta activa del usuario **en esa moneda** ya usa. Los mismos dígitos en otra moneda son otra tarjeta y sí se permiten.
 - **Qué no enseña nada:** los pagos de tarjeta (dos cuentas) y las confirmaciones con otra moneda.
@@ -307,7 +307,7 @@ Algunos correos no dicen de qué cuenta salió el dinero. Por ejemplo, "Transfer
 > | Apodo con una palabra de ≥ 4 letras que es el comienzo del nombre de pila | **Revisión** `reason_code = own_account_to_confirm`, `reason_params = {nickname, suggestedAccountId, bankName}`. Sugiere la cuenta si el apodo nombra un solo banco y hay una sola cuenta allí en esa moneda |
 > | Cualquier otro nombre | A terceros con DGII, como antes |
 >
-> - **Al confirmar** (`confirm_inbound_email` con `transfer_to_account_id`) se aprenden el apodo y los 4 dígitos del destino, y se reprocesan los demás pendientes con ese apodo.
+> - **Al confirmar** (`confirm_inbound_email` con `transfer_to_account_id`) se aprenden el apodo y los 4 dígitos del destino para los correos siguientes; los demás pendientes con ese apodo se confirman uno por uno.
 > - **Ajuste a R2:** la primera vez **no se registra nada hasta confirmar**. Ni siquiera la salida de la cuenta origen, porque eso exigiría un estado "transferencia sin destino ni impuesto" en la BD, con más riesgo para los saldos, a cambio de poco: con la sugerencia, confirmar es un toque.
 > - **Pendiente:** R4 (recibida con Ordenante = el usuario desde una cuenta desconocida).
 >
