@@ -79,7 +79,7 @@ test.describe.serial('Movimientos sin conexión', () => {
     await page.getByRole('button', { name: /^Filtros/ }).click()
     await page.getByRole('button', { name: 'Filtrar por rango de fechas' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Hoy', exact: true }).click()
-    await snap(page, '33-offline-filter', errors)
+    await snap(page, '34-offline-filter', errors)
     // useTransactionsList returns the cached unfiltered first page when offline.
     await expect(page.getByText('Offline QA 1', { exact: true })).toHaveCount(0, { timeout: 5_000 })
   })
@@ -88,7 +88,7 @@ test.describe.serial('Movimientos sin conexión', () => {
     const errors = watch(page)
     await openOnlineThenGoOffline(page)
     await saveExpense(page, '3', 'Aviso sin red QA')
-    await snap(page, '33-offline-save', errors)
+    await snap(page, '34-offline-save', errors)
     await expect(page.getByText(/sin conexión|sin internet/i)).toBeVisible({ timeout: 5_000 })
   })
 })

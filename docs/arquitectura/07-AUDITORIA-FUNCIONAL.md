@@ -20,12 +20,12 @@
 | T4 | Editar monto de un gasto | ✅ | Saldo ajustado exactamente por la diferencia |
 | T6 | Borrar gasto | ✅ | El saldo se restituye |
 | T7 | Filtros por tipo (Ingresos / Gastos / Traspasos / Global) | ✅ | Cada pestaña muestra solo lo que corresponde |
-| T8 | Etiqueta de un ingreso sin categoría | ⚠️ → ✅ | Decía "TRANSFERENCIA"; hoy dice "Movimiento". Test de `move-row` + E2E `32-date-range-filter` |
+| T8 | Etiqueta de un ingreso sin categoría | ⚠️ → ✅ | Decía "TRANSFERENCIA"; hoy dice "Movimiento". Test de `move-row` + E2E `33-date-range-filter` |
 | T9 | Traspaso entre monedas desde la UI | ✅ | La tasa se ve, se corrige y se guarda tal cual (`exchange_rate`, `target_amount`); "Llega ≈". E2E `17-card-currency-form` |
 | T10 | **Desglose de recibo** (split) | ✅ | El saldo baja por el total y cada ítem guarda su categoría y monto en `transaction_items`; la fila dice "Desglosado · 2 ítems". E2E `19-split-and-filters` |
 | T11 | Filtros por **categoría** (incluye ítems de un desglose), **búsqueda** y **etiqueta** | ✅ | Filtrar por la categoría de un ítem muestra solo ese ítem con su monto. E2E `19-split-and-filters` |
 | T12 | **Paginación** | ✅ | 10 por página; 23 movimientos en 3 páginas, sin repetir ni perder ninguno. E2E `19-split-and-filters` |
-| T13 | Filtro por **rango de fechas** | ✅ | Incluye sus dos extremos y nada más (comparado con la BD); solo inicio = "desde"; un rango vacío lo dice y "Limpiar" devuelve todo; atajo "Hoy". E2E `32-date-range-filter` |
+| T13 | Filtro por **rango de fechas** | ✅ | Incluye sus dos extremos y nada más (comparado con la BD); solo inicio = "desde"; un rango vacío lo dice y "Limpiar" devuelve todo; atajo "Hoy". E2E `33-date-range-filter` |
 | S1 | Cerrar sesión | ✅ | |
 | S3 | Login con Google | ❌ → ✅ **corregido** | En el Preview de Vercel redirigía a `localhost:3000` (la URL de regreso salía de `NEXT_PUBLIC_SITE_URL`). Ahora sale del host de la petición. Verificado: test E2E local + **prueba manual en el Preview de Vercel contra la BD de producción (2026-11-25)**. |
 | S4 | Sesión vencida o login con Google sin terminar | ❌ → ✅ **corregido (hotfix #17)** | En producción causaba un **bucle infinito** entre `/dashboard` y `/sign-in` (`ERR_TOO_MANY_REDIRECTS`): el proxy contaba como sesión la cookie PKCE y las sesiones vencidas. Reproducido en local (19 redirecciones) y corregido (1). Tests: `src/shared/auth/route-gate.test.ts`, `e2e/audit/05-stale-auth-cookie.spec.ts`. **Login con Google verificado a mano en producción (incógnito) y en staging.** |
@@ -58,10 +58,10 @@
 | P4 | Ajustes → **tema** oscuro/claro/automático | ✅ | Se guarda en el perfil (`24`), te sigue a otro navegador y no se deshace al navegar (`30-theme-from-profile`); la columna admite `system` (migración `20261130220000`) |
 | P5 | Foto de perfil inválida (no es imagen o pesa más de 2 MB) | ✅ | Error claro y no se sube. E2E `24` |
 | P6 | Ajustes → Perfil: **idioma** (es / en) | ✅ | Se guarda en `profiles.language`, te sigue a otro navegador y se toma del navegador al registrarse; pantallas, Ajustes, buscador y errores traducidos. E2E `25`, `26`, `27`, `29` (18 tests) |
-| O1 | Sin conexión: guardar un movimiento con la app abierta | ⚠️ | Al volver la red se guarda **una vez** y el saldo baja exacto (E2E `33`). ⚠️ Mientras tanto el botón queda en "Guardando..." sin decir que no hay conexión (`33`, KNOWN BUG). Cerrar la app con el guardado pausado: se recuperó 3 de 3 en una corrida limpia y se perdió 1 vez; no hay bandeja de salida a propósito (sin `mutationKey` / `setMutationDefaults`), y `save_transaction` no acepta un id del cliente (un id desconocido = "Movimiento no encontrado"), así que un reintento no es idempotente |
-| O2 | Sin conexión: filtros de Movimientos | ❌ | Devuelve la primera página en caché **sin filtrar**: con "Hoy" se ven movimientos de otros días y un total que no corresponde (`33`, KNOWN BUG) |
+| O1 | Sin conexión: guardar un movimiento con la app abierta | ⚠️ | Al volver la red se guarda **una vez** y el saldo baja exacto (E2E `34`). ⚠️ Mientras tanto el botón queda en "Guardando..." sin decir que no hay conexión (`34`, KNOWN BUG). Cerrar la app con el guardado pausado: se recuperó 3 de 3 en una corrida limpia y se perdió 1 vez; no hay bandeja de salida a propósito (sin `mutationKey` / `setMutationDefaults`), y `save_transaction` no acepta un id del cliente (un id desconocido = "Movimiento no encontrado"), así que un reintento no es idempotente |
+| O2 | Sin conexión: filtros de Movimientos | ❌ | Devuelve la primera página en caché **sin filtrar**: con "Hoy" se ven movimientos de otros días y un total que no corresponde (`34`, KNOWN BUG) |
 | O3 | Sin conexión: abrir o recargar la app | ❓ | El service worker controla la página y guarda `/transactions` en caché, pero Playwright no puede navegar sin conexión; verificar en un dispositivo |
-| H1 | Inicio → **salud de crédito** | ✅ / ❌ | El % coincide con `credit_card_summary` (`34`). ❌ Los días al corte se calculan en el navegador: corte hoy = 30 días y no avisa (`34`, KNOWN BUG); sin día de corte se inventa el 30; meses de 30 días. ⚠️ Suma límites y convierte con la tasa en TypeScript (doc 04: debería venir de Postgres) |
+| H1 | Inicio → **salud de crédito** | ✅ / ❌ | El % coincide con `credit_card_summary` (`35`). ❌ Los días al corte se calculan en el navegador: corte hoy = 30 días y no avisa (`35`, KNOWN BUG); sin día de corte se inventa el 30; meses de 30 días. ⚠️ Suma límites y convierte con la tasa en TypeScript (doc 04: debería venir de Postgres) |
 
 ## Pendiente de verificar (❓)
 

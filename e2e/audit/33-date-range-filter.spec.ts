@@ -103,7 +103,7 @@ test.describe.serial('Movimientos: filtro por rango de fechas', () => {
     expect(inDb(ROWS.start.offset, ROWS.end.offset)).toEqual(['start', 'inside', 'end'])
     await expectOnly(page, ['start', 'inside', 'end'])
     await expect(page.getByRole('button', { name: /^Filtros \(1\)|^Filtros 1/ })).toBeVisible()
-    await snap(page, '32-date-range', errors)
+    await snap(page, '33-date-range', errors)
     expect(errors).toEqual([])
   })
 
