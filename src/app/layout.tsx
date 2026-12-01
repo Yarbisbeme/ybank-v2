@@ -3,7 +3,9 @@ import "./globals.css";
 import { ThemeProvider } from "@/components/ui/ThemeProvider";
 import localFont from "next/font/local";
 import { Metadata, Viewport } from "next";
-import Script from "next/script"; 
+import Script from "next/script";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale, getMessages } from "next-intl/server";
 
 export const viewport: Viewport = {
   themeColor: "#1f4bff",
@@ -50,11 +52,14 @@ const jetbrainsMono = localFont({
   variable: "--font-jetbrains-mono",
 });
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Resolved by src/i18n/request.ts (choice, else browser, else Spanish).
+  const locale = await getLocale();
+  const messages = await getMessages();
   return (
-    <html 
-      lang="es" 
-      suppressHydrationWarning 
+    <html
+      lang={locale}
+      suppressHydrationWarning
       className={`${bricolage.variable} ${inter.variable} ${jetbrainsMono.variable}`}
     >
       <body className="bg-background antialiased font-sans" suppressHydrationWarning>
@@ -63,7 +68,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           defaultTheme="light" 
           enableSystem
         >
-          {children}
+          <NextIntlClientProvider locale={locale} messages={messages}>
+            {children}
+          </NextIntlClientProvider>
           <Toaster richColors position="top-right" className="y2-vt-toasts" />
           
           {/* 💡 2. Usamos next/script con strategy="afterInteractive" */}

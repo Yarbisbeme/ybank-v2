@@ -1,0 +1,49 @@
+{
+  "nav": {
+    "home": "Inicio",
+    "accounts": "Cuentas",
+    "accountsShort": "Tarjetas",
+    "movements": "Movimientos",
+    "settings": "Ajustes",
+    "settingsShort": "Tú",
+    "main": "Navegación principal",
+    "mobile": "Navegación móvil",
+    "menu": "Menú de navegación",
+    "openMenu": "Abrir menú",
+    "closeMenu": "Cerrar menú",
+    "homeLink": "YBank Inicio",
+    "pendingCount": "{count, plural, one {# por revisar} other {# por revisar}}"
+  },
+  "actions": {
+    "newMovement": "Registrar movimiento",
+    "newAccount": "Nueva cuenta",
+    "signOut": "Cerrar sesión",
+    "installApp": "Instalar app"
+  },
+  "header": {
+    "greeting": "Hola, {name}",
+    "search": "Buscar movimientos, tarjetas…",
+    "searchLabel": "Buscar",
+    "profileLink": "Mi perfil y ajustes",
+    "themeToLight": "Cambiar a tema claro",
+    "themeToDark": "Cambiar a tema oscuro"
+  },
+  "settings": {
+    "sections": "Secciones de ajustes",
+    "tabs": {
+      "currency": "Moneda",
+      "appearance": "Apariencia",
+      "goals": "Metas",
+      "emails": "Correos del banco",
+      "profile": "Perfil"
+    },
+    "language": {
+      "label": "Idioma",
+      "choose": "Seleccionar idioma",
+      "es": "Español",
+      "en": "English",
+      "saved": "Idioma cambiado",
+      "error": "No se pudo guardar el idioma: {message}"
+    }
+  }
+}

@@ -25,10 +25,8 @@ export async function updateProfile(payload: ProfileUpdateInput) {
 
   if (!user) return { success: false, error: 'No autorizado' }
 
-  const { theme_preference, ...fields } = parsed.data
-  // Only defined fields are sent; "auto" is not a column value (it lives in the browser).
-  const updateData = Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined))
-  if (theme_preference && theme_preference !== 'auto') updateData.theme_preference = theme_preference
+  // Only defined fields are sent ("auto" already became "system" in the schema).
+  const updateData = Object.fromEntries(Object.entries(parsed.data).filter(([, v]) => v !== undefined))
 
   const { data, error } = await supabase
     .from('profiles')

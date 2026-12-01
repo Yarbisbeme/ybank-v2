@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTheme } from '@teispace/next-themes';
+import { useLocale, useTranslations } from 'next-intl';
+import { INTL_LOCALE } from '@/shared/i18n/catalogs';
 import { Download, Menu, Moon, Search, Sun } from 'lucide-react';
 import type { Account, Category, Tag, Transaction } from '@/types';
 import { signOut } from '@/lib/actions/auth';
@@ -65,6 +67,8 @@ export function DashboardShell({
   const showTopHeader = isHome || isAccounts;
   const queryClient = useQueryClient();
   const openModal = useModalStore((state) => state.openModal);
+  const t = useTranslations();
+  const locale = useLocale();
   const setFilter = useFilterStore((state) => state.setFilter);
   // Bank emails waiting for the person: counted on "Movimientos", where the queue lives.
   const { data: pendingReviews = [] } = usePendingReviews();
@@ -189,7 +193,7 @@ export function DashboardShell({
       .map((part) => part.charAt(0).toUpperCase())
       .join('') || 'YB';
 
-  const todayLabel = new Date().toLocaleDateString('es-DO', {
+  const todayLabel = new Date().toLocaleDateString(INTL_LOCALE[locale], {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -229,7 +233,7 @@ export function DashboardShell({
                   <IconButton
                     variant="surface"
                     size="md"
-                    aria-label="Abrir menú"
+                    aria-label={t('nav.openMenu')}
                     onClick={() => setIsDrawerOpen(true)}
                   >
                     <Menu size={20} strokeWidth={2} />
@@ -245,7 +249,7 @@ export function DashboardShell({
                   <IconButton
                     variant="surface"
                     size="md"
-                    aria-label="Abrir menú"
+                    aria-label={t('nav.openMenu')}
                     onClick={() => setIsDrawerOpen(true)}
                     className="hidden md:inline-flex lg:hidden"
                   >
@@ -254,7 +258,7 @@ export function DashboardShell({
 
                   <Link
                     href="/settings"
-                    aria-label="Mi perfil y ajustes"
+                    aria-label={t('header.profileLink')}
                     className="lg:hidden flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-ink text-canvas label focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
                   >
                     {userInitials}
@@ -262,7 +266,7 @@ export function DashboardShell({
 
                     <div className="flex flex-col min-w-0">
                       <h1 className="title lg:title-l text-ink truncate">
-                        Hola, {firstName}
+                        {t('header.greeting', { name: firstName })}
                       </h1>
                       <p className="small text-ink-2 capitalize truncate">
                         {todayLabel}
@@ -277,7 +281,7 @@ export function DashboardShell({
                       className="hidden sm:flex h-10 w-64 lg:w-72 items-center gap-2 rounded-control border border-line bg-surface px-3 small text-ink-2 hover:border-line-strong hover:text-ink transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
                     >
                       <Search size={16} strokeWidth={2} className="shrink-0" />
-                      <span className="truncate">Buscar movimientos, tarjetas…</span>
+                      <span className="truncate">{t('header.search')}</span>
                       <kbd className="ml-auto rounded-chip border border-line bg-canvas px-1.5 py-0.5 nav font-mono text-ink-2">
                         ⌘K
                       </kbd>
@@ -286,7 +290,7 @@ export function DashboardShell({
                       <IconButton
                         variant="surface"
                         size="md"
-                        aria-label="Buscar"
+                        aria-label={t('header.searchLabel')}
                         onClick={() => setIsSearchOpen(true)}
                         className="sm:hidden"
                       >
@@ -299,8 +303,8 @@ export function DashboardShell({
                         size="md"
                         aria-label={
                           theme === 'dark'
-                            ? 'Cambiar a tema claro'
-                            : 'Cambiar a tema oscuro'
+                            ? t('header.themeToLight')
+                            : t('header.themeToDark')
                         }
                         onClick={handleToggleTheme}
                       >
@@ -375,7 +379,7 @@ export function DashboardShell({
                   leftIcon={<Download size={14} strokeWidth={2} />}
                   onClick={handleInstallApp}
                 >
-                  Instalar app
+                  {t('actions.installApp')}
                 </Button>
               ) : null}
             </footer>
