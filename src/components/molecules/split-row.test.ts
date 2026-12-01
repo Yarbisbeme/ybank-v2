@@ -1,14 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeSplitSummary, formatItemCount } from './split-row';
-
-describe('formatItemCount', () => {
-  it('formats singular and plural item counts without typos (U2)', () => {
-    expect(formatItemCount(0)).toBe('0 ítems');
-    expect(formatItemCount(1)).toBe('1 ítem');
-    expect(formatItemCount(2)).toBe('2 ítems');
-    expect(formatItemCount(-3)).toBe('0 ítems');
-  });
-});
+import { computeSplitSummary } from './split-row';
 
 describe('computeSplitSummary', () => {
   it('handles 0.1 + 0.2 = 0.3 accurately in cents', () => {

@@ -400,7 +400,14 @@
     "datePicker": "Date picker",
     "prevMonth": "Previous month",
     "nextMonth": "Next month",
-    "since": "From {date}"
+    "since": "From {date}",
+    "close": "Close",
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "switchCurrency": "Switch currency to {currency}",
+    "addTags": "Add tags...",
+    "suggestedTags": "Suggested tags",
+    "createTag": "Create tag “{name}”"
   },
   "movements": {
     "title": "Transactions",
@@ -468,6 +475,92 @@
       "open": "Open inbox →",
       "drafts": "{count, plural, one {# bank receipt waiting for your OK} other {# bank receipts waiting for your OK}}",
       "notices": "{count, plural, one {You have # notice in your inbox} other {You have # notices in your inbox}}"
+    }
+  },
+  "movementForm": {
+    "titles": {
+      "loading": "Loading...",
+      "fromEmail": "Record from email",
+      "new": "New transaction",
+      "detail": "Transaction details",
+      "edit": "Edit transaction"
+    },
+    "loading": "Loading transaction",
+    "types": {
+      "expense": "Money out",
+      "income": "Money in",
+      "transfer": "Transfer"
+    },
+    "typeLabel": "Transaction type",
+    "amount": "Amount",
+    "amountSplit": "Split amount",
+    "account": "Account",
+    "sourceAccount": "From account",
+    "chooseAccount": "Select account...",
+    "accountCurrency": "Account currency",
+    "destination": "To account",
+    "chooseDestination": "Select destination...",
+    "destinationCurrency": "Destination currency",
+    "cash": "Cash",
+    "mainCategory": "Main",
+    "category": "Category",
+    "searchCategory": "Search category...",
+    "split": "Split receipt",
+    "closeSplit": "Close split",
+    "splitCategoriesBelow": "Categories are set per item below.",
+    "rate": "Rate (DOP per USD)",
+    "rateHint": "The one on the bank's receipt, if you have it.",
+    "arrives": "≈ <strong>{amount}</strong> arrives in {account}",
+    "taxRate": "Plus the DGII fee ({rate} %)",
+    "noTax": "No DGII fee",
+    "date": "Date",
+    "tags": "Tags",
+    "description": "Description",
+    "descriptionPlaceholder": "Note or remark...",
+    "delete": "Delete",
+    "deleteMovement": "Delete transaction",
+    "deleteConfirm": "This will permanently delete the transaction and adjust the account's balance.",
+    "saving": "Saving...",
+    "saveChanges": "Save changes",
+    "create": "Add transaction",
+    "savedFromEmail": "Transaction recorded from the email",
+    "errors": {
+      "splitTotal": "The split doesn't add up to the total amount.",
+      "splitCategories": "Every item in the split needs a category.",
+      "rate": "Enter the exchange rate from the receipt."
+    },
+    "splitSection": {
+      "title": "Receipt breakdown",
+      "addItem": "Add item",
+      "splitTotal": "Split",
+      "target": "Target",
+      "balanced": "Balanced",
+      "missing": "{amount} left",
+      "over": "{amount} over",
+      "itemName": "Item name",
+      "itemPlaceholder": "E.g. Milk, bread, coffee",
+      "itemCategory": "Item category",
+      "categoryPlaceholder": "Category...",
+      "itemAmount": "Item amount",
+      "removeItem": "Remove item"
+    },
+    "detail": {
+      "noDescription": "Transaction without description",
+      "editTransfer": "Edit transfer",
+      "editMovement": "Edit transaction",
+      "origin": "From",
+      "destination": "To",
+      "account": "Account",
+      "category": "Category",
+      "unknownAccount": "Unknown account",
+      "destinationFallback": "Destination account",
+      "multipleCategories": "Several categories",
+      "items": "Item breakdown",
+      "breakdown": "Breakdown",
+      "noItems": "No items recorded",
+      "noItemsBody": "This transaction has no receipt breakdown.",
+      "item": "Item",
+      "noCategory": "No category"
     }
   }
 }
