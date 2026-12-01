@@ -230,5 +230,161 @@
     "minimumIn": "Pago mínimo {currency}",
     "balanceIn": "Balance al corte {currency}",
     "computedHint": "Opcional. Si lo dejas vacío usamos {amount}, calculado de tus movimientos."
+  },
+  "accountForm": {
+    "titleNew": "Nueva cuenta",
+    "titleEdit": "Editar cuenta",
+    "newCard": "Nueva tarjeta",
+    "tabsLabel": "Opciones de diseño de tarjeta",
+    "tabs": {
+      "datos": "Datos",
+      "base": "Base",
+      "color": "Color",
+      "forma": "Forma",
+      "acabado": "Acabado"
+    },
+    "types": {
+      "savings": "Ahorros",
+      "checking": "Corriente",
+      "credit_card": "Crédito",
+      "cash": "Efectivo",
+      "investment": "Inversión"
+    },
+    "stage": {
+      "flat": "Plana: ideal para copiar tu tarjeta física",
+      "hover": "Pasa el cursor para ver cómo le da la luz"
+    },
+    "name": "Nombre de la tarjeta",
+    "namePlaceholder": "Ej. Nómina Popular",
+    "type": "Tipo de cuenta",
+    "typePlaceholder": "Seleccionar tipo...",
+    "institution": "Institución financiera",
+    "institutionPlaceholder": "Buscar banco...",
+    "currency": "Moneda",
+    "currencyAria": "Moneda de la cuenta",
+    "linkedSide": "Esta es la parte en {currency} de una tarjeta bimoneda: usa el límite de la tarjeta principal y su saldo se edita desde la tarjeta.",
+    "creditLimit": "Límite de crédito *",
+    "available": "Balance disponible",
+    "hasDollars": "{currency, select, USD {Tiene saldo en dólares} other {Tiene saldo en pesos}}",
+    "dollarSide": "Parte en dólares",
+    "linkExisting": "Ya la tengo registrada",
+    "addNow": "Agregarla ahora",
+    "linkCard": "Tu tarjeta en {currency}",
+    "linkCardHint": "Se une a esta: su historial se conserva y usa el límite de esta tarjeta.",
+    "chooseCard": "Elige la tarjeta",
+    "debtIn": "Debes en {currency}",
+    "hint": {
+      "enterLimit": "Ingresa el límite para calcular cuánto te queda.",
+      "debtAtRate": "Debes ≈ {amount} · calculado con tasa {rate}",
+      "debtAtSave": "Lo que debes en pesos se calcula con la tasa del día al guardar.",
+      "debtOnLink": "Al unirla, lo que debes en pesos se calcula con su saldo.",
+      "debt": "Deuda: {amount}"
+    },
+    "balanceCurrent": "Balance actual",
+    "balanceInitial": "Balance inicial",
+    "last4": "Últimos 4 dígitos",
+    "expiry": "Vencimiento",
+    "expiryPlaceholder": "MM/AA",
+    "network": "Red de la tarjeta",
+    "networkNone": "Ninguna",
+    "netWorth": "Incluir en el capital",
+    "netWorthHint": "Suma su saldo al total de Inicio. Desactívalo para inversiones o dinero aparte.",
+    "baseTitle": "Cómo se construye la superficie",
+    "bases": {
+      "plana": {
+        "label": "Plana",
+        "hint": "Color sólido limpio para copiar tu tarjeta física"
+      },
+      "degradado": {
+        "label": "Degradado",
+        "hint": "Transición suave entre dos tonos"
+      },
+      "materia": {
+        "label": "Materia",
+        "hint": "Relieve sutil y luz interactiva al mover el cursor"
+      }
+    },
+    "mainColor": "Color principal",
+    "secondColor": "Segundo color del degradado",
+    "colorAria": "Color {name}",
+    "secondColorAria": "Segundo color {name}",
+    "colors": {
+      "ultramar": "ultramar",
+      "tinta": "tinta",
+      "coral": "coral",
+      "lima": "lima",
+      "menta": "menta",
+      "marino": "marino",
+      "vino": "vino",
+      "rosa": "rosa",
+      "hueso": "hueso",
+      "turquesa": "turquesa",
+      "uva": "uva",
+      "oro": "oro"
+    },
+    "patternTitle": "Forma encima del color",
+    "patterns": {
+      "solid": "Ninguna",
+      "geometric": "Geometría",
+      "dots": "Puntos",
+      "curve": "Curvas",
+      "waves": "Olas",
+      "lines": "Líneas",
+      "mesh": "Malla"
+    },
+    "intensity": "Intensidad",
+    "intensities": {
+      "subtle": "Sutil",
+      "medium": "Media",
+      "strong": "Fuerte"
+    },
+    "finishTitle": "Se aplica sobre cualquier base y forma",
+    "finishes": {
+      "mate": {
+        "label": "Mate",
+        "status": "Disponible"
+      },
+      "metal": {
+        "label": "Metálico",
+        "status": "Vista previa · al registrarte 30 días"
+      },
+      "holo": {
+        "label": "Holográfico",
+        "status": "Vista previa · al cumplir 1 presupuesto"
+      }
+    },
+    "active": "Cuenta activa",
+    "activeHint": "Visible en balances y filtros.",
+    "activeAria": "Activar o desactivar cuenta",
+    "saving": "Guardando...",
+    "saveChanges": "Guardar cambios",
+    "create": "Crear cuenta",
+    "errors": {
+      "name": "El nombre de la cuenta es obligatorio.",
+      "institution": "Selecciona una institución financiera.",
+      "limit": "Ingresa el límite de crédito de la tarjeta.",
+      "linkCard": "Elige la tarjeta en {currency} que quieres unir.",
+      "save": "Error al guardar la configuración"
+    },
+    "cutoffDay": "Día de corte (1–31)",
+    "cutoffPlaceholder": "Ej. 15",
+    "payoffDay": "Día límite de pago (1–31)",
+    "payoffHint": "El mismo cada mes. Con el corte, te avisamos cuándo pagar.",
+    "payoffPlaceholder": "Ej. 5",
+    "created": "Creada",
+    "updated": "Actualizada",
+    "digits": {
+      "label": "Otras tarjetas de esta cuenta",
+      "hint": "Los 4 últimos dígitos con los que tu banco la nombra en sus correos.",
+      "add": "Agregar",
+      "list": "Dígitos que reconocemos",
+      "remove": "Quitar {last4}",
+      "sources": {
+        "learned": "aprendidos de un correo",
+        "manual": "agregados por ti"
+      },
+      "added": "Dígitos agregados.",
+      "addedReprocess": "{count, plural, one {Dígitos agregados. # correo pendiente se vuelve a procesar.} other {Dígitos agregados. # correos pendientes se vuelven a procesar.}}"
+    }
   }
 }

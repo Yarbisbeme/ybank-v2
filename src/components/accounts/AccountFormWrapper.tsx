@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Check } from 'lucide-react';
 import { toast } from 'sonner';
 import type {
@@ -38,52 +39,31 @@ import {
   type CardBase,
   type CardFinish,
   type CardNetwork,
+  type CardColorKey,
 } from '@/components/organisms';
 import AccountDetailsPanel from './AccountDetailsPanel';
 import { CardDigitsField } from './CardDigitsField';
 
 type EditorTab = 'datos' | 'base' | 'color' | 'forma' | 'acabado';
 
-const EDITOR_TABS: { id: EditorTab; label: string }[] = [
-  { id: 'datos', label: 'Datos' },
-  { id: 'base', label: 'Base' },
-  { id: 'color', label: 'Color' },
-  { id: 'forma', label: 'Forma' },
-  { id: 'acabado', label: 'Acabado' },
+const EDITOR_TABS: EditorTab[] = ['datos', 'base', 'color', 'forma', 'acabado'];
+
+const BASE_OPTIONS: CardBase[] = ['plana', 'degradado', 'materia'];
+
+const PATTERN_OPTIONS: CustomPattern[] = ['solid', 'geometric', 'dots', 'curve', 'waves', 'lines', 'mesh'];
+
+const INTENSITY_OPTIONS: { value: 0 | 1 | 2; key: 'subtle' | 'medium' | 'strong' }[] = [
+  { value: 0, key: 'subtle' },
+  { value: 1, key: 'medium' },
+  { value: 2, key: 'strong' },
 ];
 
-const BASE_OPTIONS: { id: CardBase; label: string; hint: string }[] = [
-  { id: 'plana', label: 'Plana', hint: 'Color sólido limpio para copiar tu tarjeta física' },
-  { id: 'degradado', label: 'Degradado', hint: 'Transición suave entre dos tonos' },
-  { id: 'materia', label: 'Materia', hint: 'Relieve sutil y luz interactiva al mover el cursor' },
-];
-
-const PATTERN_OPTIONS: { id: CustomPattern; label: string }[] = [
-  { id: 'solid', label: 'Ninguna' },
-  { id: 'geometric', label: 'Geometría' },
-  { id: 'dots', label: 'Puntos' },
-  { id: 'curve', label: 'Curvas' },
-  { id: 'waves', label: 'Olas' },
-  { id: 'lines', label: 'Líneas' },
-  { id: 'mesh', label: 'Malla' },
-];
-
-const INTENSITY_OPTIONS: { value: 0 | 1 | 2; label: string }[] = [
-  { value: 0, label: 'Sutil' },
-  { value: 1, label: 'Media' },
-  { value: 2, label: 'Fuerte' },
-];
-
-const FINISH_OPTIONS: { id: CardFinish; label: string; status: string }[] = [
-  { id: 'mate', label: 'Mate', status: 'Disponible' },
-  { id: 'metal', label: 'Metálico', status: 'Vista previa · al registrarte 30 días' },
-  { id: 'holo', label: 'Holográfico', status: 'Vista previa · al cumplir 1 presupuesto' },
-];
+const FINISH_OPTIONS: CardFinish[] = ['mate', 'metal', 'holo'];
 
 const NETWORK_OPTIONS: { value: CardNetwork; label: string }[] = [
   { value: 'VISA', label: 'VISA' },
   { value: 'Mastercard', label: 'Mastercard' },
-  { value: '', label: 'Ninguna' },
+  { value: '', label: '' }, // "None", worded by the catalog
 ];
 
 const CURRENCY_OPTIONS: { value: 'DOP' | 'USD'; label: string }[] = [
@@ -104,6 +84,7 @@ export default function AccountFormWrapper({
   onSuccess,
 }: AccountFormWrapperProps) {
   const isEditing = Boolean(initialData?.id);
+  const t = useTranslations('accountForm');
   const [activeTab, setActiveTab] = useState<EditorTab>('datos');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { mutateAsync: saveAccount } = useSaveAccount();
@@ -269,7 +250,7 @@ export default function AccountFormWrapper({
     }
 
     if (!accountData.name.trim()) {
-      toast.error('El nombre de la cuenta es obligatorio.');
+      toast.error(t('errors.name'));
       setActiveTab('datos');
       return;
     }
@@ -278,20 +259,20 @@ export default function AccountFormWrapper({
       !accountData.institution_id &&
       !accountData.institution?.id
     ) {
-      toast.error('Selecciona una institución financiera.');
+      toast.error(t('errors.institution'));
       setActiveTab('datos');
       return;
     }
 
     // The other-currency side of a dual card shares the main card's limit.
     if (accountData.type === 'credit_card' && !accountData.linked_card_id && !(Number(accountData.credit_limit) > 0)) {
-      toast.error('Ingresa el límite de crédito de la tarjeta.');
+      toast.error(t('errors.limit'));
       setActiveTab('datos');
       return;
     }
 
     if (linking && !linkId) {
-      toast.error(`Elige la tarjeta en ${dollarCurrency} que quieres unir.`);
+      toast.error(t('errors.linkCard', { currency: dollarCurrency }));
       setActiveTab('datos');
       return;
     }
@@ -352,7 +333,7 @@ export default function AccountFormWrapper({
       const message =
         error instanceof Error
           ? error.message
-          : 'Error al guardar la configuración';
+          : t('errors.save');
       toast.error(message);
     } finally {
       setIsSubmitting(false);
@@ -361,7 +342,7 @@ export default function AccountFormWrapper({
 
   const typeOptions = ACCOUNT_TYPES.map((item) => ({
     id: item.id,
-    label: item.label,
+    label: t(`types.${item.id}`),
   }));
 
   const institutionOptions = institutions.map((inst) => ({
@@ -372,10 +353,10 @@ export default function AccountFormWrapper({
   const isCash = accountData.type === 'cash';
   const stageHint =
     cardFinish !== 'mate'
-      ? `Vista previa · ${FINISH_OPTIONS.find((f) => f.id === cardFinish)?.status.toLowerCase() ?? ''}`
+      ? t(`finishes.${cardFinish}.status`)
       : cardBase === 'plana'
-        ? 'Plana: ideal para copiar tu tarjeta física'
-        : 'Pasa el cursor para ver cómo le da la luz';
+        ? t('stage.flat')
+        : t('stage.hover');
 
   return (
           <form onSubmit={handleSave} className="flex flex-col gap-5">
@@ -385,7 +366,7 @@ export default function AccountFormWrapper({
             >
               <div className="max-w-sm w-full">
                 <YCard
-                  name={accountData.name || 'Nueva tarjeta'}
+                  name={accountData.name || t('newCard')}
                   balance={accountData.current_balance}
                   creditLimit={accountData.credit_limit}
                   currency={accountData.currency}
@@ -408,18 +389,18 @@ export default function AccountFormWrapper({
 
                   <div
                     role="tablist"
-                    aria-label="Opciones de diseño de tarjeta"
+                    aria-label={t('tabsLabel')}
                     className="flex items-center gap-1 overflow-x-auto border-b border-line pb-2.5"
                   >
                     {EDITOR_TABS.map((tab) => {
-                      const selected = activeTab === tab.id;
+                      const selected = activeTab === tab;
                       return (
                         <button
-                          key={tab.id}
+                          key={tab}
                           type="button"
                           role="tab"
                           aria-selected={selected}
-                          onClick={() => setActiveTab(tab.id)}
+                          onClick={() => setActiveTab(tab)}
                           className={cn(
                             'h-8.5 px-3.5 rounded-control small whitespace-nowrap transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
                             selected
@@ -427,7 +408,7 @@ export default function AccountFormWrapper({
                               : 'text-ink-2 hover:bg-surface-sunk hover:text-ink',
                           )}
                         >
-                          {tab.label}
+                          {t(`tabs.${tab}`)}
                         </button>
                       );
                     })}
@@ -436,27 +417,27 @@ export default function AccountFormWrapper({
                   {activeTab === 'datos' ? (
                     <div className="flex flex-col gap-5">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <Field label="Nombre de la tarjeta" htmlFor="acc-name" required>
+                        <Field label={t('name')} htmlFor="acc-name" required>
                           <TextInput
                             id="acc-name"
                             value={accountData.name}
-                            placeholder="Ej. Nómina Popular"
+                            placeholder={t('namePlaceholder')}
                             onChange={(e) => handlePatch({ name: e.target.value })}
                           />
                         </Field>
 
-                        <Field label="Tipo de cuenta" htmlFor="acc-type" required>
+                        <Field label={t('type')} htmlFor="acc-type" required>
                           <SearchSelect
                             id="acc-type"
                             options={typeOptions}
                             value={accountData.type}
                             onChange={handleTypeChange}
-                            placeholder="Seleccionar tipo..."
+                            placeholder={t('typePlaceholder')}
                           />
                         </Field>
 
                         {!isCash ? (
-                          <Field label="Institución financiera" htmlFor="acc-institution" required>
+                          <Field label={t('institution')} htmlFor="acc-institution" required>
                             <SearchSelect
                               id="acc-institution"
                               options={institutionOptions}
@@ -468,14 +449,14 @@ export default function AccountFormWrapper({
                                   institution: chosen,
                                 });
                               }}
-                              placeholder="Buscar banco..."
+                              placeholder={t('institutionPlaceholder')}
                             />
                           </Field>
                         ) : null}
 
-                        <Field label="Moneda" htmlFor="acc-currency">
+                        <Field label={t('currency')} htmlFor="acc-currency">
                           <Segmented<'DOP' | 'USD'>
-                            aria-label="Moneda de la cuenta"
+                            aria-label={t('currencyAria')}
                             // A dual card keeps its currencies (the link requires them distinct).
                             options={CURRENCY_OPTIONS.map((o) => ({ ...o, disabled: isDualPrimary && o.value !== accountData.currency }))}
                             value={accountData.currency}
@@ -486,12 +467,12 @@ export default function AccountFormWrapper({
 
                         {accountData.type === 'credit_card' && accountData.linked_card_id ? (
                           <p className="small text-ink-2">
-                            Esta es la parte en {accountData.currency} de una tarjeta bimoneda: usa el límite de la tarjeta principal y su saldo se edita desde la tarjeta.
+                            {t('linkedSide', { currency: accountData.currency })}
                           </p>
                         ) : accountData.type === 'credit_card' ? (
                           <div className="flex flex-col gap-1.5">
                             <div className="grid grid-cols-2 gap-3">
-                              <Field label="Límite de crédito *" htmlFor="acc-credit-limit">
+                              <Field label={t('creditLimit')} htmlFor="acc-credit-limit">
                                 <AmountInput
                                   id="acc-credit-limit"
                                   currency={accountData.currency}
@@ -500,7 +481,7 @@ export default function AccountFormWrapper({
                                   onChange={handleLimitChange}
                                 />
                               </Field>
-                              <Field label="Balance disponible" htmlFor="acc-available">
+                              <Field label={t('available')} htmlFor="acc-available">
                                 <AmountInput
                                   id="acc-available"
                                   currency={accountData.currency}
@@ -513,7 +494,7 @@ export default function AccountFormWrapper({
 
                             <div className="flex items-center justify-between gap-3 pt-2">
                               <label htmlFor="acc-has-dollars" className="body text-ink">
-                                Tiene saldo en {dollarCurrency === 'USD' ? 'dólares' : 'pesos'}
+                                {t('hasDollars', { currency: dollarCurrency })}
                               </label>
                               <Switch
                                 id="acc-has-dollars"
@@ -521,29 +502,29 @@ export default function AccountFormWrapper({
                                 // A dual card stays dual: separating is not offered (owner, 2026-11-29).
                                 disabled={isDualPrimary}
                                 onCheckedChange={setHasDollars}
-                                aria-label={`Tiene saldo en ${dollarCurrency === 'USD' ? 'dólares' : 'pesos'}`}
+                                aria-label={t('hasDollars', { currency: dollarCurrency })}
                               />
                             </div>
 
                             {withDollars && !isDualPrimary && linkable.length > 0 ? (
                               <Segmented<'create' | 'link'>
-                                aria-label="Parte en dólares"
+                                aria-label={t('dollarSide')}
                                 size="sm"
                                 fullWidth
                                 value={dollarMode}
                                 onChange={setDollarMode}
                                 options={[
-                                  { value: 'link', label: 'Ya la tengo registrada' },
-                                  { value: 'create', label: 'Agregarla ahora' },
+                                  { value: 'link', label: t('linkExisting') },
+                                  { value: 'create', label: t('addNow') },
                                 ]}
                               />
                             ) : null}
 
                             {linking ? (
                               <Field
-                                label={`Tu tarjeta en ${dollarCurrency}`}
+                                label={t('linkCard', { currency: dollarCurrency })}
                                 htmlFor="acc-link-card"
-                                hint="Se une a esta: su historial se conserva y usa el límite de esta tarjeta."
+                                hint={t('linkCardHint')}
                               >
                                 <SearchSelect
                                   id="acc-link-card"
@@ -554,11 +535,11 @@ export default function AccountFormWrapper({
                                   }))}
                                   value={linkId}
                                   onChange={setLinkId}
-                                  placeholder="Elige la tarjeta"
+                                  placeholder={t('chooseCard')}
                                 />
                               </Field>
                             ) : withDollars ? (
-                              <Field label={`Debes en ${dollarCurrency}`} htmlFor="acc-debt-secondary">
+                              <Field label={t('debtIn', { currency: dollarCurrency })} htmlFor="acc-debt-secondary">
                                 <AmountInput
                                   id="acc-debt-secondary"
                                   currency={dollarCurrency}
@@ -571,19 +552,19 @@ export default function AccountFormWrapper({
 
                             <p className="small text-ink-2 tabular-nums" aria-live="polite">
                               {cardLimit <= 0
-                                ? 'Ingresa el límite para calcular cuánto te queda.'
+                                ? t('hint.enterLimit')
                                 : withDollars && !linking
                                   ? primaryDebtHint !== null
-                                    ? `Debes ≈ ${formatMoney(primaryDebtHint, { currency: accountData.currency })} · calculado con tasa ${appRate}`
-                                    : 'Lo que debes en pesos se calcula con la tasa del día al guardar.'
+                                    ? t('hint.debtAtRate', { amount: formatMoney(primaryDebtHint, { currency: accountData.currency }), rate: String(appRate) })
+                                    : t('hint.debtAtSave')
                                   : linking
-                                    ? 'Al unirla, lo que debes en pesos se calcula con su saldo.'
-                                    : `Deuda: ${formatMoney(cardDebt((Number(shownAvailable) || 0) - cardLimit), { currency: accountData.currency })}`}
+                                    ? t('hint.debtOnLink')
+                                    : t('hint.debt', { amount: formatMoney(cardDebt((Number(shownAvailable) || 0) - cardLimit), { currency: accountData.currency }) })}
                             </p>
                           </div>
                         ) : (
                           <Field
-                            label={isEditing ? 'Balance actual' : 'Balance inicial'}
+                            label={isEditing ? t('balanceCurrent') : t('balanceInitial')}
                             htmlFor="acc-balance"
                           >
                             <AmountInput
@@ -598,7 +579,7 @@ export default function AccountFormWrapper({
 
                         {!isCash ? (
                           <div className="grid grid-cols-2 gap-3">
-                            <Field label="Últimos 4 dígitos" htmlFor="acc-last4">
+                            <Field label={t('last4')} htmlFor="acc-last4">
                               <TextInput
                                 id="acc-last4"
                                 inputMode="numeric"
@@ -613,13 +594,13 @@ export default function AccountFormWrapper({
                               />
                             </Field>
 
-                            <Field label="Vencimiento" htmlFor="acc-expiry">
+                            <Field label={t('expiry')} htmlFor="acc-expiry">
                               <TextInput
                                 id="acc-expiry"
                                 inputMode="numeric"
                                 maxLength={5}
                                 value={accountData.expiry_date || ''}
-                                placeholder="MM/AA"
+                                placeholder={t('expiryPlaceholder')}
                                 onChange={(e) => handleExpiryChange(e.target.value)}
                               />
                             </Field>
@@ -634,13 +615,13 @@ export default function AccountFormWrapper({
 
                       {!isCash ? (
                         <div className="flex flex-col gap-1.5">
-                          <span className="label text-ink-2">Red de la tarjeta</span>
+                          <span className="label text-ink-2">{t('network')}</span>
                           <div className="grid grid-cols-3 gap-2">
                             {NETWORK_OPTIONS.map((opt) => {
                               const active = network === opt.value;
                               return (
                                 <button
-                                  key={opt.label}
+                                  key={opt.value || 'none'}
                                   type="button"
                                   aria-pressed={active}
                                   onClick={() => setNetwork(opt.value)}
@@ -651,7 +632,7 @@ export default function AccountFormWrapper({
                                       : 'border-line-strong bg-surface text-ink hover:bg-surface-sunk',
                                   )}
                                 >
-                                  {opt.label}
+                                  {opt.value === '' ? t('networkNone') : opt.label}
                                 </button>
                               );
                             })}
@@ -666,10 +647,10 @@ export default function AccountFormWrapper({
                               htmlFor="acc-include-in-net-worth"
                               className="body-strong text-ink cursor-pointer"
                             >
-                              Incluir en el capital
+                              {t('netWorth')}
                             </label>
                             <p className="small text-ink-2">
-                              Suma su saldo al total de Inicio. Desactívalo para inversiones o dinero aparte.
+                              {t('netWorthHint')}
                             </p>
                           </div>
                           <Switch
@@ -678,7 +659,7 @@ export default function AccountFormWrapper({
                             onCheckedChange={(checked) =>
                               handlePatch({ include_in_net_worth: checked })
                             }
-                            aria-label="Incluir en el capital"
+                            aria-label={t('netWorth')}
                           />
                         </div>
                       ) : null}
@@ -693,16 +674,16 @@ export default function AccountFormWrapper({
 
                   {activeTab === 'base' ? (
                     <div className="flex flex-col gap-3">
-                      <p className="label text-ink-2">Cómo se construye la superficie</p>
+                      <p className="label text-ink-2">{t('baseTitle')}</p>
                       <div className="grid grid-cols-3 gap-2.5">
                         {BASE_OPTIONS.map((opt) => {
-                          const selected = cardBase === opt.id;
+                          const selected = cardBase === opt;
                           return (
                             <button
-                              key={opt.id}
+                              key={opt}
                               type="button"
                               aria-pressed={selected}
-                              onClick={() => setCardBase(opt.id)}
+                              onClick={() => setCardBase(opt)}
                               className={cn(
                                 'flex h-24 flex-col items-center justify-center gap-2 rounded-tile bg-surface p-2 transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
                                 selected
@@ -712,22 +693,22 @@ export default function AccountFormWrapper({
                             >
                               <span
                                 style={getCardBackgroundStyle({
-                                  base: opt.id,
+                                  base: opt,
                                   color: accountData.color,
                                   secondaryColor,
                                 })}
                                 className={cn(
                                   'h-9 w-14 rounded-control',
-                                  opt.id === 'materia' && 'y2-card-materia-shadow',
+                                  opt === 'materia' && 'y2-card-materia-shadow',
                                 )}
                               />
-                              <span className="label text-ink">{opt.label}</span>
+                              <span className="label text-ink">{t(`bases.${opt}.label`)}</span>
                             </button>
                           );
                         })}
                       </div>
                       <p className="small text-ink-2">
-                        {BASE_OPTIONS.find((b) => b.id === cardBase)?.hint}
+                        {t(`bases.${cardBase}.hint`)}
                       </p>
                     </div>
                   ) : null}
@@ -735,7 +716,7 @@ export default function AccountFormWrapper({
                   {activeTab === 'color' ? (
                     <div className="flex flex-col gap-4">
                       <div className="flex flex-col gap-2">
-                        <span className="label text-ink-2">Color principal</span>
+                        <span className="label text-ink-2">{t('mainColor')}</span>
                         <div className="grid grid-cols-6 gap-2.5">
                           {Object.entries(CARD_PALETTE).map(([key, hex]) => {
                             const isSelected =
@@ -746,7 +727,7 @@ export default function AccountFormWrapper({
                               <button
                                 key={key}
                                 type="button"
-                                aria-label={`Color ${key}`}
+                                aria-label={t('colorAria', { name: t(`colors.${key as CardColorKey}`) })}
                                 aria-pressed={isSelected}
                                 style={{ backgroundColor: hex }}
                                 onClick={() =>
@@ -777,7 +758,7 @@ export default function AccountFormWrapper({
 
                           {cardBase === 'degradado' ? (
                             <div className="flex flex-col gap-2">
-                              <span className="label text-ink-2">Segundo color del degradado</span>
+                              <span className="label text-ink-2">{t('secondColor')}</span>
                               <div className="grid grid-cols-6 gap-2.5">
                                 {Object.entries(CARD_PALETTE).map(([key, hex]) => {
                                   const isSelected =
@@ -788,7 +769,7 @@ export default function AccountFormWrapper({
                                     <button
                                       key={`sec-${key}`}
                                       type="button"
-                                      aria-label={`Segundo color ${key}`}
+                                      aria-label={t('secondColorAria', { name: t(`colors.${key as CardColorKey}`) })}
                                       aria-pressed={isSelected}
                                       style={{ backgroundColor: hex }}
                                       onClick={() => setSecondaryColor(hex)}
@@ -818,16 +799,16 @@ export default function AccountFormWrapper({
                         {activeTab === 'forma' ? (
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
-            <span className="label text-ink-2">Forma encima del color</span>
+            <span className="label text-ink-2">{t('patternTitle')}</span>
             <div className="grid grid-cols-4 gap-2">
               {PATTERN_OPTIONS.map((pattern) => {
-                const active = accountData.custom_pattern === pattern.id;
+                const active = accountData.custom_pattern === pattern;
                 return (
                   <button
-                    key={pattern.id}
+                    key={pattern}
                     type="button"
                     aria-pressed={active}
-                    onClick={() => handlePatch({ custom_pattern: pattern.id })}
+                    onClick={() => handlePatch({ custom_pattern: pattern })}
                     className={cn(
                       'h-16 rounded-tile bg-surface label transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
                       active
@@ -835,7 +816,7 @@ export default function AccountFormWrapper({
                         : 'border border-line text-ink-2 hover:text-ink',
                     )}
                   >
-                    {pattern.label}
+                    {t(`patterns.${pattern}`)}
                   </button>
                 );
               })}
@@ -843,13 +824,13 @@ export default function AccountFormWrapper({
           </div>
 
           <div className="flex flex-col gap-2">
-            <span className="label text-ink-2">Intensidad</span>
+            <span className="label text-ink-2">{t('intensity')}</span>
             <div className="grid grid-cols-3 gap-2">
               {INTENSITY_OPTIONS.map((lvl) => {
                 const active = shapeIntensity === lvl.value;
                 return (
                   <button
-                    key={lvl.label}
+                    key={lvl.key}
                     type="button"
                     aria-pressed={active}
                     onClick={() => setShapeIntensity(lvl.value)}
@@ -860,7 +841,7 @@ export default function AccountFormWrapper({
                         : 'border-line-strong bg-surface text-ink hover:bg-surface-sunk',
                     )}
                   >
-                    {lvl.label}
+                    {t(`intensities.${lvl.key}`)}
                   </button>
                 );
               })}
@@ -871,27 +852,27 @@ export default function AccountFormWrapper({
 
                     {activeTab === 'acabado' ? (
                       <div className="flex flex-col gap-2.5">
-                        <p className="label text-ink-2">Se aplica sobre cualquier base y forma</p>
+                        <p className="label text-ink-2">{t('finishTitle')}</p>
                         {FINISH_OPTIONS.map((fin) => {
-                          const active = cardFinish === fin.id;
+                          const active = cardFinish === fin;
                           const swatchStyle =
-                            fin.id === 'holo'
+                            fin === 'holo'
                               ? getCardHoloStyle(35, 30)
                               : {
                                 ...getCardBackgroundStyle({
                                   base: 'materia',
                                   color: accountData.color,
-                                  finish: fin.id,
+                                  finish: fin,
                                 }),
-                                ...getCardTextureStyle(fin.id),
+                                ...getCardTextureStyle(fin),
                               };
 
                           return (
                             <button
-                              key={fin.id}
+                              key={fin}
                               type="button"
                               aria-pressed={active}
-                              onClick={() => setCardFinish(fin.id)}
+                              onClick={() => setCardFinish(fin)}
                               className={cn(
                                 'flex items-center gap-3 rounded-tile bg-surface p-3 text-left transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
                                 active
@@ -905,14 +886,14 @@ export default function AccountFormWrapper({
                               />
                               <div className="flex flex-1 flex-col gap-0.5 min-w-0">
                                 <div className="flex items-center justify-between gap-2">
-                                  <span className="body-strong text-ink">{fin.label}</span>
+                                  <span className="body-strong text-ink">{t(`finishes.${fin}.label`)}</span>
                                   <span
                                     className={cn(
                                       'small',
-                                      fin.id === 'mate' ? 'text-credit' : 'text-pending',
+                                      fin === 'mate' ? 'text-credit' : 'text-pending',
                                     )}
                                   >
-                                    {fin.status}
+                                    {t(`finishes.${fin}.status`)}
                                   </span>
                                 </div>
                               </div>
@@ -926,13 +907,13 @@ export default function AccountFormWrapper({
                     {isEditing ? (
                       <div className="flex items-center justify-between gap-3 rounded-tile border border-line bg-surface-sunk px-3.5 py-2.5 sm:flex-1">
                         <div>
-                          <p className="body-strong text-ink">Cuenta activa</p>
-                          <p className="small text-ink-2">Visible en balances y filtros.</p>
+                          <p className="body-strong text-ink">{t('active')}</p>
+                          <p className="small text-ink-2">{t('activeHint')}</p>
                         </div>
                         <Switch
                           checked={Boolean(accountData.is_active ?? true)}
                           onCheckedChange={(checked) => handlePatch({ is_active: checked })}
-                          aria-label="Activar o desactivar cuenta"
+                          aria-label={t('activeAria')}
                         />
                       </div>
                     ) : null}
@@ -942,10 +923,10 @@ export default function AccountFormWrapper({
                       variant="primary"
                       size="lg"
                       loading={isSubmitting}
-                      loadingLabel="Guardando..."
+                      loadingLabel={t('saving')}
                       className={isEditing ? 'sm:w-56' : 'w-full'}
                     >
-                      {isEditing ? 'Guardar cambios' : 'Crear cuenta'}
+                      {isEditing ? t('saveChanges') : t('create')}
                     </Button>
                   </div>
                 </form>
