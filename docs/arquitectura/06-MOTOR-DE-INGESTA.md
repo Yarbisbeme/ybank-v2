@@ -295,7 +295,21 @@ Algunos correos no dicen de qué cuenta salió el dinero. Por ejemplo, "Transfer
 - **Si el correo trae dígitos, mandan los dígitos.**
 - Un banco nuevo necesita su `bank_code` para que esto funcione con él.
 
-### 5.6 Destino propio que la app no conoce: proponer, no crear (I5, diseño aprobado, sin implementar)
+### 5.6 Destino propio que la app no conoce: proponer, no crear (I5)
+
+> **Implementado** (`20261201120000_ingest_own_account_nicknames.sql`, prueba `ingest_own_account_nicknames.test.sql`), con el patrón real del dueño: sus cuentas propias se llaman "**<nombre> <banco>**" ("yarbis apap").
+>
+> | Llega | Resultado |
+> |---|---|
+> | Apodo ya confirmado (`beneficiary_aliases`) | Transferencia propia, sin impuesto |
+> | Apodo con una palabra de ≥ 4 letras que es el comienzo del nombre de pila | **Revisión** `reason_code = own_account_to_confirm`, `reason_params = {nickname, suggestedAccountId, bankName}`. Sugiere la cuenta si el apodo nombra un solo banco y hay una sola cuenta allí en esa moneda |
+> | Cualquier otro nombre | A terceros con DGII, como antes |
+>
+> - **Al confirmar** (`confirm_inbound_email` con `transfer_to_account_id`) se aprenden el apodo y los 4 dígitos del destino, y se reprocesan los demás pendientes con ese apodo.
+> - **Ajuste a R2:** la primera vez **no se registra nada hasta confirmar**. Ni siquiera la salida de la cuenta origen, porque eso exigiría un estado "transferencia sin destino ni impuesto" en la BD, con más riesgo para los saldos, a cambio de poco: con la sugerencia, confirmar es un toque.
+> - **Pendiente:** R4 (recibida con Ordenante = el usuario desde una cuenta desconocida).
+>
+> El diseño original sigue abajo.
 
 **Origen.** La primera transferencia real reenviada (LAFISE → Qik, 2026-11-30) se registró "a terceros", con impuesto. La cuenta Qik del usuario tenía mal los 4 dígitos. Si el usuario no tiene registrada la cuenta destino, pasa lo mismo: la app cobra un impuesto que no aplica.
 
