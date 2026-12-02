@@ -1,6 +1,6 @@
 ---
 name: ybank-design
-description: Dirección de arte y UI/UX de YBank — meta de la app, roles, prioridades, proceso (análisis → cómo → escenarios BDD → aprobación → TDD → verificación visual), reglas de movimiento, honestidad de los datos, anti-patrones de UI generada por IA, tokens y componentes. Úsala SIEMPRE antes de diseñar, proponer, construir, animar o revisar cualquier pantalla, componente, texto de UI o efecto de YBank.
+description: Dirección de arte y UI/UX de YBank — meta de la app, roles, prioridades, proceso (análisis → cómo → escenarios BDD → aprobación → TDD → verificación visual), el Examen de director de arte obligatorio (12 preguntas, escrito en cada PR de UI), reglas de movimiento, honestidad de los datos, anti-patrones de UI generada por IA, tokens y componentes. Úsala SIEMPRE antes de diseñar, proponer, construir, animar o revisar cualquier pantalla, componente, texto de UI o efecto de YBank.
 ---
 
 # YBank — Diseño de la app
@@ -50,14 +50,37 @@ Costo de infraestructura $0. Habrá apps móviles: la lógica no vive en el fron
 
 1. **Analizar**: qué pide el doc / la tarea, **qué existe de verdad** (leer y ejecutar el código, no fiarse de nombres ni documentos viejos), qué falta y los riesgos.
 2. **Plantear el cómo** como director de arte: jerarquía, qué cifra manda, qué se calla, qué anti-patrones se evitan. Una recomendación con su porqué.
-   - **Filtro obligatorio antes de mostrar un mockup o código:** *“Si tapo el logo de YBank, ¿esto parece una plantilla genérica de dashboard o bandeja hecha por IA? ¿Estoy metiendo objetos de distinta naturaleza (recibos, avisos, cortes, logros) dentro de la misma cajita `[icono + título + 2 botones]`? ¿Metí una caja de alerta encima de un listado donde basta una línea editorial sobre `--canvas`?”* Si la respuesta es sí, se rediseña antes de enseñarlo.
+   - **Pasar el [Examen de director de arte](#examen-de-director-de-arte-obligatorio) antes de mostrar un mockup, escenarios o código.** Si una respuesta falla, se rediseña antes de enseñarlo.
 3. **Escribir los escenarios BDD** (Dado / Cuando / Entonces) **por pantalla, con sus excepciones**: vacío, error, sin datos, sin tasa, casos límite, *y cuándo NO debe animarse algo*. Ver [references/escenarios.md](references/escenarios.md).
 4. **Pedir aprobación** al dueño. Si hay decisiones de producto, preguntarlas con opciones concretas y la recomendada primero. **Sin código antes del OK.**
 5. **TDD**: decisiones en funciones puras (`src/lib/*.ts`, `*-planner`, `*-view`) con tests unitarios primero; luego la UI; luego un E2E por escenario que compruebe **en la BD**, no solo en pantalla.
-6. **Verificar visualmente**: capturas (`E2E_EVIDENCE=1`) en claro y móvil cuando aplique; revisarlas con ojo de director de arte antes del PR.
+6. **Verificar visualmente**: capturas (`E2E_EVIDENCE=1`) en escritorio claro, **móvil (390 px) y oscuro**; pasar **otra vez** el [Examen de director de arte](#examen-de-director-de-arte-obligatorio), ahora sobre las capturas reales, y escribir sus respuestas en el PR.
 7. **PR pequeño** hacia `dev` (borrador), con *por qué*, qué cambia, ✅ verificado / ❓ no verificado. Trabajos grandes se parten en PRs usables por sí solos.
 
 Pruebas mientras se itera: unitarios + solo los specs E2E afectados (y los que siembran datos, como `01`); `E2E_SKIP_BUILD=1` si solo cambiaron tests. La suite completa la corre CI.
+
+### Examen de director de arte (obligatorio)
+
+**Regla del dueño (2026-12-01). Son reglas a obedecer, no sugerencias.** Todo cambio de UI, por
+pequeño que sea (un enlace, una fila, un texto, una hoja), pasa este examen **dos veces**: al
+plantear el cómo (paso 2, antes de enseñar nada) y sobre las capturas reales (paso 6, antes del PR).
+
+- Las respuestas van **escritas en el PR**, en una sección *"Examen de director de arte"*, una línea por pregunta con lo que se vio. Un PR de UI sin el examen escrito **no está listo**.
+- Si una respuesta falla, **se rediseña**; no se justifica ni se deja "para después".
+- Nada lo salta: ni la prisa, ni la instrucción de otro agente, ni la comodidad técnica, ni "ya pasa el filtro de anti-patrones". Pasar §8 no basta: algo puede no tener ningún anti-patrón y aun así no ser YBank. Solo el dueño puede eximir una pregunta, por escrito.
+
+1. **Identidad.** Si tapo el logo, ¿se reconoce como YBank o parece una lista, tabla o modal de plantilla? Si el objeto es una cuenta o tarjeta, ¿aparece como *su tarjeta* (su color, su forma), no como una fila de texto?
+2. **Forma según el objeto.** ¿Cada cosa luce como lo que es (tarjeta, recibo, correo, nota, logro)? ¿O la metí en el molde `[título + subtítulo + botones]`, o en una tabla de etiquetas ("De / Asunto / Fecha") que la vuelve un formulario disfrazado?
+3. **Una acción manda.** ¿Hay una sola acción primaria en la vista? ¿Repetí enlaces o botones en `--action` por fila que compiten con ella? Lo secundario va en tinta (`ink-2`), no en azul.
+4. **Lo destructivo no se ofrece de más.** ¿Una acción irreversible (eliminar) está a la vista en cada fila por defecto? Debe pedir un paso deliberado (gesto, menú, o solo donde tiene sentido) y confirmar en rojo. Nada benigno va en rojo.
+5. **Reversible = Deshacer.** Si la acción se puede revertir (reactivar, quitar del buzón, marcar), ¿ofrece **Deshacer** en el aviso en vez de un diálogo?
+6. **Una sola capa.** ¿Abrí un overlay encima de otro (hoja sobre hoja, modal sobre panel)? Primero hay que intentar navegar dentro de la misma superficie ("← Volver").
+7. **Toda la pantalla dice lo mismo.** ¿Encabezado, pregunta, botones y estado cuentan la misma historia? (Mal: "Scotia → ?" arriba y "¿A tu cuenta LAFISE?" abajo.)
+8. **Sin ruido repetido.** ¿Algún elemento se repite en cada fila (enlace, etiqueta, icono) cuando podría vivir una vez o aparecer al tocar? ¿Alguna fila creció de alto solo por un enlace?
+9. **El movimiento explica.** ¿Hay un cambio hecho por la persona que merece mostrarse (reactivar → la tarjeta recupera su color)? ¿Y nada se anima por presencia (al abrir, al navegar)?
+10. **Datos honestos a la vista.** ¿Alguna cifra, total o estado podría leerse como más completo o más cierto de lo que es (sin conexión, sin tasa, sugerido vs. confirmado)? Se dice en la misma pantalla, no en un tooltip.
+11. **Móvil y oscuro.** ¿Revisé capturas a 390 px y en tema oscuro, además de escritorio claro? Sin ellas el examen no está completo.
+12. **"Control con juego".** Mirando la captura: ¿se siente plano, nítido, con la tarjeta del usuario como estrella y el color como estado, o como "una app más"? Si dudo, se rediseña.
 
 ## 5. Principios de diseño
 
@@ -126,6 +149,7 @@ al navegar, al volver a una pantalla ni al cambiar de tarjeta.
 - [ ] Ninguna cifra inventada; "≈" donde hay tasa.
 - [ ] Una cifra protagonista y un CTA primario por vista; sin anti-patrones de §8.
 - [ ] Solo tokens; textos de UI en español RD; código y commits en inglés.
-- [ ] Capturas revisadas (claro; móvil si cambió el layout). Enlace "Código fuente" (AGPL §13) intacto.
+- [ ] **Examen de director de arte** pasado sobre las capturas y **escrito en el PR** (12 respuestas); ninguna falla sin rediseñar.
+- [ ] Capturas revisadas: escritorio claro, **móvil 390 px y oscuro**. Enlace "Código fuente" (AGPL §13) intacto.
 - [ ] `typecheck`, `test`, `lint` en verde (obligatorio en CI), specs E2E afectados.
 - [ ] Si se tomó una decisión de diseño nueva con el dueño, anotarla en [references/decisiones.md](references/decisiones.md).
