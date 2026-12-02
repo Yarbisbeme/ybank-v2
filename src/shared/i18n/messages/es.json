@@ -932,6 +932,7 @@
   },
   "inbox": {
     "viewEmail": "Ver correo",
+    "viewEmailOf": "Ver el correo: {title}",
     "email": {
       "title": "Correo del banco",
       "from": "De",

@@ -1,3 +1,5 @@
+import { rdDateOf } from './rd-date'
+
 /**
  * Review queue for bank emails (doc 06 §3.3). The DB decides what is pending
  * (inbound_emails.status) and records the movement on confirm (confirm_inbound_email); these
@@ -195,7 +197,7 @@ export function reviewItemView(row: ReviewRow): ReviewItemView {
     amount: amount !== null && Number.isFinite(amount) ? amount : null,
     currency: event?.currency ?? 'DOP',
     title: event?.merchant || event?.counterpartyName || row.subject || null,
-    date: event?.occurredOn ?? row.received_at.slice(0, 10),
+    date: event?.occurredOn ?? rdDateOf(row.received_at),
     reason: reviewReason(row),
   }
 }
@@ -331,7 +333,7 @@ export function ownAccountConfirmation(
     bankName: typeof params.bankName === 'string' ? params.bankName : null,
     amount,
     currency,
-    date: event.occurredOn ?? row.received_at.slice(0, 10),
+    date: event.occurredOn ?? rdDateOf(row.received_at),
     sourceAccountId,
     destinationAccountId: usable ? suggested : '',
   }
@@ -397,7 +399,7 @@ export function ownTransferConfirmation(
   const outgoingEmailId = typeof params.outgoingEmailId === 'string' && params.outgoingEmailId ? params.outgoingEmailId : null
   if (!transactionId && !outgoingEmailId) return null
 
-  const date = event.occurredOn ?? row.received_at.slice(0, 10)
+  const date = event.occurredOn ?? rdDateOf(row.received_at)
   const sentDate = typeof params.date === 'string' && params.date ? params.date : date
   const paramSourceName = typeof params.sourceAccountName === 'string' ? params.sourceAccountName : ''
 
@@ -482,7 +484,7 @@ export function transferDestinationConfirmation(
   return {
     amount,
     currency,
-    date: event.occurredOn ?? row.received_at.slice(0, 10),
+    date: event.occurredOn ?? rdDateOf(row.received_at),
     sourceAccountId: sourceAcc?.id ?? '',
     sourceAccountName: sourceAcc?.name || paramSourceName,
     bankName: sourceAcc?.institution?.name ?? null,
