@@ -68,7 +68,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <NextIntlClientProvider locale={locale} messages={messages}>
             {children}
           </NextIntlClientProvider>
-          <Toaster richColors position="top-right" className="y2-vt-toasts" />
+          <Toaster position="top-right" className="y2-vt-toasts" />
 
           {process.env.NODE_ENV === "production" ? (
             <Script id="sw-registration" strategy="afterInteractive">

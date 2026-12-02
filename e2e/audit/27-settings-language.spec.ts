@@ -51,7 +51,7 @@ test.describe.serial('Ajustes y buscador en inglés', () => {
     const palette = page.getByRole('dialog', { name: 'Search YBank' })
     await expect(palette).toBeVisible()
     await expect(palette.getByText('Find any transaction or account')).toBeVisible()
-    await palette.getByRole('textbox', { name: 'Search YBank' }).fill('zzzz-nothing')
+    await palette.getByRole('combobox', { name: 'Search YBank' }).fill('zzzz-nothing')
     await expect(palette.getByText('No results')).toBeVisible()
   })
 })

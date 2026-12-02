@@ -377,3 +377,31 @@ export function toDbCardStyle(
   }
   return result;
 }
+
+export interface CardHeaderResolution {
+  leftLabel: string | null;
+  showRightType: boolean;
+}
+
+/**
+ * Resolves header labels without repeating the account type on both top corners
+ * when a card has neither a bank logo nor a bank name.
+ */
+export function resolveCardHeader({
+  bankName,
+  bankLogoUrl,
+  typeLabel,
+}: {
+  bankName?: string | null;
+  bankLogoUrl?: string | null;
+  typeLabel: string;
+}): CardHeaderResolution {
+  if (bankLogoUrl) {
+    return { leftLabel: null, showRightType: true };
+  }
+  const trimmedBank = bankName?.trim();
+  if (trimmedBank) {
+    return { leftLabel: trimmedBank, showRightType: true };
+  }
+  return { leftLabel: typeLabel, showRightType: false };
+}

@@ -99,7 +99,7 @@ export const AmountInput = forwardRef<HTMLInputElement, AmountInputProps>(
       <div
         className={cn(
           'flex items-center rounded-control bg-surface border transition-colors duration-150 focus-within:border-action',
-          size === 'lg' ? 'h-12 px-3.5' : 'h-11 px-3',
+          size === 'lg' ? 'h-12 px-3.5' : 'h-10 px-3',
           invalid ? 'border-debit' : 'border-line-strong',
           disabled && 'opacity-50',
           className,

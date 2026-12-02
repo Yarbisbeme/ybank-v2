@@ -28,7 +28,7 @@ export function InboxTriggerButton() {
       {count > 0 ? (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -top-1.5 -right-1.5 inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-chip bg-pending px-1 nav font-semibold text-white tabular-nums"
+          className="pointer-events-none absolute -top-1.5 -right-1.5 inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-chip bg-pending px-1 nav font-semibold text-pending-ink tabular-nums"
         >
           {count > 99 ? '99+' : count}
         </span>

@@ -183,7 +183,27 @@ export function liquidSurface(run: LiquidRun, t: number, W: number, H: number, l
  * later, which gives it thickness.
  */
 export function liquidClipPath(run: LiquidRun, t: number, W: number, H: number, layer: 'front' | 'back'): string {
-  const points = layer === 'front' ? liquidSurface(run, t, W, H) : liquidSurface(run, t, W, H, 0.085, 0.035);
+  return surfaceClipPath(layer === 'front' ? liquidSurface(run, t, W, H) : liquidSurface(run, t, W, H, 0.085, 0.035), W, H);
+}
+
+/**
+ * The same liquid at rest in a busy button: it sways at a third of the height and never rises,
+ * because nobody knows how much is left. Starts level.
+ */
+export function restingSurface(t: number, W: number, H: number): [number, number][] {
+  // A wide button holds more waves, so they stay about as long as they are in a card.
+  const shape = Math.min(5, Math.max(1, Math.round(W / H / 2)));
+  return Array.from({ length: POINTS + 1 }, (_, j): [number, number] => {
+    const x = j / POINTS;
+    const up =
+      0.15 * Math.sin(3.6 * t) * Math.cos(shape * Math.PI * x) +
+      0.07 * Math.sin(4.9 * t) * Math.cos((shape + 1) * Math.PI * x);
+    return [x * W, H * (1 - 0.34 - up)];
+  });
+}
+
+/** CSS clip-path of everything under a surface. */
+export function surfaceClipPath(points: [number, number][], W: number, H: number): string {
   const at = (x: number, y: number) => `${x.toFixed(1)} ${y.toFixed(1)}`;
   const last = points.length - 1;
   let d = `M -2 ${H + 4} L ${at(-2, points[0][1])} L ${at(...points[0])}`;

@@ -1,7 +1,7 @@
 import { forwardRef } from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
-import { LeafWave } from './LeafWave';
+import { BusyLiquid } from './BusyLiquid';
 
 const buttonVariants = cva(
   'inline-flex items-center justify-center gap-2 rounded-control font-sans whitespace-nowrap transition-[color,background-color,border-color,opacity,scale] duration-150 motion-safe:enabled:active:scale-[0.97] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
@@ -11,7 +11,7 @@ const buttonVariants = cva(
         primary: 'bg-action text-action-ink hover:bg-action-press',
         secondary: 'bg-surface text-ink border border-line-strong hover:bg-surface-sunk',
         ghost: 'bg-transparent text-ink-2 hover:bg-surface-sunk hover:text-ink',
-        danger: 'bg-debit text-white hover:opacity-90',
+        danger: 'bg-debit text-debit-ink hover:opacity-90',
       },
       size: {
         sm: 'h-8 px-3 small',
@@ -34,6 +34,7 @@ const buttonVariants = cva(
 export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {
+  /** Working: says so, and the liquid sways in the button. It never suggests how much is left. */
   loading?: boolean;
   loadingLabel?: string;
   leftIcon?: React.ReactNode;
@@ -67,18 +68,13 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         type={type}
         disabled={isDisabled}
         aria-busy={loading || undefined}
-        className={cn(buttonVariants({ variant, size, fullWidth }), className)}
+        className={cn(buttonVariants({ variant, size, fullWidth }), loading && 'relative overflow-hidden disabled:opacity-100', className)}
         {...props}
       >
         {loading ? (
           <>
-            <LeafWave
-              size="sm"
-              progress={65}
-              tone={variant === 'primary' || variant === 'danger' ? 'current' : 'action'}
-              className="w-5 shrink-0"
-            />
-            <span>{loadingLabel ?? children}</span>
+            <BusyLiquid />
+            <span className="relative">{loadingLabel ?? children}</span>
           </>
         ) : (
           <>

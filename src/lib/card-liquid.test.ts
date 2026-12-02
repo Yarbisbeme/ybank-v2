@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LIQUID_MATERIALS, createLiquidRun, liquidClipPath, liquidSurface, pickLiquidMaterial, themeLiquidFrames } from './card-liquid';
+import { LIQUID_MATERIALS, createLiquidRun, liquidClipPath, liquidSurface, pickLiquidMaterial, restingSurface, themeLiquidFrames } from './card-liquid';
 
 const W = 310;
 const H = 195;
@@ -65,6 +65,27 @@ describe.each(LIQUID_MATERIALS)('a card filling with %s', (material) => {
     expect(refill.levelAt(0)).toBeCloseTo(drain.levelAt(0.5), 5);
     expect(refill.duration).toBeLessThan(fill.duration);
     expect(Math.min(...heights(liquidSurface(refill, refill.duration, W, H)))).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe.each([[320, 48], [96, 32]])('the liquid in a busy button of %s × %s', (width, height) => {
+  const at = (t: number) => restingSurface(t, width, height).map(([, y]) => (height - y) / height);
+  const mean = (h: number[]) => (h.reduce((sum, x) => sum + x, 0) - (h[0] + h[h.length - 1]) / 2) / (h.length - 1);
+
+  it('never rises or falls: it says "working", not how much is left', () => {
+    const first = mean(at(0));
+    for (let t = 0; t <= 20; t += 0.05) expect(mean(at(t))).toBeCloseTo(first, 2);
+  });
+
+  it('starts level, sways, and stays low under the words', () => {
+    const start = at(0);
+    expect(Math.max(...start) - Math.min(...start)).toBeLessThan(0.01);
+    const swings = Array.from({ length: 80 }, (_, i) => at(i / 20)).map((h) => Math.max(...h) - Math.min(...h));
+    expect(Math.max(...swings)).toBeGreaterThan(0.15);
+    for (let t = 0; t <= 20; t += 0.05) {
+      expect(Math.min(...at(t))).toBeGreaterThan(0);
+      expect(Math.max(...at(t))).toBeLessThan(0.65);
+    }
   });
 });
 
