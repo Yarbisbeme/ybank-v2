@@ -5,6 +5,7 @@ import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister'
 import { del, get, set } from 'idb-keyval'
 import { useState } from 'react'
+import { publicEnv } from '@/shared/config/env'
 
 const STORAGE_PREFIX = 'ybank-offline-'
 const MAX_AGE = 1000 * 60 * 60 * 24 * 7
@@ -50,6 +51,9 @@ export default function QueryProvider({ children }: { children: React.ReactNode 
       client={queryClient}
       persistOptions={{
         persister,
+        // A cache written by another release is thrown away instead of restored: its queries may
+        // have another shape (archived accounts without `account` broke Cuentas, 2026-12-02).
+        buster: publicEnv.NEXT_PUBLIC_BUILD_ID,
         maxAge: MAX_AGE,
         dehydrateOptions: { shouldDehydrateQuery: shouldPersist },
       }}
