@@ -198,6 +198,17 @@ export function liquidClipPath(run: LiquidRun, t: number, W: number, H: number, 
 }
 
 /**
+ * The new theme rising over the screen like ink: one clip-path per frame for a W × H screen, to be
+ * played over the run's duration. Always ink (owner's decision): the theme is the app's, not a card's.
+ */
+export function themeLiquidFrames(W: number, H: number, fps = 30): { frames: string[]; duration: number } {
+  const run = createLiquidRun('ink', 'full');
+  const count = Math.ceil(run.duration * fps);
+  const frames = Array.from({ length: count + 1 }, (_, i) => liquidClipPath(run, (i / count) * run.duration, W, H, 'front'));
+  return { frames, duration: run.duration };
+}
+
+/**
  * Which liquid a card fills with: by chance, never the one just seen. It means nothing (all take as
  * long and end the same); it only keeps the moment alive.
  */

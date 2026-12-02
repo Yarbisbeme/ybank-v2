@@ -56,6 +56,7 @@ Usar siempre estas clases, no tamaños sueltos. Dinero con `Money` / `formatMone
 | Cifra que cambió | `ChangedValue` | `y2-value-change` 320ms, solo tras un cambio |
 | Tarjeta entre pantallas | `SharedCard` | View Transition con nombre compartido |
 | Tarjeta que se llena o se vacía de su color | `LiquidCard` + `card-liquid.ts` | llenar 1.8s, vaciar 0.45–1s; agua, tinta o miel sin repetir. Solo tras reactivar, crear o deshacer |
+| Cambio de tema (Apariencia) | `themeLiquidFrames` + View Transition | el tema nuevo sube como tinta, 1.8s; toda la pantalla es una sola imagen mientras tanto |
 
 ## Componentes (`src/components/`)
 

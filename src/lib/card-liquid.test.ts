@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LIQUID_MATERIALS, createLiquidRun, liquidClipPath, liquidSurface, pickLiquidMaterial } from './card-liquid';
+import { LIQUID_MATERIALS, createLiquidRun, liquidClipPath, liquidSurface, pickLiquidMaterial, themeLiquidFrames } from './card-liquid';
 
 const W = 310;
 const H = 195;
@@ -73,6 +73,22 @@ describe('liquidClipPath', () => {
     const clip = liquidClipPath(createLiquidRun('ink', 'full'), 0.7, W, H, 'front');
     expect(clip).toMatch(/^path\('M .* Z'\)$/);
     expect(clip).not.toMatch(/NaN|Infinity/);
+  });
+});
+
+describe.each([[390, 844], [1440, 900]])('the theme rising as ink on a %s × %s screen', (width, height) => {
+  const { frames, duration } = themeLiquidFrames(width, height);
+  const ys = (clip: string) => [...clip.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((m) => Number(m[2]));
+
+  it('starts below the screen and ends covering all of it', () => {
+    expect(Math.min(...ys(frames[0]))).toBeGreaterThanOrEqual(height);
+    expect(Math.max(...ys(frames[frames.length - 1]).filter((y) => y < height))).toBeLessThanOrEqual(0);
+  });
+
+  it('is the same liquid as the cards, at the same pace', () => {
+    expect(duration).toBeCloseTo(createLiquidRun('ink', 'full').duration, 5);
+    expect(frames.length).toBeGreaterThan(30);
+    for (const clip of frames) expect(clip).not.toMatch(/NaN|Infinity/);
   });
 });
 
