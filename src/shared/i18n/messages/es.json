@@ -297,17 +297,25 @@
       "copied": "Copiada",
       "copy": "Copiar",
       "waiting": "Aún no hemos recibido correos.",
-      "gmailConfirm": "Gmail mandó la confirmación de reenvío. Confírmala para empezar a recibir tus correos.",
-      "gmailCheck": "Gmail mandó la confirmación de reenvío. Revisa la confirmación en tu Gmail.",
+      "gmailCheck": "El correo de Gmail no trae un enlace que podamos ofrecerte. Revisa la confirmación en tu Gmail.",
       "receiving": "Recibiendo correos. El último llegó {when}.",
       "confirmInGmail": "Confirmar en Gmail",
       "stepsTitle": "Cómo configurarlo en Gmail",
       "steps": {
-        "forward": "En Gmail, abre Configuración → Reenvío y POP/IMAP → Añadir una dirección de reenvío, y pega tu dirección.",
-        "confirm": "Gmail te manda un correo de confirmación: ábrelo y confirma con su enlace.",
-        "filter": "Crea un filtro con los remitentes de tus bancos y elige “Reenviarlo a” tu dirección de YBank.",
+        "forward": "En Gmail, abre Configuración → Reenvío y POP/IMAP → Añadir una dirección de reenvío, y pega tu dirección:",
+        "confirm": "Gmail te manda un correo para confirmar el reenvío. Cuando llegue, confírmalo con su enlace.",
+        "filter": "Crea un filtro: en “De” pega este texto y elige “Reenviarlo a” tu dirección de YBank.",
         "onlyNew": "No marques “Aplicar también a las conversaciones que coinciden”: solo los correos nuevos."
-      }
+      },
+      "statusError": "No pudimos comprobar si llegan tus correos.",
+      "confirmationArrived": "Llegó la confirmación de Gmail: falta confirmarla.",
+      "copyFilter": "Copiar filtro",
+      "filterCopied": "Copiado",
+      "copyFailed": "No se pudo copiar. Selecciona el texto y cópialo a mano.",
+      "banksRead": "YBank lee los correos de <list></list>.",
+      "notRead": "Los correos de <list></list> todavía no se leen.",
+      "phone": "En el teléfono, la app de Gmail no permite el reenvío automático: configúralo en Gmail desde una computadora. Mientras, puedes reenviar un correo a mano a tu dirección.",
+      "stepDone": "Hecho"
     },
     "appearance": {
       "modes": {

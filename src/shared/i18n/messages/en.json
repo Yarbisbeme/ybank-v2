@@ -297,17 +297,25 @@
       "copied": "Copied",
       "copy": "Copy",
       "waiting": "We haven't received any emails yet.",
-      "gmailConfirm": "Gmail sent the forwarding confirmation. Confirm it to start receiving your emails.",
-      "gmailCheck": "Gmail sent the forwarding confirmation. Check it in your Gmail.",
+      "gmailCheck": "Gmail's email has no link we can offer you. Check the confirmation in your Gmail.",
       "receiving": "Receiving emails. The last one arrived {when}.",
       "confirmInGmail": "Confirm in Gmail",
       "stepsTitle": "How to set it up in Gmail",
       "steps": {
-        "forward": "In Gmail, open Settings → Forwarding and POP/IMAP → Add a forwarding address, and paste your address.",
-        "confirm": "Gmail sends you a confirmation email: open it and confirm with its link.",
-        "filter": "Create a filter with your banks' senders and choose “Forward it to” your YBank address.",
+        "forward": "In Gmail, open Settings → Forwarding and POP/IMAP → Add a forwarding address, and paste your address:",
+        "confirm": "Gmail sends you an email to confirm the forwarding. When it arrives, confirm it with its link.",
+        "filter": "Create a filter: paste this text in “From” and choose “Forward it to” your YBank address.",
         "onlyNew": "Don't tick “Also apply filter to matching conversations”: only new emails."
-      }
+      },
+      "statusError": "We couldn't check whether your emails arrive.",
+      "confirmationArrived": "Gmail's confirmation arrived: it still needs confirming.",
+      "copyFilter": "Copy filter",
+      "filterCopied": "Copied",
+      "copyFailed": "Couldn't copy. Select the text and copy it by hand.",
+      "banksRead": "YBank reads emails from <list></list>.",
+      "notRead": "Emails from <list></list> are not read yet.",
+      "phone": "On a phone, the Gmail app doesn't allow automatic forwarding: set it up in Gmail from a computer. Meanwhile, you can forward one email by hand to your address.",
+      "stepDone": "Done"
     },
     "appearance": {
       "modes": {
