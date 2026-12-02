@@ -282,21 +282,26 @@ export async function updateAccount(accountId: string, input: any) {
 // =========================================================
 // 5. ARCHIVE - Soft Delete
 // =========================================================
+// Archive / reactivate / delete go through Postgres (20261201380000): a dual card's dollar side
+// follows its card, and deleting is refused when the account has any movement (archive it then).
 export async function archiveAccount(accountId: string) {
   const supabase = await createSupabaseClient()
+  const { error } = await supabase.rpc('archive_account', { p_account_id: accountId })
+  if (error) return failure(dbErrorRef(error))
+  return { success: true as const, data: { id: accountId } }
+}
 
-  try {
-    const { data, error } = await supabase
-      .from('accounts')
-      .update({ is_active: false })
-      .eq('id', accountId)
-      .select('id') // 💡 MEJORA: Al menos devolvemos el ID para saber qué se borró
-      .single()
+export async function reactivateAccount(accountId: string) {
+  const supabase = await createSupabaseClient()
+  const { error } = await supabase.rpc('reactivate_account', { p_account_id: accountId })
+  if (error) return failure(dbErrorRef(error))
+  return { success: true as const, data: { id: accountId } }
+}
 
-    if (error) throw error
-
-    return { success: true as const, data }
-  } catch (error: any) {
-    return failure(dbErrorRef(error))
-  }
+/** Only an account without movements; otherwise ybank.account_has_movements (archive it instead). */
+export async function deleteAccount(accountId: string) {
+  const supabase = await createSupabaseClient()
+  const { error } = await supabase.rpc('delete_account', { p_account_id: accountId })
+  if (error) return failure(dbErrorRef(error))
+  return { success: true as const, data: { id: accountId } }
 }

@@ -27,6 +27,7 @@ Estado a 2026-12-01. **Verifica antes de confiar**: la definición viva manda
 **Movimientos y saldos**
 - `save_transaction(jsonb)`: crear o editar (con `id`); clasifica la transferencia, impuesto, items, tags, desglose; deriva el lado que falta entre monedas con `bank_rate`. Lee `ybank.origin`.
 - `delete_transaction(id)`, `set_account_balance(account, target)` (ajuste), `set_account_available`, `account_balance_at`, `account_balance_check()` (auditoría: diferencias contra el historial).
+- Cuentas: `archive_account(id)` / `reactivate_account(id)` (con su lado en dólares), `delete_account*(id)` (solo sin movimientos; si no, `ybank.account_has_movements`). **No hay DELETE directo sobre `accounts`** (revocado): borrar una cuenta borraba sus movimientos en cascada y movía los saldos de las otras.
 - Trigger `handle_transaction_before_changes` (saldos + `transfer_kind`), `handle_transaction_after_insert` (items), `enforce_transaction_account_ownership`, `set_updated_at`, `keep_transaction_origin`.
 - `classify_transfer`, `transfer_tax_rule(date, kind)`, `rebuild_transfer_items`.
 
