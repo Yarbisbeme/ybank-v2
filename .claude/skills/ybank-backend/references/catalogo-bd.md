@@ -73,3 +73,5 @@ ingesta, el código (sin `ybank.`) se guarda en `inbound_emails.reason_code` y l
 `src/lib/queries/reads.ts` (`fetchAccounts`, `fetchTransactions` con desempate `.order('id')`,
 `fetchProfile`, `fetchRateQuote`…): el navegador lee directo con su sesión (RLS) y TanStack Query
 cachea con claves de una factory. Server Actions solo para mutaciones.
+
+**Desglose:** `check_split_total` (trigger diferido en `transaction_items` y `transactions.amount`): las partidas siempre suman el monto, escriba quien escriba. Al cambiar varias, hazlo en la misma transacción.
