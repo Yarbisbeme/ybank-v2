@@ -861,6 +861,20 @@
   }
 }
 
+/*
+ * An archived card is the person's own card, asleep: same face, without its colour. Reactivating
+ * it (an action the person took) gives the colour back; nothing animates when the sheet opens.
+ */
+.y2-card-dormancy {
+  transition:
+    filter var(--duration-base) var(--ease-standard),
+    opacity var(--duration-base) var(--ease-standard);
+}
+.y2-card-dormancy[data-dormant='true'] {
+  filter: grayscale(1) contrast(0.92);
+  opacity: 0.72;
+}
+
 /* A deleted movement folds away so the rows below slide up instead of jumping. */
 .y2-row-collapse {
   display: grid;
