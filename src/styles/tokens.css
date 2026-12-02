@@ -31,6 +31,10 @@
   --credit: #067647;
   --debit: #b42318;
   --pending: #b54708;
+  --credit-ink: #ffffff;
+  --debit-ink: #ffffff;
+  --pending-ink: #ffffff;
+  --switch-thumb-off: #ffffff;
 
   /* User Card Palette */
   --card-ultramar: #1f4bff;
@@ -75,6 +79,10 @@
   --credit: #47cd89;
   --debit: #f97066;
   --pending: #fdb022;
+  --credit-ink: #0e0e10;
+  --debit-ink: #0e0e10;
+  --pending-ink: #0e0e10;
+  --switch-thumb-off: #a3a29c;
 }
 
 :root {
@@ -501,25 +509,22 @@
   caret-color: var(--action);
 }
 
+/* Light: inverted dark-ink toast with luminous icons. Dark: elevated surface (no white flash). */
 .toast-ybank {
-  background-color: var(--ink);
-  color: var(--canvas);
-  border-color: transparent;
+  background-color: #0e0e10;
+  color: #f4f3ef;
+  border-color: rgba(244, 243, 239, 0.14);
+  --credit: #47cd89;
+  --pending: #fdb022;
+  --debit: #f97066;
+  --action: #7c9bff;
 }
 
-.toast-ybank-success {
-  position: relative;
-  overflow: hidden;
-}
-
-.toast-ybank-success::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 6px;
-  background-color: var(--lime);
+[data-theme="dark"] .toast-ybank,
+.dark .toast-ybank {
+  background-color: var(--surface-raised);
+  color: var(--ink);
+  border-color: var(--line-strong);
 }
 
 .toast-ybank-error {
@@ -532,6 +537,9 @@
   background-color: #0e0e10;
   color: #f4f3ef;
   border-color: transparent;
+  --credit: #47cd89;
+  --pending: #fdb022;
+  --debit: #f97066;
 }
 
 [data-theme="dark"] .health-card-ink,
@@ -554,8 +562,17 @@
   background-color: rgba(244, 243, 239, 0.14);
 }
 
+.health-card-ink-skeleton {
+  background-color: rgba(244, 243, 239, 0.14);
+}
+
 .health-card-ink-link {
-  color: #7c9bff;
+  color: currentColor;
+  opacity: 0.9;
+}
+
+.health-card-ink-link:hover {
+  opacity: 1;
 }
 
 .y2-card-perspective {
@@ -947,10 +964,6 @@
     opacity: 0;
     transform: translateY(8px);
   }
-}
-
-.y2-tab-panel {
-  animation: y2-page-in var(--duration-enter) var(--ease-standard);
 }
 
 @keyframes y2-theme-wave-rise {

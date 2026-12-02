@@ -28,6 +28,10 @@
   --color-credit: var(--credit);
   --color-debit: var(--debit);
   --color-pending: var(--pending);
+  --color-credit-ink: var(--credit-ink);
+  --color-debit-ink: var(--debit-ink);
+  --color-pending-ink: var(--pending-ink);
+  --color-switch-thumb-off: var(--switch-thumb-off);
 
   /* YBank 2.0 Radii */
   --radius-chip: var(--radius-chip);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeCreditHealth } from './health-meter';
+import { computeCreditHealth, resolveHealthMeterMode } from './health-meter';
 
 // Returns message keys and their values, not sentences: every client (web, mobile) words them in
 // its language from the shared catalog (home.health.*).
@@ -8,6 +8,7 @@ describe('computeCreditHealth', () => {
     expect(
       computeCreditHealth({ totalLimit: 100000, totalUsed: 25000 }),
     ).toMatchObject({
+      hasLimit: true,
       utilizationPercent: 25,
       available: 75000,
       level: 'optimal',
@@ -18,6 +19,7 @@ describe('computeCreditHealth', () => {
     expect(
       computeCreditHealth({ totalLimit: 100000, totalUsed: 45000 }),
     ).toMatchObject({
+      hasLimit: true,
       utilizationPercent: 45,
       level: 'elevated',
       badge: 'elevated',
@@ -27,6 +29,7 @@ describe('computeCreditHealth', () => {
     expect(
       computeCreditHealth({ totalLimit: 100000, totalUsed: 75000 }),
     ).toMatchObject({
+      hasLimit: true,
       utilizationPercent: 75,
       level: 'risk',
       badge: 'risk',
@@ -43,13 +46,73 @@ describe('computeCreditHealth', () => {
     expect(res.headline).toEqual({ key: 'cutoffSoon', days: 3 });
   });
 
-  it('handles zero credit limit safely', () => {
+  it('handles zero credit limit safely without pretending a limit exists', () => {
     expect(computeCreditHealth({ totalLimit: 0, totalUsed: 0 })).toMatchObject({
+      hasLimit: false,
       utilizationPercent: 0,
       clampedPercent: 0,
       available: 0,
       badge: 'noLimit',
       headline: { key: 'noLimit' },
     });
+  });
+});
+
+describe('resolveHealthMeterMode', () => {
+  it('follows strict precedence so errors and missing data never invent a score', () => {
+    expect(
+      resolveHealthMeterMode({
+        isLoading: true,
+        isError: true,
+        isRateUnavailable: true,
+        hasCards: false,
+        totalLimit: 0,
+      }),
+    ).toBe('loading');
+
+    expect(
+      resolveHealthMeterMode({
+        isError: true,
+        isRateUnavailable: true,
+        hasCards: true,
+        totalLimit: 50000,
+      }),
+    ).toBe('error');
+
+    expect(
+      resolveHealthMeterMode({
+        isRateUnavailable: true,
+        hasCards: true,
+        totalLimit: 50000,
+      }),
+    ).toBe('rateUnavailable');
+
+    expect(
+      resolveHealthMeterMode({
+        hasCards: false,
+        totalLimit: 0,
+      }),
+    ).toBe('noCards');
+
+    expect(
+      resolveHealthMeterMode({
+        hasCards: true,
+        totalLimit: 0,
+      }),
+    ).toBe('noLimit');
+
+    expect(
+      resolveHealthMeterMode({
+        hasCards: true,
+        totalLimit: Number.NaN,
+      }),
+    ).toBe('noLimit');
+
+    expect(
+      resolveHealthMeterMode({
+        hasCards: true,
+        totalLimit: 10000,
+      }),
+    ).toBe('active');
   });
 });

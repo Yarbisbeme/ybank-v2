@@ -5,7 +5,7 @@ import { useTheme } from '@teispace/next-themes';
 import { Toaster as Sonner, toast, type ToasterProps } from 'sonner';
 import { YMark } from './YMark';
 
-/** YBank 2.0 inverted-ink toast host with lime achievement stripe and flat error frame. */
+/** YBank 2.0 toast host: inverted dark ink in light mode, elevated dark surface in dark mode. */
 export function Toaster({ ...props }: ToasterProps) {
   const { theme = 'system' } = useTheme();
 
@@ -14,7 +14,7 @@ export function Toaster({ ...props }: ToasterProps) {
       theme={theme as ToasterProps['theme']}
       position="bottom-center"
       icons={{
-        success: <CheckCircle2 size={16} strokeWidth={2} className="text-lime shrink-0" />,
+        success: <CheckCircle2 size={16} strokeWidth={2} className="text-credit shrink-0" />,
         info: <Info size={16} strokeWidth={2} className="text-action shrink-0" />,
         warning: <AlertTriangle size={16} strokeWidth={2} className="text-pending shrink-0" />,
         error: <XCircle size={16} strokeWidth={2} className="text-debit shrink-0" />,
@@ -28,10 +28,9 @@ export function Toaster({ ...props }: ToasterProps) {
           title: 'body-strong text-current leading-tight',
           description: 'small opacity-80 mt-0.5',
           actionButton:
-          'shrink-0 whitespace-nowrap text-current underline underline-offset-4 label px-2 py-1 rounded-control transition-colors duration-150',
+          'shrink-0 whitespace-nowrap cursor-pointer text-current underline underline-offset-4 label px-2 py-1 rounded-control transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
           cancelButton:
-          'border border-current/25 text-current opacity-85 hover:opacity-100 label px-2.5 py-1 rounded-control transition-colors duration-150',
-          success: 'toast-ybank-success pl-5',
+          'shrink-0 whitespace-nowrap cursor-pointer border border-current/25 text-current opacity-85 hover:opacity-100 label px-2.5 py-1 rounded-control transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
           error: 'toast-ybank-error border',
           warning: 'border-pending',
           info: 'border-action',
