@@ -2,11 +2,15 @@
 
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { AlertTriangle, CalendarClock, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, ArrowRight, CalendarClock, ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Skeleton, formatMoney, type CurrencyCode } from '@/components/atoms';
+import { Button, Skeleton, formatMoney, type CurrencyCode } from '@/components/atoms';
 import { EmptyState } from '@/components/molecules';
-import { computeCreditHealth, type CreditHealthLevel } from './health-meter';
+import {
+  computeCreditHealth,
+  resolveHealthMeterMode,
+  type CreditHealthLevel,
+} from './health-meter';
 
 export interface HealthMeterProps {
   totalLimit: number;
@@ -14,17 +18,19 @@ export interface HealthMeterProps {
   currency?: CurrencyCode;
   nearestCutoffDays?: number | null;
   isLoading?: boolean;
+  isError?: boolean;
   isRateUnavailable?: boolean;
   hasCards?: boolean;
   variant?: 'surface' | 'ink';
   actionHref?: string;
   actionLabel?: string;
   onAction?: () => void;
+  onRetry?: () => void;
   className?: string;
 }
 
 const BADGE_CLASSES: Record<CreditHealthLevel, string> = {
-  optimal: 'bg-action-wash text-action',
+  optimal: 'bg-surface-sunk text-credit',
   elevated: 'bg-surface-sunk text-pending',
   risk: 'bg-surface-sunk text-debit',
 };
@@ -41,25 +47,75 @@ const STATUS_TEXT_INK: Record<CreditHealthLevel, string> = {
   risk: 'text-debit',
 };
 
-/** Displays financial health / credit utilization in either dark ink block or flat surface card. */
+function HealthInkAction({
+  href,
+  onClick,
+  label,
+}: {
+  href?: string;
+  onClick?: () => void;
+  label: string;
+}) {
+  const content = (
+    <>
+      <span>{label}</span>
+      <ArrowRight size={15} strokeWidth={2} aria-hidden="true" />
+    </>
+  );
+
+  if (href) {
+    return (
+      <Link
+        href={href}
+        className="self-start inline-flex items-center gap-1.5 body-strong health-card-ink-link hover:underline"
+      >
+        {content}
+      </Link>
+    );
+  }
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        className="self-start inline-flex items-center gap-1.5 body-strong health-card-ink-link hover:underline cursor-pointer"
+      >
+        {content}
+      </button>
+    );
+  }
+  return null;
+}
+
+/** Displays honest credit utilization in either dark ink block or flat surface card. */
 export function HealthMeter({
   totalLimit,
   totalUsed,
   currency = 'DOP',
   nearestCutoffDays = null,
   isLoading = false,
+  isError = false,
   isRateUnavailable = false,
   hasCards = true,
   variant = 'surface',
   actionHref,
   actionLabel,
   onAction,
+  onRetry,
   className,
 }: HealthMeterProps) {
   const isInk = variant === 'ink';
   const t = useTranslations('health');
+  const mode = resolveHealthMeterMode({
+    isLoading,
+    isError,
+    isRateUnavailable,
+    hasCards,
+    totalLimit,
+  });
 
-  if (isLoading) {
+  if (mode === 'loading') {
+    const skelClass = isInk ? 'health-card-ink-skeleton' : undefined;
     return (
       <div
         className={cn(
@@ -68,93 +124,136 @@ export function HealthMeter({
           className,
         )}
       >
-        <Skeleton variant="line" className="w-32" label={t('loading')} />
-        <Skeleton variant="tile" />
-        <Skeleton variant="line" />
+        <Skeleton variant="line" className={cn('w-32', skelClass)} label={t('loading')} />
+        <Skeleton variant="tile" className={skelClass} />
+        <Skeleton variant="line" className={skelClass} />
       </div>
     );
   }
 
-  if (isRateUnavailable) {
-    return (
-      <div
-        className={cn(
-          'rounded-panel border border-line bg-surface',
-          className,
-        )}
-      >
-        <EmptyState
-          tone="error"
-          icon={<AlertTriangle size={22} strokeWidth={2} />}
-          title={t('rateUnavailableTitle')}
-          description={t('rateUnavailableBody')}
-        />
-      </div>
-    );
-  }
-
-  if (!hasCards) {
+  if (mode === 'error') {
     if (isInk) {
       return (
         <section
           aria-label={t('title')}
           className={cn(
-            'rounded-panel border health-card-ink p-4 md:p-6 flex flex-col justify-between gap-2.5 md:gap-4',
+            'rounded-panel border health-card-ink p-4 md:p-6 flex flex-col justify-between gap-3 md:gap-4',
             className,
           )}
         >
           <div className="flex items-baseline justify-between gap-2">
             <h2 className="title text-current">{t('title')}</h2>
-            <span className="small text-credit">{t('noDebt')}</span>
+            <span className="small text-debit">{t('errorBadge')}</span>
           </div>
-
-          <div className="flex items-baseline gap-1.5">
-            <span className="display tabular-nums">100</span>
-            <span className="body health-card-ink-muted">/ 100</span>
+          <div>
+            <p className="title-s text-current">{t('errorTitle')}</p>
+            <p className="body health-card-ink-muted mt-1.5">{t('errorBody')}</p>
           </div>
-
-          <div
-            role="meter"
-            aria-label={t('title')}
-            aria-valuenow={100}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            className="h-2 w-full overflow-hidden rounded-chip health-card-ink-track"
-          >
-            <div className="h-full w-full bg-credit" />
-          </div>
-
-          <p className="body health-card-ink-muted">
-            {t('noDebtBody')}
-          </p>
-
-          {onAction ? (
-            <button
-              type="button"
-              onClick={onAction}
-              className="self-start body-strong health-card-ink-link hover:underline cursor-pointer"
-            >
-              {actionLabel ?? t('addCard')}
-            </button>
-          ) : actionHref ? (
-            <Link
-              href={actionHref}
-              className="self-start body-strong health-card-ink-link hover:underline"
-            >
-              {actionLabel ?? t('seeCards')}
-            </Link>
+          {onRetry ? (
+            <Button variant="secondary" size="sm" onClick={onRetry} className="self-start">
+              {t('retry')}
+            </Button>
           ) : null}
         </section>
       );
     }
 
     return (
-      <div
-        className={cn(
-          'rounded-panel border border-line bg-surface',
-          className,
-        )}
-      >
+      <div className={cn('rounded-panel border border-line bg-surface', className)}>
+        <EmptyState
+          tone="error"
+          icon={<AlertTriangle size={22} strokeWidth={2} />}
+          title={t('errorTitle')}
+          description={t('errorBody')}
+          action={
+            onRetry ? (
+              <Button variant="secondary" size="sm" onClick={onRetry}>
+                {t('retry')}
+              </Button>
+            ) : undefined
+          }
+        />
+      </div>
+    );
+  }
+
+  if (mode === 'rateUnavailable') {
+    if (isInk) {
+      return (
+        <section
+          aria-label={t('title')}
+          className={cn(
+            'rounded-panel border health-card-ink p-4 md:p-6 flex flex-col justify-between gap-3 md:gap-4',
+            className,
+          )}
+        >
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="title text-current">{t('title')}</h2>
+            <span className="small text-pending">{t('errorBadge')}</span>
+          </div>
+          <div>
+            <p className="title-s text-current">{t('rateUnavailableTitle')}</p>
+            <p className="body health-card-ink-muted mt-1.5">{t('rateUnavailableBody')}</p>
+          </div>
+          {onRetry ? (
+            <Button variant="secondary" size="sm" onClick={onRetry} className="self-start">
+              {t('retry')}
+            </Button>
+          ) : null}
+        </section>
+      );
+    }
+
+    return (
+      <div className={cn('rounded-panel border border-line bg-surface', className)}>
+        <EmptyState
+          tone="error"
+          icon={<AlertTriangle size={22} strokeWidth={2} />}
+          title={t('rateUnavailableTitle')}
+          description={t('rateUnavailableBody')}
+          action={
+            onRetry ? (
+              <Button variant="secondary" size="sm" onClick={onRetry}>
+                {t('retry')}
+              </Button>
+            ) : undefined
+          }
+        />
+      </div>
+    );
+  }
+
+  if (mode === 'noCards') {
+    if (isInk) {
+      return (
+        <section
+          aria-label={t('title')}
+          className={cn(
+            'rounded-panel border health-card-ink p-4 md:p-6 flex flex-col justify-between gap-3 md:gap-4',
+            className,
+          )}
+        >
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="title text-current">{t('title')}</h2>
+            <span className="small health-card-ink-muted">{t('noCardsBadge')}</span>
+          </div>
+
+          <div>
+            <p className="title-s text-current">{t('noCardsTitle')}</p>
+            <p className="body health-card-ink-muted mt-1.5">{t('noCardsBody')}</p>
+          </div>
+
+          <HealthInkAction
+            href={actionHref}
+            onClick={onAction}
+            label={actionLabel ?? t('addCard')}
+          />
+        </section>
+      );
+    }
+
+    return (
+      <div className={cn('rounded-panel border border-line bg-surface', className)}>
         <EmptyState
           icon={<ShieldCheck size={22} strokeWidth={2} />}
           title={t('noCardsTitle')}
@@ -164,13 +263,60 @@ export function HealthMeter({
     );
   }
 
+  if (mode === 'noLimit') {
+    if (isInk) {
+      return (
+        <section
+          aria-label={t('title')}
+          className={cn(
+            'rounded-panel border health-card-ink p-4 md:p-6 flex flex-col justify-between gap-3 md:gap-4',
+            className,
+          )}
+        >
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="title text-current">{t('title')}</h2>
+            <span className="small text-pending">{t('badge.noLimit')}</span>
+          </div>
+
+          <div>
+            <p className="title-s text-current">{t('noLimitTitle')}</p>
+            <p className="body health-card-ink-muted mt-1.5">{t('headline.noLimit')}</p>
+          </div>
+
+          <HealthInkAction
+            href={actionHref}
+            onClick={onAction}
+            label={actionHref ? t('configureLimit') : (actionLabel ?? t('configureLimit'))}
+          />
+        </section>
+      );
+    }
+
+    return (
+      <section
+        aria-label={t('usageTitle')}
+        className={cn(
+          'rounded-panel border border-line bg-surface p-5 flex flex-col gap-3',
+          className,
+        )}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="title-s text-ink">{t('usageTitle')}</h2>
+          <span className="label rounded-chip px-2 py-0.5 bg-surface-sunk text-pending">
+            {t('badge.noLimit')}
+          </span>
+        </div>
+        <p className="body-strong text-ink">{t('noLimitTitle')}</p>
+        <p className="small text-ink-2">{t('headline.noLimit')}</p>
+      </section>
+    );
+  }
+
   const health = computeCreditHealth({
     totalLimit,
     totalUsed,
     nearestCutoffDays,
   });
-
-  const score = Math.max(0, Math.min(100, 100 - health.utilizationPercent));
 
   // The insight is a key + values (health-meter.ts); the catalog words it.
   const headline =
@@ -200,13 +346,12 @@ export function HealthMeter({
         </div>
 
         <div>
-          <div className="flex items-baseline gap-1.5">
-            <span className="display tabular-nums">{score}</span>
-            <span className="body health-card-ink-muted">/ 100</span>
-          </div>
-          <p className="hidden md:block small health-card-ink-muted mt-1 tabular-nums">
-            {t('usedAvailable', {
-              percent: health.utilizationPercent,
+          <p className="tabular-nums">
+            <span className="display">{health.utilizationPercent}%</span>{' '}
+            <span className="body health-card-ink-muted">{t('usedSuffix')}</span>
+          </p>
+          <p className="small health-card-ink-muted mt-1 tabular-nums">
+            {t('availableAmount', {
               available: formatMoney(health.available, { currency }),
             })}
           </p>
@@ -214,8 +359,8 @@ export function HealthMeter({
 
         <div
           role="meter"
-          aria-label={t('title')}
-          aria-valuenow={score}
+          aria-label={t('usedPercentLabel')}
+          aria-valuenow={health.clampedPercent}
           aria-valuemin={0}
           aria-valuemax={100}
           className="h-2 w-full overflow-hidden rounded-chip health-card-ink-track"
@@ -225,28 +370,17 @@ export function HealthMeter({
               'h-full transition-all duration-250',
               BAR_CLASSES[health.level],
             )}
-            style={{ width: `${score}%` }}
+            style={{ width: `${health.clampedPercent}%` }}
           />
         </div>
 
         <p className="body health-card-ink-muted">{headline}</p>
 
-        {actionHref ? (
-          <Link
-            href={actionHref}
-            className="self-start body-strong health-card-ink-link hover:underline"
-          >
-            {actionLabel ?? t('improve')}
-          </Link>
-        ) : onAction ? (
-          <button
-            type="button"
-            onClick={onAction}
-            className="self-start body-strong health-card-ink-link hover:underline cursor-pointer"
-          >
-            {actionLabel ?? t('improve')}
-          </button>
-        ) : null}
+        <HealthInkAction
+          href={actionHref}
+          onClick={onAction}
+          label={actionLabel ?? t('improve')}
+        />
       </section>
     );
   }
@@ -260,10 +394,7 @@ export function HealthMeter({
       )}
     >
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-ink-2">
-          <ShieldCheck size={18} strokeWidth={2} className="text-action" />
-          <h2 className="title-s text-ink">{t('usageTitle')}</h2>
-        </div>
+        <h2 className="title-s text-ink">{t('usageTitle')}</h2>
 
         <span
           className={cn(

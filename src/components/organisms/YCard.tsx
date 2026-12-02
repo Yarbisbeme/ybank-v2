@@ -21,6 +21,7 @@ import {
   getCardSheenStyle,
   getCardTextTone,
   getCardTextureStyle,
+  resolveCardHeader,
   resolveCardHex,
   type CardBase,
   type CardFinish,
@@ -131,6 +132,7 @@ export function YCard(props: YCardProps) {
   const t = useTranslations('cards');
   const tAccounts = useTranslations('accounts');
   const typeLabel = tAccounts(`types.${accountTypeKey(accountType)}`);
+  const header = resolveCardHeader({ bankName, bankLogoUrl, typeLabel });
   const face = cardFace(accountType, Number(balance), creditLimit);
 
   const inkClass = textTone === 'dark' ? 'text-lime-ink' : 'text-white';
@@ -263,21 +265,23 @@ export function YCard(props: YCardProps) {
             {bankLogoUrl ? (
               <Image
                 src={bankLogoUrl}
-                alt={bankName ?? 'Institución'}
+                alt={bankName ?? t('institution')}
                 width={84}
                 height={22}
                 unoptimized
                 className="h-5 w-auto max-w-24 object-contain object-left"
               />
-            ) : (
-              <span className="label uppercase tracking-wider truncate opacity-90">
-                {bankName || typeLabel}
+            ) : header.leftLabel ? (
+              <span className="label truncate opacity-90">
+                {header.leftLabel}
               </span>
-            )}
+            ) : null}
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            <span className={cn('nav', mutedInkClass)}>{typeLabel}</span>
+            {header.showRightType ? (
+              <span className={cn('nav', mutedInkClass)}>{typeLabel}</span>
+            ) : null}
 
             {onToggleFavorite ? (
               <IconButton
@@ -294,7 +298,8 @@ export function YCard(props: YCardProps) {
                   onToggleFavorite();
                 }}
                 className={cn(
-                  'relative z-20 pointer-events-auto h-7 w-7 hover:bg-black/15',
+                  'relative z-20 pointer-events-auto h-7 w-7',
+                  textTone === 'light' ? 'hover:bg-white/15' : 'hover:bg-black/15',
                   inkClass,
                 )}
               >
@@ -420,6 +425,8 @@ function CardShapeLayer({
   return (
     <svg
       aria-hidden="true"
+      viewBox={shape === 'waves' ? '0 0 342 216' : undefined}
+      preserveAspectRatio={shape === 'waves' ? 'none' : undefined}
       style={{ opacity, color: inkColor }}
       className="pointer-events-none absolute inset-0 z-0 h-full w-full"
     >

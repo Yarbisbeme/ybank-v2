@@ -94,7 +94,7 @@ export function Segmented<T extends string>({
             onKeyDown={(e) => handleKeyDown(e, index)}
             className={cn(
               'inline-flex items-center justify-center rounded-chip font-sans whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
-              size === 'sm' ? 'h-7 px-2.5 small' : 'h-8 px-3 label',
+              size === 'sm' ? 'h-7 px-2.5 label' : 'h-8 px-3 small',
               fullWidth && 'flex-1',
               isActive
                 ? 'bg-ink text-canvas'

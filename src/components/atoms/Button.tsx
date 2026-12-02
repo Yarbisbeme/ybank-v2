@@ -11,7 +11,7 @@ const buttonVariants = cva(
         primary: 'bg-action text-action-ink hover:bg-action-press',
         secondary: 'bg-surface text-ink border border-line-strong hover:bg-surface-sunk',
         ghost: 'bg-transparent text-ink-2 hover:bg-surface-sunk hover:text-ink',
-        danger: 'bg-debit text-white hover:opacity-90',
+        danger: 'bg-debit text-debit-ink hover:opacity-90',
       },
       size: {
         sm: 'h-8 px-3 small',
