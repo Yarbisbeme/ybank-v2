@@ -5,7 +5,7 @@ description: Guía completa del sistema de diseño YBank 2.0 ("Control con juego
 
 # YBank 2.0 — Sistema de Diseño "Control con juego"
 
-> **Fuente compartida por todos los agentes:** [`.claude/skills/ybank-design/`](../../../.claude/skills/ybank-design/SKILL.md) — meta de la app, roles, prioridades, proceso (escenarios BDD aprobados antes del código), reglas de movimiento ("se anima un cambio, nunca una presencia"), honestidad de los datos y el registro de decisiones del dueño. Si algo de este archivo choca con ella, manda ella.
+> **Fuente compartida por todos los agentes:** [`.agents/skills/ybank-design/`](../ybank-design/SKILL.md) — meta de la app, roles, prioridades, proceso (escenarios BDD aprobados antes del código), reglas de movimiento ("se anima un cambio, nunca una presencia"), honestidad de los datos y el registro de decisiones del dueño. Si algo de este archivo choca con ella, manda ella.
 
 Guía operativa para portar y construir toda la interfaz de **YBank v2** bajo los principios de **YBank 2.0**: finanzas personales en DOP y USD para República Dominicana, con un dashboard neutro, plano y rápido donde **la tarjeta del usuario es la protagonista**.
 

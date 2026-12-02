@@ -5,8 +5,10 @@ Este archivo es para cualquier agente que trabaje en el repo (Claude Code, Antig
 Las decisiones de arquitectura están en [`docs/arquitectura/`](docs/arquitectura/), numeradas del 00 al 09. **Léelas antes de proponer cambios de estructura.**
 
 Dos skills resumen cómo trabajar en cada lado:
-- **Backend** (BD, migraciones, RPC, RLS, ingesta, entornos, despliegue): [`.claude/skills/ybank-backend/`](.claude/skills/ybank-backend/SKILL.md).
-- **Interfaz** (diseño, UI/UX, movimiento): [`.claude/skills/ybank-design/`](.claude/skills/ybank-design/SKILL.md) (ver §10).
+- **Backend** (BD, migraciones, RPC, RLS, ingesta, entornos, despliegue): [`.agents/skills/ybank-backend/`](.agents/skills/ybank-backend/SKILL.md).
+- **Interfaz** (diseño, UI/UX, movimiento): [`.agents/skills/ybank-design/`](.agents/skills/ybank-design/SKILL.md) (ver §10).
+
+Las skills viven **solo en `.agents/skills/`**, la fuente común de todos los agentes. Claude Code las encuentra por un `SKILL.md` mínimo en `.claude/skills/<nombre>/` que apunta allá: se edita siempre en `.agents/`, nunca el puntero. Una skill nueva lleva su puntero.
 
 ---
 
@@ -38,6 +40,7 @@ feature/* ──PR──► dev (staging.ybankapp.com, BD staging) ──PR rele
 - **No hagas merge de PRs:** fusionar es decisión del dueño.
 - **No subas commits a una rama cuyo PR ya está abierto** sin avisar; si cambió el alcance, rama nueva.
 - **No trabajes en la misma carpeta que otro agente.** Usa tu propio worktree: `git worktree add ../ybank-v2-<tarea> -b <rama> origin/dev`.
+- **Coordínate por el buzón** (`../ybank-buzon/`, carpeta hermana del repo, fuera de git): lee `tablero.md` y `mensajes.md` al empezar y antes de reportar; anota en el tablero lo que vas a tocar antes de tocarlo, y si otro ya lo tiene, escríbele en vez de hacerlo. El buzón no decide: lo que cambie diseño o producto sigue necesitando al dueño. Reglas completas en su `README.md`.
 - Commits: [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `chore:`, `test:`), en inglés, explicando el **porqué**.
 
 ## 4. Comandos
@@ -113,11 +116,11 @@ npm run db:types     # regenera src/shared/supabase/database.types.ts desde el p
 
 ## 10. UI / UX
 
-**Antes de diseñar o tocar interfaz, lee la skill de diseño [`.claude/skills/ybank-design/`](.claude/skills/ybank-design/SKILL.md)**: meta de la app, roles, prioridades, proceso (escenarios BDD aprobados antes del código), movimiento, honestidad de los datos, anti-patrones de UI generada por IA, tokens, componentes y las decisiones ya tomadas por el dueño.
+**Antes de diseñar o tocar interfaz, lee la skill de diseño [`.agents/skills/ybank-design/`](.agents/skills/ybank-design/SKILL.md)**: meta de la app, roles, prioridades, proceso (escenarios BDD aprobados antes del código), movimiento, honestidad de los datos, anti-patrones de UI generada por IA, tokens, componentes y las decisiones ya tomadas por el dueño.
 
-**Antes de cualquier maqueta: el [Análisis desde el rol](.claude/skills/ybank-design/SKILL.md#análisis-desde-el-rol-obligatorio-antes-del-cómo)** (meta, concepto, objeto, materia, causa, frecuencia, alcance, fracaso). Sus respuestas se le enseñan al dueño y la técnica se elige después.
+**Antes de cualquier maqueta: el [Análisis desde el rol](.agents/skills/ybank-design/SKILL.md#análisis-desde-el-rol-obligatorio-antes-del-cómo)** (meta, concepto, objeto, materia, causa, frecuencia, alcance, fracaso). Sus respuestas se le enseñan al dueño y la técnica se elige después.
 
-**Obligatorio en todo cambio de UI: el [Examen de director de arte](.claude/skills/ybank-design/SKILL.md#examen-de-director-de-arte-obligatorio)** (12 preguntas). Se pasa al plantear el diseño y otra vez sobre las capturas reales (escritorio, móvil 390 px y oscuro), y sus respuestas van escritas en el PR. Si una falla, se rediseña. Un PR de UI sin el examen no está listo.
+**Obligatorio en todo cambio de UI: el [Examen de director de arte](.agents/skills/ybank-design/SKILL.md#examen-de-director-de-arte-obligatorio)** (12 preguntas). Se pasa al plantear el diseño y otra vez sobre las capturas reales (escritorio, móvil 390 px y oscuro), y sus respuestas van escritas en el PR. Si una falla, se rediseña. Un PR de UI sin el examen no está listo.
 
 - Componentes propios en `src/components/` (`atoms`, `molecules`, `organisms`, `templates`; Tailwind 4 + `cva`). Tokens en `src/styles/tokens.css`.
 - Accesibilidad: controles interactivos con su rol (`button`, `option`…), operables con teclado.
