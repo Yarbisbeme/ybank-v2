@@ -697,6 +697,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      save_account: { Args: { p: Json }; Returns: Json }
       account_family: { Args: { p_account_id: string }; Returns: string[] }
       archive_account: { Args: { p_account_id: string }; Returns: undefined }
       delete_account: { Args: { p_account_id: string }; Returns: undefined }

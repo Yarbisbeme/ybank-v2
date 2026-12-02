@@ -586,6 +586,7 @@
       "last4_required": "Escribe los 4 últimos dígitos",
       "account_not_found": "Cuenta no encontrada",
       "account_has_movements": "Esta cuenta tiene {count} movimientos: archívala en vez de eliminarla",
+      "invalid_dollar_side": "Opción de saldo en dólares no válida",
       "delete_dollar_side": "Elimina la tarjeta completa, no solo su parte en dólares",
       "client_id_taken": "Ese identificador ya está en uso",
       "client_id_with_id": "Un movimiento nuevo no puede editar otro",

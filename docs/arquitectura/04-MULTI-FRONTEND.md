@@ -93,3 +93,14 @@ supabase/       # backend: migraciones, RPC, Edge Functions, tests
 | Ingesta (01 §B) | El webhook va a una **Edge Function**, no a Vercel. |
 | Estructura por features (00 §2.4) | Se mantiene en la web; `server/actions.ts` pasa a ser opcional (adaptador). La lógica va a RPC/Edge Functions. |
 | Fase 2 | Las RPC de escritura son el núcleo de la arquitectura, no solo un arreglo de atomicidad. |
+
+## Lo que aún ataba el backend a la web (revisión 2026-12-02)
+
+| # | Qué | Estado |
+|---|---|---|
+| 1 | Crear y editar cuentas: hasta 5 llamadas sueltas y el plan en TypeScript (`planCardSave`) | ✅ `save_account(p jsonb)` → `{ id, adjusted }`, todo o nada (`20261202100000_save_account.sql`, escenarios SA1–SA13 en `supabase/tests/save_account.test.sql`) |
+| 2 | `updateSubTransaction` edita una partida directo en la tabla, sin pasar por `save_transaction` | ⏳ |
+| 3 | El filtro por categoría y el desglose de partidas de `fetchTransactions` se calculan en TypeScript | ⏳ |
+| 4 | Paquete compartido con el lector de correos y los tipos (§5) | Cuando empiece la app móvil |
+
+Escribir directo en tablas que **no son dinero** (etiquetas, perfil) es la API normal de Supabase, protegida por RLS.
