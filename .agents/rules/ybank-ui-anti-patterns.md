@@ -23,7 +23,7 @@ Toda modificación de interfaz en YBank v2 debe seguir estrictamente el sistema 
 3. **Puntos de color decorativos o badges falsos de "live":**
    - Prohibidos los puntos de color parpadeantes (`animate-ping`) o "Systems Normal" sin telemetría real. Usar palabras claras y un icono si hace falta: `"Conciliado"`, `"Pendiente · hoy"`.
 4. **Spinners genéricos y puntos de carga:**
-   - Prohibidos los spinners/loading dots en vistas de carga. Usar `<Skeleton>` con la forma real del contenido o la ola `LeafWave` llenando la tarjeta para esperas largas.
+   - Prohibidos los spinners/loading dots en vistas de carga. Usar `<Skeleton>` con la forma real del contenido. En un botón que guarda, `loading` (`BusyLiquid`): se mece y nunca aparenta avance.
 5. **Gradientes neón, glassmorphism y glows:**
    - Prohibidos los gradientes púrpura-azul neón, `backdrop-blur-xl` decorativos, esferas difuminadas (`blur-[80px]`, `blur-3xl`), sombras de color (`shadow-blue-500/40`) y `bg-clip-text text-transparent`. Usar colores sólidos; la textura vive únicamente en la tarjeta del usuario.
 6. **Card dentro de card y cajas alrededor de todo:**

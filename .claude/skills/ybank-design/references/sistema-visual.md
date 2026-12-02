@@ -56,12 +56,13 @@ Usar siempre estas clases, no tamaños sueltos. Dinero con `Money` / `formatMone
 | Cifra que cambió | `ChangedValue` | `y2-value-change` 320ms, solo tras un cambio |
 | Tarjeta entre pantallas | `SharedCard` | View Transition con nombre compartido |
 | Tarjeta que se llena o se vacía de su color | `LiquidCard` + `card-liquid.ts` | llenar 1.8s, vaciar 0.45–1s; agua, tinta o miel sin repetir. Solo tras reactivar, crear o deshacer |
+| Botón que guarda | `Button loading` + `BusyLiquid` | se mece a un tercio de altura, sin subir; aparece a los 200ms |
 
 ## Componentes (`src/components/`)
 
 Atomic Design propio, sin librerías de UI pesadas. **Reusar antes de crear.**
 
-- **atoms**: `Button`, `IconButton`, `Money` + `formatMoney`, `ChangedValue`, `Skeleton`, `Switch`, `CategoryChip`, `AchievementBadge`, `Toast`, `YMark`, `LeafWave`.
+- **atoms**: `Button`, `IconButton`, `Money` + `formatMoney`, `ChangedValue`, `Skeleton`, `Switch`, `CategoryChip`, `AchievementBadge`, `Toast`, `YMark`, `BusyLiquid`.
 - **molecules**: `Field` + `TextInput`, `AmountInput`, `Segmented` (radiogroup), `SearchSelect` (combobox + listbox), `DatePicker`, `TagInput`, `SplitRow`, `EmptyState`, `BudgetBar`, `Tabs`.
 - **organisms**: `Sheet` + `ConfirmDialog` (única superficie overlay), `YCard`, `LiquidCard`, `CardStack`, `SharedCard`, `TransactionTable`, `MoveRow`, `FilterBar`, `HealthMeter`, `Sidebar`, `BottomNav`, `MobileNavDrawer`, `CommandPalette`, `AppTour`.
 - **templates**: `DashboardShell`, `PageTransition`, `LandingTemplate` y sus escenas.
