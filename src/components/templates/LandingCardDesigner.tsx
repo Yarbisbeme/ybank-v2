@@ -31,7 +31,6 @@ const SECTION_WASH_ALPHA = 0.2;
  */
 export function LandingCardDesigner() {
   const t = useTranslations('landing.designer');
-  const tLanding = useTranslations('landing');
   const tCard = useTranslations('accountForm');
   const [color, setColor] = useState<CardColorKey>('coral');
   const [base, setBase] = useState<CardBase>('degradado');
@@ -98,7 +97,7 @@ export function LandingCardDesigner() {
           />
         </div>
 
-        <div className="order-1 lg:order-2 w-full max-w-md mx-auto flex flex-col items-center gap-3">
+        <div className="order-1 lg:order-2 w-full max-w-md mx-auto">
           <YCard
             name={t('cardName')}
             balance={18500}
@@ -114,9 +113,6 @@ export function LandingCardDesigner() {
             inspectable
             className="w-full"
           />
-          <span className="label rounded-chip border border-line-strong bg-surface px-2.5 py-0.5 text-ink-2">
-            {tLanding('month.example')}
-          </span>
         </div>
       </div>
     </section>
