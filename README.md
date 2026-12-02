@@ -2,6 +2,8 @@
 
 **yBank v2** es una plataforma de gestión financiera personal diseñada bajo la filosofía "Zero Config". Su objetivo principal es automatizar la ingesta de datos financieros a través del procesamiento de correos electrónicos bancarios utilizando Inteligencia Artificial, eliminando la entrada manual de datos y proveyendo análisis contables avanzados en tiempo real.
 
+**[Reporte de pruebas →](https://yarbisbeme.github.io/ybank-v2/)** Resultado de las pruebas unitarias (Vitest) y de punta a punta (Playwright) del último cambio en `dev`, publicado por el CI con Allure ([cómo funciona](docs/reporte-de-pruebas.md)).
+
 ---
 
 ## 1. Stack Tecnológico y Dependencias 🚀

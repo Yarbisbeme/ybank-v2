@@ -19,6 +19,8 @@ const LOCAL_PUBLISHABLE_KEY = process.env.E2E_SUPABASE_PUBLISHABLE_KEY ?? 'sb_pu
 
 const externalBaseUrl = process.env.E2E_BASE_URL
 const port = Number(process.env.E2E_PORT) || 3100
+// The public test report (docs/reporte-de-pruebas.md): results only in CI or with ALLURE=1.
+const allure = process.env.CI || process.env.ALLURE ? ([['allure-playwright', { resultsDir: 'allure-results' }]] as const) : []
 
 export default defineConfig({
   testDir: './e2e',
@@ -29,7 +31,7 @@ export default defineConfig({
   workers: 1,
   timeout: 60_000,
   expect: { timeout: 15_000 },
-  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : [['list']],
+  reporter: [['list'], ...(process.env.CI ? ([['html', { open: 'never' }]] as const) : []), ...allure],
   use: {
     baseURL: externalBaseUrl ?? `http://localhost:${port}`,
     trace: 'retain-on-failure',

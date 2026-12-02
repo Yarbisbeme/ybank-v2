@@ -19,6 +19,10 @@ const eslintConfig = defineConfig([
     // n8n reference material, kept only until the native ingestion replaces it.
     "n8n-backup/**",
     "supabase/*.js",
+    // Public test report, generated (docs/reporte-de-pruebas.md).
+    "allure-results/**",
+    "allure-report/**",
+    "test-report/**",
   ]),
 ]);
 
