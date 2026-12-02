@@ -5,9 +5,10 @@ import { useTranslations } from 'next-intl';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { toast } from 'sonner';
 import { signInWithGoogle, signUpWithEmail } from '@/lib/actions/auth';
-import { Button } from '@/components/atoms';
+import { Button, IconButton } from '@/components/atoms';
 import { Field, TextInput } from '@/components/molecules';
 import { AuthShell } from '@/components/templates';
 
@@ -15,6 +16,7 @@ export default function SignUpPage() {
   const t = useTranslations('auth');
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     fullName: '',
@@ -41,12 +43,10 @@ export default function SignUpPage() {
       } else {
         const message = result.error || tf('failed');
         setFormError(message);
-        toast.error(message);
       }
     } catch {
       const fallback = tf('unexpected');
       setFormError(fallback);
-      toast.error(fallback);
     } finally {
       setLoading(false);
     }
@@ -59,7 +59,7 @@ export default function SignUpPage() {
       footer={
         <p>
           {t('signUp.haveAccount')}{' '}
-          <Link href="/sign-in" className="body-strong text-action hover:underline">
+          <Link href="/sign-in" className="body-strong text-ink underline underline-offset-4 hover:text-action">
             {t('signUp.signIn')}
           </Link>
         </p>
@@ -71,12 +71,13 @@ export default function SignUpPage() {
             id="signup-name"
             type="text"
             autoComplete="name"
-            placeholder={t('signUp.fullName')}
+            placeholder={t('signUp.fullNamePlaceholder')}
             required
             value={formData.fullName}
-            onChange={(e) =>
-              setFormData((prev) => ({ ...prev, fullName: e.target.value }))
-            }
+            onChange={(e) => {
+              if (formError) setFormError(null);
+              setFormData((prev) => ({ ...prev, fullName: e.target.value }));
+            }}
           />
         </Field>
 
@@ -85,12 +86,13 @@ export default function SignUpPage() {
             id="signup-email"
             type="email"
             autoComplete="email"
-            placeholder={t('email')}
+            placeholder={t('signUp.emailPlaceholder')}
             required
             value={formData.email}
-            onChange={(e) =>
-              setFormData((prev) => ({ ...prev, email: e.target.value }))
-            }
+            onChange={(e) => {
+              if (formError) setFormError(null);
+              setFormData((prev) => ({ ...prev, email: e.target.value }));
+            }}
           />
         </Field>
 
@@ -98,21 +100,48 @@ export default function SignUpPage() {
           label={t('password')}
           htmlFor="signup-password"
           required
-          error={formError ?? undefined}
         >
-          <TextInput
-            id="signup-password"
-            type="password"
-            autoComplete="new-password"
-            placeholder={t('signUp.passwordPlaceholder')}
-            required
-            value={formData.password}
-            invalid={Boolean(formError)}
-            onChange={(e) =>
-              setFormData((prev) => ({ ...prev, password: e.target.value }))
-            }
-          />
+          <div className="relative flex items-center">
+            <TextInput
+              id="signup-password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="new-password"
+              placeholder={t('signUp.passwordPlaceholder')}
+              required
+              value={formData.password}
+              onChange={(e) => {
+                if (formError) setFormError(null);
+                setFormData((prev) => ({ ...prev, password: e.target.value }));
+              }}
+              className="pr-11"
+            />
+            <IconButton
+              size="sm"
+              variant="ghost"
+              aria-label={
+                showPassword ? t('hidePassword') : t('showPassword')
+              }
+              onClick={() => setShowPassword((prev) => !prev)}
+              className="absolute right-1.5"
+            >
+              {showPassword ? (
+                <EyeOff size={16} strokeWidth={2} />
+              ) : (
+                <Eye size={16} strokeWidth={2} />
+              )}
+            </IconButton>
+          </div>
         </Field>
+
+        {formError ? (
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 rounded-tile border border-debit bg-surface px-3.5 py-2.5 small text-debit"
+          >
+            <AlertCircle size={16} strokeWidth={2} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <span>{formError}</span>
+          </div>
+        ) : null}
 
         <Button
           type="submit"
