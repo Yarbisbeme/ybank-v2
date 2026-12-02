@@ -3,6 +3,7 @@
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import AccountStageSelector from '@/components/accounts/AccountStageSelector';
+import ArchivedAccounts from '@/components/accounts/ArchivedAccounts';
 import ClientTransactionTable from '@/components/Transactions/ClientTransactionTable';
 import TransactionFilterBar from '@/components/Transactions/TransactionFilterBar';
 
@@ -13,7 +14,10 @@ export default function AccountsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <AccountStageSelector initialAccountId={initialAccountId} />
+      <div className="flex flex-col gap-3">
+        <AccountStageSelector initialAccountId={initialAccountId} />
+        <ArchivedAccounts />
+      </div>
 
       <section aria-label={t('title')} className="flex flex-col gap-3">
         <TransactionFilterBar bare title={t('title')} />
