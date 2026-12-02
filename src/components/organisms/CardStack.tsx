@@ -8,8 +8,10 @@ import type { Account } from '@/types';
 import { Button } from '@/components/atoms';
 import { EmptyState } from '@/components/molecules';
 import { YCard } from './YCard';
+import { LiquidCard } from './LiquidCard';
 import { SharedCard } from './SharedCard';
 import type { CreditFace } from '@/lib/credit-card';
+import type { LiquidMaterial } from '@/lib/card-liquid';
 import { computeCardFrame, computeLiveDragOffset } from './card-stack';
 import {
   getAccountCardStyle,
@@ -35,6 +37,8 @@ export interface CardStackProps {
   sharedAccountId?: string | null;
   /** Credit cards: what each face shows (credit_card_summary), by account id. */
   creditFaces?: Map<string, CreditFace>;
+  /** The account just created: its card fills with its colour as it appears. */
+  born?: { accountId: string; material: LiquidMaterial } | null;
 }
 
 /**
@@ -56,6 +60,7 @@ export function CardStack({
   className,
   sharedAccountId = null,
   creditFaces,
+  born = null,
 }: CardStackProps) {
   const initialIndex = Math.max(
     0,
@@ -197,6 +202,40 @@ export function CardStack({
         {accounts.map((acc, k) => {
           const frame = computeCardFrame(k, safeIndex, liveOffset, cardWidth);
           const isActive = k === safeIndex;
+          const card = (
+            <YCard
+              name={acc.name}
+              balance={acc.current_balance}
+              creditLimit={acc.credit_limit}
+              creditFace={creditFaces?.get(acc.id) ?? null}
+              currency={acc.currency}
+              accountType={acc.type}
+              bankName={acc.institution?.name}
+              bankLogoUrl={acc.institution?.logo_url}
+              last4={acc.last_4_digits}
+              color={acc.color || acc.institution?.brand_color_primary}
+              {...getAccountCardStyle(acc)}
+              shape={mapDbPatternToCardShape(
+                acc.custom_pattern || acc.institution?.card_pattern,
+              )}
+              active={false}
+              tilt={isActive}
+              inspectable={isActive}
+              isFavorite={favoriteAccountId === acc.id}
+              onToggleFavorite={
+                onToggleFavorite ? () => onToggleFavorite(acc.id) : undefined
+              }
+              onClick={
+                isActive && onCardClick
+                  ? () => {
+                      if (!didDragRef.current) {
+                        onCardClick(acc);
+                      }
+                    }
+                  : undefined
+              }
+            />
+          );
 
           return (
             <div
@@ -219,38 +258,13 @@ export function CardStack({
               <SharedCard
                 accountId={isActive && acc.id === sharedAccountId ? acc.id : null}
               >
-              <YCard
-                name={acc.name}
-                balance={acc.current_balance}
-                creditLimit={acc.credit_limit}
-                creditFace={creditFaces?.get(acc.id) ?? null}
-                currency={acc.currency}
-                accountType={acc.type}
-                bankName={acc.institution?.name}
-                bankLogoUrl={acc.institution?.logo_url}
-                last4={acc.last_4_digits}
-                color={acc.color || acc.institution?.brand_color_primary}
-                {...getAccountCardStyle(acc)}
-                shape={mapDbPatternToCardShape(
-                  acc.custom_pattern || acc.institution?.card_pattern,
+                {born?.accountId === acc.id ? (
+                  <LiquidCard awake fillOnMount material={born.material}>
+                    {card}
+                  </LiquidCard>
+                ) : (
+                  card
                 )}
-                active={false}
-                tilt={isActive}
-                inspectable={isActive}
-                isFavorite={favoriteAccountId === acc.id}
-                onToggleFavorite={
-                  onToggleFavorite ? () => onToggleFavorite(acc.id) : undefined
-                }
-                onClick={
-                  isActive && onCardClick
-                    ? () => {
-                        if (!didDragRef.current) {
-                          onCardClick(acc);
-                        }
-                      }
-                    : undefined
-                }
-              />
               </SharedCard>
               <span
                 className="shade"

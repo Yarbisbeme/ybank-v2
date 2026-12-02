@@ -28,7 +28,7 @@ export function Toaster({ ...props }: ToasterProps) {
           title: 'body-strong text-current leading-tight',
           description: 'small opacity-80 mt-0.5',
           actionButton:
-          'text-current underline underline-offset-4 label px-2 py-1 rounded-control transition-colors duration-150',
+          'shrink-0 whitespace-nowrap text-current underline underline-offset-4 label px-2 py-1 rounded-control transition-colors duration-150',
           cancelButton:
           'border border-current/25 text-current opacity-85 hover:opacity-100 label px-2.5 py-1 rounded-control transition-colors duration-150',
           success: 'toast-ybank-success pl-5',

@@ -14,6 +14,7 @@ import { ACCOUNT_TYPES, cn } from '@/lib/utils';
 import { useAccounts, useSaveAccount } from '@/hooks/useCatalogs';
 import { useCreditCardSummaries } from '@/hooks/useMetrics';
 import { useYBankStore } from '@/store/useYBankStore';
+import { useCardContinuityStore } from '@/store/useCardContinuityStore';
 import { Button, Switch, formatMoney } from '@/components/atoms';
 import { availableCredit, cardDebt } from '@/lib/credit-card';
 import { estimatedPrimaryDebt, linkableDollarCards } from '@/lib/dual-card-form';
@@ -88,6 +89,7 @@ export default function AccountFormWrapper({
   const [activeTab, setActiveTab] = useState<EditorTab>('datos');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { mutateAsync: saveAccount } = useSaveAccount();
+  const markBorn = useCardContinuityStore((s) => s.markBorn);
 
   // Seeded from the stored account so editing starts from what was saved;
   // a new card gets the same defaults as the database columns.
@@ -327,7 +329,8 @@ export default function AccountFormWrapper({
         ),
       };
 
-      await saveAccount(payload);
+      const saved = await saveAccount(payload);
+      if (!payload.id && payload.is_active) markBorn(saved.data.id);
       onSuccess?.();
     } catch (error) {
       const message =

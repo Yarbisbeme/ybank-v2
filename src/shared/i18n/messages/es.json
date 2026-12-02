@@ -448,6 +448,8 @@
       "reactivate": "Reactivar",
       "reactivateNamed": "Reactivar {name}",
       "choose": "Toca una tarjeta para reactivarla.",
+      "none": "Ya no tienes cuentas archivadas.",
+      "undoFailed": "No pudimos deshacerlo: {name} sigue en tus cuentas.",
       "undo": "Deshacer",
       "delete": "Eliminar",
       "reactivated": "{name} volvió a tus cuentas.",

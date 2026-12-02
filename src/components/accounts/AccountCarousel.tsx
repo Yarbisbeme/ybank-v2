@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from '@teispace/next-themes';
 import { useTranslations } from 'next-intl';
@@ -21,6 +21,7 @@ import { Button, IconButton, Skeleton, formatMoney } from '@/components/atoms';
 import { EmptyState } from '@/components/molecules';
 import {
   CardStack,
+  LiquidCard,
   YCard,
   getAccountCardStyle,
   getCardWashAlpha,
@@ -126,6 +127,13 @@ export default function AccountCarousel({
     setSelection(syncCarouselSelectionFromProp(selection, activeAccountId));
   }
 
+  // The account just created comes to the front and fills with its colour. Only while this
+  // carousel is on screen: one created before it was mounted is shown like any other.
+  const newborn = useCardContinuityStore((s) => s.born);
+  const [bornBefore] = useState(() => useCardContinuityStore.getState().born);
+  const born = newborn === bornBefore ? null : newborn;
+  const [welcomedId, setWelcomedId] = useState<string | null>(null);
+
   const primaryAccountId = profile?.primary_account_id;
 
   // A dual-currency card is shown once: its dollar side lives inside the primary.
@@ -134,6 +142,15 @@ export default function AccountCarousel({
     [accounts, primaryAccountId],
   );
   const { faces: creditFaces } = useCreditCardSummaries(sortedAccounts);
+
+  const arrivedId =
+    born && sortedAccounts.some((acc) => acc.id === born.accountId) ? born.accountId : null;
+  if (arrivedId && arrivedId !== welcomedId) {
+    setWelcomedId(arrivedId);
+    setSelection((prev) =>
+      requestCarouselSelection(prev, arrivedId, Boolean(onActiveAccountChange)),
+    );
+  }
 
   const safeIndex = resolveCarouselIndex(sortedAccounts, selection.selectedId);
   const activeAccount = sortedAccounts[safeIndex];
@@ -194,6 +211,17 @@ export default function AccountCarousel({
       });
     }
   };
+
+  // Cuentas follows it in the URL; the desktop rail of Inicio scrolls to it.
+  const showNewborn = useEffectEvent((accountId: string) => {
+    const index = sortedAccounts.findIndex((acc) => acc.id === accountId);
+    if (index < 0) return;
+    scrollToCard(index);
+    onActiveAccountChange?.(sortedAccounts[index]);
+  });
+  useEffect(() => {
+    if (welcomedId) showNewborn(welcomedId);
+  }, [welcomedId]);
 
   const selectAccount = (acc: Account) => {
     setSelection((prev) =>
@@ -291,6 +319,7 @@ export default function AccountCarousel({
     onToggleFavorite: handleToggleFavorite,
     onAddAccount: () => openModal('account'),
     creditFaces,
+    born,
   };
 
   const isStackOnly = layoutMode === 'stack';
@@ -376,37 +405,46 @@ export default function AccountCarousel({
           >
             {sortedAccounts.map((acc, index) => {
               const isSelected = index === safeIndex;
+              const card = (
+                <YCard
+                  name={acc.name}
+                  balance={acc.current_balance}
+                  creditLimit={acc.credit_limit}
+                  creditFace={creditFaces.get(acc.id) ?? null}
+                  currency={acc.currency}
+                  accountType={acc.type}
+                  bankName={acc.institution?.name}
+                  bankLogoUrl={acc.institution?.logo_url}
+                  last4={acc.last_4_digits}
+                  color={acc.color || acc.institution?.brand_color_primary}
+                  {...getAccountCardStyle(acc)}
+                  shape={mapDbPatternToCardShape(
+                    acc.custom_pattern || acc.institution?.card_pattern,
+                  )}
+                  active={isSelected}
+                  isFavorite={profile?.primary_account_id === acc.id}
+                  onToggleFavorite={() => handleToggleFavorite(acc.id)}
+                  onClick={() => {
+                    if (isSelected) {
+                      handleActiveCardTrigger(acc);
+                    } else {
+                      selectIndex(index);
+                    }
+                  }}
+                />
+              );
               return (
                 <div key={acc.id} className="w-85 shrink-0">
                   <SharedCard
                     accountId={desktopSharedId === acc.id ? acc.id : null}
                   >
-                  <YCard
-                    name={acc.name}
-                    balance={acc.current_balance}
-                    creditLimit={acc.credit_limit}
-                    creditFace={creditFaces.get(acc.id) ?? null}
-                    currency={acc.currency}
-                    accountType={acc.type}
-                    bankName={acc.institution?.name}
-                    bankLogoUrl={acc.institution?.logo_url}
-                    last4={acc.last_4_digits}
-                    color={acc.color || acc.institution?.brand_color_primary}
-                    {...getAccountCardStyle(acc)}
-                    shape={mapDbPatternToCardShape(
-                      acc.custom_pattern || acc.institution?.card_pattern,
+                    {born?.accountId === acc.id ? (
+                      <LiquidCard awake fillOnMount material={born.material}>
+                        {card}
+                      </LiquidCard>
+                    ) : (
+                      card
                     )}
-                    active={isSelected}
-                    isFavorite={profile?.primary_account_id === acc.id}
-                    onToggleFavorite={() => handleToggleFavorite(acc.id)}
-                    onClick={() => {
-                      if (isSelected) {
-                        handleActiveCardTrigger(acc);
-                      } else {
-                        selectIndex(index);
-                      }
-                    }}
-                  />
                   </SharedCard>
                 </div>
               );

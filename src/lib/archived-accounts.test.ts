@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { archivedAccountRows, type ArchivedAccountLike } from './archived-accounts';
+import { archivedAccountRows, cardsOnTheTable, type ArchivedAccountLike } from './archived-accounts';
 
 const account = (over: Partial<ArchivedAccountLike> & { id: string }): ArchivedAccountLike => ({
   name: over.id,
@@ -46,5 +46,17 @@ describe('archivedAccountRows', () => {
 
   it('an unknown count never offers delete (the server decides anyway)', () => {
     expect(archivedAccountRows([account({ id: 'x' })], {})[0].canDelete).toBe(false);
+  });
+});
+
+describe('cardsOnTheTable', () => {
+  const card = (id: string, name: string) => ({ id, name });
+
+  it('a reactivated card stays in its place although it is no longer archived', () => {
+    expect(cardsOnTheTable([card('a', 'Ahorro'), card('v', 'Visa')], [card('n', 'Nómina')]).map((c) => c.id)).toEqual(['a', 'n', 'v']);
+  });
+
+  it('never shows it twice while the list has not caught up, or after undoing', () => {
+    expect(cardsOnTheTable([card('a', 'Ahorro')], [card('a', 'Ahorro')])).toEqual([card('a', 'Ahorro')]);
   });
 });

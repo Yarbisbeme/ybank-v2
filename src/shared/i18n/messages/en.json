@@ -448,6 +448,8 @@
       "reactivate": "Reactivate",
       "reactivateNamed": "Reactivate {name}",
       "choose": "Tap a card to reactivate it.",
+      "none": "You have no archived accounts left.",
+      "undoFailed": "We couldn't undo it: {name} is still in your accounts.",
       "undo": "Undo",
       "delete": "Delete",
       "reactivated": "{name} is back in your accounts.",
