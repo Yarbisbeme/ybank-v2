@@ -100,6 +100,8 @@ Pruebas: `supabase/tests/ingestion_pipeline.test.sql` (58 comprobaciones).
 
 ### 3.3 Contrato para la UI (pantallas pendientes)
 
+- **Bancos soportados y filtro de Gmail** (`src/features/ingestion/core/banks/catalog.ts`, sin dependencias: se puede importar en el navegador): `BANK_SENDERS` → `[{ id, name, domains, knownSubdomains? }]` y `gmailFilterQuery()` → el texto para el campo "De" del filtro (dominios y subdominios conocidos unidos por `OR`). Los adaptadores toman sus dominios de ahí: un banco nuevo aparece solo en la pantalla de configuración.
+
 - **"Ver correo"** (`20261201340000_inbox_email_text.sql`): `rpc('inbound_email_body', { p_email_id })` → `{ from, subject, receivedAt, text }`. `text` es el texto visible del correo (líneas simples, sin HTML: sin rastreadores ni enlaces que seguir), hasta 20.000 caracteres; `null` para avisos de seguridad (pueden traer una contraseña) y para correos procesados antes de este cambio. Solo el dueño del correo lo lee (`ybank.inbound_email_not_found` para cualquier otro).
 
 El backend está listo. Estas tres pantallas faltan. Las cachés se invalidan con las factories. `DataVersionSync` ya refresca movimientos, cuentas y métricas cuando cambian datos desde fuera de la app.

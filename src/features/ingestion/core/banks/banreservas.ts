@@ -1,4 +1,5 @@
 import { below, date, defineBank, event, grab, ignored, last4, money, subject, time, type Ctx } from './kit.ts'
+import { domainsOf } from './catalog.ts'
 
 // Banreservas. Fixtures: __fixtures__/banreservas. Every field is a line with its label
 // ("Monto:") and the value on the line below. Card alerts share the subject "Notificaciones
@@ -33,7 +34,7 @@ function cardAlert(c: Ctx, kind: 'purchase' | 'cash_withdrawal') {
   })
 }
 
-export const banreservas = defineBank('banreservas', ['banreservas.com', 'banreservas.com.do'], [
+export const banreservas = defineBank('banreservas', domainsOf('banreservas'), [
   {
     id: 'card-withdrawal',
     matches: (c) => /presenta\s+un\s+retiro/i.test(c.text),

@@ -1,4 +1,5 @@
 import { defineBank, event, grab, label, last4, money, sentInRd, subject, time, type Ctx } from './kit.ts'
+import { domainsOf } from './catalog.ts'
 
 // Scotiabank República Dominicana. Fixtures: __fixtures__/Scotiabank. The body gives the time but
 // not the date (taken from the Date header), and a bare "$" means pesos.
@@ -10,7 +11,7 @@ function when(c: Ctx) {
   return { ...header, occurredAt: time(grab(c, 'time', /a\s+las\s+(\d{1,2}:\d{2}\s*[ap]\.?m\.?)/i)) ?? header.occurredAt }
 }
 
-export const scotiabank = defineBank('scotiabank', ['scotiabank.com', 'scotiabank.com.do'], [
+export const scotiabank = defineBank('scotiabank', domainsOf('scotiabank'), [
   {
     id: 'atm-withdrawal',
     matches: (c) => subject(c, /retiro\s+de\s+cajero/i) || /retiro\s+de\s+efectivo\s+en\s+cajero/i.test(c.text),
