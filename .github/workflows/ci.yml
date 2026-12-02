@@ -35,6 +35,16 @@ jobs:
       - name: Test
         run: npm test
 
+      # Results for the public test report (job "report" below).
+      - name: Keep unit results for the report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-unit
+          path: allure-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
       # Blocking: `npm run lint` is clean (2026-12-01), so a new error fails the check.
       - name: Lint
         run: npm run lint
@@ -91,3 +101,54 @@ jobs:
             playwright-report/
             e2e/.results/
           retention-days: 14
+
+      - name: Keep E2E results for the report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-e2e
+          path: allure-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # The public test report (docs/reporte-de-pruebas.md): every push to dev publishes a cover page
+  # with the YBank identity and the full Allure report to GitHub Pages, failures included.
+  report:
+    needs: [verify, e2e]
+    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/dev' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: allure-*
+          path: allure-results/
+          merge-multiple: true
+
+      - name: Build the report
+        run: |
+          npx allure generate allure-results
+          node scripts/test-report/cover.mjs
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: test-report/
+
+      - id: deploy
+        uses: actions/deploy-pages@v4
