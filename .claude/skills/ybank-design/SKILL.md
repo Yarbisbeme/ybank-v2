@@ -1,6 +1,6 @@
 ---
 name: ybank-design
-description: Dirección de arte y UI/UX de YBank — meta de la app, roles, prioridades, proceso (análisis → cómo → escenarios BDD → aprobación → TDD → verificación visual), el Examen de director de arte obligatorio (12 preguntas, escrito en cada PR de UI), reglas de movimiento, honestidad de los datos, anti-patrones de UI generada por IA, tokens y componentes. Úsala SIEMPRE antes de diseñar, proponer, construir, animar o revisar cualquier pantalla, componente, texto de UI o efecto de YBank.
+description: Dirección de arte y UI/UX de YBank — meta de la app, roles, prioridades, proceso (análisis → cómo → escenarios BDD → aprobación → TDD → verificación visual), el Análisis desde el rol (meta, concepto, materia, causa, alcance) antes de cualquier maqueta, el Examen de director de arte obligatorio (12 preguntas, escrito en cada PR de UI), reglas de movimiento, honestidad de los datos, anti-patrones de UI generada por IA, tokens y componentes. Úsala SIEMPRE antes de diseñar, proponer, construir, animar o revisar cualquier pantalla, componente, texto de UI o efecto de YBank.
 ---
 
 # YBank — Diseño de la app
@@ -49,6 +49,7 @@ Costo de infraestructura $0. Habrá apps móviles: la lógica no vive en el fron
 ## 4. Proceso de trabajo (obligatorio)
 
 1. **Analizar**: qué pide el doc / la tarea, **qué existe de verdad** (leer y ejecutar el código, no fiarse de nombres ni documentos viejos), qué falta y los riesgos.
+   - **Responder el [Análisis desde el rol](#análisis-desde-el-rol-obligatorio-antes-del-cómo)** y enseñárselo al dueño antes de cualquier maqueta.
 2. **Plantear el cómo** como director de arte: jerarquía, qué cifra manda, qué se calla, qué anti-patrones se evitan. Una recomendación con su porqué.
    - **Pasar el [Examen de director de arte](#examen-de-director-de-arte-obligatorio) antes de mostrar un mockup, escenarios o código.** Si una respuesta falla, se rediseña antes de enseñarlo.
 3. **Escribir los escenarios BDD** (Dado / Cuando / Entonces) **por pantalla, con sus excepciones**: vacío, error, sin datos, sin tasa, casos límite, *y cuándo NO debe animarse algo*. Ver [references/escenarios.md](references/escenarios.md).
@@ -58,6 +59,26 @@ Costo de infraestructura $0. Habrá apps móviles: la lógica no vive en el fron
 7. **PR pequeño** hacia `dev` (borrador), con *por qué*, qué cambia, ✅ verificado / ❓ no verificado. Trabajos grandes se parten en PRs usables por sí solos.
 
 Pruebas mientras se itera: unitarios + solo los specs E2E afectados (y los que siembran datos, como `01`); `E2E_SKIP_BUILD=1` si solo cambiaron tests. La suite completa la corre CI.
+
+### Análisis desde el rol (obligatorio, antes del cómo)
+
+**Regla del dueño (2026-12-02).** El examen juzga un diseño; esto lo piensa. Va primero: sin
+respuestas propias a estas preguntas no se elige técnica, librería, fórmula ni componente.
+
+1. **Meta.** ¿Qué debe sentir o entender la persona en ese momento, en una frase? ("Mi tarjeta volvió a la vida", no "una ola sube".)
+2. **Concepto.** ¿Qué pide YBank aquí? Es una app de dinero con juego: calma y control primero, gracia después.
+3. **Objeto.** ¿Qué es esto en el mundo real? ¿Es un recipiente, un papel, una tarjeta, una pila?
+4. **Materia** (si algo se mueve). ¿De qué está hecho? ¿Qué tan denso, estable o voluble es? ¿Tiene peso o presión? ¿Por dónde entra, con qué choca y cómo queda en reposo?
+5. **Causa.** ¿Qué hizo la persona para que esto ocurra? Si no hizo nada, no se mueve.
+6. **Frecuencia.** ¿Cuántas veces al día lo verá? Lo raro puede ser rico; lo diario debe ser casi invisible.
+7. **Alcance.** ¿Dónde más tendría el mismo significado, y dónde lo perdería? Repetir un efecto sin su significado lo vuelve adorno.
+8. **Fracaso.** ¿Cómo se vería si sale mal? Eso es lo que se busca al mirar la maqueta.
+
+Cómo se usa:
+- Las respuestas se enseñan al dueño **antes** de la maqueta, en pocas líneas y con postura.
+- La técnica se elige **después**, porque produce esa materia; nunca al revés.
+- Un efecto se enseña en maqueta, y el agente **mira sus cuadros antes de enseñarla**: si falla la pregunta 8, se rehace sin pasar por el dueño.
+- En un cambio pequeño (un texto, un enlace) bastan 1, 2 y 7.
 
 ### Examen de director de arte (obligatorio)
 
@@ -149,6 +170,7 @@ al navegar, al volver a una pantalla ni al cambiar de tarjeta.
 - [ ] Ninguna cifra inventada; "≈" donde hay tasa.
 - [ ] Una cifra protagonista y un CTA primario por vista; sin anti-patrones de §8.
 - [ ] Solo tokens; textos de UI en español RD; código y commits en inglés.
+- [ ] **Análisis desde el rol** respondido antes de la maqueta y resumido en el PR (meta, causa, alcance).
 - [ ] **Examen de director de arte** pasado sobre las capturas y **escrito en el PR** (12 respuestas); ninguna falla sin rediseñar.
 - [ ] Capturas revisadas: escritorio claro, **móvil 390 px y oscuro**. Enlace "Código fuente" (AGPL §13) intacto.
 - [ ] `typecheck`, `test`, `lint` en verde (obligatorio en CI), specs E2E afectados.

@@ -115,6 +115,8 @@ npm run db:types     # regenera src/shared/supabase/database.types.ts desde el p
 
 **Antes de diseñar o tocar interfaz, lee la skill de diseño [`.claude/skills/ybank-design/`](.claude/skills/ybank-design/SKILL.md)**: meta de la app, roles, prioridades, proceso (escenarios BDD aprobados antes del código), movimiento, honestidad de los datos, anti-patrones de UI generada por IA, tokens, componentes y las decisiones ya tomadas por el dueño.
 
+**Antes de cualquier maqueta: el [Análisis desde el rol](.claude/skills/ybank-design/SKILL.md#análisis-desde-el-rol-obligatorio-antes-del-cómo)** (meta, concepto, objeto, materia, causa, frecuencia, alcance, fracaso). Sus respuestas se le enseñan al dueño y la técnica se elige después.
+
 **Obligatorio en todo cambio de UI: el [Examen de director de arte](.claude/skills/ybank-design/SKILL.md#examen-de-director-de-arte-obligatorio)** (12 preguntas). Se pasa al plantear el diseño y otra vez sobre las capturas reales (escritorio, móvil 390 px y oscuro), y sus respuestas van escritas en el PR. Si una falla, se rediseña. Un PR de UI sin el examen no está listo.
 
 - Componentes propios en `src/components/` (`atoms`, `molecules`, `organisms`, `templates`; Tailwind 4 + `cva`). Tokens en `src/styles/tokens.css`.

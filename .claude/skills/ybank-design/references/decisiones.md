@@ -13,6 +13,7 @@ una decisión nueva, se agrega aquí (fecha, decisión, por qué).
 | 2026-11 | La tarjeta "vuela" entre Inicio y Cuentas (en ambos sentidos) | Continuidad: es el mismo objeto |
 | 2026-12-01 | **Ir a Cuentas desde el menú no hace volar ninguna tarjeta.** Solo vuela la tarjeta que se tocó (y la que vuelve) | Tocar una tarjeta es abrir ese objeto; el menú solo navega: animar una tarjeta que no tocaste es animar una presencia (spec `09`) |
 | 2026-11 | Listas: filas que entran escalonadas, resaltado del movimiento nuevo, colapso al borrar; pulsación al 97 % en ambas pantallas | Aprobado en el Preview |
+| 2026-12-02 | Al reactivar una cuenta, la tarjeta **se llena de su color como un líquido**. Se usan las tres materias de la maqueta (agua, tinta, miel), **elegidas al azar**. Rechazadas: el filtro de golpe, las olas de festones o de mar y el frente "cuadrado" | La tarjeta es el recipiente; el agua debe comportarse como agua, y el azar hace que cada vez se sienta viva |
 | 2026-11 | Efecto en intensidad **media** | La sutil no se notaba en el Preview |
 | 2026-11 | Inspeccionar tarjeta en móvil: mantener pulsado, se agranda, se inclina con el dedo, se queda hasta tocar; tamaños y contenido no cambian; movimiento no mecánico | Historia de usuario del dueño y sus correcciones |
 
@@ -50,4 +51,5 @@ una decisión nueva, se agrega aquí (fecha, decisión, por qué).
 | 2026-11 | Escenarios BDD por pantalla (con excepciones) y aprobación **antes** del código; luego TDD |
 | 2026-11 | La comodidad de la persona es la prioridad |
 | 2026-11 | No correr toda la suite E2E en cada iteración: specs afectados; la suite completa en CI |
+| 2026-12-02 | **Análisis desde el rol obligatorio** antes de cualquier maqueta (SKILL.md §4): meta, concepto, objeto, materia, causa, frecuencia, alcance y fracaso. Nació de la ola de reactivación: se eligió la fórmula antes que el agua, y el dueño tuvo que hacer las preguntas |
 | 2026-12-01 | **Examen de director de arte obligatorio** (SKILL.md §4) en todo cambio de UI: dos veces (al plantear y sobre capturas reales, incluidas móvil y oscuro) y escrito en el PR. Pasar los anti-patrones no basta. Nació de una autocrítica: "Cuentas archivadas" pasaba §8 pero era una lista genérica, "Ver correo" repetía enlaces azules y abría una capa sobre otra, y nada se había revisado en móvil |
