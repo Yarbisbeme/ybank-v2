@@ -58,6 +58,11 @@ describe('filterCachedMovements', () => {
     expect(res.transactions[0].is_split_child).toBe(true);
   });
 
+  it('an item of an income stays an income (like the server)', () => {
+    const income = row({ id: 'inc', date: '2026-12-08', type: 'income', items: [{ id: 'i1', name: 'Bono', unit_price: 100, category_id: 'cat-x' }] });
+    expect(filterCachedMovements([[income]], { categoryId: 'cat-x' }, { page: 1, pageSize: 10 }).transactions[0].type).toBe('income');
+  });
+
   it('searches the description without caring about case, and filters by tag', () => {
     const tagged = row({ id: 'g', date: '2026-12-05', description: 'Gasolina Shell', tags: [{ tag: { id: 'car' } }] });
     expect(filterCachedMovements([[today, tagged]], { search: 'gasolina' }, PAGE).transactions.map((t) => t.id)).toEqual(['g']);

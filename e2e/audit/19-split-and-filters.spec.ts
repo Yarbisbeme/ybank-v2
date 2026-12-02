@@ -142,6 +142,20 @@ test.describe.serial('Desglose de recibo, filtros y paginación', () => {
     expect(seen.size, 'every seeded movement shown exactly once').toBe(PAGED_COUNT)
   })
 
+  test('filtrar por categoría pagina todos los resultados, no solo la primera página', async ({ page }) => {
+    const cat = category('Viajes')
+    expect(cat).not.toBe('')
+    sql(`update transactions set category_id = '${cat}' where account_id = '${accountId}' and description like '${PAGED}%'`)
+    await signIn(page)
+    await page.goto(`/transactions?accountId=${accountId}&categoryId=${cat}`)
+    await expect(rows(page)).toHaveCount(10)
+    await expect(page.getByText('Página 1 de 3')).toBeVisible()
+    await page.getByRole('button', { name: 'Siguiente' }).click()
+    await page.getByRole('button', { name: 'Siguiente' }).click()
+    await expect(page.getByText('Página 3 de 3')).toBeVisible()
+    await expect(rows(page)).toHaveCount(PAGED_COUNT - 20)
+  })
+
   test('paginación en el teléfono: solo dos flechas, sin texto', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await signIn(page)
