@@ -1,6 +1,8 @@
 'use client';
 
 import { useMemo } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
+import { monthName, shortDate } from '@/shared/i18n/format';
 import { useSearchParams } from 'next/navigation';
 import { useAccounts, useProfile } from '@/hooks/useCatalogs';
 import { useAccountMonthMetrics, useCreditCardSummaries } from '@/hooks/useMetrics';
@@ -60,6 +62,9 @@ export default function AccountInsightSection() {
   const secondaryCurrency =
     (activeAccount && accounts.find((a) => a.linked_card_id === activeAccount.id)?.currency) || null;
 
+  const t = useTranslations('accounts');
+  const locale = useLocale();
+
   const metrics = useMemo(() => {
     if (!activeAccount) {
       return null;
@@ -70,7 +75,7 @@ export default function AccountInsightSection() {
   if (isLoadingAccounts || (isLoadingMetrics && !metricsRow)) {
     return (
       <div className="flex flex-col gap-3">
-        <Skeleton variant="line" className="w-48" label="Cargando resumen" />
+        <Skeleton variant="line" className="w-48" label={t('summary.loading')} />
         <Skeleton variant="tile" className="h-12 w-64" />
       </div>
     );
@@ -85,13 +90,18 @@ export default function AccountInsightSection() {
   const isCutoffUrgent =
     metrics.daysUntilCutoff !== null && metrics.daysUntilCutoff <= 5;
   const lastMovementText = metrics.lastTransaction
-    ? `Último movimiento: ${metrics.lastTransaction.description}${metrics.lastTransaction.dateLabel ? ` · ${metrics.lastTransaction.dateLabel}` : ''}`
-    : 'Sin movimientos en esta cuenta';
+    ? t('summary.lastMovement', {
+        description: metrics.lastTransaction.description ?? t('summary.movementFallback'),
+        date: shortDate(metrics.lastTransaction.date, locale),
+      })
+    : t('summary.noMovements');
+  const month = monthName(metrics.monthIndex, locale);
+  const prevMonth = monthName(metrics.prevMonthIndex, locale);
 
   const creditMeterBar = (
     <div
       role="meter"
-      aria-label="Uso de límite"
+      aria-label={t('bar.creditUsage')}
       aria-valuenow={metrics.creditPercent}
       aria-valuemin={0}
       aria-valuemax={100}
@@ -109,7 +119,7 @@ export default function AccountInsightSection() {
 
   return (
     <div
-      aria-label="Resumen de la tarjeta"
+      aria-label={t('summary.region')}
       className="flex flex-col gap-5 lg:h-full lg:justify-between"
     >
       {metrics.isCreditCard ? (
@@ -117,11 +127,11 @@ export default function AccountInsightSection() {
           <div className="flex flex-col gap-1.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="small text-ink-2">
-                Consumos · {metrics.monthLabel}
+                {t('summary.spend', { month })}
               </span>
               {activeAccount.include_in_net_worth === false ? (
                 <span className="rounded-chip border border-line bg-surface-sunk px-2 py-0.5 nav text-ink-2">
-                  Fuera del capital
+                  {t('outsideCapital')}
                 </span>
               ) : null}
             </div>
@@ -135,7 +145,7 @@ export default function AccountInsightSection() {
               {metrics.savingsDeltaPct !== null &&
               metrics.savingsDeltaPct > 0 ? (
                 <AchievementBadge
-                  label={`−${metrics.savingsDeltaPct}% vs ${metrics.prevMonthLabel}`}
+                  label={t('summary.vsMonth', { percent: metrics.savingsDeltaPct, month: prevMonth })}
                 />
               ) : null}
             </div>
@@ -143,19 +153,12 @@ export default function AccountInsightSection() {
 
           <div className="flex flex-col gap-2 pt-1">
             <div className="flex flex-wrap items-baseline justify-between gap-2 small">
-              <span className="text-ink-2">
-                Usado{' '}
-                <strong className="font-semibold text-ink tabular-nums">
-                  {formatMoney(metrics.creditUsed, {
-                    currency: activeAccount.currency,
-                  })}
-                </strong>{' '}
-                <span className="tabular-nums">
-                  · Límite{' '}
-                  {formatMoney(metrics.creditLimit, {
-                    currency: activeAccount.currency,
-                  })}
-                </span>
+              <span className="text-ink-2 tabular-nums">
+                {t.rich('summary.usedOfLimit', {
+                  used: formatMoney(metrics.creditUsed, { currency: activeAccount.currency }),
+                  limit: formatMoney(metrics.creditLimit, { currency: activeAccount.currency }),
+                  strong: (chunks) => <strong className="font-semibold text-ink">{chunks}</strong>,
+                })}
               </span>
               <span
                 className={cn(
@@ -175,11 +178,11 @@ export default function AccountInsightSection() {
             <div className="flex flex-col gap-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="small text-ink-2">
-                  Entradas · {metrics.monthLabel}
+                  {t('summary.inflow', { month })}
                 </span>
                 {activeAccount.include_in_net_worth === false ? (
                   <span className="rounded-chip border border-line bg-surface-sunk px-2 py-0.5 nav text-ink-2">
-                    Fuera del capital
+                    {t('outsideCapital')}
                   </span>
                 ) : null}
               </div>
@@ -195,7 +198,7 @@ export default function AccountInsightSection() {
             <div className="flex flex-col gap-1">
               <div className="flex items-baseline justify-between gap-2 small">
                 <span className="text-ink-2">
-                  Salidas · {metrics.monthLabel}
+                  {t('summary.outflow', { month })}
                 </span>
                 <span className="tabular-nums font-medium text-ink">
                   {metrics.monthOutflow > 0
@@ -213,7 +216,7 @@ export default function AccountInsightSection() {
             <div className="grid grid-cols-2 gap-4">
               <div className="flex flex-col gap-1 min-w-0">
                 <span className="small text-ink-2">
-                  Entradas · {metrics.monthLabel}
+                  {t('summary.inflow', { month })}
                 </span>
                 <Money
                   value={metrics.monthInflow}
@@ -226,7 +229,7 @@ export default function AccountInsightSection() {
 
               <div className="flex flex-col gap-1 min-w-0">
                 <span className="small text-ink-2">
-                  Salidas · {metrics.monthLabel}
+                  {t('summary.outflow', { month })}
                 </span>
                 <Money
                   value={metrics.monthOutflow}
@@ -236,7 +239,7 @@ export default function AccountInsightSection() {
                 {metrics.savingsDeltaPct !== null &&
                 metrics.savingsDeltaPct > 0 ? (
                   <AchievementBadge
-                    label={`−${metrics.savingsDeltaPct}% vs ${metrics.prevMonthLabel}`}
+                    label={t('summary.vsMonth', { percent: metrics.savingsDeltaPct, month: prevMonth })}
                     className="self-start mt-0.5"
                   />
                 ) : null}
@@ -247,7 +250,7 @@ export default function AccountInsightSection() {
               <p className="small text-ink-2 truncate">{lastMovementText}</p>
               {activeAccount.include_in_net_worth === false ? (
                 <span className="rounded-chip border border-line bg-surface-sunk px-2 py-0.5 nav text-ink-2 shrink-0">
-                  Fuera del capital
+                  {t('outsideCapital')}
                 </span>
               ) : null}
             </div>
@@ -266,8 +269,7 @@ export default function AccountInsightSection() {
             {metrics.uncategorizedCount > 0 && metrics.firstUncategorizedId ? (
               <div className="mt-2 flex min-h-10 items-center justify-between gap-3 border-t border-line pt-2">
                 <span className="body-strong text-ink">
-                  Categorizar {metrics.uncategorizedCount}{' '}
-                  {metrics.uncategorizedCount === 1 ? 'movimiento' : 'movimientos'}
+                  {t('summary.categorize', { count: metrics.uncategorizedCount })}
                 </span>
                 <button
                   type="button"
@@ -278,22 +280,19 @@ export default function AccountInsightSection() {
                   }}
                   className="small text-action hover:underline cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
                 >
-                  Revisar
+                  {t('summary.review')}
                 </button>
               </div>
             ) : null}
           </>
         ) : hasAttentionItems ? (
           <>
-            <h3 className="label text-ink-2 pb-1.5">Requiere tu atención</h3>
+            <h3 className="label text-ink-2 pb-1.5">{t('summary.attention')}</h3>
 
             {metrics.uncategorizedCount > 0 && metrics.firstUncategorizedId ? (
               <div className="flex min-h-10 items-center justify-between gap-3 py-1">
                 <span className="body-strong text-ink">
-                  Categorizar {metrics.uncategorizedCount}{' '}
-                  {metrics.uncategorizedCount === 1
-                    ? 'movimiento'
-                    : 'movimientos'}
+                  {t('summary.categorize', { count: metrics.uncategorizedCount })}
                 </span>
                 <button
                   type="button"
@@ -308,7 +307,7 @@ export default function AccountInsightSection() {
                   }}
                   className="small text-action hover:underline cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
                 >
-                  Revisar
+                  {t('summary.review')}
                 </button>
               </div>
             ) : null}
@@ -322,7 +321,7 @@ export default function AccountInsightSection() {
               >
                 <div className="flex flex-col gap-0.5 min-w-0">
                   <span className="body-strong text-ink truncate">
-                    Corte tarjeta {activeAccount.name}
+                    {t('summary.cutoffTitle', { name: activeAccount.name })}
                   </span>
                   <span
                     className={cn(
@@ -330,10 +329,10 @@ export default function AccountInsightSection() {
                       isCutoffUrgent ? 'text-pending' : 'text-ink-2',
                     )}
                   >
-                    Corta el día {metrics.cutoffDay} ·{' '}
+                    {t('summary.cutoffDay', { day: metrics.cutoffDay ?? '' })} ·{' '}
                     {metrics.daysUntilCutoff === 0
-                      ? 'corta hoy'
-                      : `faltan ${metrics.daysUntilCutoff} ${metrics.daysUntilCutoff === 1 ? 'día' : 'días'}`}
+                      ? t('summary.cutoffToday')
+                      : t('summary.cutoffIn', { days: metrics.daysUntilCutoff })}
                   </span>
                 </div>
               </div>
@@ -341,9 +340,9 @@ export default function AccountInsightSection() {
           </>
         ) : (
           <>
-            <h3 className="label text-ink-2 pb-1.5">Estado</h3>
+            <h3 className="label text-ink-2 pb-1.5">{t('summary.status')}</h3>
             <p className="small text-ink-2 py-1">
-              Al día · todos tus movimientos tienen categoría
+              {t('summary.allCategorized')}
             </p>
           </>
         )}

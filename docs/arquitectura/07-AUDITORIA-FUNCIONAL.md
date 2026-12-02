@@ -1,6 +1,6 @@
 # 07 — Auditoría funcional verificada (Fase 0.5)
 
-> Fecha: 2026-11-25 · Actualizada: **2026-11-30** · Estado: **en curso**
+> Fecha: 2026-11-25 · Actualizada: **2026-12-01** · Estado: **en curso**
 > Método: la app en **build de producción** (`next build` + `next start`) contra **Supabase local** (`supabase start`, esquema de las migraciones + `seed.sql` con bancos y categorías). Un usuario de prueba nuevo. Los recorridos son tests de Playwright en `e2e/audit/`, y los saldos se comprueban **en la base de datos**, no solo en pantalla.
 > Leyenda: ✅ funciona (verificado) · ⚠️ funciona a medias · ❌ roto · ❓ no verificado todavía
 
@@ -20,11 +20,12 @@
 | T4 | Editar monto de un gasto | ✅ | Saldo ajustado exactamente por la diferencia |
 | T6 | Borrar gasto | ✅ | El saldo se restituye |
 | T7 | Filtros por tipo (Ingresos / Gastos / Traspasos / Global) | ✅ | Cada pestaña muestra solo lo que corresponde |
-| T8 | Etiqueta de un ingreso sin categoría | ⚠️ → ✅ en el código, ❓ sin test | Decía "TRANSFERENCIA"; hoy `move-row.ts` muestra "Movimiento". Ningún test lo cubre todavía |
+| T8 | Etiqueta de un ingreso sin categoría | ⚠️ → ✅ | Decía "TRANSFERENCIA"; hoy dice "Movimiento". Test de `move-row` + E2E `33-date-range-filter` |
 | T9 | Traspaso entre monedas desde la UI | ✅ | La tasa se ve, se corrige y se guarda tal cual (`exchange_rate`, `target_amount`); "Llega ≈". E2E `17-card-currency-form` |
 | T10 | **Desglose de recibo** (split) | ✅ | El saldo baja por el total y cada ítem guarda su categoría y monto en `transaction_items`; la fila dice "Desglosado · 2 ítems". E2E `19-split-and-filters` |
 | T11 | Filtros por **categoría** (incluye ítems de un desglose), **búsqueda** y **etiqueta** | ✅ | Filtrar por la categoría de un ítem muestra solo ese ítem con su monto. E2E `19-split-and-filters` |
 | T12 | **Paginación** | ✅ | 10 por página; 23 movimientos en 3 páginas, sin repetir ni perder ninguno. E2E `19-split-and-filters` |
+| T13 | Filtro por **rango de fechas** | ✅ | Incluye sus dos extremos y nada más (comparado con la BD); solo inicio = "desde"; un rango vacío lo dice y "Limpiar" devuelve todo; atajo "Hoy". E2E `33-date-range-filter` |
 | S1 | Cerrar sesión | ✅ | |
 | S3 | Login con Google | ❌ → ✅ **corregido** | En el Preview de Vercel redirigía a `localhost:3000` (la URL de regreso salía de `NEXT_PUBLIC_SITE_URL`). Ahora sale del host de la petición. Verificado: test E2E local + **prueba manual en el Preview de Vercel contra la BD de producción (2026-11-25)**. |
 | S4 | Sesión vencida o login con Google sin terminar | ❌ → ✅ **corregido (hotfix #17)** | En producción causaba un **bucle infinito** entre `/dashboard` y `/sign-in` (`ERR_TOO_MANY_REDIRECTS`): el proxy contaba como sesión la cookie PKCE y las sesiones vencidas. Reproducido en local (19 redirecciones) y corregido (1). Tests: `src/shared/auth/route-gate.test.ts`, `e2e/audit/05-stale-auth-cookie.spec.ts`. **Login con Google verificado a mano en producción (incógnito) y en staging.** |
@@ -49,25 +50,26 @@
 | M1 | Moneda principal: Ajustes guardaba en el perfil, la app leía otra copia en el navegador | ❌ → ✅ **corregido (#95)** | Una sola preferencia, la del perfil; se carga al entrar. E2E `23-main-currency` (incluye un navegador sin caché) |
 | M2 | El selector DOP \| USD de Inicio no cambiaba la preferencia | ❌ → ✅ **corregido (#95)** | Inicio y Ajustes cambian el mismo dato. E2E `23` |
 | M3 | Sin tasa, los totales convertían **1:1** (USD 100 = DOP 100) | ❌ → ✅ **corregido (#95)** | Con tasa: "≈" y qué incluye; sin tasa, cada moneda aparte. Tests de `currency-totals` y `spending` (el bug reproducido) + E2E `23` |
-| M4 | Tasa fija de respaldo (60.50, y 58.00 en código muerto) usada sin avisar | ❌ → ✅ **corregido (#95)** | Sin tasa real no se convierte. Los E2E usan una tasa fija propia (`RATES_API_URL`) |
+| M4 | Tasa fija de respaldo (60.50, y 58.00 en código muerto) usada sin avisar | ❌ → ✅ **corregido (#95)** | Sin tasa real no se convierte. La tasa vive en Postgres (`market_rates`, `bank_rate()`; pg_cron cada 10 min) y `save_transaction` deriva el otro lado. Los E2E fijan una tasa manual de 60 (`e2e/global-setup.ts`); pruebas en `supabase/tests/exchange_rates.test.sql` |
 | M5 | "Con deudas" restaba el saldo a favor de una tarjeta | ⚠️ → ✅ **corregido (#95)** | Solo resta deudas. E2E `23` |
 | P1 | Ajustes → Perfil: **nombre** | ✅ | Se guarda y el saludo lo usa. E2E `24-preferences` |
 | P2 | Ajustes → Perfil: **teléfono y bio** | ❌ → ✅ **corregido** | Decía "Perfil actualizado" pero no se guardaban (solo se enviaba el nombre). E2E `24` |
 | P3 | Ajustes → Metas: **meta mensual** | ❌ → ✅ **corregido** | Decía "Meta mensual guardada" y guardaba 0: la acción ignoraba el campo. Ahora el perfil se valida con `profileUpdateSchema`. Tests + E2E `24` |
-| P4 | Ajustes → **tema** oscuro/claro | ✅ / ⚠️ | Se aplica y se guarda en el perfil (`24`). ⚠️ El perfil no se lee al entrar: el tema no te sigue a otro dispositivo, y "Automático" no se puede guardar (la columna solo admite light/dark) |
+| P4 | Ajustes → **tema** oscuro/claro/automático | ✅ | Se guarda en el perfil (`24`), te sigue a otro navegador y no se deshace al navegar (`30-theme-from-profile`); la columna admite `system` (migración `20261130220000`) |
 | P5 | Foto de perfil inválida (no es imagen o pesa más de 2 MB) | ✅ | Error claro y no se sube. E2E `24` |
-| P6 | Ajustes → Perfil: **idioma** | ⚠️ | El selector no se guarda en ningún sitio (no hay columna) y la app solo está en español |
+| P6 | Ajustes → Perfil: **idioma** (es / en) | ✅ | Se guarda en `profiles.language`, te sigue a otro navegador y se toma del navegador al registrarse; pantallas, Ajustes, buscador y errores traducidos. E2E `25`, `26`, `27`, `29` (18 tests) |
+| O1 | Sin conexión: guardar un movimiento | ⚠️ → ✅ **honesto** | Antes el guardado quedaba en "Guardando..." sin decir nada, en pausa, y se podía perder al cerrar la app. Ahora sin conexión el botón dice "Sin conexión" (desactivado) con una línea que lo explica, lo escrito se conserva y al volver la red se guarda una sola vez. También quitamos la recarga completa al volver la red (`reloadOnOnline` de next-pwa), que borraba el formulario. E2E `34`. **Pendiente:** bandeja de salida con `client_id` (backend listo en #131, doc 01 §A.3) |
+| O2 | Sin conexión: filtros de Movimientos | ❌ → ✅ | Antes mostraba la primera página en caché **sin filtrar**. Ahora filtra en memoria lo guardado en el dispositivo (`offline-movements.ts`), lo dice en una línea sobre la lista, tiene su propio texto vacío y se reemplaza por la respuesta del servidor al volver la red. E2E `34` |
+| O3 | Sin conexión: abrir o recargar la app | ❓ | El service worker controla la página y guarda `/transactions` en caché, pero Playwright no puede navegar sin conexión; verificar en un dispositivo |
+| H1 | Inicio → **salud de crédito** | ❌ → ✅ | Antes el navegador sumaba límites, convertía con la tasa y contaba los días al corte (corte hoy = 30 días; sin día de corte inventaba el 30). Ahora todo sale de `credit_health` (Postgres, doc 09 H1–H6): "Tu corte es hoy / mañana / en N días", sin día de corte no hay aviso, sin tasa no se mezclan monedas. E2E `35`, `15`, `23` |
 
 ## Pendiente de verificar (❓)
 
-- **Preferencias**: decidir P4 (tema entre dispositivos) y P6 (idioma). Subir una foto válida (Storage) no tiene test.
+- **Preferencias**: subir una foto válida (Storage) no tiene test.
 - **Moneda sin tasa en pantalla**: cubierto por tests unitarios; el E2E corre siempre con tasa fija.
-- **Filtro por rango de fechas** en Movimientos.
 - **Búsqueda global** (⌘K): solo tiene tests unitarios.
-- **Vista móvil** completa (390px): hoy solo está probada la inspección de la tarjeta.
-- **PWA**: instalación y **uso sin conexión**.
-- **Score Shield / salud de crédito**: la cifra cuenta la deuda en dólares (`15`), pero no hay un recorrido completo.
-- T8: test de la etiqueta de un ingreso sin categoría.
+- **Vista móvil** completa (390px): QA manual del dueño en curso.
+- **PWA**: instalación y abrir la app sin conexión (O3), en un dispositivo.
 
 ## Cómo reproducir
 

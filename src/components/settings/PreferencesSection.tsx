@@ -19,7 +19,7 @@ import { useCurrencyPreference } from '@/hooks/useCurrencyPreference';
 import { useLocalePreference } from '@/hooks/useLocalePreference';
 import { useTranslations } from 'next-intl';
 import { LOCALES, type Locale } from '@/shared/i18n/locales';
-import { LICENSE_LABEL, SOURCE_CODE_LABEL, SOURCE_CODE_URL } from '@/shared/config/app';
+import { LICENSE_LABEL, SOURCE_CODE_URL } from '@/shared/config/app';
 import { cn } from '@/lib/utils';
 import { Button, Money, Skeleton, formatMoney } from '@/components/atoms';
 import {
@@ -72,10 +72,12 @@ export default function PreferencesSection() {
   // One main currency for the whole app (same as Inicio's switch), saved in the profile.
   const { currency: activeCurrency, setCurrency: setCurrencyPreference } = useCurrencyPreference();
   const t = useTranslations('settings');
+  const tp = useTranslations('prefs');
   const { locale, setLocale } = useLocalePreference();
   const settingsTabs: TabOption<SettingsTabId>[] = SETTINGS_TAB_IDS.map((id) => ({
     value: id,
     label: t(`tabs.${id}`),
+    mobileLabel: id === 'emails' ? t('tabs.emailsShort') : undefined,
   }));
   // Each language is named in itself, so it can be found whatever language is on screen.
   const languageOptions = LOCALES.map((value) => ({ value, label: t(`language.${value}`) }));
@@ -192,11 +194,11 @@ export default function PreferencesSection() {
       return;
     }
     if (!file.type.startsWith('image/')) {
-      toast.error('Selecciona una imagen válida.');
+      toast.error(tp('toasts.invalidImage'));
       return;
     }
     if (file.size > 2 * 1024 * 1024) {
-      toast.error('La imagen no debe superar los 2 MB.');
+      toast.error(tp('toasts.imageTooBig'));
       return;
     }
 
@@ -210,16 +212,16 @@ export default function PreferencesSection() {
         { avatar_url: response.url },
         {
           onSuccess: () => {
-            toast.success('Foto actualizada');
+            toast.success(tp('toasts.photoSaved'));
           },
           onError: (error) => {
-            toast.error(`Error al guardar la foto: ${error.message}`);
+            toast.error(tp('toasts.photoError', { message: error.message }));
           },
         },
       );
     } catch (error) {
       const message =
-        error instanceof Error ? error.message : 'Error al procesar la imagen.';
+        error instanceof Error ? error.message : tp('toasts.imageError');
       toast.error(message);
     } finally {
       setIsUploading(false);
@@ -231,10 +233,10 @@ export default function PreferencesSection() {
       { primary_account_id: accountId },
       {
         onSuccess: () => {
-          toast.success('Cuenta principal actualizada');
+          toast.success(tp('toasts.primarySaved'));
         },
         onError: (error) => {
-          toast.error(`No se pudo actualizar: ${error.message}`);
+          toast.error(tp('toasts.primaryError', { message: error.message }));
         },
       },
     );
@@ -246,7 +248,7 @@ export default function PreferencesSection() {
       { theme_preference: nextMode },
       {
         onError: (error) => {
-          toast.error(`No se pudo guardar el tema: ${error.message}`);
+          toast.error(tp('toasts.themeError', { message: error.message }));
         },
       },
     );
@@ -254,14 +256,14 @@ export default function PreferencesSection() {
 
   const handleCurrencyChange = (nextCurrency: CurrencyCode) => {
     setCurrencyPreference(nextCurrency, {
-      onSuccess: () => toast.success(`Moneda principal cambiada a ${nextCurrency}`),
+      onSuccess: () => toast.success(tp('toasts.currencySaved', { currency: nextCurrency })),
     });
   };
 
   const handleSaveGoal = () => {
     const numericGoal = Number(currentGoalInput);
     if (!Number.isFinite(numericGoal) || numericGoal < 0) {
-      toast.error('Ingresa un monto válido para tu meta.');
+      toast.error(tp('toasts.goalInvalid'));
       return;
     }
     updateProfile(
@@ -269,10 +271,10 @@ export default function PreferencesSection() {
       {
         onSuccess: () => {
           setDraft((prev) => ({ ...prev, goalInput: undefined }));
-          toast.success('Meta mensual guardada');
+          toast.success(tp('toasts.goalSaved'));
         },
         onError: (error) => {
-          toast.error(`Error al guardar meta: ${error.message}`);
+          toast.error(tp('toasts.goalError', { message: error.message }));
         },
       },
     );
@@ -281,7 +283,7 @@ export default function PreferencesSection() {
   const handleSaveProfile = () => {
     const trimmedName = currentFullName.trim();
     if (!trimmedName) {
-      toast.error('El nombre completo no puede estar vacío.');
+      toast.error(tp('toasts.nameRequired'));
       return;
     }
 
@@ -296,10 +298,10 @@ export default function PreferencesSection() {
             phone: undefined,
             bio: undefined,
           }));
-          toast.success('Perfil actualizado');
+          toast.success(tp('toasts.profileSaved'));
         },
         onError: (error) => {
-          toast.error(`Error al guardar perfil: ${error.message}`);
+          toast.error(tp('toasts.profileError', { message: error.message }));
         },
       },
     );
@@ -314,7 +316,7 @@ export default function PreferencesSection() {
   if (isLoadingProfile || (isLoadingAccounts && accounts.length === 0)) {
     return (
       <div className="flex flex-col gap-6 pt-4">
-        <Skeleton variant="panel" label="Cargando estudio y preferencias" />
+        <Skeleton variant="panel" label={tp('loading')} />
         <Skeleton variant="line" className="w-64" />
         <Skeleton variant="panel" />
       </div>
@@ -353,6 +355,7 @@ export default function PreferencesSection() {
           options={settingsTabs}
           value={activeTab}
           onChange={setActiveTab}
+          fullBleedMobile
         />
       </div>
 
@@ -367,7 +370,7 @@ export default function PreferencesSection() {
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="min-w-0">
                 <p className="small health-card-ink-muted">
-                  Patrimonio combinado en Inicio
+                  {tp('currency.combined')}
                 </p>
                 {currencySummary.canCombine ? (
                   <Money
@@ -386,11 +389,11 @@ export default function PreferencesSection() {
 
               <div className="flex flex-col items-start sm:items-end gap-1.5">
                 <span className="label health-card-ink-muted">
-                  Moneda principal
+                  {tp('currency.main')}
                 </span>
                 <div
                   role="group"
-                  aria-label="Seleccionar moneda principal"
+                  aria-label={tp('currency.choose')}
                   className="inline-flex items-center gap-0.5 rounded-control health-card-ink-track p-0.5"
                 >
                   {(['DOP', 'USD'] as CurrencyCode[]).map((curr) => {
@@ -424,28 +427,28 @@ export default function PreferencesSection() {
             <div aria-hidden="true" className="h-px w-full health-card-ink-track" />
 
             <p className="small health-card-ink-muted">
-              Se guarda al instante y unifica los totales de Inicio sin alterar los saldos individuales de tus cuentas.
+              {tp('currency.note')}
             </p>
           </div>
 
           <div className="lg:col-span-5 flex flex-col gap-3">
-            <h2 className="title-s text-ink">Desglose por moneda</h2>
+            <h2 className="title-s text-ink">{tp('currency.breakdown')}</h2>
             <div className="flex flex-col divide-y divide-line border-t border-line">
               <div className="flex items-center justify-between gap-3 py-3 small">
-                <span className="text-ink-2">Pesos dominicanos</span>
+                <span className="text-ink-2">{tp('currency.dop')}</span>
                 <span className="font-semibold text-ink tabular-nums">
                   {formatMoney(currencySummary.dopTotal, { currency: 'DOP' })}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-3 py-3 small">
-                <span className="text-ink-2">Dólares estadounidenses</span>
+                <span className="text-ink-2">{tp('currency.usd')}</span>
                 <span className="font-semibold text-ink tabular-nums">
                   {formatMoney(currencySummary.usdTotal, { currency: 'USD' })}
                 </span>
               </div>
               {currencySummary.rate ? (
                 <div className="flex items-center justify-between gap-3 py-3 small">
-                  <span className="text-ink-2">Tasa de referencia</span>
+                  <span className="text-ink-2">{tp('currency.rate')}</span>
                   <span className="font-medium text-ink tabular-nums">
                     {currencySummary.rate.toFixed(2)} DOP / USD
                   </span>
@@ -480,7 +483,7 @@ export default function PreferencesSection() {
         >
             <div className="lg:col-span-5 rounded-panel border health-card-ink p-5 md:p-6 flex flex-col gap-2">
               <p className="small health-card-ink-muted">
-                Objetivo mensual de ahorro
+                {tp('goals.title')}
               </p>
               {displayGoal > 0 ? (
                 <Money
@@ -490,17 +493,17 @@ export default function PreferencesSection() {
                   className="text-current"
                 />
               ) : (
-                <p className="title text-current">Sin meta configurada</p>
+                <p className="title text-current">{tp('goals.none')}</p>
               )}
               <p className="small health-card-ink-muted pt-1">
-                Fija un monto realista para medir cuánto apartas cada mes en {activeCurrency}.
+                {tp('goals.body', { currency: activeCurrency })}
               </p>
             </div>
 
             <div className="lg:col-span-7 flex flex-col gap-4">
               <div className="flex flex-col sm:flex-row sm:items-end gap-2.5">
                 <Field
-                  label={`Definir objetivo mensual (${activeCurrency})`}
+                  label={tp('goals.define', { currency: activeCurrency })}
                   htmlFor="settings-goal-input"
                   className="flex-1"
                 >
@@ -521,17 +524,17 @@ export default function PreferencesSection() {
                 <Button
                   variant="primary"
                   loading={isSaving}
-                  loadingLabel="Guardando..."
+                  loadingLabel={tp('goals.saving')}
                   onClick={handleSaveGoal}
                   className="w-full sm:w-auto shrink-0"
                 >
-                  Guardar meta
+                  {tp('goals.save')}
                 </Button>
               </div>
 
               <div className="flex flex-col gap-1.5">
                 <span className="label text-ink-2">
-                  Sugerencias rápidas en {activeCurrency}
+                  {tp('goals.presets', { currency: activeCurrency })}
                 </span>
                 <div className="grid grid-cols-3 gap-2">
                   {goalPresets.map((preset) => (
@@ -576,7 +579,7 @@ export default function PreferencesSection() {
         >
             <div className="flex flex-col gap-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <Field label="Nombre completo" htmlFor="pref-fullname">
+                <Field label={tp('profile.fullName')} htmlFor="pref-fullname">
                   <TextInput
                     id="pref-fullname"
                     value={currentFullName}
@@ -587,7 +590,7 @@ export default function PreferencesSection() {
                   />
                 </Field>
 
-                <Field label="Teléfono" htmlFor="pref-phone">
+                <Field label={tp('profile.phone')} htmlFor="pref-phone">
                   <TextInput
                     id="pref-phone"
                     type="tel"
@@ -600,7 +603,7 @@ export default function PreferencesSection() {
                 </Field>
 
                 <Field
-                  label="Biografía"
+                  label={tp('profile.bio')}
                   htmlFor="pref-bio"
                   className="md:col-span-2"
                 >
@@ -609,7 +612,7 @@ export default function PreferencesSection() {
                     rows={3}
                     value={currentBio}
                     disabled={isSaving}
-                    placeholder="Escribe una nota sobre tus metas financieras..."
+                    placeholder={tp('profile.bioPlaceholder')}
                     onChange={(e) =>
                       setDraft((prev) => ({ ...prev, bio: e.target.value }))
                     }
@@ -621,7 +624,7 @@ export default function PreferencesSection() {
               {isProfileDirty ? (
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                   <span className="small text-ink-2">
-                    Tienes cambios sin guardar
+                    {tp('profile.unsaved')}
                   </span>
                   <div className="flex items-center gap-2">
                     <Button
@@ -636,15 +639,15 @@ export default function PreferencesSection() {
                         }))
                       }
                     >
-                      Descartar
+                      {tp('profile.discard')}
                     </Button>
                     <Button
                       variant="primary"
                       loading={isSaving}
-                      loadingLabel="Guardando..."
+                      loadingLabel={tp('goals.saving')}
                       onClick={handleSaveProfile}
                     >
-                      Guardar cambios
+                      {tp('profile.save')}
                     </Button>
                   </div>
                 </div>
@@ -665,9 +668,9 @@ export default function PreferencesSection() {
 
             <div className="border-t border-line pt-5 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="title-s text-ink">Guía rápida</h2>
+                <h2 className="title-s text-ink">{tp('profile.tourTitle')}</h2>
                 <p className="small text-ink-2">
-                  Recorre las 4 pantallas clave de YBank en cinco pasos.
+                  {tp('profile.tourBody')}
                 </p>
               </div>
 
@@ -676,14 +679,14 @@ export default function PreferencesSection() {
                 size="sm"
                 onClick={() => startAppTour()}
               >
-                Ver guía rápida
+                {tp('profile.tourStart')}
               </Button>
             </div>
 
             <div className="border-t border-line pt-5 flex flex-wrap items-center justify-between gap-4">
               <div className="flex flex-col gap-0.5">
                 <p className="small font-semibold text-ink">
-                  YBank 2.0 es software libre ({LICENSE_LABEL})
+                  {tp('profile.freeSoftware', { license: LICENSE_LABEL })}
                 </p>
                 <a
                   href={SOURCE_CODE_URL}
@@ -691,7 +694,7 @@ export default function PreferencesSection() {
                   rel="noopener noreferrer"
                   className="small font-medium text-action hover:underline self-start"
                 >
-                  {SOURCE_CODE_LABEL} en GitHub
+                  {tp('profile.sourceOnGithub')}
                 </a>
               </div>
 
@@ -702,7 +705,7 @@ export default function PreferencesSection() {
                 }}
                 className="text-debit hover:text-debit"
               >
-                Cerrar sesión
+                {tp('profile.signOut')}
               </Button>
             </div>
           </div>

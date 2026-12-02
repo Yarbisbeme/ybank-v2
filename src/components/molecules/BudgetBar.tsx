@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { AchievementBadge, Money, type CurrencyCode } from '@/components/atoms';
 import {
@@ -33,6 +34,7 @@ export function BudgetBar({
   showAmounts = true,
   className,
 }: BudgetBarProps) {
+  const t = useTranslations('prefs.appearance');
   const { clampedPercent, status } = computeBudgetProgress(
     current,
     target,
@@ -45,7 +47,7 @@ export function BudgetBar({
         <div className="flex items-center gap-2 min-w-0">
           <span className="small text-ink truncate">{label}</span>
           {status === 'achieved' ? (
-            <AchievementBadge label="Meta cumplida" />
+            <AchievementBadge label={t('goalMet')} />
           ) : null}
         </div>
 

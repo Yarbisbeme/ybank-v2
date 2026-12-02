@@ -17,11 +17,12 @@ interface DashboardProvidersProps {
   institutionId: string | null;
   currencyPreference: 'DOP' | 'USD' | null;
   initialData: {
-    accounts: any[];
-    tags: any[];
-    categories: any[];
-    institutions: any[];
-    transactions: any[];
+    // Forwarded untouched into the query cache (setQueryData); never read here.
+    accounts: unknown[];
+    tags: unknown[];
+    categories: unknown[];
+    institutions: unknown[];
+    transactions: unknown[];
     transactionsTotal: number;
   };
 }

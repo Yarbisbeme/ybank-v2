@@ -59,6 +59,119 @@
       "reference": "KY20208LXMCF"
     }
   },
+  "apap/05.eml": {
+    "status": "ignored",
+    "templateId": "account-statement",
+    "reason": "account_statement"
+  },
+  "apap/06.eml": {
+    "status": "parsed",
+    "templateId": "certificate-cancellation",
+    "event": {
+      "bankId": "apap",
+      "templateId": "certificate-cancellation",
+      "eventType": "informative",
+      "amount": "6931.33",
+      "currency": "DOP",
+      "occurredOn": "2026-12-01",
+      "occurredAt": "14:32",
+      "accountLast4": "6601",
+      "merchant": "Cancelación de certificado"
+    }
+  },
+  "apap/07.eml": {
+    "status": "ignored",
+    "templateId": "security-notice",
+    "reason": "security_notice"
+  },
+  "apap/08.eml": {
+    "status": "ignored",
+    "templateId": "promotion",
+    "reason": "promotion"
+  },
+  "banreservas/01.eml": {
+    "status": "parsed",
+    "templateId": "third-party-transfer",
+    "event": {
+      "bankId": "banreservas",
+      "templateId": "third-party-transfer",
+      "eventType": "transfer_out",
+      "amount": "977.01",
+      "currency": "DOP",
+      "occurredOn": "2026-11-29",
+      "occurredAt": "17:28",
+      "accountLast4": "3473",
+      "counterpartyLast4": "2998",
+      "counterpartyName": "PERSONA DEMO",
+      "reference": "694367609594",
+      "taxCharged": "9.30"
+    }
+  },
+  "banreservas/02.eml": {
+    "status": "parsed",
+    "templateId": "card-purchase",
+    "event": {
+      "bankId": "banreservas",
+      "templateId": "card-purchase",
+      "eventType": "purchase",
+      "amount": "288.52",
+      "currency": "DOP",
+      "occurredOn": "2026-11-30",
+      "occurredAt": "12:03",
+      "accountLast4": "3305",
+      "merchant": "PAYPAL (SPOTIFY(J12LAD LONDON DO",
+      "reference": "866204"
+    }
+  },
+  "banreservas/03.eml": {
+    "status": "parsed",
+    "templateId": "card-withdrawal",
+    "event": {
+      "bankId": "banreservas",
+      "templateId": "card-withdrawal",
+      "eventType": "cash_withdrawal",
+      "amount": "569.29",
+      "currency": "DOP",
+      "occurredOn": "2026-11-25",
+      "occurredAt": "18:04",
+      "accountLast4": "3305",
+      "merchant": "BANCO BHD San to Domingo No DO",
+      "reference": "851261"
+    }
+  },
+  "banreservas/04.eml": {
+    "status": "parsed",
+    "templateId": "transfer-received",
+    "event": {
+      "bankId": "banreservas",
+      "templateId": "transfer-received",
+      "eventType": "transfer_in",
+      "amount": "64047.65",
+      "currency": "DOP",
+      "occurredOn": "2026-11-14",
+      "occurredAt": "09:23",
+      "accountLast4": "3473",
+      "counterpartyName": "PERSONA DEMO",
+      "merchant": "Pago al instante BCRD"
+    }
+  },
+  "banreservas/05.eml": {
+    "status": "parsed",
+    "templateId": "card-payment",
+    "event": {
+      "bankId": "banreservas",
+      "templateId": "card-payment",
+      "eventType": "card_payment",
+      "amount": "270.99",
+      "currency": "DOP",
+      "occurredOn": "2026-10-11",
+      "occurredAt": "17:03",
+      "accountLast4": "7639",
+      "counterpartyLast4": "3473",
+      "reference": "166749063307",
+      "taxCharged": "6.40"
+    }
+  },
   "bhd/01.eml": {
     "status": "parsed",
     "templateId": "recurring-service-payment",
@@ -155,6 +268,33 @@
     "templateId": "schedule-notice",
     "reason": "schedule_notice"
   },
+  "popular/01.eml": {
+    "status": "parsed",
+    "templateId": "card-purchase",
+    "event": {
+      "bankId": "popular",
+      "templateId": "card-purchase",
+      "eventType": "purchase",
+      "amount": "17.54",
+      "currency": "USD",
+      "occurredOn": "2025-08-03",
+      "accountLast4": "5120",
+      "merchant": "SHEIN.COM"
+    }
+  },
+  "popular/02.eml": {
+    "status": "parsed",
+    "templateId": "cash-code-withdrawal",
+    "event": {
+      "bankId": "popular",
+      "templateId": "cash-code-withdrawal",
+      "eventType": "cash_withdrawal",
+      "amount": "8173.14",
+      "currency": "DOP",
+      "occurredOn": "2026-09-27",
+      "merchant": "Código Cash"
+    }
+  },
   "qik/01.eml": {
     "status": "parsed",
     "templateId": "card-transaction",
@@ -203,6 +343,21 @@
       "accountLast4": "5661",
       "counterpartyName": "Persona Demo",
       "merchant": "Toke"
+    }
+  },
+  "qik/05.eml": {
+    "status": "parsed",
+    "templateId": "card-transaction",
+    "event": {
+      "bankId": "qik",
+      "templateId": "card-transaction",
+      "eventType": "purchase",
+      "amount": "6511.31",
+      "currency": "DOP",
+      "occurredOn": "2025-11-24",
+      "occurredAt": "07:56",
+      "accountLast4": "8342",
+      "merchant": "BANCO POPULAR OFICINA JUM"
     }
   },
   "scotiabank/01.eml": {

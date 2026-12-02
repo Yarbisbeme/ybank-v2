@@ -96,7 +96,7 @@ describe('computeAccountBarModel', () => {
       cutoffDay: 15,
       percent: 20,
       creditTone: 'credit',
-      label: 'Uso de límite',
+      labelKey: 'creditUsage',
     });
 
     const mid = makeAccount({
@@ -133,7 +133,7 @@ describe('computeAccountBarModel', () => {
     expect(
       computeAccountBarModel(savings, { monthSpend: 1850, monthCount: 3 }),
     ).toEqual({
-      label: 'Gastos este mes',
+      labelKey: 'monthSpend',
       isCreditCard: false,
       creditUsed: 0,
       creditLimit: 0,

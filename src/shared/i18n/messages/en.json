@@ -14,6 +14,173 @@
     "homeLink": "YBank Home",
     "pendingCount": "{count, plural, one {# to review} other {# to review}}"
   },
+  "landing": {
+    "home": "YBank Home",
+    "access": "Access",
+    "signIn": "Sign in",
+    "signUp": "Sign up",
+    "signUpFree": "Create a free account",
+    "haveAccount": "I have an account",
+    "hero": {
+      "region": "Introduction",
+      "title": "Your money, clear.",
+      "body": "Pesos and dollars in one place. Free and ad-free.",
+      "swipe": "Swipe the cards",
+      "swipeTouch": "Swipe, or press and hold one"
+    },
+    "month": {
+      "title": "Your month, to the cent",
+      "example": "Example",
+      "creditUsed": "Credit used"
+    },
+    "features": {
+      "region": "What YBank does today",
+      "title": "What it already does",
+      "cents": "Balances to the cent",
+      "currencies": "Pesos and dollars",
+      "credit": "Credit without surprises",
+      "tax": "DGII tax already worked out",
+      "month": "Your whole month",
+      "soon": "Coming soon",
+      "emails": "From your bank's emails"
+    },
+    "trust": {
+      "region": "Why you can trust it",
+      "notBank": "It's not a bank",
+      "noPassword": "It never asks for your bank's password",
+      "private": "Your data, yours alone",
+      "free": "Free and open source"
+    },
+    "designer": {
+      "region": "Design your cards",
+      "title": "Make it yours",
+      "body": "Color, base and finish. Try it.",
+      "color": "Card color",
+      "base": "Card base",
+      "finish": "Card finish",
+      "cardName": "Your card",
+      "bank": "Your bank"
+    },
+    "samples": {
+      "bank": "Your bank",
+      "payroll": "Payroll",
+      "dollarSavings": "Dollar savings",
+      "credit": "Credit",
+      "groceries": "Groceries",
+      "food": "Food",
+      "payday": "Paycheck",
+      "salary": "Salary",
+      "powerBill": "Power bill",
+      "utilities": "Utilities"
+    }
+  },
+  "footer": {
+    "sourceCode": "Source code",
+    "tagline": "YBank · Your money in DOP and USD",
+    "freeSoftware": "YBank is free software —"
+  },
+  "auth": {
+    "backHome": "Back to home",
+    "asideTitle": "Clear control from day one",
+    "asideBody": "Keep your accounts, cards and transactions in DOP and USD in one place.",
+    "sampleCard": "Main account",
+    "email": "Email",
+    "password": "Password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "signIn": {
+      "title": "Welcome back",
+      "subtitle": "Sign in to check your accounts and transactions.",
+      "noAccount": "Don't have an account?",
+      "createAccount": "Sign up",
+      "emailPlaceholder": "you@email.com",
+      "passwordPlaceholder": "Your password",
+      "loading": "Signing in...",
+      "submit": "Sign in",
+      "or": "or continue with",
+      "google": "Continue with Google"
+    },
+    "signUp": {
+      "title": "Create your account",
+      "subtitle": "Start organizing your accounts in DOP and USD in a minute.",
+      "haveAccount": "Already have an account?",
+      "signIn": "Sign in",
+      "fullName": "Full name",
+      "passwordPlaceholder": "Password (min. 6 characters)",
+      "loading": "Creating account...",
+      "submit": "Get started",
+      "or": "or sign up with",
+      "google": "Sign up with Google"
+    }
+  },
+  "onboarding": {
+    "title": "Set up your account",
+    "subtitle": "It only takes a minute to get YBank ready.",
+    "step": "Step {step} of {total}",
+    "back": "Previous step",
+    "next": "Continue",
+    "name": {
+      "title": "Your name",
+      "body": "This is how we'll greet you on your dashboard.",
+      "label": "Full name",
+      "placeholder": "What's your name?"
+    },
+    "password": {
+      "title": "Your password",
+      "body": "You can also sign in with your email and password.",
+      "label": "Password",
+      "hint": "It must have at least 6 characters.",
+      "placeholder": "At least 6 characters"
+    },
+    "account": {
+      "title": "Your first account",
+      "body": "Pick your main bank and its current balance.",
+      "institution": "Institution",
+      "bankPlaceholder": "Bank...",
+      "name": "Account name",
+      "namePlaceholder": "E.g. Payroll",
+      "balance": "Opening balance",
+      "save": "Save account"
+    },
+    "currency": {
+      "title": "Main currency",
+      "body": "We'll use this currency to sum up your total balance.",
+      "label": "Currency",
+      "dop": "DOP — Dominican peso",
+      "usd": "USD — US dollar",
+      "saving": "Saving...",
+      "enter": "Enter YBank"
+    }
+  },
+  "tour": {
+    "step": "Step {step} of {total}",
+    "skip": "Skip",
+    "previous": "Previous",
+    "next": "Next",
+    "start": "Let's go",
+    "steps": {
+      "home-balance": {
+        "title": "Your pulse on Home",
+        "description": "Here you see your total net worth in your main currency, even with accounts in DOP and USD."
+      },
+      "new-move": {
+        "title": "Add your first transaction",
+        "description": "Everything starts here: record income, expenses or transfers in seconds and your balances update themselves."
+      },
+      "accounts-stage": {
+        "title": "Your cards and accounts",
+        "description": "Swipe between cards, tap one to edit it or add new ones. On a phone, press and hold a card to inspect it."
+      },
+      "transactions-ledger": {
+        "title": "History and quick sums",
+        "description": "Search by merchant, filter by category or dates, and tap the multi-select icon to add transactions up without a calculator."
+      },
+      "settings-studio": {
+        "title": "Make it yours",
+        "description": "Pick your favorite card to color your space, switch between light and dark, and set your monthly goal."
+      }
+    }
+  },
   "actions": {
     "newMovement": "Add transaction",
     "newAccount": "New account",
@@ -24,6 +191,7 @@
     "greeting": "Hi, {name}",
     "search": "Search transactions, cards…",
     "searchLabel": "Search",
+    "inbox": "{count, plural, =0 {Open inbox} one {Open inbox, # pending} other {Open inbox, # pending}}",
     "profileLink": "My profile and settings",
     "themeToLight": "Switch to light theme",
     "themeToDark": "Switch to dark theme"
@@ -35,6 +203,7 @@
       "appearance": "Appearance",
       "goals": "Goals",
       "emails": "Bank emails",
+      "emailsShort": "Emails",
       "profile": "Profile"
     },
     "language": {
@@ -45,6 +214,148 @@
       "saved": "Language changed",
       "error": "Could not save the language: {message}"
     }
+  },
+  "prefs": {
+    "loading": "Loading studio and preferences",
+    "toasts": {
+      "invalidImage": "Pick a valid image.",
+      "imageTooBig": "The image must not exceed 2 MB.",
+      "photoSaved": "Photo updated",
+      "photoError": "Couldn't save the photo: {message}",
+      "imageError": "Couldn't process the image.",
+      "primarySaved": "Main account updated",
+      "primaryError": "Couldn't update: {message}",
+      "themeError": "Couldn't save the theme: {message}",
+      "currencySaved": "Main currency changed to {currency}",
+      "currencyError": "Couldn't change the currency: {message}",
+      "goalInvalid": "Enter a valid amount for your goal.",
+      "goalSaved": "Monthly goal saved",
+      "goalError": "Couldn't save the goal: {message}",
+      "nameRequired": "Your full name can't be empty.",
+      "profileSaved": "Profile updated",
+      "profileError": "Couldn't save the profile: {message}"
+    },
+    "currency": {
+      "combined": "Combined net worth on Home",
+      "main": "Main currency",
+      "choose": "Choose main currency",
+      "note": "Saved instantly. It unifies Home's totals without changing your accounts' own balances.",
+      "breakdown": "By currency",
+      "dop": "Dominican pesos",
+      "usd": "US dollars",
+      "rate": "Reference rate"
+    },
+    "goals": {
+      "title": "Monthly savings goal",
+      "none": "No goal set",
+      "body": "Set a realistic amount to track how much you put aside each month in {currency}.",
+      "define": "Set monthly goal ({currency})",
+      "saving": "Saving...",
+      "save": "Save goal",
+      "presets": "Quick picks in {currency}"
+    },
+    "profile": {
+      "fullName": "Full name",
+      "phone": "Phone",
+      "bio": "Bio",
+      "bioPlaceholder": "Write a note about your money goals...",
+      "unsaved": "You have unsaved changes",
+      "discard": "Discard",
+      "saving": "Saving...",
+      "save": "Save changes",
+      "tourTitle": "Quick tour",
+      "tourBody": "Walk through YBank's 4 key screens in five steps.",
+      "tourStart": "Start quick tour",
+      "freeSoftware": "YBank 2.0 is free software ({license})",
+      "sourceOnGithub": "Source code on GitHub",
+      "signOut": "Sign out"
+    },
+    "hero": {
+      "region": "Identity and main account",
+      "uploading": "Uploading profile photo",
+      "changePhoto": "Change profile photo",
+      "avatar": "Avatar",
+      "uploadingShort": "Uploading...",
+      "change": "Change",
+      "user": "User",
+      "accounts": "Accounts",
+      "active": "{count, plural, one {# active} other {# active}}",
+      "currency": "Currency",
+      "goal": "Monthly goal",
+      "choosePrimary": "Choose main account",
+      "selectPrimary": "Select main account",
+      "primaryHint": "It comes first on Home and sets your accent",
+      "empty": "Add your first account to color your space.",
+      "design": "Design card"
+    },
+    "emails": {
+      "title": "Your YBank email",
+      "body": "Forward your bank's emails here and your transactions record themselves.",
+      "loading": "Loading your address",
+      "loadError": "We couldn't load your address.",
+      "retry": "Try again",
+      "copied": "Copied",
+      "copy": "Copy",
+      "waiting": "We haven't received any emails yet.",
+      "gmailConfirm": "Gmail sent the forwarding confirmation. Confirm it to start receiving your emails.",
+      "gmailCheck": "Gmail sent the forwarding confirmation. Check it in your Gmail.",
+      "receiving": "Receiving emails. The last one arrived {when}.",
+      "confirmInGmail": "Confirm in Gmail",
+      "stepsTitle": "How to set it up in Gmail",
+      "steps": {
+        "forward": "In Gmail, open Settings → Forwarding and POP/IMAP → Add a forwarding address, and paste your address.",
+        "confirm": "Gmail sends you a confirmation email: open it and confirm with its link.",
+        "filter": "Create a filter with your banks' senders and choose “Forward it to” your YBank address.",
+        "onlyNew": "Don't tick “Also apply filter to matching conversations”: only new emails."
+      }
+    },
+    "appearance": {
+      "modes": {
+        "light": {
+          "title": "Bone",
+          "desc": "Warm light material for daytime, with your tinted cards."
+        },
+        "dark": {
+          "title": "Ink",
+          "desc": "Night-dark material where card finishes stand out more."
+        },
+        "auto": {
+          "title": "Automatic",
+          "desc": "Switches between Bone and Ink following your device's setting."
+        }
+      },
+      "hint": "Tap the button inside the preview to switch",
+      "palette": "{name} color palette",
+      "swatches": {
+        "bone": "Bone",
+        "surface": "Surface",
+        "ink": "Ink",
+        "ultramarine": "Ultramarine",
+        "lime": "Lime"
+      },
+      "cycle": "Change appearance (current: {mode})",
+      "goalMet": "Goal met",
+      "day": "Day",
+      "night": "Night"
+    }
+  },
+  "search": {
+    "title": "Search YBank",
+    "placeholder": "Search accounts, transactions, categories or tags...",
+    "loading": "Searching",
+    "emptyTitle": "Find any transaction or account",
+    "emptyBody": "Type a name, merchant, category or tag.",
+    "noResults": "No results",
+    "noMatches": "We found nothing matching \"{query}\".",
+    "accounts": "Accounts",
+    "movements": "Transactions",
+    "categories": "Categories",
+    "tags": "Tags",
+    "movement": "Transaction",
+    "noCategory": "No category",
+    "filter": "Filter",
+    "keysHint": "Use the arrows and Enter to open",
+    "escHint": "Esc to close"
   },
   "home": {
     "recentActivity": "Recent activity",
@@ -101,7 +412,723 @@
       "optimal": "Good pace: you stay under 30% of your limits.",
       "elevated": "You are past the recommended 30%; slow down new charges before the statement date.",
       "risk": "You are using more than 60% of your limit. A payment would bring it down.",
-      "cutoffSoon": "{days, plural, one {Your statement closes in # day; paying before it closes helps.} other {Your statement closes in # days; paying before it closes helps.}}"
+      "cutoffSoon": "{days, plural, =0 {Your statement closes today; paying before it closes helps.} =1 {Your statement closes tomorrow; paying before it closes helps.} other {Your statement closes in # days; paying before it closes helps.}}"
+    }
+  },
+  "cards": {
+    "open": "Open account {name}",
+    "favoriteAdd": "Mark {name} as favorite",
+    "favoriteRemove": "Remove {name} from favorites",
+    "available": "Available ≈",
+    "owe": "You owe",
+    "oweList": "You owe {amounts}",
+    "noDebt": "No debt",
+    "inFavor": "In your favor {amounts}",
+    "carousel": "carousel",
+    "yourCards": "Your cards",
+    "yourAccounts": "Your accounts",
+    "previous": "Previous card",
+    "next": "Next card",
+    "position": "Card {current} of {total}",
+    "emptyTitle": "No accounts yet",
+    "emptyBody": "Add your first account or card to see your balance here.",
+    "addAccount": "Add account",
+    "loading": "Loading accounts",
+    "emptyRegisteredTitle": "No accounts registered yet",
+    "emptyRegisteredBody": "Add your bank account, card or cash to start.",
+    "design": "Design card",
+    "designNew": "Design new card",
+    "new": "New"
+  },
+  "accounts": {
+    "archived": {
+      "line": "{count, plural, one {# archived account} other {# archived accounts}}",
+      "title": "Archived accounts",
+      "description": "They do not count in your totals. You can reactivate them whenever you want.",
+      "reactivate": "Reactivate",
+      "delete": "Delete",
+      "reactivated": "{name} is back in your accounts.",
+      "deleted": "{name} was deleted.",
+      "deleteTitle": "Delete {name}?",
+      "deleteBody": "It is deleted for good. It has no transactions, so no balance changes.",
+      "loadError": "We couldn't load your archived accounts.",
+      "dual": "{first} and {second}"
+    },
+    "types": {
+      "savings": "Savings",
+      "checking": "Checking",
+      "credit_card": "Credit",
+      "cash": "Cash",
+      "investment": "Investment",
+      "other": "Account"
+    },
+    "bar": {
+      "creditUsage": "Limit usage",
+      "monthSpend": "Spending this month",
+      "movesCount": "{count, plural, one {# txn} other {# txns}}",
+      "noSpend": "No spending this month"
+    },
+    "outsideCapital": "Outside capital",
+    "summary": {
+      "loading": "Loading summary",
+      "region": "Card summary",
+      "spend": "Spending · {month}",
+      "inflow": "Money in · {month}",
+      "outflow": "Money out · {month}",
+      "vsMonth": "−{percent}% vs {month}",
+      "usedOfLimit": "Used <strong>{used}</strong> · Limit {limit}",
+      "lastMovement": "Last transaction: {description} · {date}",
+      "movementFallback": "Transaction",
+      "noMovements": "No transactions in this account",
+      "categorize": "{count, plural, one {Categorize # transaction} other {Categorize # transactions}}",
+      "review": "Review",
+      "attention": "Needs your attention",
+      "cutoffTitle": "{name} statement",
+      "cutoffDay": "Closes on day {day}",
+      "cutoffToday": "closes today",
+      "cutoffIn": "{days, plural, one {# day left} other {# days left}}",
+      "status": "Status",
+      "allCategorized": "Up to date · all your transactions have a category"
+    },
+    "next": {
+      "loading": "Loading next payment",
+      "loadError": "We couldn't load your next payment.",
+      "retry": "Try again",
+      "title": "Next payment",
+      "setupTitle": "Set your statement and due days",
+      "setup": "Set up",
+      "recordStatement": "Record statement",
+      "upToDate": "Up to date",
+      "nothingPending": "Nothing left from the {date} statement.",
+      "pay": "Pay",
+      "concept": "Item",
+      "pending": "Left to pay",
+      "statement": "Statement",
+      "minimum": "Minimum",
+      "noteMinimumIn": "Add minimum payment in {currency}",
+      "note": "Add"
+    },
+    "due": {
+      "overdue": "{days, plural, one {Was due # day ago} other {Was due # days ago}}",
+      "yesterday": "Was due yesterday",
+      "today": "Due today",
+      "tomorrow": "Due tomorrow",
+      "inDays": "{days, plural, one {Due in # day} other {Due in # days}}"
+    }
+  },
+  "pay": {
+    "title": "Pay card",
+    "cancel": "Cancel",
+    "pay": "Pay",
+    "payAmount": "Pay {amount}",
+    "side": "Balance you pay",
+    "sideIn": "{currency} balance",
+    "howMuch": "How much",
+    "amount": "Amount to pay",
+    "options": {
+      "minimum": "Minimum",
+      "statement": "Statement",
+      "total": "All"
+    },
+    "from": "From",
+    "cash": "Cash",
+    "chooseAccount": "Choose the account",
+    "noAccounts": "You have no accounts to pay from",
+    "rate": "Rate (DOP per USD)",
+    "rateHint": "The one on the bank's receipt, if you have it.",
+    "leaves": "≈ <strong>{amount}</strong> leaves {account}",
+    "taxRate": "Plus the DGII fee ({rate} %)",
+    "noTax": "No DGII fee",
+    "note": "Card payment {name}",
+    "error": "The payment couldn't be recorded."
+  },
+  "errors": {
+    "generic": "Something unexpected went wrong.",
+    "validation": {
+      "invalid": "Invalid value",
+      "email": "Invalid email",
+      "passwordMin": "The password must have at least 6 characters",
+      "nameRequired": "The name is required",
+      "passwordRequired": "The password is required",
+      "last4Digits": "It must be 0-4 digits",
+      "limitPositive": "The limit must be greater than 0",
+      "colorHex": "Invalid HEX color",
+      "cardInvalid": "Invalid card",
+      "debtNonNegative": "The debt can't be negative",
+      "creditLimitRequired": "Credit cards need a credit limit",
+      "amountPositive": "The amount must be positive",
+      "dateInvalid": "Invalid date (YYYY-MM-DD)",
+      "accountInvalid": "Invalid account",
+      "ratePositive": "The rate must be greater than 0",
+      "destinationRequired": "Choose the destination account",
+      "amountNonNegative": "The amount can't be negative",
+      "statementFigureRequired": "Enter at least one amount from the statement",
+      "fullNameEmpty": "Your full name can't be empty.",
+      "goalInvalid": "Enter a valid amount for your goal.",
+      "accountNameRequired": "The account name is required",
+      "institutionRequired": "Select a financial institution",
+      "amountInvalid": "Invalid amount",
+      "emailInvalid": "Invalid email",
+      "amountRequired": "Enter the amount"
+    },
+    "db": {
+      "not_authenticated": "Sign in to continue",
+      "last4_required": "Enter the last 4 digits",
+      "account_not_found": "Account not found",
+      "account_has_movements": "This account has {count} transactions: archive it instead of deleting it",
+      "delete_dollar_side": "Delete the whole card, not just its dollar side",
+      "client_id_taken": "That identifier is already in use",
+      "client_id_with_id": "A new transaction cannot edit another one",
+      "invalid_client_id": "The transaction identifier is not valid",
+      "account_digits_taken": "Another account in that currency already ends in {last4}",
+      "name_required": "The name is required",
+      "account_name_required": "The account name is required",
+      "onboarding_account_type_invalid": "Account type not valid to get started",
+      "institution_required": "Select a financial institution",
+      "credit_limit_required": "Set the credit limit first",
+      "dual_card_rate_required": "A dual-currency card needs the exchange rate",
+      "transaction_not_found": "Transaction not found",
+      "account_not_owned": "The account isn't yours",
+      "destination_account_not_owned": "The destination account isn't yours",
+      "balance_change_not_allowed": "Balances only change through transactions",
+      "cross_currency_target_required": "A transfer between currencies needs the destination amount",
+      "inbound_email_not_found": "Email not found",
+      "invalid_parse_status": "Invalid reader result",
+      "event_incomplete": "Incomplete event",
+      "account_not_found_by_digits": "We didn't find a {currency} account ending in {last4}",
+      "account_missing_in_email": "The email doesn't name the account and you don't have a single {currency} account at this bank",
+      "no_cash_account": "ATM withdrawal: there is no single cash account in {currency}",
+      "cross_currency_card_payment": "Card payment across currencies ({currency} from an account in {accountCurrency}): confirm it with the bank rate",
+      "counterparty_not_found": "We didn't find the payment's other account (ending in {last4})",
+      "card_payment_without_card": "The card payment has no destination card",
+      "event_not_recordable": "This kind of notice isn't recorded automatically ({eventType})",
+      "receive_fields_required": "Details of the received email are missing",
+      "primary_card_not_found": "Main card not found",
+      "secondary_card_not_found": "Secondary card not found",
+      "card_not_found": "Card not found",
+      "card_cutoff_missing": "The card has no statement day",
+      "requeue_not_allowed": "Recorded or dismissed emails aren't processed again",
+      "invalid_resolution": "Invalid resolution",
+      "email_already_resolved": "This email was already resolved or doesn't exist",
+      "type_and_account_required": "The transaction's type or account is missing",
+      "amount_must_be_positive": "The amount must be greater than 0",
+      "same_account_transfer": "The destination account must differ from the source",
+      "destination_account_not_found": "Destination account not found",
+      "split_total_mismatch": "The split total ({itemsTotal}) doesn't match the amount ({amount})",
+      "dual_card_use_card_balances": "On a dual-currency card both balances are edited together",
+      "available_only_credit_cards": "Only credit cards have an available balance",
+      "available_required": "Enter the available balance",
+      "balance_required": "Enter the balance",
+      "card_link_self": "A card can't be linked to itself",
+      "card_link_credit_only": "Only credit cards can be linked",
+      "card_link_same_currency": "Linked cards must be in different currencies",
+      "card_link_primary_is_secondary": "The main card can't be another card's secondary",
+      "card_link_primary_to_primary": "A main card can't be linked to another",
+      "own_account_to_confirm": "The transfer to \"{nickname}\" seems to go to one of your accounts: confirm it",
+      "own_transfer_not_pending": "This email is no longer waiting for this confirmation",
+      "own_transfer_changed": "That transfer changed since the email arrived: review it manually",
+      "exchange_rate_unavailable": "There's no exchange rate: enter the one on the receipt"
+    },
+    "auth": {
+      "invalid_credentials": "Wrong email or password",
+      "user_already_exists": "An account with that email already exists",
+      "email_exists": "An account with that email already exists",
+      "email_not_confirmed": "Confirm your email before signing in",
+      "weak_password": "The password is too weak",
+      "same_password": "The new password must be different",
+      "over_request_rate_limit": "Too many attempts. Wait a moment and try again.",
+      "over_email_send_rate_limit": "Too many emails sent. Wait a moment.",
+      "session_missing": "Session not found",
+      "password_failed": "We couldn't save your password: {message}",
+      "google_needs_password": "Google users must set a password.",
+      "unauthorized": "Not authorized"
+    },
+    "action": {
+      "cardNotFound": "Card not found",
+      "dollarSideNotFound": "The dollar side wasn't found",
+      "emailCreatesNew": "An email creates a new transaction",
+      "profileFailed": "We couldn't save your profile: {message}"
+    }
+  },
+  "feedback": {
+    "signIn": {
+      "welcome": "Welcome back",
+      "failed": "Wrong email or password",
+      "unexpected": "Something unexpected went wrong while signing in."
+    },
+    "signUp": {
+      "createdConfirm": "Account created. Check your inbox to confirm your email before continuing.",
+      "created": "Account created",
+      "failed": "We couldn't create the account",
+      "unexpected": "Something unexpected went wrong while creating the account."
+    },
+    "onboarding": {
+      "done": "Account set up",
+      "failed": "We couldn't finish setting up."
+    }
+  },
+  "statement": {
+    "title": "Record statement",
+    "subtitle": "{name} · statement of {date}",
+    "intro": "Copy them from your statement.",
+    "cancel": "Cancel",
+    "save": "Save",
+    "saved": "Statement recorded",
+    "error": "Couldn't save.",
+    "minimumIn": "Minimum payment {currency}",
+    "balanceIn": "Statement balance {currency}",
+    "computedHint": "Optional. If left empty we use {amount}, computed from your transactions."
+  },
+  "accountForm": {
+    "titleNew": "New account",
+    "titleEdit": "Edit account",
+    "newCard": "New card",
+    "tabsLabel": "Card design options",
+    "tabs": {
+      "datos": "Details",
+      "base": "Base",
+      "color": "Color",
+      "forma": "Shape",
+      "acabado": "Finish"
+    },
+    "types": {
+      "savings": "Savings",
+      "checking": "Checking",
+      "credit_card": "Credit",
+      "cash": "Cash",
+      "investment": "Investment"
+    },
+    "stage": {
+      "flat": "Flat: ideal to copy your physical card",
+      "hover": "Hover to see how the light hits it"
+    },
+    "name": "Card name",
+    "namePlaceholder": "E.g. Payroll Popular",
+    "type": "Account type",
+    "typePlaceholder": "Select type...",
+    "institution": "Financial institution",
+    "institutionPlaceholder": "Search bank...",
+    "currency": "Currency",
+    "currencyAria": "Account currency",
+    "linkedSide": "This is the {currency} side of a dual-currency card: it uses the main card's limit and its balance is edited from that card.",
+    "creditLimit": "Credit limit *",
+    "available": "Available balance",
+    "hasDollars": "{currency, select, USD {Has a balance in dollars} other {Has a balance in pesos}}",
+    "dollarSide": "Dollar side",
+    "linkExisting": "I already added it",
+    "addNow": "Add it now",
+    "linkCard": "Your {currency} card",
+    "linkCardHint": "It joins this one: its history is kept and it uses this card's limit.",
+    "chooseCard": "Choose the card",
+    "debtIn": "You owe in {currency}",
+    "hint": {
+      "enterLimit": "Enter the limit to work out how much you have left.",
+      "debtAtRate": "You owe ≈ {amount} · at a rate of {rate}",
+      "debtAtSave": "What you owe in pesos is computed with the day's rate when you save.",
+      "debtOnLink": "When joined, what you owe in pesos is computed from its balance.",
+      "debt": "Debt: {amount}"
+    },
+    "balanceCurrent": "Current balance",
+    "balanceInitial": "Opening balance",
+    "last4": "Last 4 digits",
+    "expiry": "Expiry",
+    "expiryPlaceholder": "MM/YY",
+    "network": "Card network",
+    "networkNone": "None",
+    "netWorth": "Include in capital",
+    "netWorthHint": "Adds its balance to the Home total. Turn it off for investments or money set aside.",
+    "baseTitle": "How the surface is built",
+    "bases": {
+      "plana": {
+        "label": "Flat",
+        "hint": "Clean solid color to copy your physical card"
+      },
+      "degradado": {
+        "label": "Gradient",
+        "hint": "Smooth blend between two tones"
+      },
+      "materia": {
+        "label": "Texture",
+        "hint": "Subtle relief and light that follows the cursor"
+      }
+    },
+    "mainColor": "Main color",
+    "secondColor": "Second gradient color",
+    "colorAria": "Color {name}",
+    "secondColorAria": "Second color {name}",
+    "colors": {
+      "ultramar": "ultramarine",
+      "tinta": "ink",
+      "coral": "coral",
+      "lima": "lime",
+      "menta": "mint",
+      "marino": "navy",
+      "vino": "wine",
+      "rosa": "pink",
+      "hueso": "bone",
+      "turquesa": "turquoise",
+      "uva": "grape",
+      "oro": "gold"
+    },
+    "patternTitle": "Shape over the color",
+    "patterns": {
+      "solid": "None",
+      "geometric": "Geometric",
+      "dots": "Dots",
+      "curve": "Curves",
+      "waves": "Waves",
+      "lines": "Lines",
+      "mesh": "Mesh"
+    },
+    "intensity": "Intensity",
+    "intensities": {
+      "subtle": "Subtle",
+      "medium": "Medium",
+      "strong": "Strong"
+    },
+    "finishTitle": "Applies over any base and shape",
+    "finishes": {
+      "mate": {
+        "label": "Matte",
+        "status": "Available"
+      },
+      "metal": {
+        "label": "Metallic",
+        "status": "Preview · after 30 days with us"
+      },
+      "holo": {
+        "label": "Holographic",
+        "status": "Preview · after meeting 1 budget"
+      }
+    },
+    "active": "Active account",
+    "activeHint": "Shown in balances and filters.",
+    "activeAria": "Turn account on or off",
+    "saving": "Saving...",
+    "saveChanges": "Save changes",
+    "create": "Create account",
+    "errors": {
+      "name": "The account name is required.",
+      "institution": "Select a financial institution.",
+      "limit": "Enter the card's credit limit.",
+      "linkCard": "Choose the {currency} card you want to join.",
+      "save": "Error saving the settings"
+    },
+    "cutoffDay": "Statement day (1–31)",
+    "cutoffPlaceholder": "E.g. 15",
+    "payoffDay": "Payment due day (1–31)",
+    "payoffHint": "The same every month. With the statement day, we tell you when to pay.",
+    "payoffPlaceholder": "E.g. 5",
+    "created": "Created",
+    "updated": "Updated",
+    "digits": {
+      "label": "Other cards on this account",
+      "hint": "The last 4 digits your bank uses for it in its emails.",
+      "add": "Add",
+      "list": "Digits we recognize",
+      "remove": "Remove {last4}",
+      "sources": {
+        "learned": "learned from an email",
+        "manual": "added by you"
+      },
+      "added": "Digits added.",
+      "addedPending": "{count, plural, one {Digits added. # pending email in the inbox now suggests this account.} other {Digits added. # pending emails in the inbox now suggest this account.}}"
+    }
+  },
+  "common": {
+    "retry": "Try again",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "thisMonth": "This month",
+    "lastMonth": "Last month",
+    "noResults": "No results",
+    "openOptions": "Open options",
+    "closeOptions": "Close options",
+    "pickDate": "Pick a date",
+    "datePicker": "Date picker",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "since": "From {date}",
+    "close": "Close",
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "switchCurrency": "Switch currency to {currency}",
+    "addTags": "Add tags...",
+    "suggestedTags": "Suggested tags",
+    "createTag": "Create tag “{name}”"
+  },
+  "movements": {
+    "title": "Transactions",
+    "listLabel": "Transaction list",
+    "types": {
+      "all": "All",
+      "income": "Income",
+      "expense": "Expenses",
+      "transfer": "Transfers"
+    },
+    "filterByType": "Filter by transaction type",
+    "allCategories": "All categories",
+    "category": "Category...",
+    "filterByCategory": "Filter by category",
+    "dateRange": "Date range",
+    "filterByDate": "Filter by date range",
+    "search": "Search...",
+    "searchDescription": "Search description...",
+    "searchLabel": "Search transactions",
+    "filters": "Filters",
+    "offlineFiltering": "Offline: searching the transactions saved on this device.",
+    "filtersCount": "Filters ({count})",
+    "filtersDot": "Filters · {count}",
+    "clear": "Clear",
+    "loading": "Loading transactions",
+    "loadError": "We couldn't load your transactions",
+    "checkConnection": "Check your connection and try again.",
+    "empty": {
+      "title": "No transactions",
+      "body": "When you record income, an expense or a transfer it will show up here.",
+      "period": "No transactions in this period",
+      "offline": "No transactions saved here match this filter",
+      "offlineBody": "When the connection is back, all your transactions will be searched.",
+      "filtered": "No transactions match those filters",
+      "account": "This account has no transactions yet",
+      "none": "No transactions recorded yet",
+      "filteredBody": "Try clearing the filters or widening the date range.",
+      "clearFilters": "Clear filters",
+      "add": "Add transaction"
+    },
+    "page": "Page {page} of {total}",
+    "pageTotal": "Page {page} of {total} · {count} in total",
+    "previous": "Previous",
+    "next": "Next",
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "row": {
+      "movement": "Transaction",
+      "split": "Split",
+      "transfer": "Transfer",
+      "to": "To {name}",
+      "from": "From {name}",
+      "fromUnknown": "From another account",
+      "select": "Select {name}",
+      "selectFallback": "transaction",
+      "showSplit": "Show breakdown",
+      "hideSplit": "Hide breakdown",
+      "splitTitle": "Breakdown ({items})",
+      "edit": "Edit"
+    },
+    "items": "{count, plural, one {# item} other {# items}}",
+    "selection": {
+      "region": "Selected transactions summary",
+      "all": "All",
+      "none": "None",
+      "clear": "Clear selection"
+    },
+    "review": {
+      "region": "To review",
+      "open": "Open inbox →",
+      "drafts": "{count, plural, one {# bank receipt waiting for your OK} other {# bank receipts waiting for your OK}}",
+      "notices": "{count, plural, one {You have # notice in your inbox} other {You have # notices in your inbox}}"
+    }
+  },
+  "inbox": {
+    "viewEmail": "View email",
+    "email": {
+      "title": "Bank email",
+      "from": "From",
+      "subject": "Subject",
+      "received": "Received",
+      "noSubject": "(no subject)",
+      "unavailable": "The text of this email is not available",
+      "unavailableBody": "Security notices are not kept because they can carry passwords, and older emails have no text.",
+      "error": "We couldn't open the email",
+      "loading": "Opening the email"
+    },
+    "title": "Inbox",
+    "descPending": "Nothing moves your balance until you confirm it.",
+    "descClear": "All confirmed for now.",
+    "clearBadge": "Inbox clear",
+    "clearTitle": "No pending notices",
+    "clearBody": "When a bank email needs your confirmation, it will show up here.",
+    "done": "Done",
+    "noticesTitle": "Bank notices",
+    "hint": "Swipe right to add, left to remove · or use the buttons",
+    "fallbackTitle": "Bank email",
+    "receipt": {
+      "label": "Bank receipt",
+      "previous": "Previous receipt",
+      "next": "Next receipt",
+      "position": "{current} of {total}",
+      "review": "Review and add",
+      "notExpense": "It wasn't a purchase",
+      "swipeRight": "Add →",
+      "swipeLeft": "← Don't add"
+    },
+    "note": {
+      "annotate": "Add",
+      "swipeAnnotate": "Add →",
+      "remove": "Remove",
+      "swipeRemove": "← Remove",
+      "done": "Done",
+      "swipeDone": "← Done"
+    },
+    "toasts": {
+      "draftRemoved": "Receipt removed from the inbox.",
+      "noticeRemoved": "Notice removed. Your balances didn't change.",
+      "undo": "Undo"
+    },
+    "own": {
+      "label": "Transfer",
+      "question": "Is it your {bank} account?",
+      "questionNoBank": "Does it go to one of your accounts?",
+      "body": "If it's yours, it's recorded as a transfer between your accounts, and the next ones to “{nickname}” are recognized automatically.",
+      "from": "From",
+      "to": "To",
+      "chooseAccount": "Choose the account",
+      "yes": "Yes, it's mine",
+      "no": "No, it's someone else's",
+      "savedOwn": "Recorded as a transfer between your accounts.",
+      "savedOther": "Recorded as a transfer to someone else."
+    },
+    "ownTransfer": {
+      "label": "Likely transfer",
+      "sentOn": "Sent on {date}",
+      "question": "Is this your transfer from {source}?",
+      "hintExisting": "We already recorded it as a third-party transfer. Confirming turns it into an own-account transfer and refunds the DGII tax.",
+      "hintWaiting": "Records one transfer between your accounts and closes the outgoing email that was waiting in your inbox.",
+      "yes": "Yes, it's my transfer",
+      "no": "No, it's another income",
+      "savedExisting": "Confirmed: switched to own transfer and refunded the DGII tax.",
+      "savedWaiting": "Confirmed: one own transfer recorded and both emails resolved."
+    },
+    "destination": {
+      "label": "Destination unknown",
+      "question": "Where did this transfer from {source} go?",
+      "questionNoSource": "Where did this transfer go?",
+      "questionSuggested": "To your account {account}?",
+      "hintSuggested": "It is the account you transfer to most from {source}. If it went to someone else, it records with DGII tax.",
+      "hint": "Your bank didn't name a destination. If it went to someone else, it records with DGII tax.",
+      "to": "Destination account",
+      "chooseAccount": "Choose one of your accounts...",
+      "yesOwn": "To my account",
+      "noOther": "To someone else",
+      "savedOwn": "Recorded as a transfer between your accounts.",
+      "savedOther": "Recorded as a third-party transfer (with DGII tax)."
+    },
+    "reasons": {
+      "declined": "The bank declined this transaction.",
+      "schedule_notice": "It's a notice of a scheduled payment, not a transaction.",
+      "gmail_forwarding_confirmation": "It's Gmail's forwarding confirmation.",
+      "transfer_destination_unknown": "The email doesn't say where the transfer went: tell us if it was one of your accounts or someone else.",
+      "own_transfer_to_confirm": "This looks like your transfer from {sourceAccountName} on {date}: confirm it.",
+      "forwarded_email": "You forwarded it: check the details before recording it.",
+      "account_statement": "It's an account statement, not a transaction.",
+      "paired_with_existing_movement": "Matched with a transaction that already existed.",
+      "unknown_sender": "We don't recognize the sender {domain}.",
+      "unknown_template": "We don't recognize this email format yet.",
+      "extraction_failed": "We recognized the email but couldn't read its details.",
+      "invalid_event": "The email's details are incomplete.",
+      "too_many_attempts": "We couldn't process it after several tries.",
+      "unexpected_error": "We couldn't read this email.",
+      "failed": "We couldn't read this email.",
+      "needs_review": "Check it before recording it.",
+      "own_account_to_confirm": "The transfer to \"{nickname}\" seems to go to one of your accounts: confirm it",
+      "account_not_found_by_digits": "We didn't find a {currency} account ending in {last4}",
+      "account_missing_in_email": "The email doesn't name the account and you don't have a single {currency} account at this bank",
+      "event_incomplete": "Incomplete event",
+      "no_cash_account": "ATM withdrawal: there is no single cash account in {currency}",
+      "cross_currency_card_payment": "Card payment across currencies ({currency} from an account in {accountCurrency}): confirm it with the bank rate",
+      "card_payment_without_card": "The card payment has no destination card",
+      "counterparty_not_found": "We didn't find the payment's other account (ending in {last4})",
+      "event_not_recordable": "This kind of notice isn't recorded automatically ({eventType})"
+    }
+  },
+  "movementForm": {
+    "titles": {
+      "loading": "Loading...",
+      "fromEmail": "Record from email",
+      "new": "New transaction",
+      "detail": "Transaction details",
+      "edit": "Edit transaction"
+    },
+    "loading": "Loading transaction",
+    "types": {
+      "expense": "Money out",
+      "income": "Money in",
+      "transfer": "Transfer"
+    },
+    "typeLabel": "Transaction type",
+    "amount": "Amount",
+    "amountSplit": "Split amount",
+    "account": "Account",
+    "sourceAccount": "From account",
+    "chooseAccount": "Select account...",
+    "accountCurrency": "Account currency",
+    "destination": "To account",
+    "chooseDestination": "Select destination...",
+    "destinationCurrency": "Destination currency",
+    "cash": "Cash",
+    "mainCategory": "Main",
+    "category": "Category",
+    "searchCategory": "Search category...",
+    "split": "Split receipt",
+    "closeSplit": "Close split",
+    "splitCategoriesBelow": "Categories are set per item below.",
+    "rate": "Rate (DOP per USD)",
+    "rateHint": "The one on the bank's receipt, if you have it.",
+    "arrives": "≈ <strong>{amount}</strong> arrives in {account}",
+    "taxRate": "Plus the DGII fee ({rate} %)",
+    "noTax": "No DGII fee",
+    "date": "Date",
+    "tags": "Tags",
+    "description": "Description",
+    "descriptionPlaceholder": "Note or remark...",
+    "delete": "Delete",
+    "deleteMovement": "Delete transaction",
+    "deleteConfirm": "This will permanently delete the transaction and adjust the account's balance.",
+    "saving": "Saving...",
+    "offline": "Offline",
+    "offlineHint": "You can fill it in; it can be saved when the connection is back.",
+    "offlineNotSaved": "Offline: the transaction was not saved. What you typed is still here.",
+    "saveChanges": "Save changes",
+    "create": "Add transaction",
+    "savedFromEmail": "Transaction recorded from the email",
+    "errors": {
+      "splitTotal": "The split doesn't add up to the total amount.",
+      "splitCategories": "Every item in the split needs a category.",
+      "rate": "Enter the exchange rate from the receipt."
+    },
+    "splitSection": {
+      "title": "Receipt breakdown",
+      "addItem": "Add item",
+      "splitTotal": "Split",
+      "target": "Target",
+      "balanced": "Balanced",
+      "missing": "{amount} left",
+      "over": "{amount} over",
+      "itemName": "Item name",
+      "itemPlaceholder": "E.g. Milk, bread, coffee",
+      "itemCategory": "Item category",
+      "categoryPlaceholder": "Category...",
+      "itemAmount": "Item amount",
+      "removeItem": "Remove item"
+    },
+    "detail": {
+      "noDescription": "Transaction without description",
+      "editTransfer": "Edit transfer",
+      "editMovement": "Edit transaction",
+      "origin": "From",
+      "destination": "To",
+      "account": "Account",
+      "category": "Category",
+      "unknownAccount": "Unknown account",
+      "destinationFallback": "Destination account",
+      "multipleCategories": "Several categories",
+      "items": "Item breakdown",
+      "breakdown": "Breakdown",
+      "noItems": "No items recorded",
+      "noItemsBody": "This transaction has no receipt breakdown.",
+      "item": "Item",
+      "noCategory": "No category"
     }
   }
 }

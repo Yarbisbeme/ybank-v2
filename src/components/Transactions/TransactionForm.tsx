@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { SplitSquareHorizontal, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Account, BaseItem, Category, Tag, TransactionFormData } from '@/types';
@@ -10,7 +11,7 @@ import {
   useSaveTransaction,
 } from '@/hooks/useCatalogs';
 import { useConfirmInboundEmail } from '@/hooks/useIngestion';
-import { Button, IconButton, Money, type CurrencyCode } from '@/components/atoms';
+import { Button, IconButton, formatMoney, type CurrencyCode } from '@/components/atoms';
 import { useTransferTaxRate } from '@/hooks/useMetrics';
 import { useYBankStore } from '@/store/useYBankStore';
 import { visibleCards } from '@/lib/credit-card';
@@ -33,6 +34,7 @@ import {
 import { ConfirmDialog } from '@/components/organisms';
 import ExpenseSplitSection from './ExpenseSplitSection';
 import { transferSourceAmount } from '@/lib/transfer-amount';
+import { useIsOnline } from '@/hooks/useIsOnline';
 
 type TxFormType = 'expense' | 'income' | 'transfer';
 
@@ -47,11 +49,7 @@ export interface TransactionFormProps {
   onSuccess: () => void;
 }
 
-const TX_TYPE_OPTIONS: { value: TxFormType; label: string }[] = [
-  { value: 'expense', label: 'Salida' },
-  { value: 'income', label: 'Entrada' },
-  { value: 'transfer', label: 'Traspaso' },
-];
+const TX_TYPES: TxFormType[] = ['expense', 'income', 'transfer'];
 
 function getSafeType(rawType?: string): TxFormType {
   const t = String(rawType || '').toLowerCase().trim();
@@ -93,10 +91,14 @@ export default function TransactionForm({
 }: TransactionFormProps) {
   const isEditing = Boolean(initialData?.id);
 
+  const t = useTranslations('movementForm');
   const { mutate: createTagOptimistic } = useSaveTag();
   const { mutate: saveTx, isPending: isSaving } = useSaveTransaction();
   const { mutate: confirmEmail, isPending: isConfirming } = useConfirmInboundEmail();
   const isSubmitting = isSaving || isConfirming;
+  // Nothing is queued offline yet (doc 01 A.3 needs an idempotent save first): the button says
+  // so instead of spinning, and what was typed stays until the connection is back.
+  const isOnline = useIsOnline();
   const { mutate: deleteTx, isPending: isDeleting } = useDeleteTransaction();
 
   const [type, setType] = useState<TxFormType>(getSafeType(initialData?.type));
@@ -209,7 +211,7 @@ export default function TransactionForm({
   const accountOptions = visibleCards(accounts).map((acc) => ({
     id: acc.id,
     label: acc.name,
-    subLabel: acc.institution?.name || 'Efectivo',
+    subLabel: acc.institution?.name || t('cash'),
   }));
 
   const activeCategories = categories.filter((c) => c.type === type);
@@ -220,7 +222,7 @@ export default function TransactionForm({
     return {
       id: c.id,
       label: c.name,
-      subLabel: parentName ?? 'Principal',
+      subLabel: parentName ?? t('mainCategory'),
     };
   });
 
@@ -239,7 +241,7 @@ export default function TransactionForm({
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    if (isSubmitting) {
+    if (isSubmitting || !isOnline) {
       return;
     }
 
@@ -249,17 +251,17 @@ export default function TransactionForm({
         0,
       );
       if (Math.abs(splitTotal - Number(amount)) > 0.01) {
-        toast.error('La suma del desglose no coincide con el monto total.');
+        toast.error(t('errors.splitTotal'));
         return;
       }
       if (items.some((item) => !item.category_id)) {
-        toast.error('Todos los ítems del desglose deben tener una categoría.');
+        toast.error(t('errors.splitCategories'));
         return;
       }
     }
 
     if (crossCurrency && rate === null) {
-      toast.error('Escribe la tasa de cambio del comprobante.');
+      toast.error(t('errors.rate'));
       return;
     }
 
@@ -304,7 +306,7 @@ export default function TransactionForm({
         { emailId: reviewEmailId, payload },
         {
           onSuccess: () => {
-            toast.success('Movimiento registrado desde el correo');
+            toast.success(t('savedFromEmail'));
             onSuccess();
           },
           // The form stays open with what was typed (e.g. already resolved on another device).
@@ -332,15 +334,15 @@ export default function TransactionForm({
     <>
       <form id="tx-form" onSubmit={handleSubmit} className="flex flex-col gap-5">
         <Segmented<TxFormType>
-          aria-label="Tipo de movimiento"
-          options={TX_TYPE_OPTIONS}
+          aria-label={t('typeLabel')}
+          options={TX_TYPES.map((value) => ({ value, label: t(`types.${value}`) }))}
           value={type}
           onChange={handleTypeChange}
           fullWidth
         />
 
         <Field
-          label={type === 'expense' && isSplit ? 'Monto desglosado' : 'Importe'}
+          label={type === 'expense' && isSplit ? t('amountSplit') : t('amount')}
           htmlFor="tx-amount"
           required
         >
@@ -357,7 +359,7 @@ export default function TransactionForm({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Field
-            label={type === 'transfer' ? 'Cuenta origen' : 'Cuenta'}
+            label={type === 'transfer' ? t('sourceAccount') : t('account')}
             htmlFor="tx-account"
             required
           >
@@ -366,11 +368,11 @@ export default function TransactionForm({
               options={accountOptions}
               value={accountId}
               onChange={setAccountId}
-              placeholder="Seleccionar cuenta..."
+              placeholder={t('chooseAccount')}
             />
             {sourceSides.length > 1 ? (
               <Segmented<CardSideKey>
-                aria-label="Moneda de la cuenta"
+                aria-label={t('accountCurrency')}
                 size="sm"
                 fullWidth
                 className="mt-2"
@@ -382,17 +384,17 @@ export default function TransactionForm({
           </Field>
 
           {type === 'transfer' ? (
-            <Field label="Cuenta destino" htmlFor="tx-destination" required>
+            <Field label={t('destination')} htmlFor="tx-destination" required>
               <SearchSelect
                 id="tx-destination"
                 options={accountOptions.filter((acc) => acc.id !== accountId)}
                 value={destinationAccountId}
                 onChange={setDestinationAccountId}
-                placeholder="Seleccionar destino..."
+                placeholder={t('chooseDestination')}
               />
               {destinationSides.length > 1 ? (
                 <Segmented<CardSideKey>
-                  aria-label="Moneda del destino"
+                  aria-label={t('destinationCurrency')}
                   size="sm"
                   fullWidth
                   className="mt-2"
@@ -406,7 +408,7 @@ export default function TransactionForm({
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center justify-between gap-2">
                 <label htmlFor="tx-category" className="label text-ink-2">
-                  Categoría
+                  {t('category')}
                 </label>
                 {type === 'expense' ? (
                   <Button
@@ -416,7 +418,7 @@ export default function TransactionForm({
                     onClick={() => setIsSplit((prev) => !prev)}
                     className="h-6 px-2 text-action"
                   >
-                    {isSplit ? 'Cerrar desglose' : 'Desglosar recibo'}
+                    {isSplit ? t('closeSplit') : t('split')}
                   </Button>
                 ) : null}
               </div>
@@ -427,11 +429,11 @@ export default function TransactionForm({
                   options={categoryOptions}
                   value={categoryId}
                   onChange={setCategoryId}
-                  placeholder="Buscar categoría..."
+                  placeholder={t('searchCategory')}
                 />
               ) : (
                 <div className="flex h-10 items-center rounded-control border border-action bg-action-wash px-3 small text-action">
-                  Las categorías se asignan por ítem abajo.
+                  {t('splitCategoriesBelow')}
                 </div>
               )}
             </div>
@@ -439,9 +441,9 @@ export default function TransactionForm({
 
           {crossCurrency ? (
             <Field
-              label="Tasa (DOP por USD)"
+              label={t('rate')}
               htmlFor="tx-rate"
-              hint="La del comprobante del banco, si la tienes."
+              hint={t('rateHint')}
               required
               className="md:col-span-2"
             >
@@ -459,27 +461,24 @@ export default function TransactionForm({
             <div className="md:col-span-2 flex flex-col gap-1 small text-ink-2" aria-live="polite">
               {arriving !== null && targetAccount ? (
                 <span>
-                  Llega ≈{' '}
-                  <Money
-                    value={arriving}
-                    currency={targetAccount.currency as CurrencyCode}
-                    size="small"
-                    className="text-ink font-semibold"
-                  />{' '}
-                  a {targetAccount.name}
+                  {t.rich('arrives', {
+                    amount: formatMoney(arriving, { currency: targetAccount.currency as CurrencyCode }),
+                    account: targetAccount.name,
+                    strong: (chunks) => <strong className="text-ink font-semibold tabular-nums">{chunks}</strong>,
+                  })}
                 </span>
               ) : null}
               {taxKnown ? (
                 taxRate ? (
-                  <span>Más la comisión DGII ({(taxRate * 100).toFixed(2)} %)</span>
+                  <span>{t('taxRate', { rate: (taxRate * 100).toFixed(2) })}</span>
                 ) : (
-                  <span>Sin comisión DGII</span>
+                  <span>{t('noTax')}</span>
                 )
               ) : null}
             </div>
           ) : null}
 
-          <Field label="Fecha" htmlFor="tx-date">
+          <Field label={t('date')} htmlFor="tx-date">
             <DatePicker
               id="tx-date"
               mode="single"
@@ -492,7 +491,7 @@ export default function TransactionForm({
             />
           </Field>
 
-          <Field label="Etiquetas" htmlFor="tx-tags">
+          <Field label={t('tags')} htmlFor="tx-tags">
             <TagInput
               id="tx-tags"
               availableTags={availableTags}
@@ -503,14 +502,14 @@ export default function TransactionForm({
           </Field>
 
           <Field
-            label="Descripción"
+            label={t('description')}
             htmlFor="tx-note"
             className="md:col-span-2"
           >
             <TextInput
               id="tx-note"
               value={note}
-              placeholder="Nota u observación..."
+              placeholder={t('descriptionPlaceholder')}
               onChange={(e) => setNote(e.target.value)}
             />
           </Field>
@@ -531,8 +530,8 @@ export default function TransactionForm({
             <IconButton
               variant="danger"
               size="lg"
-              aria-label="Eliminar movimiento"
-              title="Eliminar"
+              aria-label={t('deleteMovement')}
+              title={t('delete')}
               disabled={isSubmitting || isDeleting}
               onClick={() => setIsDeleteConfirmOpen(true)}
             >
@@ -547,21 +546,27 @@ export default function TransactionForm({
             size="lg"
             fullWidth
             loading={isSubmitting}
-            loadingLabel="Guardando..."
-            disabled={isDeleting}
+            loadingLabel={t('saving')}
+            disabled={isDeleting || !isOnline}
+            aria-describedby={isOnline ? undefined : 'tx-form-offline'}
           >
-            {isEditing ? 'Guardar cambios' : 'Registrar movimiento'}
+            {!isOnline ? t('offline') : isEditing ? t('saveChanges') : t('create')}
           </Button>
         </div>
+        {!isOnline ? (
+          <p id="tx-form-offline" role="status" className="small text-ink-2 -mt-2">
+            {t('offlineHint')}
+          </p>
+        ) : null}
       </form>
 
       <ConfirmDialog
         open={isDeleteConfirmOpen}
         onClose={() => setIsDeleteConfirmOpen(false)}
         onConfirm={handleConfirmDelete}
-        title="Eliminar movimiento"
-        description="Esta acción eliminará el movimiento de forma permanente y ajustará el saldo de la cuenta."
-        confirmLabel="Eliminar"
+        title={t('deleteMovement')}
+        description={t('deleteConfirm')}
+        confirmLabel={t('delete')}
         tone="danger"
         loading={isDeleting}
       />

@@ -1,0 +1,726 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
+import { useQueryClient } from '@tanstack/react-query';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { AchievementBadge, Button, Money, YMark, toast, type CurrencyCode } from '@/components/atoms';
+import { Sheet } from '@/components/organisms';
+import { useAccounts } from '@/hooks/useCatalogs';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { useDigitAliases, useDismissInboundEmail, usePendingReviews } from '@/hooks/useIngestion';
+import { ingestionKeys } from '@/lib/ingestion-keys';
+import {
+  canAnnotateNotice,
+  detectSwipeAxis,
+  otherIncomePrefill,
+  ownAccountConfirmation,
+  ownTransferConfirmation,
+  partitionReviewRows,
+  prefillFromEvent,
+  resolveSwipeAction,
+  reviewItemView,
+  transferDestinationConfirmation,
+  type OwnTransferConfirmation,
+  type ReviewEvent,
+  type ReviewItemView,
+  type ReviewReason,
+  type ReviewRow,
+} from '@/lib/review-queue';
+import { CATALOGS } from '@/shared/i18n/catalogs';
+import { shortDate } from '@/shared/i18n/format';
+import type { Locale } from '@/shared/i18n/locales';
+import { cn } from '@/lib/utils';
+import { useInboxStore } from '@/store/useInboxStore';
+import { useModalStore } from '@/store/useModalStore';
+import type { TransactionFormData } from '@/types';
+import { OwnAccountCard } from './OwnAccountCard';
+import { OwnTransferCard } from './OwnTransferCard';
+import { TransferDestinationCard } from './TransferDestinationCard';
+import { ViewEmailButton, ViewEmailProvider } from './EmailBodySheet';
+
+const DISMISS_UNDO_MS = 2800;
+
+interface DragState {
+  pointerId: number | null;
+  startX: number;
+  startY: number;
+  dx: number;
+  axis: 'horizontal' | 'vertical' | null;
+  settling: boolean;
+}
+
+const IDLE_DRAG: DragState = {
+  pointerId: null,
+  startX: 0,
+  startY: 0,
+  dx: 0,
+  axis: null,
+  settling: false,
+};
+
+// Every language has the same reasons (catalog test); the Spanish ones list them.
+type ReasonKey = keyof typeof CATALOGS.es.inbox.reasons;
+const isReasonKey = (code: string | null): code is ReasonKey =>
+  code !== null && Object.prototype.hasOwnProperty.call(CATALOGS.es.inbox.reasons, code);
+
+/** Why an email is here, in the app's language; the DB's own text when the code is new to us. */
+function useReasonText() {
+  const t = useTranslations('inbox.reasons');
+  return (reason: ReviewReason) =>
+    isReasonKey(reason.code) ? t(reason.code, reason.params as never) : reason.text;
+}
+
+function useShortDate() {
+  const locale = useLocale() as Locale;
+  return (isoDate: string) => shortDate(isoDate, locale);
+}
+
+const itemTitle = (item: ReviewItemView, fallback: string) => item.title ?? fallback;
+
+interface ReceiptCardProps {
+  row: ReviewRow;
+  item: ReviewItemView;
+  index: number;
+  total: number;
+  reduceMotion: boolean;
+  onStep: (delta: number) => void;
+  onReview: () => void;
+  onDismiss: () => void;
+}
+
+function ReceiptCard({
+  row,
+  item,
+  index,
+  total,
+  reduceMotion,
+  onStep,
+  onReview,
+  onDismiss,
+}: ReceiptCardProps) {
+  const t = useTranslations('inbox');
+  const reasonText = useReasonText();
+  const formatShortDate = useShortDate();
+  const cardRef = useRef<HTMLElement>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [drag, setDrag] = useState<DragState>(IDLE_DRAG);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.button !== 0) return;
+    const target = e.target as HTMLElement;
+    if (target.closest('button, a, input, select')) return;
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setDrag({
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      dx: 0,
+      axis: null,
+      settling: false,
+    });
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (drag.pointerId !== e.pointerId) return;
+    const mx = e.clientX - drag.startX;
+    const my = e.clientY - drag.startY;
+    const nextAxis = drag.axis ?? detectSwipeAxis(mx, my);
+    if (!nextAxis) return;
+    if (nextAxis === 'vertical') {
+      setDrag(IDLE_DRAG);
+      return;
+    }
+    setDrag((prev) => ({ ...prev, axis: 'horizontal', dx: mx }));
+  };
+
+  const handlePointerEnd = (e: React.PointerEvent<HTMLElement>) => {
+    if (drag.pointerId !== e.pointerId) return;
+    if (drag.axis !== 'horizontal') {
+      setDrag(IDLE_DRAG);
+      return;
+    }
+    const width = cardRef.current?.offsetWidth ?? 340;
+    const action = resolveSwipeAction(drag.dx, width, { allowRight: true });
+    if (action === 'right') {
+      setDrag({ ...IDLE_DRAG, settling: true });
+      timerRef.current = setTimeout(onReview, reduceMotion ? 0 : 120);
+    } else if (action === 'left') {
+      setDrag({ ...IDLE_DRAG, dx: -(width + 36), settling: true });
+      timerRef.current = setTimeout(onDismiss, reduceMotion ? 0 : 170);
+    } else {
+      setDrag({ ...IDLE_DRAG, settling: true });
+    }
+  };
+
+  const ratio = Math.min(1, Math.abs(drag.dx) / 96);
+  const rotDeg = reduceMotion ? 0 : Math.max(-4, Math.min(4, drag.dx * 0.02));
+  const peekScale = 0.97 + ratio * 0.025;
+
+  return (
+    <div className="relative pb-2">
+      {total > 1 ? (
+        <div
+          aria-hidden="true"
+          style={{ transform: `scale(${peekScale.toFixed(3)})` }}
+          className="pointer-events-none absolute inset-x-2.5 bottom-0 h-5 rounded-panel border border-line bg-surface opacity-75 origin-bottom transition-transform duration-150"
+        />
+      ) : null}
+
+      <div className="relative rounded-panel">
+        <div
+          aria-hidden="true"
+          style={{ opacity: Math.abs(drag.dx) > 12 ? 1 : 0 }}
+          className="pointer-events-none absolute inset-0 flex items-center justify-between px-5 transition-opacity duration-150"
+        >
+          <span
+            style={{ opacity: drag.dx > 14 ? ratio : 0 }}
+            className="small font-semibold text-action"
+          >
+            {t('receipt.swipeRight')}
+          </span>
+          <span
+            style={{ opacity: drag.dx < -14 ? ratio : 0 }}
+            className="small font-semibold text-ink-2"
+          >
+            {t('receipt.swipeLeft')}
+          </span>
+        </div>
+
+        <article
+          ref={cardRef}
+          data-review-id={row.id}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerEnd}
+          onPointerCancel={handlePointerEnd}
+          style={{
+            transform: `translateX(${drag.dx}px) rotate(${rotDeg}deg)`,
+            opacity: drag.dx < -180 ? 0 : 1,
+          }}
+          className={cn(
+            'relative flex flex-col gap-3.5 rounded-panel border border-line-strong bg-surface p-4 sm:p-5 shadow-card touch-pan-y select-none cursor-grab active:cursor-grabbing',
+            drag.settling && !reduceMotion && 'transition-[transform,opacity] duration-200',
+          )}
+        >
+          <div className="flex items-center justify-between gap-2 label text-ink-2">
+            <span className="inline-flex items-baseline gap-2">
+              {formatShortDate(item.date)}
+              <ViewEmailButton emailId={row.id} />
+            </span>
+            {total > 1 ? (
+              <div className="inline-flex items-center gap-1 tabular-nums">
+                <button
+                  type="button"
+                  disabled={index === 0}
+                  onClick={() => onStep(-1)}
+                  aria-label={t('receipt.previous')}
+                  className="inline-flex h-6 w-6 items-center justify-center rounded-chip text-ink-2 hover:bg-surface-sunk hover:text-ink disabled:opacity-35 cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+                >
+                  <ChevronLeft size={14} strokeWidth={2} />
+                </button>
+                <span>
+                  {t('receipt.position', { current: index + 1, total })}
+                </span>
+                <button
+                  type="button"
+                  disabled={index === total - 1}
+                  onClick={() => onStep(1)}
+                  aria-label={t('receipt.next')}
+                  className="inline-flex h-6 w-6 items-center justify-center rounded-chip text-ink-2 hover:bg-surface-sunk hover:text-ink disabled:opacity-35 cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+                >
+                  <ChevronRight size={14} strokeWidth={2} />
+                </button>
+              </div>
+            ) : (
+              <span>{t('receipt.label')}</span>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-1">
+            {item.amount !== null ? (
+              <Money
+                value={item.amount}
+                currency={item.currency as CurrencyCode}
+                size="l"
+                tone="muted"
+              />
+            ) : null}
+            <h3 className="title-s text-ink">{itemTitle(item, t('fallbackTitle'))}</h3>
+          </div>
+
+          <div className="flex flex-col gap-3 border-t border-dashed border-line-strong pt-3">
+            <p className="small text-ink-2">{reasonText(item.reason)}</p>
+
+            <div className="flex items-center justify-between gap-2">
+              <Button variant="primary" size="sm" onClick={onReview}>
+                {t('receipt.review')}
+              </Button>
+              <button
+                type="button"
+                onClick={onDismiss}
+                className="rounded-chip px-2 py-1 small font-medium text-ink-2 hover:bg-surface-sunk hover:text-ink transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+              >
+                {t('receipt.notExpense')}
+              </button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  );
+}
+
+interface PlainNoteRowProps {
+  row: ReviewRow;
+  item: ReviewItemView;
+  allowManual: boolean;
+  reduceMotion: boolean;
+  onManual: () => void;
+  onDismiss: () => void;
+}
+
+function PlainNoteRow({
+  row,
+  item,
+  allowManual,
+  reduceMotion,
+  onManual,
+  onDismiss,
+}: PlainNoteRowProps) {
+  const t = useTranslations('inbox');
+  const reasonText = useReasonText();
+  const formatShortDate = useShortDate();
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [drag, setDrag] = useState<DragState>(IDLE_DRAG);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    const target = e.target as HTMLElement;
+    if (target.closest('button, a')) return;
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setDrag({
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      dx: 0,
+      axis: null,
+      settling: false,
+    });
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (drag.pointerId !== e.pointerId) return;
+    const mx = e.clientX - drag.startX;
+    const my = e.clientY - drag.startY;
+    const nextAxis = drag.axis ?? detectSwipeAxis(mx, my);
+    if (!nextAxis) return;
+    if (nextAxis === 'vertical') {
+      setDrag(IDLE_DRAG);
+      return;
+    }
+    const clampedDx = mx > 0 && !allowManual ? mx * 0.16 : mx;
+    setDrag((prev) => ({ ...prev, axis: 'horizontal', dx: clampedDx }));
+  };
+
+  const handlePointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (drag.pointerId !== e.pointerId) return;
+    if (drag.axis !== 'horizontal') {
+      setDrag(IDLE_DRAG);
+      return;
+    }
+    const width = wrapRef.current?.offsetWidth ?? 360;
+    const action = resolveSwipeAction(drag.dx, width, { allowRight: allowManual });
+    if (action === 'left') {
+      setDrag({ ...IDLE_DRAG, dx: -width, settling: true });
+      timerRef.current = setTimeout(onDismiss, reduceMotion ? 0 : 170);
+    } else if (action === 'right') {
+      setDrag({ ...IDLE_DRAG, settling: true });
+      timerRef.current = setTimeout(onManual, reduceMotion ? 0 : 120);
+    } else {
+      setDrag({ ...IDLE_DRAG, settling: true });
+    }
+  };
+
+  const ratio = Math.min(1, Math.abs(drag.dx) / 90);
+  const showRightRail = drag.dx < -6;
+  const showLeftRail = drag.dx > 6 && allowManual;
+  const dateLabel = formatShortDate(item.date);
+
+  return (
+    <div
+      ref={wrapRef}
+      data-review-id={row.id}
+      className="relative overflow-hidden border-t border-line last:border-b"
+    >
+      <div
+        aria-hidden="true"
+        className={cn(
+          'pointer-events-none absolute inset-0 flex items-center justify-between px-5 small font-semibold',
+          showRightRail && 'bg-surface-sunk text-ink',
+          showLeftRail && 'bg-action text-action-ink',
+        )}
+      >
+        <span style={{ opacity: showLeftRail ? ratio : 0 }}>{t('note.swipeAnnotate')}</span>
+        <span style={{ opacity: showRightRail ? ratio : 0 }}>
+          {allowManual ? t('note.swipeRemove') : t('note.swipeDone')}
+        </span>
+      </div>
+
+      <div
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerEnd}
+        onPointerCancel={handlePointerEnd}
+        style={{ transform: `translateX(${drag.dx}px)` }}
+        className={cn(
+          'relative flex items-baseline justify-between gap-3 bg-canvas px-5 py-3.5 touch-pan-y select-none cursor-grab active:cursor-grabbing',
+          drag.settling && !reduceMotion && 'transition-transform duration-200',
+        )}
+      >
+        <div className="min-w-0">
+          <p className="small text-ink">
+            {itemTitle(item, t('fallbackTitle'))}
+            {item.amount !== null ? (
+              <span className="text-ink-2 tabular-nums">
+                {' '}
+                · {item.currency} {item.amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </span>
+            ) : null}
+          </p>
+          <p className="label text-ink-2 mt-0.5">
+            {dateLabel} · {reasonText(item.reason)}
+          </p>
+          <ViewEmailButton emailId={row.id} />
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          {allowManual ? (
+            <button
+              type="button"
+              onClick={onManual}
+              className="small font-semibold text-action hover:underline cursor-pointer rounded-chip px-1 py-0.5 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+            >
+              {t('note.annotate')}
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={onDismiss}
+            className="small font-medium text-ink-2 hover:text-ink hover:bg-surface-sunk rounded-chip px-2 py-1 transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+          >
+            {allowManual ? t('note.remove') : t('note.done')}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Global YBank 2.0 Buzón (`Sheet` drawer on desktop, bottom sheet on mobile):
+ * stacked tactile receipts for draft emails + edge-to-edge hairline notes for
+ * informative notices + animated two-leaf YMark Inbox Zero celebration.
+ */
+export default function InboxSheet() {
+  const t = useTranslations('inbox');
+  const queryClient = useQueryClient();
+  const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const isOpen = useInboxStore((s) => s.isOpen);
+  const closeInbox = useInboxStore((s) => s.closeInbox);
+  const openModal = useModalStore((s) => s.openModal);
+
+  const { data: rows = [] } = usePendingReviews();
+  const { data: accounts = [] } = useAccounts();
+  const { data: aliases = [] } = useDigitAliases();
+  const dismiss = useDismissInboundEmail();
+
+  const [hiddenIds, setHiddenIds] = useState<Set<string>>(() => new Set());
+  const [deckIndex, setDeckIndex] = useState(0);
+  const [justCleared, setJustCleared] = useState(false);
+  const timersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+
+  const refreshQueue = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: ingestionKeys.pending });
+  }, [queryClient]);
+
+  const commitDismiss = useCallback(
+    (id: string) => {
+      timersRef.current.delete(id);
+      dismiss.mutate(id, {
+        onSuccess: () => {
+          setHiddenIds((prev) => {
+            const next = new Set(prev);
+            next.delete(id);
+            return next;
+          });
+          refreshQueue();
+        },
+        onError: (error) => {
+          setHiddenIds((prev) => {
+            const next = new Set(prev);
+            next.delete(id);
+            return next;
+          });
+          setJustCleared(false);
+          toast.error(error.message);
+          refreshQueue();
+        },
+      });
+    },
+    [dismiss, refreshQueue],
+  );
+
+  const flushPendingDismissals = useCallback(() => {
+    const entries = Array.from(timersRef.current.entries());
+    for (const [id, timer] of entries) {
+      clearTimeout(timer);
+      timersRef.current.delete(id);
+      commitDismiss(id);
+    }
+  }, [commitDismiss]);
+
+  useEffect(() => {
+    const timers = timersRef.current;
+    return () => {
+      for (const timer of timers.values()) {
+        clearTimeout(timer);
+      }
+      timers.clear();
+    };
+  }, []);
+
+  const visibleRows = useMemo(
+    () => rows.filter((row) => !hiddenIds.has(row.id)),
+    [rows, hiddenIds],
+  );
+  const { drafts, notices } = useMemo(() => partitionReviewRows(visibleRows), [visibleRows]);
+
+  const undoDismiss = useCallback((id: string) => {
+    const pendingTimer = timersRef.current.get(id);
+    if (pendingTimer) {
+      clearTimeout(pendingTimer);
+      timersRef.current.delete(id);
+    }
+    setJustCleared(false);
+    setHiddenIds((prev) => {
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+  }, []);
+
+  const scheduleDismiss = useCallback(
+    (id: string, kind: 'draft' | 'notice') => {
+      if (timersRef.current.has(id)) return;
+      if (visibleRows.length <= 1) {
+        setJustCleared(true);
+      }
+      setHiddenIds((prev) => new Set(prev).add(id));
+
+      const timer = setTimeout(() => {
+        commitDismiss(id);
+      }, DISMISS_UNDO_MS);
+      timersRef.current.set(id, timer);
+
+      toast(
+        kind === 'draft' ? t('toasts.draftRemoved') : t('toasts.noticeRemoved'),
+        {
+          duration: DISMISS_UNDO_MS,
+          action: {
+            label: t('toasts.undo'),
+            onClick: () => undoDismiss(id),
+          },
+        },
+      );
+    },
+    [commitDismiss, undoDismiss, visibleRows.length, t],
+  );
+
+  const handleClose = useCallback(() => {
+    setJustCleared(false);
+    closeInbox();
+  }, [closeInbox]);
+
+  const openMovementFromRow = useCallback(
+    (row: ReviewRow) => {
+      flushPendingDismissals();
+      const prefill =
+        row.event && typeof row.event === 'object'
+          ? prefillFromEvent(row.event as ReviewEvent, accounts, aliases)
+          : null;
+      handleClose();
+      openModal('transaction', {
+        reviewEmailId: row.id,
+        initialData: prefill ? (prefill as unknown as TransactionFormData) : null,
+      });
+    },
+    [accounts, aliases, flushPendingDismissals, handleClose, openModal],
+  );
+
+  const openOtherIncomeFromTransfer = useCallback(
+    (row: ReviewRow, confirmation: OwnTransferConfirmation) => {
+      flushPendingDismissals();
+      const prefill = otherIncomePrefill(row, confirmation);
+      handleClose();
+      openModal('transaction', {
+        reviewEmailId: row.id,
+        initialData: prefill as unknown as TransactionFormData,
+      });
+    },
+    [flushPendingDismissals, handleClose, openModal],
+  );
+
+  const safeDeckIndex = Math.min(deckIndex, Math.max(0, drafts.length - 1));
+  const activeDraft = drafts[safeDeckIndex] ?? null;
+  const activeDraftItem = activeDraft ? reviewItemView(activeDraft) : null;
+  const ownTransfer = activeDraft ? ownTransferConfirmation(activeDraft, accounts) : null;
+  const ownAccount =
+    activeDraft && !ownTransfer ? ownAccountConfirmation(activeDraft, accounts, aliases) : null;
+  const unknownDestination =
+    activeDraft && !ownTransfer && !ownAccount
+      ? transferDestinationConfirmation(activeDraft, accounts, aliases)
+      : null;
+  const hasExplicitChoiceCard = Boolean(ownTransfer || ownAccount || unknownDestination);
+  const markClearedIfEmpty = useCallback(
+    (resolvedCount = 1) => {
+      if (visibleRows.length <= resolvedCount) {
+        setJustCleared(true);
+      }
+    },
+    [visibleRows.length],
+  );
+  const stepDeck = (delta: number) =>
+    setDeckIndex(Math.max(0, Math.min(drafts.length - 1, safeDeckIndex + delta)));
+
+  return (
+    <ViewEmailProvider>
+    <Sheet
+      open={isOpen}
+      onClose={handleClose}
+      side="right"
+      title={t('title')}
+      description={
+        visibleRows.length > 0
+          ? t('descPending')
+          : t('descClear')
+      }
+      bodyClassName="flex flex-col gap-6 overflow-x-hidden bg-canvas px-5 py-5"
+    >
+      {visibleRows.length === 0 ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 py-10 text-center">
+          <YMark
+            size={56}
+            tone="action"
+            animation={justCleared ? 'logro' : 'none'}
+          />
+          <AchievementBadge label={t('clearBadge')} />
+          <div className="flex flex-col gap-1">
+            <h3 className="title-s text-ink">{t('clearTitle')}</h3>
+            <p className="small text-ink-2 max-w-xs">
+              {t('clearBody')}
+            </p>
+          </div>
+          <Button variant="secondary" size="sm" onClick={handleClose}>
+            {t('done')}
+          </Button>
+        </div>
+      ) : (
+        <>
+          {activeDraft && ownTransfer ? (
+            <OwnTransferCard
+              key={activeDraft.id}
+              emailId={activeDraft.id}
+              confirmation={ownTransfer}
+              index={safeDeckIndex}
+              total={drafts.length}
+              onStep={stepDeck}
+              onOtherIncome={() => openOtherIncomeFromTransfer(activeDraft, ownTransfer)}
+              onResolved={markClearedIfEmpty}
+            />
+          ) : activeDraft && ownAccount ? (
+            <OwnAccountCard
+              key={activeDraft.id}
+              emailId={activeDraft.id}
+              confirmation={ownAccount}
+              accounts={accounts}
+              index={safeDeckIndex}
+              total={drafts.length}
+              onStep={stepDeck}
+              onResolved={() => markClearedIfEmpty(1)}
+            />
+          ) : activeDraft && unknownDestination ? (
+            <TransferDestinationCard
+              key={activeDraft.id}
+              emailId={activeDraft.id}
+              confirmation={unknownDestination}
+              accounts={accounts}
+              index={safeDeckIndex}
+              total={drafts.length}
+              onStep={stepDeck}
+              onResolved={() => markClearedIfEmpty(1)}
+            />
+          ) : activeDraft && activeDraftItem ? (
+            <ReceiptCard
+              key={activeDraft.id}
+              row={activeDraft}
+              item={activeDraftItem}
+              index={safeDeckIndex}
+              total={drafts.length}
+              reduceMotion={reduceMotion}
+              onStep={stepDeck}
+              onReview={() => openMovementFromRow(activeDraft)}
+              onDismiss={() => scheduleDismiss(activeDraft.id, 'draft')}
+            />
+          ) : null}
+
+          {notices.length > 0 ? (
+            <div className="-mx-5 flex flex-col">
+              <h3 className="label text-ink-2 px-5 mb-2">{t('noticesTitle')}</h3>
+              {notices.map((row) => (
+                <PlainNoteRow
+                  key={row.id}
+                  row={row}
+                  item={reviewItemView(row)}
+                  allowManual={canAnnotateNotice(row)}
+                  reduceMotion={reduceMotion}
+                  onManual={() => openMovementFromRow(row)}
+                  onDismiss={() => scheduleDismiss(row.id, 'notice')}
+                />
+              ))}
+            </div>
+          ) : null}
+
+          {/* Transfer-choice cards do not swipe (they move money): no swipe hint when nothing else is shown. */}
+          {!hasExplicitChoiceCard || notices.length > 0 ? (
+            <p className="mt-auto pt-2 text-center label text-ink-2">
+              {t('hint')}
+            </p>
+          ) : null}
+        </>
+      )}
+    </Sheet>
+    </ViewEmailProvider>
+  );
+}

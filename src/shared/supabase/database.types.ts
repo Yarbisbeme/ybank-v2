@@ -213,6 +213,7 @@ export type Database = {
           created_at: string | null
           icon: string | null
           id: string
+          key: string | null
           name: string
           parent_id: string | null
           type: Database["public"]["Enums"]["transaction_type"] | null
@@ -223,6 +224,7 @@ export type Database = {
           created_at?: string | null
           icon?: string | null
           id?: string
+          key?: string | null
           name: string
           parent_id?: string | null
           type?: Database["public"]["Enums"]["transaction_type"] | null
@@ -233,6 +235,7 @@ export type Database = {
           created_at?: string | null
           icon?: string | null
           id?: string
+          key?: string | null
           name?: string
           parent_id?: string | null
           type?: Database["public"]["Enums"]["transaction_type"] | null
@@ -252,6 +255,7 @@ export type Database = {
         Row: {
           attempts: number
           bank_id: string | null
+          body_text: string | null
           confidence: number | null
           confirmation_url: string | null
           dedupe_key: string
@@ -275,6 +279,7 @@ export type Database = {
         Insert: {
           attempts?: number
           bank_id?: string | null
+          body_text?: string | null
           confidence?: number | null
           confirmation_url?: string | null
           dedupe_key: string
@@ -298,6 +303,7 @@ export type Database = {
         Update: {
           attempts?: number
           bank_id?: string | null
+          body_text?: string | null
           confidence?: number | null
           confirmation_url?: string | null
           dedupe_key?: string
@@ -605,6 +611,7 @@ export type Database = {
           id: string
           is_balance_adjustment: boolean
           match_key: string | null
+          origin: string
           payment_method: Database["public"]["Enums"]["payment_method"] | null
           source_email_id: string | null
           status: Database["public"]["Enums"]["transaction_status"] | null
@@ -627,6 +634,7 @@ export type Database = {
           id?: string
           is_balance_adjustment?: boolean
           match_key?: string | null
+          origin?: string
           payment_method?: Database["public"]["Enums"]["payment_method"] | null
           source_email_id?: string | null
           status?: Database["public"]["Enums"]["transaction_status"] | null
@@ -649,6 +657,7 @@ export type Database = {
           id?: string
           is_balance_adjustment?: boolean
           match_key?: string | null
+          origin?: string
           payment_method?: Database["public"]["Enums"]["payment_method"] | null
           source_email_id?: string | null
           status?: Database["public"]["Enums"]["transaction_status"] | null
@@ -688,6 +697,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      account_family: { Args: { p_account_id: string }; Returns: string[] }
+      archive_account: { Args: { p_account_id: string }; Returns: undefined }
+      delete_account: { Args: { p_account_id: string }; Returns: undefined }
+      reactivate_account: { Args: { p_account_id: string }; Returns: undefined }
       account_balance_at: {
         Args: { p_account_id: string; p_date: string }
         Returns: number
@@ -744,6 +757,7 @@ export type Database = {
         Returns: string
       }
       complete_onboarding: { Args: { p: Json }; Returns: string }
+      confirm_own_transfer: { Args: { p_email_id: string }; Returns: string }
       confirm_inbound_email: {
         Args: { p_email_id: string; p_tx: Json }
         Returns: string
@@ -771,6 +785,21 @@ export type Database = {
           statement_source: string
         }[]
       }
+      credit_health: {
+        Args: { p_currency?: string }
+        Returns: {
+          cards_counted: number
+          cards_without_limit: number
+          currency: string
+          days_to_cutoff: number | null
+          next_cutoff: string | null
+          next_cutoff_account_id: string | null
+          rate_missing: boolean
+          total_limit: number | null
+          total_used: number | null
+          used_percent: number | null
+        }[]
+      }
       credit_card_summary: {
         Args: { p_card_id: string; p_usd_rate?: number }
         Returns: {
@@ -792,6 +821,11 @@ export type Database = {
         Args: { p_email_id: string }
         Returns: undefined
       }
+      exchange_rate_quote: {
+        Args: { p_institution: string; p_operation?: string }
+        Returns: Json
+      }
+      inbound_email_body: { Args: { p_email_id: string }; Returns: Json }
       is_usable_category: {
         Args: { p_category_id: string }
         Returns: boolean
@@ -833,6 +867,7 @@ export type Database = {
         Args: { p_from: string; p_to: string }
         Returns: {
           category_id: string
+          category_key: string | null
           category_name: string
           currency: string
           day: string

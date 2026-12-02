@@ -3,7 +3,7 @@ import {
   CARD_METAL_HEX,
   CARD_PALETTE,
   getAccountCardStyle,
-  getAccountTypeLabel,
+  accountTypeKey,
   getCardBackgroundStyle,
   getCardLuminance,
   getCardSheenStyle,
@@ -162,11 +162,12 @@ describe('YCard contrast and color helpers', () => {
   });
 
   it('labels savings accounts cleanly as Ahorro (U1) and maps DB patterns', () => {
-    expect(getAccountTypeLabel('savings')).toBe('Ahorro');
-    expect(getAccountTypeLabel('checking')).toBe('Corriente');
-    expect(getAccountTypeLabel('credit_card')).toBe('Crédito');
-    expect(getAccountTypeLabel('cash')).toBe('Efectivo');
-    expect(getAccountTypeLabel('investment')).toBe('Inversión');
+    expect(accountTypeKey('savings')).toBe('savings');
+    expect(accountTypeKey('checking')).toBe('checking');
+    expect(accountTypeKey('credit_card')).toBe('credit_card');
+    expect(accountTypeKey('cash')).toBe('cash');
+    expect(accountTypeKey('investment')).toBe('investment');
+    expect(accountTypeKey('weird')).toBe('other');
 
     expect(mapDbPatternToCardShape('solid')).toBe('none');
     expect(mapDbPatternToCardShape('geometric')).toBe('geo');

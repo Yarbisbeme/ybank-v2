@@ -6,6 +6,48 @@ const currencyOf = (raw: string | undefined) => (/d[oó]lar|\bUS\b|USD/i.test(ra
 
 export const apap = defineBank('apap', ['apap.com.do'], [
   {
+    // Monthly statement (statements.apap.com.do, PDF attached): no single movement to record.
+    id: 'account-statement',
+    matches: (c) => subject(c, /estado\s+de\s+cuenta/i),
+    extract: (c) => ignored(c, 'account_statement'),
+  },
+  {
+    // Access and security notices: a temporary password ("Tu clave temporal es: …"), a new token.
+    // No money, and the pipeline deletes the stored copy of these (security_notice): YBank must
+    // never keep a credential.
+    id: 'security-notice',
+    matches: (c) =>
+      subject(c, /recuperaci[oó]n\s+de\s+contrase|clave\s+temporal|acceso\s+a\s+m[oó]vil\s+apap/i) ||
+      /clave\s+temporal|activo\s+tu\s+token/i.test(c.text),
+    extract: (c) => ignored(c, 'security_notice'),
+  },
+  {
+    // Marketing ("Realiza tu próximo retiro … libre de cargos"): the amount in it is not a movement.
+    id: 'promotion',
+    matches: (c) => /realiza\s+tu\s+pr[oó]ximo\s+retiro/i.test(c.text),
+    extract: (c) => ignored(c, 'promotion'),
+  },
+  {
+    // The principal of a certificate back in a savings account. Not new income: the money was the
+    // user's (a certificate they may track as an account), so it goes to review, filled in, and the
+    // user records it as a transfer from the certificate or as income.
+    id: 'certificate-cancellation',
+    matches: (c) => /dep[oó]sito\s+por\s+cancelaci[oó]n\s+de\s+certificado/i.test(`${c.email.subject}\n${c.text}`),
+    extract(c) {
+      // "01/12/ 2026": a space after the slash.
+      const day = label(c, 'date', ['Fecha'])?.replace(/\s*\/\s*/g, '/')
+      const amountLabel = c.doc.pairs.find((p) => /^monto/i.test(p.label))?.label ?? 'Monto RD$'
+      return event(c, {
+        eventType: 'informative',
+        money: money(label(c, 'amount', [amountLabel]), currencyOf(amountLabel)),
+        occurredOn: date(day, 'DD/MM/YYYY'),
+        occurredAt: time(label(c, 'time', ['Hora'])),
+        accountLast4: last4(grab(c, 'accountLast4', ENDING)),
+        merchant: 'Cancelación de certificado',
+      })
+    },
+  },
+  {
     // "Tu tarjeta de Débito … terminada en 1234 presenta una transacción"
     id: 'card-transaction',
     matches: (c) => /tarjeta\s+de\s+(d[eé]bito|cr[eé]dito)[\s\S]{0,80}?presenta\s+una\s+transacci[oó]n/i.test(c.text),

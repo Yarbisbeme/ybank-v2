@@ -1,12 +1,12 @@
 'use server'
 
-import { Account, Operation } from '@/types'
+import { Account } from '@/types'
 import { createSupabaseClient } from '@/lib/supabase/createServerClient'
-import { getSmartRate } from '@/services/rates'
-import { createAccountSchema, updateAccountSchema, getFirstError, CREDIT_LIMIT_REQUIRED } from '@/lib/validation'
+import { createAccountSchema, updateAccountSchema } from '@/lib/validation'
 import { planCardSave } from '@/lib/dual-card-form'
 import { ACCOUNT_SELECT_QUERY, fetchAccounts } from '@/lib/queries/reads'
-import { dbErrorText } from '@/shared/supabase/errors'
+import { failure } from '@/i18n/action-errors'
+import { dbErrorRef, errorRef, zodErrorRef } from '@/shared/i18n/errors'
 
 
 
@@ -36,22 +36,20 @@ export async function getAccountById(id: string) {
 // =========================================================
 // 3. CREATE - Crear nueva cuenta
 // =========================================================
-export async function createAccount(input: any) {
+export async function createAccount(input: unknown) {
   const parsed = createAccountSchema.safeParse(input)
-  if (!parsed.success) return { success: false, error: getFirstError(parsed.error) }
+  if (!parsed.success) return failure(zodErrorRef(parsed.error))
 
   const valid = parsed.data
   const supabase = await createSupabaseClient()
 
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { success: false, error: 'Usuario no autenticado' }
+  if (!user) return failure(errorRef('db.not_authenticated'))
 
   // A card with a dollar balance (doc 09 C2): create_credit_card creates both sides and links
   // them in one call, deriving the opening debts in Postgres. It does not take the card's style,
   // which is not money, so the style is saved right after.
   if (valid.type === 'credit_card' && valid.dollar_side?.mode === 'create') {
-    const usdRate = valid.usd_rate ?? (await getSmartRate(valid.institution_id || '', Operation.SELL))?.rate
-    if (!usdRate) return { success: false, error: 'No hay tasa de cambio para calcular el disponible. Intenta más tarde.' }
     const { data: cardId, error: createError } = await supabase.rpc('create_credit_card', {
       p: {
         name: valid.name,
@@ -61,20 +59,21 @@ export async function createAccount(input: any) {
         available: valid.available_balance ?? null,
         dual: true,
         debt_secondary: valid.debt_secondary ?? 0,
-        usd_rate: usdRate,
+        // Without a rate from the form, Postgres uses the bank's (bank_rate).
+        usd_rate: valid.usd_rate ?? null,
         last_4_digits: valid.last_4_digits || null,
         network: valid.network ?? null,
         cutoff_day: valid.cutoff_day ?? null,
         payoff_day: valid.payoff_day ?? null,
       },
     })
-    if (createError) return { success: false, error: createError.message }
+    if (createError) return failure(dbErrorRef(createError))
     if (valid.include_in_net_worth === false) {
       const { error: secondaryNetWorthError } = await supabase
         .from('accounts')
         .update({ include_in_net_worth: false })
         .eq('linked_card_id', cardId as string)
-      if (secondaryNetWorthError) return { success: false, error: secondaryNetWorthError.message }
+      if (secondaryNetWorthError) return failure(dbErrorRef(secondaryNetWorthError))
     }
     const { data, error: styleError } = await supabase
       .from('accounts')
@@ -92,8 +91,8 @@ export async function createAccount(input: any) {
       .eq('id', cardId as string)
       .select(ACCOUNT_SELECT_QUERY)
       .single()
-    if (styleError) return { success: false, error: styleError.message }
-    return { success: true, data: JSON.parse(JSON.stringify(data)) }
+    if (styleError) return failure(dbErrorRef(styleError))
+    return { success: true as const, data: JSON.parse(JSON.stringify(data)) }
   }
 
   // Cards are entered by what is left: the opening debt is available - limit (e.g. 185 - 200 = -15).
@@ -130,17 +129,17 @@ export async function createAccount(input: any) {
   .select(ACCOUNT_SELECT_QUERY)
   .single()
 
-  if (error) return { success: false, error: dbErrorText(error) }
+  if (error) return failure(dbErrorRef(error))
 
-  return { success: true, data: JSON.parse(JSON.stringify(data)) }
+  return { success: true as const, data: JSON.parse(JSON.stringify(data)) }
 }
 
 // =========================================================
 // 4. UPDATE - Incluye personalización (Color, Pattern, Theme)
 // =========================================================
-export async function updateAccount(accountId: string, input: any) {
+export async function updateAccount(accountId: string, input: unknown) {
   const parsed = updateAccountSchema.safeParse(input)
-  if (!parsed.success) return { success: false, error: getFirstError(parsed.error) }
+  if (!parsed.success) return failure(zodErrorRef(parsed.error))
 
   const supabase = await createSupabaseClient()
   const { current_balance, available_balance, dollar_side, debt_secondary, usd_rate, ...fields } = parsed.data
@@ -151,7 +150,7 @@ export async function updateAccount(accountId: string, input: any) {
     .select('type, credit_limit, current_balance, linked_card_id, institution_id, include_in_net_worth')
     .eq('id', accountId)
     .single()
-  if (storedError) return { success: false, error: storedError.message }
+  if (storedError) return failure(dbErrorRef(storedError))
   const isCard = (fields.type ?? stored.type) === 'credit_card'
   // Dual-currency card (docs/arquitectura/09): the secondary side shares the primary's limit.
   const isSecondary = Boolean(stored.linked_card_id)
@@ -161,7 +160,7 @@ export async function updateAccount(accountId: string, input: any) {
     .eq('linked_card_id', accountId)
   const isDualPrimary = (secondaries ?? 0) > 0
   if (isCard && !isSecondary && !(fields.credit_limit ?? stored.credit_limit)) {
-    return { success: false, error: CREDIT_LIMIT_REQUIRED }
+    return failure(errorRef('validation.creditLimitRequired'))
   }
   if (isSecondary) {
     delete fields.credit_limit
@@ -174,7 +173,7 @@ export async function updateAccount(accountId: string, input: any) {
   // updated_at is set by the DB trigger.
   if (Object.keys(fields).length > 0) {
     const { error } = await supabase.from('accounts').update(fields).eq('id', accountId)
-    if (error) return { success: false, error: dbErrorText(error) }
+    if (error) return failure(dbErrorRef(error))
   }
 
   if (isDualPrimary && fields.include_in_net_worth !== undefined) {
@@ -182,7 +181,7 @@ export async function updateAccount(accountId: string, input: any) {
       .from('accounts')
       .update({ include_in_net_worth: fields.include_in_net_worth })
       .eq('linked_card_id', accountId)
-    if (error) return { success: false, error: dbErrorText(error) }
+    if (error) return failure(dbErrorRef(error))
   }
 
   // Balances change only when the person edited an amount (planCardSave): saving the style of
@@ -196,9 +195,6 @@ export async function updateAccount(accountId: string, input: any) {
       availableTouched: available_balance !== undefined,
       debtTouched: debt_secondary !== undefined,
     })
-    const rate = async () =>
-      usd_rate ?? (await getSmartRate(stored.institution_id || '', Operation.SELL))?.rate ?? null
-
     for (const step of steps) {
       if (step === 'create_secondary') {
         const { data: card } = await supabase
@@ -206,7 +202,7 @@ export async function updateAccount(accountId: string, input: any) {
           .select('user_id, name, currency, institution_id, last_4_digits, network, cutoff_day, payoff_day, include_in_net_worth')
           .eq('id', accountId)
           .single()
-        if (!card) return { success: false, error: 'Tarjeta no encontrada' }
+        if (!card) return failure(errorRef('action.cardNotFound'))
         const other = card.currency === 'DOP' ? 'USD' : 'DOP'
         const opening = -(debt_secondary ?? 0)
         // An opening balance, not spending (like any new account); validate_card_link checks the link.
@@ -226,43 +222,41 @@ export async function updateAccount(accountId: string, input: any) {
           include_in_net_worth: card.include_in_net_worth,
           linked_card_id: accountId,
         })
-        if (error) return { success: false, error: dbErrorText(error) }
+        if (error) return failure(dbErrorRef(error))
       } else if (step === 'link_secondary' && dollar_side?.mode === 'link') {
         const { error } = await supabase.rpc('link_credit_cards', { p_primary: accountId, p_secondary: dollar_side.account_id })
-        if (error) return { success: false, error: dbErrorText(error) }
+        if (error) return failure(dbErrorRef(error))
         const inheritedNetWorth = fields.include_in_net_worth ?? stored.include_in_net_worth
         const { error: syncError } = await supabase
           .from('accounts')
           .update({ include_in_net_worth: inheritedNetWorth })
           .eq('id', dollar_side.account_id)
-        if (syncError) return { success: false, error: dbErrorText(syncError) }
+        if (syncError) return failure(dbErrorRef(syncError))
       } else if (step === 'set_card_balances') {
-        const usdRate = await rate()
-        if (!usdRate) return { success: false, error: 'No hay tasa de cambio para calcular el disponible. Intenta más tarde.' }
         const { error } = await supabase.rpc('set_card_balances', {
           p_card_id: accountId,
           p_available: available_balance as number,
           // A side created in this save already holds its debt.
           p_debt_secondary: dollar_side?.mode === 'create' ? null : debt_secondary ?? null,
-          p_usd_rate: usdRate,
+          p_usd_rate: usd_rate ?? undefined,
         })
-        if (error) return { success: false, error: dbErrorText(error) }
+        if (error) return failure(dbErrorRef(error))
         adjusted = true
       } else if (step === 'set_secondary_balance') {
         const { data: side } = await supabase.from('accounts').select('id').eq('linked_card_id', accountId).single()
-        if (!side) return { success: false, error: 'No se encontró la parte en dólares' }
+        if (!side) return failure(errorRef('action.dollarSideNotFound'))
         const { data: adjustmentId, error } = await supabase.rpc('set_account_balance', {
           p_account_id: side.id,
           p_target: -(debt_secondary as number),
         })
-        if (error) return { success: false, error: dbErrorText(error) }
+        if (error) return failure(dbErrorRef(error))
         adjusted = adjusted || adjustmentId !== null
       } else if (step === 'set_available') {
         const { data: adjustmentId, error } = await supabase.rpc('set_account_available', {
           p_account_id: accountId,
           p_available: available_balance as number,
         })
-        if (error) return { success: false, error: dbErrorText(error) }
+        if (error) return failure(dbErrorRef(error))
         adjusted = adjustmentId !== null
       }
     }
@@ -271,7 +265,7 @@ export async function updateAccount(accountId: string, input: any) {
       p_account_id: accountId,
       p_target: current_balance,
     })
-    if (adjustError) return { success: false, error: adjustError.message }
+    if (adjustError) return failure(dbErrorRef(adjustError))
     adjusted = adjustmentId !== null
   }
 
@@ -280,29 +274,34 @@ export async function updateAccount(accountId: string, input: any) {
     .select(ACCOUNT_SELECT_QUERY)
     .eq('id', accountId)
     .single()
-  if (readError) return { success: false, error: readError.message }
+  if (readError) return failure(dbErrorRef(readError))
 
-  return { success: true, adjusted, data: JSON.parse(JSON.stringify(data)) }
+  return { success: true as const, adjusted, data: JSON.parse(JSON.stringify(data)) }
 }
 
 // =========================================================
 // 5. ARCHIVE - Soft Delete
 // =========================================================
+// Archive / reactivate / delete go through Postgres (20261201380000): a dual card's dollar side
+// follows its card, and deleting is refused when the account has any movement (archive it then).
 export async function archiveAccount(accountId: string) {
   const supabase = await createSupabaseClient()
+  const { error } = await supabase.rpc('archive_account', { p_account_id: accountId })
+  if (error) return failure(dbErrorRef(error))
+  return { success: true as const, data: { id: accountId } }
+}
 
-  try {
-    const { data, error } = await supabase
-      .from('accounts')
-      .update({ is_active: false })
-      .eq('id', accountId)
-      .select('id') // 💡 MEJORA: Al menos devolvemos el ID para saber qué se borró
-      .single()
+export async function reactivateAccount(accountId: string) {
+  const supabase = await createSupabaseClient()
+  const { error } = await supabase.rpc('reactivate_account', { p_account_id: accountId })
+  if (error) return failure(dbErrorRef(error))
+  return { success: true as const, data: { id: accountId } }
+}
 
-    if (error) throw error
-
-    return { success: true, data }
-  } catch (error: any) {
-    return { success: false, error: dbErrorText(error) }
-  }
+/** Only an account without movements; otherwise ybank.account_has_movements (archive it instead). */
+export async function deleteAccount(accountId: string) {
+  const supabase = await createSupabaseClient()
+  const { error } = await supabase.rpc('delete_account', { p_account_id: accountId })
+  if (error) return failure(dbErrorRef(error))
+  return { success: true as const, data: { id: accountId } }
 }

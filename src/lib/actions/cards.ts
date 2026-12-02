@@ -1,8 +1,9 @@
 'use server'
 
 import { createSupabaseClient } from '@/lib/supabase/createServerClient'
-import { getFirstError, recordCardStatementSchema } from '@/lib/validation'
-import { dbErrorText } from '@/shared/supabase/errors'
+import { recordCardStatementSchema } from '@/lib/validation'
+import { failure } from '@/i18n/action-errors'
+import { dbErrorRef, zodErrorRef } from '@/shared/i18n/errors'
 
 /**
  * "Registrar corte": the minimum payment (only the bank knows it) and, optionally, the
@@ -11,7 +12,7 @@ import { dbErrorText } from '@/shared/supabase/errors'
  */
 export async function recordCardStatement(payload: unknown) {
   const parsed = recordCardStatementSchema.safeParse(payload)
-  if (!parsed.success) return { success: false as const, error: getFirstError(parsed.error) }
+  if (!parsed.success) return failure(zodErrorRef(parsed.error))
 
   const v = parsed.data
   const supabase = await createSupabaseClient()
@@ -25,6 +26,6 @@ export async function recordCardStatement(payload: unknown) {
       source: 'manual',
     },
   })
-  if (error) return { success: false as const, error: dbErrorText(error) }
+  if (error) return failure(dbErrorRef(error))
   return { success: true as const }
 }

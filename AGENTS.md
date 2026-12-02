@@ -2,7 +2,11 @@
 
 Este archivo es para cualquier agente que trabaje en el repo (Claude Code, Antigravity, Cursor, Copilot…). Si algo de aquí choca con una instrucción puntual del dueño, manda la del dueño. Si choca con tu costumbre, manda este archivo.
 
-Las decisiones de arquitectura están en [`docs/arquitectura/`](docs/arquitectura/), numeradas del 00 al 08. **Léelas antes de proponer cambios de estructura.**
+Las decisiones de arquitectura están en [`docs/arquitectura/`](docs/arquitectura/), numeradas del 00 al 09. **Léelas antes de proponer cambios de estructura.**
+
+Dos skills resumen cómo trabajar en cada lado:
+- **Backend** (BD, migraciones, RPC, RLS, ingesta, entornos, despliegue): [`.claude/skills/ybank-backend/`](.claude/skills/ybank-backend/SKILL.md).
+- **Interfaz** (diseño, UI/UX, movimiento): [`.claude/skills/ybank-design/`](.claude/skills/ybank-design/SKILL.md) (ver §10).
 
 ---
 
@@ -42,14 +46,14 @@ feature/* ──PR──► dev (staging.ybankapp.com, BD staging) ──PR rele
 npm run dev          # desarrollo (webpack, por next-pwa)
 npm run typecheck    # tsc --noEmit
 npm test             # Vitest (unitarios)
-npm run lint         # ESLint (hoy con errores heredados; no agregues nuevos)
+npm run lint         # ESLint (limpio y obligatorio en CI: un error nuevo pone el PR en rojo)
 npm run build        # build de producción (valida variables de entorno)
 npm run e2e          # Playwright contra Supabase LOCAL (ver §7)
 npm run test:sql     # todas las pruebas SQL (supabase/tests) contra Supabase LOCAL
 npm run db:types     # regenera src/shared/supabase/database.types.ts desde el proyecto vinculado
 ```
 
-**Antes de abrir un PR:** `typecheck`, `test` y `build` en verde. Si tocaste UI o flujos, verifica en la app (local o Preview), no solo en el código.
+**Antes de abrir un PR:** `typecheck`, `test`, `lint` y `build` en verde. Si tocaste UI o flujos, verifica en la app (local o Preview), no solo en el código.
 
 ## 5. Arquitectura: reglas que no se negocian
 

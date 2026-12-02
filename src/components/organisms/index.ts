@@ -56,7 +56,7 @@ export {
   YMARK_BIG_PATH,
   YMARK_SMALL_PATH,
   getAccountCardStyle,
-  getAccountTypeLabel,
+  accountTypeKey,
   getCardBackgroundStyle,
   getCardBarColor,
   getCardHoloStyle,

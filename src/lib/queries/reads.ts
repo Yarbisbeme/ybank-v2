@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { Account, Category, CategoryTree, Tag } from '@/types'
+import { Operation, type Account, type Category, type CategoryTree, type SmartRateResult, type Tag } from '@/types'
 import type { ExtendedGetTransactionsParams } from '@/types/database.types'
 import { PROFILE_COLUMNS } from '@/lib/profile-columns'
 import { dbErrorText } from '@/shared/supabase/errors'
@@ -16,7 +16,7 @@ export const ACCOUNT_SELECT_QUERY = `
   *,
   institution:institutions (
     id, name, logo_url, brand_color_primary, brand_color_secondary,
-    card_pattern, text_theme, exchange_rate_adjustment
+    card_pattern, text_theme, exchange_rate_adjustment, bank_code
   )
 `;
 
@@ -188,7 +188,7 @@ export async function fetchTransactions(supabase: SupabaseClient, { page = 1, pa
         description: string | null;
         unit_price: number;
         quantity: number;
-        category?: any;
+        category?: { id?: string; name?: string | null; icon?: string | null; color?: string | null } | null;
     }
 
     interface DBTransaction {
@@ -199,12 +199,12 @@ export async function fetchTransactions(supabase: SupabaseClient, { page = 1, pa
         category_id: string | null;
         date: string;
         created_at: string;
-        category?: any;
+        category?: { id?: string; name?: string | null; icon?: string | null; color?: string | null } | null;
         items?: TransactionItem[]; 
-        [key: string]: any; 
+        [key: string]: unknown;
     }
 
-    let processedData: any[] = [];
+    let processedData: DBTransaction[] = [];
 
     if (data) {
         if (filters?.categoryId) {
@@ -239,7 +239,7 @@ export async function fetchTransactions(supabase: SupabaseClient, { page = 1, pa
                 }
             }
         } else {
-            processedData = data;
+            processedData = (data as unknown) as DBTransaction[];
         }
     }
 
@@ -259,4 +259,30 @@ export async function fetchProfile(supabase: SupabaseClient, userId: string) {
 
   if (error) throw error
   return data
+}
+
+/**
+ * The bank's USD rate (market rate +/- its spread), computed in Postgres (exchange_rate_quote).
+ * Null when there is no recent market rate: callers show currencies apart instead of guessing.
+ */
+export async function fetchRateQuote(
+  supabase: SupabaseClient,
+  institutionId: string,
+  operation: Operation = Operation.SELL,
+): Promise<SmartRateResult | null> {
+  const { data, error } = await supabase.rpc('exchange_rate_quote', {
+    p_institution: institutionId,
+    p_operation: operation,
+  })
+  if (error) throw new Error(dbErrorText(error))
+  if (!data) return null
+  const quote = data as Record<string, unknown>
+  return {
+    rate: Number(quote.rate),
+    baseRate: Number(quote.baseRate),
+    margin: Number(quote.margin),
+    operation: quote.operation === Operation.BUY ? Operation.BUY : Operation.SELL,
+    institutionName: typeof quote.institutionName === 'string' ? quote.institutionName : '',
+    rateDate: typeof quote.rateDate === 'string' ? quote.rateDate : undefined,
+  }
 }

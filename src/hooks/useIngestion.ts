@@ -7,6 +7,8 @@ import { metricsKeys } from '@/lib/metrics-keys';
 import { PENDING_REVIEW_STATUSES, type ReviewRow } from '@/lib/review-queue';
 import { confirmInboundEmail } from '@/lib/actions/transactions';
 import { dbErrorText } from '@/shared/supabase/errors';
+import { useErrorText } from '@/i18n/use-error-text';
+import { toInboundEmailBody, type InboundEmailBody } from '@/lib/inbound-email-body';
 
 /** The person's forwarding alias; my_ingestion_address() creates it the first time. */
 export function useIngestionAddress() {
@@ -45,7 +47,7 @@ export function usePendingReviews() {
     queryFn: async (): Promise<ReviewRow[]> => {
       const { data, error } = await getSupabaseBrowserClient()
         .from('inbound_emails')
-        .select('id, status, reason, subject, received_at, event')
+        .select('id, status, reason, reason_code, reason_params, subject, received_at, event')
         .in('status', [...PENDING_REVIEW_STATUSES])
         .order('received_at', { ascending: false });
       if (error) throw new Error(dbErrorText(error));
@@ -99,18 +101,41 @@ export function useConfirmInboundEmail() {
 }
 
 /**
- * Adds the last 4 digits of another card for an account (doc 06 §5.4). The DB re-processes the
- * pending emails that now match, so movements may appear: everything is refreshed.
+ * The visible text of one bank email ("Ver correo", doc 06 §3.3), read only while it is open.
+ * Never written to IndexedDB (see ingestionKeys.emailBody) and dropped from memory soon after.
+ */
+export function useInboundEmailBody(emailId: string | null) {
+  const { dbError } = useErrorText();
+  return useQuery({
+    queryKey: ingestionKeys.emailBody(emailId ?? ''),
+    enabled: Boolean(emailId),
+    staleTime: Infinity,
+    gcTime: 60_000,
+    retry: false,
+    queryFn: async (): Promise<InboundEmailBody> => {
+      const { data, error } = await getSupabaseBrowserClient().rpc('inbound_email_body', {
+        p_email_id: emailId as string,
+      });
+      if (error) throw dbError(error);
+      return toInboundEmailBody(data);
+    },
+  });
+}
+
+/**
+ * Adds the last 4 digits of another card for an account (doc 06 §5.4). Returns how many pending
+ * emails match them; those stay in the inbox (each is confirmed on its own), now suggesting the account.
  */
 export function useAddAccountDigits() {
   const invalidate = useInvalidateAfterReview();
+  const { dbError } = useErrorText();
   return useMutation({
     mutationFn: async ({ accountId, last4 }: { accountId: string; last4: string }): Promise<number> => {
       const { data, error } = await getSupabaseBrowserClient().rpc('add_account_digits', {
         p_account_id: accountId,
         p_last4: last4,
       });
-      if (error) throw new Error(dbErrorText(error));
+      if (error) throw dbError(error);
       return Number(data) || 0;
     },
     onSettled: invalidate,
@@ -120,6 +145,7 @@ export function useAddAccountDigits() {
 /** Removing digits never touches balances: future emails with them just won't match. */
 export function useRemoveAccountDigits() {
   const queryClient = useQueryClient();
+  const { dbError } = useErrorText();
   return useMutation({
     mutationFn: async ({ accountId, last4 }: { accountId: string; last4: string }) => {
       const { error } = await getSupabaseBrowserClient()
@@ -127,18 +153,34 @@ export function useRemoveAccountDigits() {
         .delete()
         .eq('account_id', accountId)
         .eq('last4', last4);
-      if (error) throw new Error(dbErrorText(error));
+      if (error) throw dbError(error);
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ingestionKeys.digitAliases }),
   });
 }
 
+export function useConfirmOwnTransfer() {
+  const invalidate = useInvalidateAfterReview();
+  const { dbError } = useErrorText();
+  return useMutation({
+    mutationFn: async (emailId: string): Promise<string> => {
+      const { data, error } = await getSupabaseBrowserClient().rpc('confirm_own_transfer', {
+        p_email_id: emailId,
+      });
+      if (error) throw dbError(error);
+      return data as string;
+    },
+    onSettled: invalidate,
+  });
+}
+
 export function useDismissInboundEmail() {
   const invalidate = useInvalidateAfterReview({ keepPending: true });
+  const { dbError } = useErrorText();
   return useMutation({
     mutationFn: async (emailId: string) => {
       const { error } = await getSupabaseBrowserClient().rpc('dismiss_inbound_email', { p_email_id: emailId });
-      if (error) throw new Error(dbErrorText(error));
+      if (error) throw dbError(error);
     },
     onSettled: invalidate,
   });

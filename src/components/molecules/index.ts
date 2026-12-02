@@ -27,7 +27,6 @@ export { SplitRow, type SplitRowItem, type SplitRowProps } from './SplitRow';
 export { Tabs, type TabOption, type TabsProps } from './Tabs';
 export {
   computeSplitSummary,
-  formatItemCount,
   type SplitSummary,
 } from './split-row';
 export { TagInput, type TagInputProps, type TagOption } from './TagInput';

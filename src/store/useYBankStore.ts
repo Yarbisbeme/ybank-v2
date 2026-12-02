@@ -1,7 +1,8 @@
 // store/useYBankStore.ts
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { getSmartRate } from '@/services/rates'; 
+import { fetchRateQuote } from '@/lib/queries/reads';
+import { getSupabaseBrowserClient } from '@/shared/supabase/browser';
 import { YBankStore, Operation } from '@/types';
 
 export const useYBankStore = create<YBankStore>()(
@@ -15,22 +16,21 @@ export const useYBankStore = create<YBankStore>()(
       setCurrency: (currency) => set({ currency }),
 
       updateRateContext: async (institutionId: string) => {
-        // 🛡️ ESCUDO 1: Si no hay ID válido (está cargando o es null), abortamos en silencio
+        // While accounts load there is no institution yet: nothing to ask.
         if (!institutionId || typeof institutionId !== 'string') {
           return;
         }
 
-        set({ isCalculatingRate: true }); 
-        
+        set({ isCalculatingRate: true });
         try {
-          const rateData = await getSmartRate(institutionId, Operation.SELL); 
-          
-          // 🛡️ ESCUDO 2: Solo actualizamos si el servidor nos devolvió algo válido
+          // Postgres computes the bank's rate (exchange_rate_quote). Null means no recent rate;
+          // the last good one stays so the screens do not flicker.
+          const rateData = await fetchRateQuote(getSupabaseBrowserClient(), institutionId, Operation.SELL);
           if (rateData) {
-             set({ preferredRate: rateData });
+            set({ preferredRate: rateData });
           }
         } catch (error) {
-          console.warn("⚠️ No se pudo sincronizar la Tasa YBANK (Posible transición de Auth).");
+          console.warn('Exchange rate unavailable:', error);
         } finally {
           set({ isCalculatingRate: false }); 
         }

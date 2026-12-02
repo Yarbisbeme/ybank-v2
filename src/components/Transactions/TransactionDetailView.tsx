@@ -1,10 +1,11 @@
 'use client';
 
 import { ArrowRight, ArrowRightLeft, Pencil, Receipt } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import type { Account, TransactionFormData } from '@/types';
 import { getCategoryIcon } from '@/lib/utils';
 import { Button, CategoryChip, Money } from '@/components/atoms';
-import { EmptyState, formatItemCount } from '@/components/molecules';
+import { EmptyState } from '@/components/molecules';
 
 export interface TransactionDetailViewProps {
   transaction: TransactionFormData;
@@ -18,6 +19,8 @@ export default function TransactionDetailView({
   accounts,
   onEditRequest,
 }: TransactionDetailViewProps) {
+  const t = useTranslations('movementForm.detail');
+  const tm = useTranslations('movements');
   const items = transaction.items ?? [];
   const isExpense = transaction.type === 'expense';
   const isIncome = transaction.type === 'income';
@@ -25,13 +28,13 @@ export default function TransactionDetailView({
 
   const originAccount = accounts.find((acc) => acc.id === transaction.account_id);
   const originAccountName =
-    originAccount?.name ?? transaction.account?.name ?? 'Cuenta desconocida';
+    originAccount?.name ?? transaction.account?.name ?? t('unknownAccount');
 
   const destAccountId = transaction.transfer_to_account_id;
   const destAccountName = destAccountId
     ? (accounts.find((acc) => acc.id === destAccountId)?.name ??
       transaction.transfer_to_account?.name ??
-      'Cuenta destino')
+      t('destinationFallback'))
     : null;
 
   const currency = originAccount?.currency ?? transaction.account?.currency ?? 'DOP';
@@ -52,7 +55,7 @@ export default function TransactionDetailView({
 
         <div className="flex flex-col gap-1">
           <h3 className="title text-ink">
-            {transaction.description || 'Movimiento sin descripción'}
+            {transaction.description || t('noDescription')}
           </h3>
           <Money
             value={transaction.amount}
@@ -69,7 +72,7 @@ export default function TransactionDetailView({
           leftIcon={<Pencil size={14} strokeWidth={2} />}
           onClick={onEditRequest}
         >
-          {isTransfer ? 'Editar traspaso' : 'Editar movimiento'}
+          {isTransfer ? t('editTransfer') : t('editMovement')}
         </Button>
       </div>
 
@@ -77,7 +80,7 @@ export default function TransactionDetailView({
         {isTransfer ? (
           <div className="flex items-center justify-between gap-4">
             <div className="flex flex-col gap-0.5 min-w-0">
-              <span className="label text-ink-2">Origen</span>
+              <span className="label text-ink-2">{t('origin')}</span>
               <span className="body-strong text-ink truncate">
                 {originAccountName}
               </span>
@@ -86,7 +89,7 @@ export default function TransactionDetailView({
             <ArrowRight size={16} strokeWidth={2} className="text-ink-2 shrink-0" />
 
             <div className="flex flex-col gap-0.5 min-w-0 text-right">
-              <span className="label text-ink-2">Destino</span>
+              <span className="label text-ink-2">{t('destination')}</span>
               <span className="body-strong text-ink truncate">
                 {destAccountName}
               </span>
@@ -95,16 +98,16 @@ export default function TransactionDetailView({
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="flex flex-col gap-1 min-w-0">
-              <span className="label text-ink-2">Cuenta</span>
+              <span className="label text-ink-2">{t('account')}</span>
               <span className="body-strong text-ink truncate">
                 {originAccountName}
               </span>
             </div>
 
             <div className="flex flex-col items-start gap-1 min-w-0">
-              <span className="label text-ink-2">Categoría</span>
+              <span className="label text-ink-2">{t('category')}</span>
               <CategoryChip
-                label={transaction.category?.name || 'Múltiples categorías'}
+                label={transaction.category?.name || t('multipleCategories')}
                 icon={getCategoryIcon(transaction.category?.icon)}
               />
             </div>
@@ -112,19 +115,19 @@ export default function TransactionDetailView({
         )}
       </div>
 
-      <section aria-label="Desglose de ítems" className="flex flex-col gap-3">
+      <section aria-label={t('items')} className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
-          <h4 className="title-s text-ink">Desglose</h4>
+          <h4 className="title-s text-ink">{t('breakdown')}</h4>
           <span className="rounded-chip bg-surface-sunk px-2 py-0.5 label text-ink-2 tabular-nums">
-            {formatItemCount(items.length)}
+            {tm('items', { count: items.length })}
           </span>
         </div>
 
         {items.length === 0 ? (
           <EmptyState
             icon={<Receipt size={20} strokeWidth={2} />}
-            title="Sin ítems registrados"
-            description="Este movimiento no tiene desglose por recibo."
+            title={t('noItems')}
+            description={t('noItemsBody')}
           />
         ) : (
           <div className="rounded-panel border border-line bg-surface divide-y divide-line">
@@ -135,10 +138,10 @@ export default function TransactionDetailView({
               >
                 <div className="min-w-0">
                   <p className="body-strong text-ink truncate">
-                    {item.name || 'Ítem'}
+                    {item.name || t('item')}
                   </p>
                   <p className="small text-ink-2 truncate">
-                    {item.category?.name || 'Sin categoría'}
+                    {item.category?.name || t('noCategory')}
                   </p>
                 </div>
 

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import type { Account, CategoryTree, Tag, TransactionFormData } from '@/types';
 import { getTransactionById } from '@/lib/actions/transactions';
 import { Skeleton } from '@/components/atoms';
@@ -33,6 +34,7 @@ export default function TransactionModalWrapper({
   categoriesTree,
   onClose,
 }: TransactionModalWrapperProps) {
+  const t = useTranslations('movementForm');
   const [fetchedState, setFetchedState] = useState<{
     id: string;
     data: TransactionFormData | null;
@@ -82,20 +84,20 @@ export default function TransactionModalWrapper({
     Boolean(data?.items && data.items.length > 0) && !isForcedEdit;
 
   const title = isLoading
-    ? 'Cargando...'
+    ? t('titles.loading')
     : reviewEmailId
-      ? 'Registrar desde el correo'
+      ? t('titles.fromEmail')
       : !data
-      ? 'Nuevo movimiento'
+      ? t('titles.new')
       : hasSplitItems
-        ? 'Detalle del movimiento'
-        : 'Editar movimiento';
+        ? t('titles.detail')
+        : t('titles.edit');
 
   return (
     <Sheet open onClose={onClose} title={title} size="lg">
       {isLoading ? (
         <div className="flex flex-col gap-3 py-4">
-          <Skeleton variant="tile" label="Cargando movimiento" />
+          <Skeleton variant="tile" label={t('loading')} />
           <Skeleton variant="panel" />
           <Skeleton variant="tile" />
         </div>

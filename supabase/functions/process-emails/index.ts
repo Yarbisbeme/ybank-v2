@@ -33,6 +33,13 @@ Deno.serve(async (req) => {
         async reportError(emailId, message) {
           await supabase.rpc('ingestion_report_error', { p_email_id: emailId, p_error: message })
         },
+        async remove(path) {
+          const { error } = await supabase.storage.from(RAW_BUCKET).remove([path])
+          if (error) {
+            console.error('raw email not deleted', path, error.message)
+            throw error
+          }
+        },
       },
       ADAPTERS,
     )

@@ -10,9 +10,10 @@ import { useModalStore } from '@/store/useModalStore';
 import { useSelectionStore } from '@/store/useSelectionStore';
 import { useYBankStore } from '@/store/useYBankStore';
 import { Button, IconButton, Money } from '@/components/atoms';
-import { formatItemCount } from '@/components/molecules';
+import { useTranslations } from 'next-intl';
 import { TransactionTable, type MoveRowData } from '@/components/organisms';
 import { summarizeByCurrency } from './transactions-ledger';
+import type { TransactionFormData } from '@/types';
 
 export interface ClientTransactionTableProps {
   compactMobileLimit?: number;
@@ -32,6 +33,7 @@ export default function ClientTransactionTable({
 }: ClientTransactionTableProps = {}) {
   const searchParams = useSearchParams();
   const openModal = useModalStore((state) => state.openModal);
+  const t = useTranslations('movements');
 
   const {
     selectedTx,
@@ -185,24 +187,33 @@ export default function ClientTransactionTable({
     openModal('transaction', {
       transactionId: tx.id,
       accountId: tx.account_id,
-      initialData: tx,
+      // A list row carries the fields the form reads (see TransactionModalWrapper).
+      initialData: tx as unknown as TransactionFormData,
     });
   };
 
   const hasDateFilter = Boolean(filters.startDate || filters.endDate);
-  const emptyTitle = hasActiveFilters
+  // Offline the filters run over what this device has (useTransactionsList): the screen says the
+  // result may be incomplete instead of presenting it as the whole history.
+  const isOfflineView =
+    hasActiveFilters && Boolean((data as { offline?: boolean } | undefined)?.offline) && !isPlaceholderData;
+  const emptyTitle = isOfflineView
+    ? t('empty.offline')
+    : hasActiveFilters
     ? hasDateFilter
-      ? 'No hay movimientos en este período'
-      : 'Sin movimientos con esos filtros'
+      ? t('empty.period')
+      : t('empty.filtered')
     : urlAccountId
-      ? 'Esta cuenta aún no tiene movimientos'
-      : 'Aún no hay movimientos registrados';
-  const emptyDescription = hasActiveFilters
-    ? 'Prueba limpiando los filtros o ampliando el rango de fechas.'
-    : 'Cuando registres un ingreso, gasto o traspaso aparecerá aquí.';
+      ? t('empty.account')
+      : t('empty.none');
+  const emptyDescription = isOfflineView
+    ? t('empty.offlineBody')
+    : hasActiveFilters
+    ? t('empty.filteredBody')
+    : t('empty.body');
   const emptyAction = hasActiveFilters ? (
     <Button variant="secondary" onClick={filters.clearFilters}>
-      Limpiar filtros
+      {t('empty.clearFilters')}
     </Button>
   ) : (
     <Button
@@ -210,7 +221,7 @@ export default function ClientTransactionTable({
       onClick={() => openModal('transaction')}
       className="hidden md:inline-flex"
     >
-      Registrar movimiento
+      {t('empty.add')}
     </Button>
   );
 
@@ -219,7 +230,7 @@ export default function ClientTransactionTable({
       transactions={transactions}
       activeAccountId={activeAccountId}
       isLoading={isQueryLoading}
-      error={isError ? 'Revisa tu conexión e intenta de nuevo.' : null}
+      error={isError ? t('checkConnection') : null}
       onRetry={() => {
         void refetch();
       }}
@@ -248,6 +259,12 @@ export default function ClientTransactionTable({
 
   return (
     <div className="relative flex flex-col gap-4">
+      {isOfflineView ? (
+        <p role="status" className="small text-ink-2">
+          {t('offlineFiltering')}
+        </p>
+      ) : null}
+
       {showFilterSummary &&
       hasActiveFilters &&
       !isQueryLoading &&
@@ -295,7 +312,7 @@ export default function ClientTransactionTable({
               transactions={transactions.slice(0, compactMobileLimit)}
               activeAccountId={activeAccountId}
               isLoading={isQueryLoading}
-              error={isError ? 'Revisa tu conexión e intenta de nuevo.' : null}
+              error={isError ? t('checkConnection') : null}
               onRetry={() => {
                 void refetch();
               }}
@@ -321,11 +338,11 @@ export default function ClientTransactionTable({
       {selectionActive ? (
         <div
           role="region"
-          aria-label="Resumen de movimientos seleccionados"
+          aria-label={t('selection.region')}
           className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-sticky flex items-center gap-3 rounded-panel border border-line-strong bg-surface-raised px-4 py-2.5 shadow-overlay max-w-[calc(100vw-24px)]"
         >
           <span className="inline-flex items-center rounded-chip bg-surface-sunk px-2.5 py-1 label text-ink shrink-0">
-            {formatItemCount(selectionSummary.count)}
+            {t('items', { count: selectionSummary.count })}
           </span>
 
           <div className="flex flex-wrap items-baseline gap-3 border-l border-line pl-3">
@@ -359,14 +376,14 @@ export default function ClientTransactionTable({
               onClick={handleToggleAllVisible}
               className="shrink-0"
             >
-              {allVisibleSelected ? 'Ninguno' : 'Todos'}
+              {allVisibleSelected ? t('selection.none') : t('selection.all')}
             </Button>
           ) : null}
 
           <IconButton
             size="sm"
             variant="ghost"
-            aria-label="Limpiar selección"
+            aria-label={t('selection.clear')}
             onClick={clearSelection}
           >
             <X size={16} strokeWidth={2} />

@@ -15,6 +15,10 @@ export default function globalSetup() {
     throw new Error('Local Supabase is not running (container supabase_db_ybank-v2). Start it with `npx supabase start`.')
   }
   const deleted = sql(`with d as (delete from auth.users where email like '${AUDIT_EMAIL_LIKE}' returning 1) select count(*) from d`)
+  // A fixed market rate (60 DOP per USD, plus each bank's spread): specs do not depend on the
+  // internet or on today's rate. A 'manual' rate wins over the ones the local cron fetches
+  // (market_rate()), so a fetch during the run cannot change it.
+  sql(`select public.store_market_rate(60, 'manual')`)
   rmSync(`${OUT}/user.json`, { force: true })
   console.log(`[e2e] namespace "${E2E_NAMESPACE}": removed ${deleted} test user(s) from earlier runs`)
 }

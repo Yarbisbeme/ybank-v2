@@ -40,6 +40,8 @@ test.describe.serial('Idioma de la app', () => {
 
   test('al recargar sigue en inglés; la fecha en inglés y el dinero igual', async ({ page }) => {
     await signIn(page)
+    // Let the one-time switch to the profile's language (its own reload) finish first.
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
     await page.reload()
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
     await expect(page.getByText(/^Hi, /)).toBeVisible()
@@ -58,6 +60,73 @@ test.describe.serial('Idioma de la app', () => {
     await expect(page.getByText(/Tienes en total|Salud financiera|Actividad reciente|En qué se fue/)).toHaveCount(0)
   })
 
+  test('Cuentas en inglés: tarjetas, resumen del mes y nada en español', async ({ page }) => {
+    await signIn(page)
+    // A fresh browser switches to the profile's language once (a reload); then navigate.
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    await page.goto('/accounts')
+    await expect(page.getByRole('heading', { name: 'Your cards' }).filter({ visible: true }).first()).toBeVisible()
+    const month = new Intl.DateTimeFormat('en-US', { month: 'long', timeZone: 'America/Santo_Domingo' }).format(new Date())
+    await expect(page.getByText(new RegExp(`^(Money in|Spending) · ${month}$`)).filter({ visible: true }).first()).toBeVisible()
+    await expect(
+      page.getByText(/Tus tarjetas|Entradas ·|Salidas ·|Consumos ·|Requiere tu atención|Próximo pago|Sin movimientos en esta cuenta/),
+    ).toHaveCount(0)
+  })
+
+  test('editor de cuentas en inglés: pestañas, campos y acabados', async ({ page }) => {
+    await signIn(page)
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    // "Nómina" (savings) comes from 01; the cards are created by later specs.
+    const accountId = sql(`select id from accounts where user_id = '${userId}' and name = 'Nómina'`)
+    await page.goto(`/accounts?accountId=${accountId}`)
+    await page.getByRole('button', { name: 'Open account Nómina' }).click()
+    const editor = page.getByRole('dialog', { name: 'Edit account' })
+    await expect(editor).toBeVisible()
+    await expect(editor.getByRole('tab', { name: 'Details' })).toBeVisible()
+    await expect(editor.getByLabel('Card name')).toBeVisible()
+    await expect(editor.getByLabel('Current balance')).toBeVisible()
+    await expect(editor.getByText('Include in capital')).toBeVisible()
+    await expect(editor.getByRole('button', { name: 'Save changes' })).toBeVisible()
+    await editor.getByRole('tab', { name: 'Finish' }).click()
+    // The option itself: the hint under the card repeats it when the card already has that finish
+    // (06 leaves "Nómina" metallic in a full run).
+    await expect(editor.getByRole('button', { name: /^Metallic/ })).toContainText('Preview · after 30 days with us')
+    await expect(
+      editor.getByText(/Nombre de la tarjeta|Guardar cambios|Día de corte|Acabado|Vista previa/),
+    ).toHaveCount(0)
+  })
+
+  test('Movimientos en inglés: filtros, calendario y lista', async ({ page }) => {
+    await signIn(page)
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    await page.goto('/transactions')
+    const list = page.getByRole('region', { name: 'Transaction list' })
+    await expect(list).toBeVisible()
+    await list.getByRole('button', { name: /^Filters/ }).click()
+    await expect(list.getByRole('radiogroup', { name: 'Filter by transaction type' }).getByRole('radio', { name: 'Income' })).toBeVisible()
+    await list.getByRole('button', { name: 'Filter by date range' }).click()
+    await expect(page.getByRole('dialog', { name: 'Date picker' }).getByRole('button', { name: 'This month' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByText(/Filtros|Rango de fechas|Ingresos|Este mes|Aún no hay movimientos|Página/)).toHaveCount(0)
+  })
+
+  test('formulario de movimiento en inglés: tipos, campos, desglose y botones', async ({ page }) => {
+    await signIn(page)
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    await page.getByRole('button', { name: 'Add transaction' }).filter({ visible: true }).first().click()
+    const form = page.getByRole('dialog', { name: 'New transaction' })
+    await expect(form).toBeVisible()
+    await expect(form.getByRole('radiogroup', { name: 'Transaction type' }).getByRole('radio', { name: 'Money out' })).toBeVisible()
+    await expect(form.getByRole('combobox', { name: 'Select account...' })).toBeVisible()
+    await form.getByRole('button', { name: 'Split receipt' }).click()
+    await expect(form.getByText('Receipt breakdown')).toBeVisible()
+    await expect(form.getByRole('button', { name: 'Add item' })).toBeVisible()
+    await expect(form.getByLabel('Item name').first()).toBeVisible()
+    await expect(form.getByText(/Salida|Importe|Desglosar|Añadir ítem|Registrar movimiento|Etiquetas|Fecha/)).toHaveCount(0)
+    await form.getByRole('button', { name: 'Close' }).first().click()
+    await expect(form).toBeHidden()
+  })
+
   test('en otro navegador (sin cookie) arranca en el idioma del perfil', async ({ browser }) => {
     const context = await browser.newContext({ locale: 'es-DO' })
     const page = await context.newPage()
@@ -69,6 +138,7 @@ test.describe.serial('Idioma de la app', () => {
 
   test('vuelvo a Español: todo vuelve', async ({ page }) => {
     await signIn(page)
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
     await page.goto('/settings')
     await page.getByRole('tab', { name: 'Profile' }).click()
     await page.getByRole('radiogroup', { name: 'Choose language' }).getByRole('radio', { name: 'Español' }).click()

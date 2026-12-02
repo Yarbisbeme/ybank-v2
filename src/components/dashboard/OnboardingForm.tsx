@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { ArrowLeft, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
 import type { CurrencyCode } from '@/types';
@@ -26,6 +27,7 @@ export default function OnboardingForm({
   defaultName,
   institutions,
 }: OnboardingFormProps) {
+  const t = useTranslations('onboarding');
   const [step, setStep] = useState(initialStep);
   const [loading, setLoading] = useState(false);
 
@@ -38,6 +40,7 @@ export default function OnboardingForm({
     initialBalance: '',
   });
 
+  const tf = useTranslations('feedback.onboarding');
   const handleNext = () => setStep((prev) => prev + 1);
   const handleBack = () => setStep((prev) => prev - 1);
 
@@ -60,7 +63,7 @@ export default function OnboardingForm({
       });
 
       if (result.success) {
-        toast.success('Cuenta configurada');
+        toast.success(tf('done'));
         window.location.href = '/dashboard';
         return;
       }
@@ -69,7 +72,7 @@ export default function OnboardingForm({
       if (error instanceof Error) {
         toast.error(error.message);
       } else {
-        toast.error('Error al completar la configuración.');
+        toast.error(tf('failed'));
       }
     }
     setLoading(false);
@@ -78,7 +81,7 @@ export default function OnboardingForm({
   return (
     <div className="rounded-panel border border-line bg-surface p-6 sm:p-8 flex flex-col gap-6">
       <div className="flex items-center justify-between gap-3">
-        <span className="label text-ink-2 tabular-nums">Paso {step} de 4</span>
+        <span className="label text-ink-2 tabular-nums">{t('step', { step, total: 4 })}</span>
         <div className="flex items-center gap-1.5" aria-hidden="true">
           {[1, 2, 3, 4].map((s) => (
             <span
@@ -99,17 +102,17 @@ export default function OnboardingForm({
       {step === 1 ? (
         <div className="flex flex-col gap-5">
           <div>
-            <h2 className="title text-ink">Tu nombre</h2>
+            <h2 className="title text-ink">{t('name.title')}</h2>
             <p className="small text-ink-2 mt-1">
-              Así te saludaremos en tu panel principal.
+              {t('name.body')}
             </p>
           </div>
 
-          <Field label="Nombre completo" htmlFor="fullName" required>
+          <Field label={t('name.label')} htmlFor="fullName" required>
             <TextInput
               id="fullName"
               value={formData.fullName}
-              placeholder="¿Cómo te llamas?"
+              placeholder={t('name.placeholder')}
               onChange={(e) =>
                 setFormData((prev) => ({ ...prev, fullName: e.target.value }))
               }
@@ -124,7 +127,7 @@ export default function OnboardingForm({
             rightIcon={<ArrowRight size={16} strokeWidth={2} />}
             onClick={handleNext}
           >
-            Continuar
+            {t('next')}
           </Button>
         </div>
       ) : null}
@@ -132,23 +135,23 @@ export default function OnboardingForm({
       {step === 2 ? (
         <div className="flex flex-col gap-5">
           <div>
-            <h2 className="title text-ink">Tu contraseña</h2>
+            <h2 className="title text-ink">{t('password.title')}</h2>
             <p className="small text-ink-2 mt-1">
-              También podrás entrar con tu correo y contraseña.
+              {t('password.body')}
             </p>
           </div>
 
           <Field
-            label="Contraseña"
+            label={t('password.label')}
             htmlFor="password"
-            hint="Debe tener al menos 6 caracteres."
+            hint={t('password.hint')}
             required
           >
             <TextInput
               id="password"
               type="password"
               value={formData.password}
-              placeholder="Mínimo 6 caracteres"
+              placeholder={t('password.placeholder')}
               onChange={(e) =>
                 setFormData((prev) => ({ ...prev, password: e.target.value }))
               }
@@ -159,7 +162,7 @@ export default function OnboardingForm({
             <IconButton
               size="lg"
               variant="surface"
-              aria-label="Paso anterior"
+              aria-label={t('back')}
               onClick={handleBack}
             >
               <ArrowLeft size={18} strokeWidth={2} />
@@ -173,7 +176,7 @@ export default function OnboardingForm({
               rightIcon={<ArrowRight size={16} strokeWidth={2} />}
               onClick={handleNext}
             >
-              Continuar
+              {t('next')}
             </Button>
           </div>
         </div>
@@ -182,14 +185,14 @@ export default function OnboardingForm({
       {step === 3 ? (
         <div className="flex flex-col gap-5">
           <div>
-            <h2 className="title text-ink">Tu primera cuenta</h2>
+            <h2 className="title text-ink">{t('account.title')}</h2>
             <p className="small text-ink-2 mt-1">
-              Elige tu banco principal y su saldo actual.
+              {t('account.body')}
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Field label="Institución" htmlFor="institution" required>
+            <Field label={t('account.institution')} htmlFor="institution" required>
               <select
                 id="institution"
                 value={formData.institutionId}
@@ -202,7 +205,7 @@ export default function OnboardingForm({
                 className="h-10 w-full rounded-control border border-line-strong bg-surface px-3 body text-ink focus:border-action focus:outline-none"
               >
                 <option value="" disabled>
-                  Banco...
+                  {t('account.bankPlaceholder')}
                 </option>
                 {institutions.map((inst) => (
                   <option key={inst.id} value={inst.id}>
@@ -212,11 +215,11 @@ export default function OnboardingForm({
               </select>
             </Field>
 
-            <Field label="Nombre de la cuenta" htmlFor="accountName" required>
+            <Field label={t('account.name')} htmlFor="accountName" required>
               <TextInput
                 id="accountName"
                 value={formData.accountName}
-                placeholder="Ej. Nómina"
+                placeholder={t('account.namePlaceholder')}
                 onChange={(e) =>
                   setFormData((prev) => ({
                     ...prev,
@@ -227,7 +230,7 @@ export default function OnboardingForm({
             </Field>
           </div>
 
-          <Field label="Saldo inicial" htmlFor="initialBalance">
+          <Field label={t('account.balance')} htmlFor="initialBalance">
             <AmountInput
               id="initialBalance"
               size="lg"
@@ -244,7 +247,7 @@ export default function OnboardingForm({
             <IconButton
               size="lg"
               variant="surface"
-              aria-label="Paso anterior"
+              aria-label={t('back')}
               onClick={handleBack}
             >
               <ArrowLeft size={18} strokeWidth={2} />
@@ -258,7 +261,7 @@ export default function OnboardingForm({
               rightIcon={<ArrowRight size={16} strokeWidth={2} />}
               onClick={handleNext}
             >
-              Guardar cuenta
+              {t('account.save')}
             </Button>
           </div>
         </div>
@@ -267,13 +270,13 @@ export default function OnboardingForm({
       {step === 4 ? (
         <div className="flex flex-col gap-5">
           <div>
-            <h2 className="title text-ink">Moneda principal</h2>
+            <h2 className="title text-ink">{t('currency.title')}</h2>
             <p className="small text-ink-2 mt-1">
-              Usaremos esta moneda para resumir tu balance total.
+              {t('currency.body')}
             </p>
           </div>
 
-          <Field label="Moneda" htmlFor="currency">
+          <Field label={t('currency.label')} htmlFor="currency">
             <select
               id="currency"
               value={formData.currency}
@@ -286,8 +289,8 @@ export default function OnboardingForm({
               }
               className="h-10 w-full rounded-control border border-line-strong bg-surface px-3 body text-ink focus:border-action focus:outline-none disabled:opacity-50"
             >
-              <option value="DOP">DOP — Peso dominicano</option>
-              <option value="USD">USD — Dólar estadounidense</option>
+              <option value="DOP">{t('currency.dop')}</option>
+              <option value="USD">{t('currency.usd')}</option>
             </select>
           </Field>
 
@@ -295,7 +298,7 @@ export default function OnboardingForm({
             <IconButton
               size="lg"
               variant="surface"
-              aria-label="Paso anterior"
+              aria-label={t('back')}
               disabled={loading}
               onClick={handleBack}
             >
@@ -307,13 +310,13 @@ export default function OnboardingForm({
               size="lg"
               fullWidth
               loading={loading}
-              loadingLabel="Guardando..."
+              loadingLabel={t('currency.saving')}
               leftIcon={<CheckCircle2 size={16} strokeWidth={2} />}
               onClick={() => {
                 void handleSubmit();
               }}
             >
-              Entrar a YBank
+              {t('currency.enter')}
             </Button>
           </div>
         </div>

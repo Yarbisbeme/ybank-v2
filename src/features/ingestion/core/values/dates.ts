@@ -63,6 +63,8 @@ export function parseTime(text: string): string | null {
   if (!m) return null
   let h = Number(m[1])
   const min = Number(m[2])
+  // Banreservas writes a 24 h time with a redundant suffix ("18:04 PM"): that hour is unambiguous.
+  if (m[3] === 'pm' && h > 12 && h <= 23) return `${pad(h)}:${pad(min)}`
   if (m[3]) {
     if (h < 1 || h > 12) return null
     if (m[3] === 'pm' && h !== 12) h += 12

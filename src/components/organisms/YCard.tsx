@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import Image from 'next/image';
 import { Star } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -13,7 +14,7 @@ import {
   CARD_METAL_HEX,
   YMARK_BIG_PATH,
   YMARK_SMALL_PATH,
-  getAccountTypeLabel,
+  accountTypeKey,
   getCardBackgroundStyle,
   getCardHoloStyle,
   getCardInkHex,
@@ -121,7 +122,9 @@ export function YCard(props: YCardProps) {
     finish === 'metal' ? CARD_METAL_HEX : resolveCardHex(color);
   const textTone = getCardTextTone(effectiveHex);
   const inkColor = getCardInkHex(color, finish);
-  const typeLabel = getAccountTypeLabel(accountType);
+  const t = useTranslations('cards');
+  const tAccounts = useTranslations('accounts');
+  const typeLabel = tAccounts(`types.${accountTypeKey(accountType)}`);
   const face = cardFace(accountType, Number(balance), creditLimit);
 
   const inkClass = textTone === 'dark' ? 'text-lime-ink' : 'text-white';
@@ -242,7 +245,7 @@ export function YCard(props: YCardProps) {
           <button
             type="button"
             onClick={onClick}
-            aria-label={`Abrir cuenta ${name}`}
+            aria-label={t('open', { name })}
             className="y2-card-hit absolute inset-0 z-10 rounded-card cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
           />
         ) : null}
@@ -274,8 +277,8 @@ export function YCard(props: YCardProps) {
                 variant="ghost"
                 aria-label={
                   isFavorite
-                    ? `Quitar ${name} de favoritas`
-                    : `Marcar ${name} como favorita`
+                    ? t('favoriteRemove', { name })
+                    : t('favoriteAdd', { name })
                 }
                 aria-pressed={isFavorite}
                 onClick={(e) => {
@@ -341,6 +344,7 @@ const SECONDARY_CURRENCY: CurrencyCode = 'USD';
  * never part of "available" (doc 09 §2).
  */
 function CreditFaceAmounts({ face, mutedInkClass }: { face: CreditFace; mutedInkClass: string }) {
+  const t = useTranslations('cards');
   const currency = face.currency as CurrencyCode;
   const debts = [
     face.debtPrimary > 0 ? formatMoney(face.debtPrimary, { currency }) : null,
@@ -355,13 +359,13 @@ function CreditFaceAmounts({ face, mutedInkClass }: { face: CreditFace; mutedInk
 
   const lead =
     face.kind === 'available'
-      ? { label: 'Disponible ≈', value: face.available, currency }
-      : { label: 'Debes', value: face.debtPrimary, currency };
+      ? { label: t('available'), value: face.available, currency }
+      : { label: t('owe'), value: face.debtPrimary, currency };
   const detail =
     face.kind === 'available'
       ? debts.length > 0
-        ? `Debes ${debts.join(' · ')}`
-        : 'Sin deuda'
+        ? t('oweList', { amounts: debts.join(' · ') })
+        : t('noDebt')
       : face.hasSecondary && face.debtSecondary > 0
         ? `+ ${formatMoney(face.debtSecondary, { currency: SECONDARY_CURRENCY })}`
         : null;
@@ -372,7 +376,7 @@ function CreditFaceAmounts({ face, mutedInkClass }: { face: CreditFace; mutedInk
       <Money value={lead.value} currency={lead.currency} size="card" className="text-inherit block truncate" />
       {detail ? <span className={cn('nav truncate', mutedInkClass)}>{detail}</span> : null}
       {favors.length > 0 ? (
-        <span className={cn('nav truncate', mutedInkClass)}>A favor {favors.join(' · ')}</span>
+        <span className={cn('nav truncate', mutedInkClass)}>{t('inFavor', { amounts: favors.join(' · ') })}</span>
       ) : null}
     </div>
   );

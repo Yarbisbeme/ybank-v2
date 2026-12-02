@@ -11,6 +11,7 @@ una decisión nueva, se agrega aquí (fecha, decisión, por qué).
 | 2026-11 | **Sin count-up** en saldos | Mostraba 180 → 0 → 180 al ir de Inicio a una cuenta |
 | 2026-11 | Cambio entre páginas suave, no abrupto (View Transitions) | El salto se sentía brusco |
 | 2026-11 | La tarjeta "vuela" entre Inicio y Cuentas (en ambos sentidos) | Continuidad: es el mismo objeto |
+| 2026-12-01 | **Ir a Cuentas desde el menú no hace volar ninguna tarjeta.** Solo vuela la tarjeta que se tocó (y la que vuelve) | Tocar una tarjeta es abrir ese objeto; el menú solo navega: animar una tarjeta que no tocaste es animar una presencia (spec `09`) |
 | 2026-11 | Listas: filas que entran escalonadas, resaltado del movimiento nuevo, colapso al borrar; pulsación al 97 % en ambas pantallas | Aprobado en el Preview |
 | 2026-11 | Efecto en intensidad **media** | La sutil no se notaba en el Preview |
 | 2026-11 | Inspeccionar tarjeta en móvil: mantener pulsado, se agranda, se inclina con el dedo, se queda hasta tocar; tamaños y contenido no cambian; movimiento no mecánico | Historia de usuario del dueño y sus correcciones |
@@ -21,6 +22,8 @@ una decisión nueva, se agrega aquí (fecha, decisión, por qué).
 |---|---|---|
 | 2026-11 | Un solo componente de tarjetas (`CardStack`) en Inicio y Cuentas | Antes se veían distintas |
 | 2026-11 | La raíz `/` es la portada pública; con sesión redirige a `/dashboard` | Portfolio público |
+| 2026-11-30 | Buzón global (`InboxSheet`) con pila de recibos deslizable, notas full-bleed con `Deshacer` (2.8s) y `YMark` animado al llegar a cero, en vez de una 5ta pestaña o lista de cajas | Evita recargar la barra móvil, evita clones de Movimientos y quita el miedo a que los correos ya movieron saldo |
+| 2026-12-01 | Cabecera móvil de Inicio (1A): una fila con el Ícono de app oficial (`#1F4BFF` + `Y` blanca en claro, `#0E0E10` + `#7C9BFF` en oscuro) ejecutando el `brote` canónico de dos hojas al abrir antes de quedar estático + saludo + búsqueda + buzón, ocultando tema, fecha y avatar móvil; `Tabs` móviles (2A) con `shrink-0`, rail full-bleed con fade derecho y `Correos` corto | Libera altura arriba manteniendo peso visual equilibrado, alinea el lockup/brote/favicon/PWA 1:1 con `Logo · la Y pulida`, y evita que las pestañas colapsen entre sí |
 | 2026-11 | Portada en **escenas** con el lenguaje visual de la app, frases cortas, tarjetas con curvas | La primera versión era sosa |
 | 2026-11 | Dejar `hojas` como forma por defecto en la app → `curve` (respetando las elegidas) | El patrón de logos recarga |
 | 2026-11 | Fuentes autoalojadas | Los builds fallaban al descargarlas |

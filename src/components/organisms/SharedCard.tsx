@@ -13,8 +13,9 @@ export function sharedCardName(accountId: string): string {
  * named card leaving the old screen with one of the same name entering the new
  * screen and morphs it; without a name, or without a partner, nothing animates.
  *
- * The boundary is always rendered (only the name toggles) so marking a card does
- * not remount it.
+ * Mount `<ViewTransition>` only while `accountId` is active and key by `name`:
+ * React 19 only untracks named ViewTransitions on unmount/hide, not when `name`
+ * changes in place to `undefined` or another account id.
  */
 export function SharedCard({
   accountId,
@@ -24,9 +25,15 @@ export function SharedCard({
   accountId: string | null;
   children: React.ReactNode;
 }) {
+  if (!accountId) {
+    return <>{children}</>;
+  }
+
+  const name = sharedCardName(accountId);
   return (
     <ViewTransition
-      name={accountId ? sharedCardName(accountId) : undefined}
+      key={name}
+      name={name}
       share="y2-card-share"
       default="none"
     >

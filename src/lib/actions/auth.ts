@@ -2,11 +2,14 @@
 
 import { redirect } from 'next/navigation';
 import { createSupabaseClient } from '../supabase/createServerClient';
-import { signUpSchema, loginSchema, completeOnboardingSchema, getFirstError } from '@/lib/validation';
+import { signUpSchema, loginSchema, completeOnboardingSchema } from '@/lib/validation';
+import { failure } from '@/i18n/action-errors';
+import { authErrorRef, dbErrorRef, errorRef, zodErrorRef } from '@/shared/i18n/errors';
 import { publicEnv } from '@/shared/config/env';
 import { PROFILE_COLUMNS } from '@/lib/profile-columns';
 import { headers } from 'next/headers';
 import { resolveOrigin } from '@/shared/config/origin';
+import { getLocale } from 'next-intl/server';
 
 /** Auth redirects must return to the site the user is on (prod, preview or local). */
 async function authCallbackUrl(): Promise<string> {
@@ -15,7 +18,7 @@ async function authCallbackUrl(): Promise<string> {
 
 export async function signUpWithEmail(input: { email: string; password: string; fullName: string }) {
   const parsed = signUpSchema.safeParse(input)
-  if (!parsed.success) return { success: false, error: getFirstError(parsed.error) }
+  if (!parsed.success) return failure(zodErrorRef(parsed.error))
 
   const { email, password, fullName } = parsed.data
   const supabase = await createSupabaseClient();
@@ -31,11 +34,11 @@ export async function signUpWithEmail(input: { email: string; password: string; 
     },
   });
 
-  if (error) return { success: false, error: error.message };
+  if (error) return failure(authErrorRef(error));
 
   const needsEmailConfirmation = !data.session;
   return {
-    success: true,
+    success: true as const,
     user: JSON.parse(JSON.stringify(data.user)),
     needsEmailConfirmation
   }
@@ -43,7 +46,7 @@ export async function signUpWithEmail(input: { email: string; password: string; 
 
 export async function loginWithEmail(input: { email: string; password: string }) {
   const parsed = loginSchema.safeParse(input)
-  if (!parsed.success) return { success: false, error: getFirstError(parsed.error) }
+  if (!parsed.success) return failure(zodErrorRef(parsed.error))
 
   const { email, password } = parsed.data
   const supabase = await createSupabaseClient();
@@ -53,8 +56,8 @@ export async function loginWithEmail(input: { email: string; password: string })
     password,
   });
 
-  if (error) return { success: false, error: error.message };
-  return { success: true };
+  if (error) return failure(authErrorRef(error));
+  return { success: true as const };
 }
 
 // Login only (openid/email/profile). No Gmail scopes: they are "restricted" and would
@@ -79,13 +82,13 @@ export async function signInWithGoogle() {
 // profile in one transaction. A retry after success returns the existing account.
 export async function completeOnboarding(input: unknown) {
   const parsed = completeOnboardingSchema.safeParse(input)
-  if (!parsed.success) return { success: false, error: getFirstError(parsed.error) }
+  if (!parsed.success) return failure(zodErrorRef(parsed.error))
 
   const formData = parsed.data
   const supabase = await createSupabaseClient();
   const { data: { user } } = await supabase.auth.getUser();
 
-  if (!user) return { success: false, error: "Sesión no encontrada" };
+  if (!user) return failure(errorRef('auth.session_missing'));
 
   const isGoogleUser = user.app_metadata?.provider === 'google';
 
@@ -93,10 +96,11 @@ export async function completeOnboarding(input: unknown) {
     const { error: pwdError } = await supabase.auth.updateUser({ password: formData.password });
     // A retry sends the password that is already set: that is not an error.
     if (pwdError && pwdError.code !== 'same_password') {
-      return { success: false, error: `Error de seguridad: ${pwdError.message}` };
+      const known = authErrorRef(pwdError);
+      return failure(known.key ? known : errorRef('auth.password_failed', { message: pwdError.message }));
     }
   } else if (isGoogleUser) {
-    return { success: false, error: "Los usuarios de Google deben establecer una contraseña." };
+    return failure(errorRef('auth.google_needs_password'));
   }
 
   const { data: accountId, error } = await supabase.rpc('complete_onboarding', {
@@ -106,18 +110,21 @@ export async function completeOnboarding(input: unknown) {
       account_name: formData.accountName,
       institution_id: formData.institutionId,
       initial_balance: formData.initialBalance,
+      // The language the person was using while signing up (cookie or browser); the DB keeps
+      // 'es' or 'en' and ignores anything else.
+      language: await getLocale(),
     },
   });
-  if (error) return { success: false, error: error.message };
+  if (error) return failure(dbErrorRef(error));
 
   const { data: profileData, error: profileError } = await supabase
     .from('profiles')
     .select(PROFILE_COLUMNS)
     .eq('id', user.id)
     .single();
-  if (profileError) return { success: false, error: profileError.message };
+  if (profileError) return failure(dbErrorRef(profileError));
 
-  return { success: true, data: { ...profileData, primary_account_id: accountId } };
+  return { success: true as const, data: { ...profileData, primary_account_id: accountId } };
 }
 
 export async function signOut() {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { resolveMovePresentation, type MoveRowData } from './move-row';
 
 describe('resolveMovePresentation', () => {
-  it('formats expense with ink tone, negative sign, local date, and item count (U2)', () => {
+  it('expense: ink tone, negative sign, local date and item count as data, not words (U2)', () => {
     const tx: MoveRowData = {
       id: 'tx-1',
       type: 'expense',
@@ -23,9 +23,9 @@ describe('resolveMovePresentation', () => {
     expect(result.tone).toBe('expense');
     expect(result.sign).toBe('negative');
     expect(result.displayAmount).toBe(2450);
-    expect(result.itemCountLabel).toBe('2 ítems');
-    expect(result.subtitle).toBe('Alimentación');
-    expect(result.formattedDate).toMatch(/^25 nov/i);
+    expect(result.itemCount).toBe(2);
+    expect(result.subtitle).toEqual({ key: 'category', name: 'Alimentación' });
+    expect(result.isoDate).toBe('2026-11-25');
   });
 
   it('handles incoming vs outgoing transfers by activeAccountId', () => {
@@ -46,7 +46,7 @@ describe('resolveMovePresentation', () => {
     expect(outgoing.displayType).toBe('expense');
     expect(outgoing.displayAmount).toBe(6000);
     expect(outgoing.displayCurrency).toBe('DOP');
-    expect(outgoing.subtitle).toBe('Hacia Cuenta USD');
+    expect(outgoing.subtitle).toEqual({ key: 'to', name: 'Cuenta USD' });
 
     const incoming = resolveMovePresentation(transfer, 'acc-usd');
     expect(incoming.displayType).toBe('income');
@@ -54,7 +54,7 @@ describe('resolveMovePresentation', () => {
     expect(incoming.tone).toBe('income');
     expect(incoming.displayAmount).toBe(100);
     expect(incoming.displayCurrency).toBe('USD');
-    expect(incoming.subtitle).toBe('Desde Cuenta DOP');
+    expect(incoming.subtitle).toEqual({ key: 'from', name: 'Cuenta DOP' });
   });
 
   it('treats split children as expenses without sub-items', () => {
@@ -72,10 +72,10 @@ describe('resolveMovePresentation', () => {
     const result = resolveMovePresentation(child, 'acc-1');
     expect(result.displayType).toBe('expense');
     expect(result.items).toHaveLength(0);
-    expect(result.itemCountLabel).toBeNull();
+    expect(result.itemCount).toBe(0);
   });
 
-  it('appends account name to non-transfer subtitle when showAccountName is enabled', () => {
+  it('gives the account name apart when showAccountName is enabled (not for transfers)', () => {
     const expense: MoveRowData = {
       id: 'tx-4',
       type: 'expense',
@@ -87,9 +87,23 @@ describe('resolveMovePresentation', () => {
       account: { name: 'Visa BHD', currency: 'DOP' },
     };
 
+    const withAccount = resolveMovePresentation(expense, null, { showAccountName: true });
+    expect(withAccount.subtitle).toEqual({ key: 'category', name: 'Supermercado' });
+    expect(withAccount.accountSuffix).toBe('Visa BHD');
+    expect(resolveMovePresentation(expense, null).accountSuffix).toBeNull();
+  });
+
+  it('names the kind of move with a key when there is no category', () => {
+    const base = { id: 'tx-5', description: 'X', date: '2026-11-28', amount: 10, account_id: 'acc-1' };
+    expect(resolveMovePresentation({ ...base, type: 'expense' }, null).subtitle).toEqual({ key: 'movement' });
+    // T8 (doc 07): an uncategorised income used to read "TRANSFERENCIA".
+    expect(resolveMovePresentation({ ...base, type: 'income' }, null).subtitle).toEqual({ key: 'movement' });
     expect(
-      resolveMovePresentation(expense, null, { showAccountName: true })
-        .subtitle,
-    ).toBe('Supermercado — Visa BHD');
+      resolveMovePresentation({ ...base, type: 'expense', items: [{ id: 'i', name: 'A', unit_price: 10 }] }, null).subtitle,
+    ).toEqual({ key: 'split' });
+    expect(resolveMovePresentation({ ...base, type: 'transfer' }, null).subtitle).toEqual({ key: 'transfer' });
+    expect(
+      resolveMovePresentation({ ...base, type: 'transfer', transfer_to_account_id: 'acc-1', account_id: 'acc-2' }, 'acc-1').subtitle,
+    ).toEqual({ key: 'from', name: null });
   });
 });

@@ -1,6 +1,9 @@
 'use client';
 
+import { useLocale, useTranslations } from 'next-intl';
 import type { EditCreateAccount } from '@/types';
+import { INTL_LOCALE } from '@/shared/i18n/catalogs';
+import type { Locale } from '@/shared/i18n/locales';
 import { Field, TextInput } from '@/components/molecules';
 
 export interface AccountDetailsPanelProps {
@@ -15,6 +18,8 @@ export default function AccountDetailsPanel({
   onChange,
   isEditing,
 }: AccountDetailsPanelProps) {
+  const t = useTranslations('accountForm');
+  const locale = useLocale() as Locale;
   const isCreditCard = data.type === 'credit_card';
 
   const dayFrom = (raw: string): number | null => {
@@ -31,27 +36,27 @@ export default function AccountDetailsPanel({
       {isCreditCard ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {/* The limit lives next to the available balance in the main form. */}
-          <Field label="Día de corte (1–31)" htmlFor="acc-cutoff-day">
+          <Field label={t('cutoffDay')} htmlFor="acc-cutoff-day">
             <TextInput
               id="acc-cutoff-day"
               inputMode="numeric"
               maxLength={2}
               value={data.cutoff_day ? String(data.cutoff_day) : ''}
-              placeholder="Ej. 15"
+              placeholder={t('cutoffPlaceholder')}
               onChange={(e) => onChange({ cutoff_day: dayFrom(e.target.value) })}
             />
           </Field>
           <Field
-            label="Día límite de pago (1–31)"
+            label={t('payoffDay')}
             htmlFor="acc-payoff-day"
-            hint="El mismo cada mes. Con el corte, te avisamos cuándo pagar."
+            hint={t('payoffHint')}
           >
             <TextInput
               id="acc-payoff-day"
               inputMode="numeric"
               maxLength={2}
               value={data.payoff_day ? String(data.payoff_day) : ''}
-              placeholder="Ej. 5"
+              placeholder={t('payoffPlaceholder')}
               onChange={(e) => onChange({ payoff_day: dayFrom(e.target.value) })}
             />
           </Field>
@@ -61,15 +66,15 @@ export default function AccountDetailsPanel({
       {isEditing && data.created_at && data.updated_at ? (
         <div className="grid grid-cols-2 gap-4 border-t border-line pt-3">
           <div>
-            <p className="nav text-ink-2">Creada</p>
+            <p className="nav text-ink-2">{t('created')}</p>
             <p className="small text-ink tabular-nums">
-              {new Date(data.created_at).toLocaleDateString('es-DO')}
+              {new Date(data.created_at).toLocaleDateString(INTL_LOCALE[locale])}
             </p>
           </div>
           <div>
-            <p className="nav text-ink-2">Actualizada</p>
+            <p className="nav text-ink-2">{t('updated')}</p>
             <p className="small text-ink tabular-nums">
-              {new Date(data.updated_at).toLocaleDateString('es-DO')}
+              {new Date(data.updated_at).toLocaleDateString(INTL_LOCALE[locale])}
             </p>
           </div>
         </div>

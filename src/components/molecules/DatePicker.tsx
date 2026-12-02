@@ -14,7 +14,10 @@ import {
   startOfWeek,
   subMonths,
 } from 'date-fns';
-import { es } from 'date-fns/locale';
+import { useLocale, useTranslations } from 'next-intl';
+import { INTL_LOCALE } from '@/shared/i18n/catalogs';
+import { shortDate } from '@/shared/i18n/format';
+import type { Locale } from '@/shared/i18n/locales';
 import { cn } from '@/lib/utils';
 import { IconButton } from '@/components/atoms';
 import {
@@ -42,15 +45,11 @@ export interface DatePickerProps {
   className?: string;
 }
 
-const WEEKDAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
-
-function formatDisplayDate(iso: string): string {
-  const parsed = parseLocalDate(iso);
-  if (!parsed) {
-    return iso;
-  }
-  return format(parsed, 'd MMM yyyy', { locale: es });
-}
+// 2026-11-30 was a Monday: seven days from it give the week's narrow names, Monday first.
+const weekdayNames = (locale: Locale) => {
+  const f = new Intl.DateTimeFormat(INTL_LOCALE[locale], { weekday: 'narrow' });
+  return Array.from({ length: 7 }, (_, i) => f.format(new Date(2026, 10, 30 + i)));
+};
 
 /** Accessible flat local-date calendar picker for single dates or date ranges. */
 export function DatePicker({
@@ -60,7 +59,7 @@ export function DatePicker({
   startDate = null,
   endDate = null,
   onRangeChange,
-  placeholder = 'Elegir fecha',
+  placeholder: placeholderProp,
   disabled = false,
   id,
   'aria-label': ariaLabel,
@@ -69,6 +68,9 @@ export function DatePicker({
   const dialogId = useId();
   const wrapperRef = useRef<HTMLDivElement>(null);
 
+  const tc = useTranslations('common');
+  const locale = useLocale() as Locale;
+  const placeholder = placeholderProp ?? tc('pickDate');
   const [isOpen, setIsOpen] = useState(false);
   const [viewMonth, setViewMonth] = useState<Date>(() => {
     const initial =
@@ -184,6 +186,8 @@ export function DatePicker({
     end: endOfWeek(endOfMonth(viewMonth), { weekStartsOn: 1 }),
   });
 
+  const formatDisplayDate = (iso: string) => shortDate(iso, locale, { withYear: true });
+
   const startParsed = startDate ? parseLocalDate(startDate) : null;
   const endParsed = endDate ? parseLocalDate(endDate) : null;
 
@@ -195,11 +199,11 @@ export function DatePicker({
       : startDate && endDate
         ? `${formatDisplayDate(startDate)} – ${formatDisplayDate(endDate)}`
         : startDate
-          ? `Desde ${formatDisplayDate(startDate)}`
+          ? tc('since', { date: formatDisplayDate(startDate) })
           : placeholder;
 
   const hasValue = mode === 'single' ? Boolean(value) : Boolean(startDate);
-  const monthTitle = format(viewMonth, 'MMMM yyyy', { locale: es });
+  const monthTitle = new Intl.DateTimeFormat(INTL_LOCALE[locale], { month: 'long', year: 'numeric' }).format(viewMonth);
   const capitalizedMonth =
     monthTitle.charAt(0).toUpperCase() + monthTitle.slice(1);
 
@@ -228,12 +232,12 @@ export function DatePicker({
         <div
           id={dialogId}
           role="dialog"
-          aria-label="Selector de fecha"
+          aria-label={tc('datePicker')}
           className="absolute left-0 top-full mt-1.5 flex flex-col sm:flex-row rounded-panel border border-line-strong bg-surface-raised shadow-overlay z-dropdown overflow-hidden"
         >
           <div className="flex flex-row sm:flex-col gap-1 border-b sm:border-b-0 sm:border-r border-line bg-surface-sunk p-2 sm:w-32 overflow-x-auto">
             <PresetButton
-              label="Hoy"
+              label={tc('today')}
               active={isHoyActive}
               onClick={() =>
                 applyPreset(
@@ -243,7 +247,7 @@ export function DatePicker({
               }
             />
             <PresetButton
-              label="Ayer"
+              label={tc('yesterday')}
               active={isAyerActive}
               onClick={() =>
                 applyPreset(
@@ -255,7 +259,7 @@ export function DatePicker({
             {mode === 'range' ? (
               <>
                 <PresetButton
-                  label="Este mes"
+                  label={tc('thisMonth')}
                   active={isEsteMesActive}
                   onClick={() =>
                     applyPreset(
@@ -265,7 +269,7 @@ export function DatePicker({
                   }
                 />
                 <PresetButton
-                  label="Mes pasado"
+                  label={tc('lastMonth')}
                   active={isMesPasadoActive}
                   onClick={() =>
                     applyPreset(
@@ -283,7 +287,7 @@ export function DatePicker({
               <IconButton
                 size="sm"
                 variant="ghost"
-                aria-label="Mes anterior"
+                aria-label={tc('prevMonth')}
                 onClick={() => setViewMonth((m) => subMonths(m, 1))}
               >
                 <ChevronLeft size={16} strokeWidth={2} />
@@ -292,7 +296,7 @@ export function DatePicker({
               <IconButton
                 size="sm"
                 variant="ghost"
-                aria-label="Mes siguiente"
+                aria-label={tc('nextMonth')}
                 onClick={() => setViewMonth((m) => addMonths(m, 1))}
               >
                 <ChevronRight size={16} strokeWidth={2} />
@@ -300,9 +304,9 @@ export function DatePicker({
             </div>
 
             <div className="grid grid-cols-7 gap-1 mb-1">
-              {WEEKDAYS.map((weekday) => (
+              {weekdayNames(locale).map((weekday, index) => (
                 <div
-                  key={weekday}
+                  key={index}
                   className="text-center label text-ink-2 py-1"
                 >
                   {weekday}
@@ -333,7 +337,7 @@ export function DatePicker({
                     key={dayStr}
                     type="button"
                     disabled={!inMonth}
-                    aria-label={format(day, 'd MMMM yyyy', { locale: es })}
+                    aria-label={new Intl.DateTimeFormat(INTL_LOCALE[locale], { day: 'numeric', month: 'long', year: 'numeric' }).format(day)}
                     aria-pressed={isSelected}
                     onClick={() => handleDaySelect(day)}
                     className={cn(

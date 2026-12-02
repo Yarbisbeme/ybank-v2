@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { useTranslations } from 'next-intl';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button, IconButton } from '@/components/atoms';
@@ -19,6 +20,7 @@ export interface SheetProps {
   initialFocusRef?: React.RefObject<HTMLElement | null>;
   children: React.ReactNode;
   footer?: React.ReactNode;
+  bodyClassName?: string;
   className?: string;
 }
 
@@ -27,6 +29,9 @@ const SIZE_CLASSES: Record<SheetSize, string> = {
   md: 'md:max-w-lg',
   lg: 'md:max-w-2xl',
 };
+
+/** Open sheets, oldest first: the last one is on top and owns the keyboard. */
+const openSheets: symbol[] = [];
 
 const FOCUSABLE_SELECTOR = [
   'a[href]',
@@ -51,8 +56,10 @@ export function Sheet({
   initialFocusRef,
   children,
   footer,
+  bodyClassName,
   className,
 }: SheetProps) {
+  const tc = useTranslations('common');
   const titleId = useId();
   const descriptionId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -88,7 +95,15 @@ export function Sheet({
       return;
     }
 
+    // A sheet can open over another (the bank email over the Buzón): only the top one answers
+    // Escape and traps Tab, so Escape closes one sheet at a time and focus stays in the top one.
+    const token = Symbol('sheet');
+    openSheets.push(token);
+
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (openSheets[openSheets.length - 1] !== token) {
+        return;
+      }
       if (event.key === 'Escape') {
         event.preventDefault();
         onCloseRef.current();
@@ -121,7 +136,11 @@ export function Sheet({
     };
 
     document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      const at = openSheets.indexOf(token);
+      if (at !== -1) openSheets.splice(at, 1);
+    };
   }, [open]);
 
   if (!open || typeof document === 'undefined') {
@@ -191,7 +210,7 @@ export function Sheet({
             <IconButton
               variant="ghost"
               size="sm"
-              aria-label="Cerrar"
+              aria-label={tc('close')}
               onClick={onClose}
             >
               <X size={18} strokeWidth={2} />
@@ -202,7 +221,7 @@ export function Sheet({
             <IconButton
               variant="ghost"
               size="sm"
-              aria-label="Cerrar"
+              aria-label={tc('close')}
               onClick={onClose}
             >
               <X size={18} strokeWidth={2} />
@@ -210,7 +229,7 @@ export function Sheet({
           </div>
         )}
 
-        <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
+        <div className={cn('flex-1 overflow-y-auto px-5 py-4', bodyClassName)}>{children}</div>
 
         {footer ? (
           <div className="flex items-center justify-end gap-2 border-t border-line bg-surface px-5 py-3.5 shrink-0">
@@ -242,11 +261,12 @@ export function ConfirmDialog({
   onConfirm,
   title,
   description,
-  confirmLabel = 'Confirmar',
-  cancelLabel = 'Cancelar',
+  confirmLabel,
+  cancelLabel,
   tone = 'primary',
   loading = false,
 }: ConfirmDialogProps) {
+  const tc = useTranslations('common');
   return (
     <Sheet
       open={open}
@@ -256,14 +276,14 @@ export function ConfirmDialog({
       footer={
         <>
           <Button variant="secondary" disabled={loading} onClick={onClose}>
-            {cancelLabel}
+            {cancelLabel ?? tc('cancel')}
           </Button>
           <Button
             variant={tone === 'danger' ? 'danger' : 'primary'}
             loading={loading}
             onClick={onConfirm}
           >
-            {confirmLabel}
+            {confirmLabel ?? tc('confirm')}
           </Button>
         </>
       }

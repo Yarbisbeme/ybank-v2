@@ -21,10 +21,10 @@ describe('completeOnboardingSchema', () => {
     expect(completeOnboardingSchema.safeParse(base).success).toBe(true)
   })
 
-  it('rejects a password shorter than 6 characters with a Spanish message', () => {
+  it('rejects a password shorter than 6 characters with the key of its message (errors.validation)', () => {
     const r = completeOnboardingSchema.safeParse({ ...base, password: '123' })
     expect(r.success).toBe(false)
-    expect(!r.success && r.error.issues[0].message).toMatch(/al menos 6/)
+    expect(!r.success && r.error.issues[0].message).toBe('passwordMin')
   })
 
   it('carries the main account and reads the balance typed as text', () => {
@@ -150,5 +150,19 @@ describe('profileUpdateSchema', () => {
     expect(r.success && r.data.theme_preference).toBe('system')
     const dark = profileUpdateSchema.safeParse({ theme_preference: 'dark' })
     expect(dark.success && dark.data.theme_preference).toBe('dark')
+  })
+})
+
+describe('saveTransactionSchema clientId (offline retries, doc 01 §A.3)', () => {
+  const base = { type: 'expense', amount: 100, date: '2026-12-01', accountId: '6f1c2d3e-4b5a-4c7d-8e9f-0a1b2c3d4e5f' }
+
+  it('accepts the id the app generated for a new movement', () => {
+    const r = saveTransactionSchema.safeParse({ ...base, clientId: '0b8d2c9e-1f3a-4c5b-9d7e-2a4b6c8d0e1f' })
+    expect(r.success && r.data.clientId).toBe('0b8d2c9e-1f3a-4c5b-9d7e-2a4b6c8d0e1f')
+  })
+
+  it('is optional and must be a uuid', () => {
+    expect(saveTransactionSchema.safeParse(base).success).toBe(true)
+    expect(saveTransactionSchema.safeParse({ ...base, clientId: 'abc' }).success).toBe(false)
   })
 })

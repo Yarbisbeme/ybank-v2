@@ -40,6 +40,11 @@ Toda modificación de interfaz en YBank v2 debe seguir estrictamente el sistema 
     - Prohibido usar `text-[7px]–text-[10px]`, `rounded-[Npx]`, `z-[9999]` o colores HEX crudos fuera de `tokens.css` y de las propiedades configurables de la tarjeta del usuario (`YCard`).
 14. **Abuso del punto medio (`·`) como separador genérico:**
     - Evitar encadenar etiquetas, contadores o metadatos con puntos medios por defecto (ej. `"4 tarjetas · Moneda DOP · Activo"`). Reservarlo solo cuando aporte brevedad real en una misma línea técnica (como monto y fecha en una fila densa); en el resto de la interfaz usar redacción natural, jerarquía tipográfica, espacio o columnas separadas.
+15. **Molde genérico único `[tile con icono + título + 2 botones]` para objetos distintos:**
+    - Prohibido encerrar recibos, avisos informativos, cortes y logros dentro de la misma tarjeta repetida. Cada tipo usa su arquetipo visual real (ej. pila de recibos físicos con margen e inclinación, notas planas full-bleed separadas solo por `1px` `--line`, banda teñida con el color de la tarjeta o bloque tinta + `--lime`).
+16. **Banners de alerta apilados sobre listados y modales rojos para acciones benignas:**
+    - Prohibido poner cajas de alerta arriba de un historial empujando el contenido; usar una línea editorial directa sobre `--canvas` conectada a `InboxSheet`.
+    - Prohibido usar `tone="danger"` para descartar avisos que no tocan saldos ni borran dinero; usar acción directa reversible con toast **`Deshacer`** (`2.8s–4s`), reservando `danger` únicamente para pérdida irreversible.
 
 ---
 

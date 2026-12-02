@@ -9,7 +9,7 @@ import { useTheme } from '@teispace/next-themes';
 import { useLocale, useTranslations } from 'next-intl';
 import { INTL_LOCALE } from '@/shared/i18n/catalogs';
 import { Download, Menu, Moon, Search, Sun } from 'lucide-react';
-import type { Account, Category, Tag, Transaction } from '@/types';
+import type { Account, Category, Tag, Transaction, TransactionFormData } from '@/types';
 import { signOut } from '@/lib/actions/auth';
 import { useAccounts, useCategories, useGlobalSearch, useTags } from '@/hooks/useCatalogs';
 import { useFilterStore } from '@/store/useFilterStore';
@@ -25,8 +25,10 @@ import {
   type SidebarUser,
 } from '@/components/organisms';
 import { DataVersionSync } from '@/components/providers/DataVersionSync';
+import InboxSheet from '@/components/Transactions/InboxSheet';
+import { InboxTriggerButton } from '@/components/Transactions/InboxTriggerButton';
 import { PageTransition } from './PageTransition';
-import { LICENSE_LABEL, SOURCE_CODE_LABEL, SOURCE_CODE_URL } from '@/shared/config/app';
+import { LICENSE_LABEL, SOURCE_CODE_URL } from '@/shared/config/app';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -76,6 +78,7 @@ export function DashboardShell({
   const { theme, setTheme } = useTheme();
 
   const isHydrated = useSyncExternalStore(emptySubscribe, () => true, () => false);
+  const [playWelcome, setPlayWelcome] = useState(true);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -91,6 +94,13 @@ export function DashboardShell({
   const accounts = liveAccounts ?? initialData.accounts;
   const categories = liveCategories ?? initialData.categories;
   const tags = liveTags ?? initialData.tags;
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setPlayWelcome(false);
+    }, 950);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -219,7 +229,7 @@ export function DashboardShell({
                   ? 'flex-1 overflow-y-auto overflow-x-hidden px-0 pt-0 pb-24 lg:pb-12 flex flex-col'
                   : isAccounts
                     ? 'flex-1 overflow-y-auto overflow-x-hidden px-5 md:px-6 lg:px-10 pt-0 md:pt-5 lg:pt-6 pb-24 lg:pb-12 flex flex-col'
-                    : 'flex-1 overflow-y-auto overflow-x-hidden px-5 md:px-6 lg:px-10 pt-4 md:pt-5 lg:pt-6 pb-24 lg:pb-12 flex flex-col'
+                    : 'flex-1 overflow-y-auto overflow-x-hidden px-5 md:px-6 lg:px-10 pt-3 md:pt-5 lg:pt-6 pb-24 lg:pb-12 flex flex-col'
               }
             >
               {!showTopHeader ? (
@@ -241,11 +251,11 @@ export function DashboardShell({
                 </div>
               ) : (
               <header
-                className={`y2-vt-header mx-auto mb-3 md:mb-7 ${
+                className={`y2-vt-header mx-auto mb-2 md:mb-7 ${
                   isAccounts ? 'hidden md:flex' : 'flex'
-                } w-full max-w-6xl flex-wrap items-center justify-between gap-4`}
+                } w-full max-w-6xl flex-nowrap items-center justify-between gap-3 md:gap-4`}
               >
-                <div className="flex items-center gap-3 min-w-0">
+                <div className="flex items-center gap-2.5 md:gap-3 min-w-0">
                   <IconButton
                     variant="surface"
                     size="md"
@@ -259,22 +269,33 @@ export function DashboardShell({
                   <Link
                     href="/settings"
                     aria-label={t('header.profileLink')}
-                    className="lg:hidden flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-ink text-canvas label focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+                    className="hidden md:flex lg:hidden h-10 w-10 shrink-0 items-center justify-center rounded-control bg-ink text-canvas label focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
                   >
                     {userInitials}
                   </Link>
 
+                  <span
+                    aria-hidden="true"
+                    className="md:hidden flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-action text-action-ink dark:bg-canvas dark:text-action dark:border dark:border-line-strong"
+                  >
+                    <YMark
+                      size={22}
+                      tone="current"
+                      animation={playWelcome ? 'brote' : 'none'}
+                    />
+                  </span>
+
                     <div className="flex flex-col min-w-0">
-                      <h1 className="title lg:title-l text-ink truncate">
+                      <h1 className="title-s sm:title lg:title-l text-ink truncate">
                         {t('header.greeting', { name: firstName })}
                       </h1>
-                      <p className="small text-ink-2 capitalize truncate">
+                      <p className="hidden md:block small text-ink-2 capitalize truncate">
                         {todayLabel}
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex items-center gap-2 md:gap-2.5 shrink-0">
                     <button
                       type="button"
                       onClick={() => setIsSearchOpen(true)}
@@ -307,6 +328,7 @@ export function DashboardShell({
                             : t('header.themeToDark')
                         }
                         onClick={handleToggleTheme}
+                        className="hidden md:inline-flex"
                       >
                         {theme === 'dark' ? (
                           <Sun size={18} strokeWidth={2} />
@@ -315,6 +337,8 @@ export function DashboardShell({
                         )}
                       </IconButton>
                     ) : null}
+
+                    <InboxTriggerButton />
 
                     <Link
                       href="/settings"
@@ -360,7 +384,7 @@ export function DashboardShell({
             <footer className="mx-auto mt-10 hidden md:flex md:flex-row w-full max-w-6xl items-center justify-between gap-3 border-t border-line pt-5 small text-ink-2">
               <div className="flex items-center gap-2">
                 <YMark size={16} tone="ink" />
-                <span>YBank · Tus finanzas en DOP y USD</span>
+                <span>{t('footer.tagline')}</span>
                 <span aria-hidden="true">·</span>
                 <a
                   href={SOURCE_CODE_URL}
@@ -368,7 +392,7 @@ export function DashboardShell({
                   rel="noopener noreferrer"
                   className="hover:text-ink transition-colors"
                 >
-                  {SOURCE_CODE_LABEL} · {LICENSE_LABEL}
+                  {t('footer.sourceCode')} · {LICENSE_LABEL}
                 </a>
               </div>
 
@@ -425,7 +449,8 @@ export function DashboardShell({
           openModal('transaction', {
             transactionId: tx.id,
             accountId: tx.account_id,
-            initialData: tx,
+            // A search result row carries the fields the form reads (see TransactionModalWrapper).
+            initialData: tx as unknown as TransactionFormData,
           });
         }}
         onSelectCategory={(cat) => {
@@ -439,6 +464,7 @@ export function DashboardShell({
       />
 
       <AppTour />
+      <InboxSheet />
       <DataVersionSync />
     </div>
   );

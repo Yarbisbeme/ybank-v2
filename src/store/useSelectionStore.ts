@@ -1,14 +1,16 @@
 // store/useSelectionStore.ts
 import { create } from 'zustand';
+import type { MoveRowData } from '@/components/organisms/move-row';
 
 interface SelectionState {
   isSelectionMode: boolean;
-  selectedTx: Record<string, any>;
+  selectedTx: Record<string, MoveRowData>;
   totalItemsInView: number; // Para que la barra sepa cuántos items hay en total
   
   setIsSelectionMode: (val: boolean) => void;
-  setSelectedTx: (txs: Record<string, any>) => void;
-  toggleSingleTx: (tx: any) => void;
+  setSelectedTx: (txs: Record<string, MoveRowData>) => void;
+  /** Rows without an id (split children) are never selectable. */
+  toggleSingleTx: (tx: MoveRowData) => void;
   clearSelection: () => void;
   setTotalItemsInView: (total: number) => void;
 }
@@ -23,7 +25,8 @@ export const useSelectionStore = create<SelectionState>((set) => ({
   
   toggleSingleTx: (tx) => set((state) => {
     const next = { ...state.selectedTx };
-    if (next[tx.id]) delete next[tx.id]; 
+    if (!tx.id) return state;
+    if (next[tx.id]) delete next[tx.id];
     else next[tx.id] = tx;
     return { selectedTx: next };
   }),

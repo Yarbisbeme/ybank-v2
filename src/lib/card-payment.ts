@@ -89,12 +89,18 @@ export function nextPaymentView(
   }
 }
 
-export function dueLabel(daysToDue: number): string {
-  if (daysToDue < -1) return `Venció hace ${-daysToDue} días`
-  if (daysToDue === -1) return 'Venció ayer'
-  if (daysToDue === 0) return 'Vence hoy'
-  if (daysToDue === 1) return 'Vence mañana'
-  return `Vence en ${daysToDue} días`
+/** How far the due date is, as a key of accounts.due.* and its days (always positive). */
+export type DueStatus = {
+  key: 'overdue' | 'yesterday' | 'today' | 'tomorrow' | 'inDays'
+  days: number
+}
+
+export function dueStatus(daysToDue: number): DueStatus {
+  if (daysToDue < -1) return { key: 'overdue', days: -daysToDue }
+  if (daysToDue === -1) return { key: 'yesterday', days: 1 }
+  if (daysToDue === 0) return { key: 'today', days: 0 }
+  if (daysToDue === 1) return { key: 'tomorrow', days: 1 }
+  return { key: 'inDays', days: daysToDue }
 }
 
 /** The side Pagar opens on: the one with something left of the statement, pesos first. */
@@ -111,7 +117,6 @@ export const DEFAULT_PAY_OPTION: PayOption = 'statement'
 
 export interface PayOptionView {
   option: PayOption
-  label: string
   /** NULL when unknown or nothing is left: the option cannot be chosen. */
   amount: number | null
 }
@@ -129,8 +134,8 @@ export function payOptions(
   const statement = num(primary ? cycle.pending_primary : cycle.pending_secondary)
   const total = summary ? num(primary ? summary.debt_primary : summary.debt_secondary) : null
   return [
-    { option: 'minimum', label: 'Mínimo', amount: positiveOrNull(minimum) },
-    { option: 'statement', label: 'Al corte', amount: positiveOrNull(statement) },
-    { option: 'total', label: 'Todo', amount: positiveOrNull(total) },
+    { option: 'minimum', amount: positiveOrNull(minimum) },
+    { option: 'statement', amount: positiveOrNull(statement) },
+    { option: 'total', amount: positiveOrNull(total) },
   ]
 }

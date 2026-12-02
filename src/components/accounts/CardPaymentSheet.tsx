@@ -1,7 +1,8 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Button, Money, formatMoney, type CurrencyCode } from '@/components/atoms';
+import { useTranslations } from 'next-intl';
+import { Button, formatMoney, type CurrencyCode } from '@/components/atoms';
 import { AmountInput, Field, SearchSelect, Segmented, TextInput } from '@/components/molecules';
 import { Sheet } from '@/components/organisms';
 import { useAccounts, useProfile, useSaveTransaction } from '@/hooks/useCatalogs';
@@ -48,6 +49,7 @@ function CardPaymentSheetBody({ onClose, card, cycle, summary, currencies }: Car
   const { data: profile } = useProfile();
   const appRate = useYBankStore((s) => s.preferredRate?.rate ?? null);
   const save = useSaveTransaction();
+  const t = useTranslations('pay');
 
   const hasSecondary = Boolean(cycle.secondary_id && currencies.secondary);
   const [side, setSide] = useState<CardSide>(() => defaultPaySide(cycle));
@@ -124,12 +126,12 @@ function CardPaymentSheetBody({ onClose, card, cycle, summary, currencies }: Car
         amount: leaves ?? amount,
         ...(crossCurrency && rate ? { exchangeRate: rate } : {}),
         date: toIsoDate(new Date()),
-        note: `Pago tarjeta ${card.name}`,
+        note: t('note', { name: card.name }),
       });
       onClose();
     } catch (e) {
       // The sheet stays open with what was typed.
-      setError(e instanceof Error ? e.message : 'No se pudo registrar el pago.');
+      setError(e instanceof Error ? e.message : t('error'));
     }
   };
 
@@ -137,16 +139,16 @@ function CardPaymentSheetBody({ onClose, card, cycle, summary, currencies }: Car
     <Sheet
       open
       onClose={onClose}
-      title="Pagar tarjeta"
+      title={t('title')}
       description={card.name}
       size="sm"
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={save.isPending}>
-            Cancelar
+            {t('cancel')}
           </Button>
           <Button onClick={pay} disabled={!canPay} loading={save.isPending}>
-            {amount !== null ? `Pagar ${formatMoney(amount, { currency: sideCurrency })}` : 'Pagar'}
+            {amount !== null ? t('payAmount', { amount: formatMoney(amount, { currency: sideCurrency }) }) : t('pay')}
           </Button>
         </>
       }
@@ -154,29 +156,29 @@ function CardPaymentSheetBody({ onClose, card, cycle, summary, currencies }: Car
       <div className="flex flex-col gap-5">
         {hasSecondary ? (
           <Segmented<CardSide>
-            aria-label="Saldo que pagas"
+            aria-label={t('side')}
             fullWidth
             value={side}
             onChange={changeSide}
             options={[
-              { value: 'primary', label: `Saldo en ${currencies.primary}` },
-              { value: 'secondary', label: `Saldo en ${currencies.secondary}` },
+              { value: 'primary', label: t('sideIn', { currency: currencies.primary }) },
+              { value: 'secondary', label: t('sideIn', { currency: currencies.secondary ?? '' }) },
             ]}
           />
         ) : null}
 
         <div className="flex flex-col gap-3">
           <Segmented<AmountChoice>
-            aria-label="Cuánto pagas"
+            aria-label={t('howMuch')}
             fullWidth
             size="sm"
             value={choice}
             onChange={chooseOption}
-            options={options.map((o) => ({ value: o.option, label: o.label, disabled: o.amount === null }))}
+            options={options.map((o) => ({ value: o.option, label: t(`options.${o.option}`), disabled: o.amount === null }))}
           />
           <AmountInput
             id="pay-amount"
-            aria-label="Monto a pagar"
+            aria-label={t('amount')}
             variant="hero"
             currency={sideCurrency}
             value={amountText}
@@ -188,26 +190,26 @@ function CardPaymentSheetBody({ onClose, card, cycle, summary, currencies }: Car
           />
         </div>
 
-        <Field label="Desde" htmlFor="pay-source" required>
+        <Field label={t('from')} htmlFor="pay-source" required>
           <SearchSelect
             id="pay-source"
             options={sources.map((a) => ({
               id: a.id,
               label: a.name,
-              subLabel: `${a.currency} · ${a.institution?.name || 'Efectivo'}`,
+              subLabel: `${a.currency} · ${a.institution?.name || t('cash')}`,
             }))}
             value={sourceId}
             onChange={setSourceId}
-            placeholder="Elige la cuenta"
-            emptyText="No tienes cuentas para pagar"
+            placeholder={t('chooseAccount')}
+            emptyText={t('noAccounts')}
           />
         </Field>
 
         {crossCurrency && source ? (
           <Field
-            label="Tasa (DOP por USD)"
+            label={t('rate')}
             htmlFor="pay-rate"
-            hint="La del comprobante del banco, si la tienes."
+            hint={t('rateHint')}
             required
           >
             <TextInput
@@ -222,17 +224,13 @@ function CardPaymentSheetBody({ onClose, card, cycle, summary, currencies }: Car
 
         <div className="flex flex-col gap-1 small text-ink-2" aria-live="polite">
           {crossCurrency && leaves !== null && source ? (
-            <span>
-              Sale ≈{' '}
-              <Money value={leaves} currency={source.currency as CurrencyCode} size="small" className="text-ink font-semibold" />{' '}
-              de {source.name}
-            </span>
+            <span>{t.rich('leaves', { amount: formatMoney(leaves, { currency: source.currency as CurrencyCode }), account: source.name, strong: (chunks) => <strong className="text-ink font-semibold tabular-nums">{chunks}</strong> })}</span>
           ) : null}
           {taxKnown ? (
             taxRate ? (
-              <span>Más la comisión DGII ({(taxRate * 100).toFixed(2)} %)</span>
+              <span>{t('taxRate', { rate: (taxRate * 100).toFixed(2) })}</span>
             ) : (
-              <span>Sin comisión DGII</span>
+              <span>{t('noTax')}</span>
             )
           ) : null}
         </div>

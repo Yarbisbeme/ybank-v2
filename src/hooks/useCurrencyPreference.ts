@@ -1,6 +1,7 @@
 'use client';
 
 import { toast } from 'sonner';
+import { useTranslations } from 'next-intl';
 import { useYBankStore } from '@/store/useYBankStore';
 import { useUpdateProfile } from '@/hooks/useCatalogs';
 import type { CurrencyCode } from '@/types';
@@ -15,6 +16,7 @@ export function useCurrencyPreference() {
   const currency = useYBankStore((s) => s.currency);
   const setStoreCurrency = useYBankStore((s) => s.setCurrency);
   const { mutate: updateProfile, isPending } = useUpdateProfile();
+  const t = useTranslations('prefs');
 
   const setCurrency = (next: CurrencyCode, options?: { onSuccess?: () => void }) => {
     if (next === currency) return;
@@ -27,7 +29,7 @@ export function useCurrencyPreference() {
         onError: (error) => {
           // The preference did not change: go back so the screen does not lie about it.
           setStoreCurrency(previous);
-          toast.error(`No se pudo cambiar la moneda: ${error.message}`);
+          toast.error(t('toasts.currencyError', { message: error.message }));
         },
       },
     );
