@@ -27,6 +27,7 @@ const FEATURES = [
   { icon: CreditCard, key: 'credit' },
   { icon: ArrowRightLeft, key: 'tax' },
   { icon: PieChart, key: 'month' },
+  { icon: Mail, key: 'emails' },
 ] as const;
 
 const TRUST = [
@@ -77,9 +78,6 @@ export function LandingTemplate() {
         <section aria-label={t('month.title')}>
           <div className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8 py-16 sm:py-20 grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
             <div className="flex flex-col gap-4">
-              <span className="self-start label rounded-chip border border-line-strong bg-surface px-2.5 py-0.5 text-ink-2">
-                {t('month.example')}
-              </span>
               <h2 className="title-l text-ink">{t('month.title')}</h2>
               <div className="flex flex-col gap-1 pt-2">
                 <Money value={48250} currency="DOP" size="hero" className="whitespace-nowrap" />
@@ -122,15 +120,6 @@ export function LandingTemplate() {
                   <span>{t(`features.${key}`)}</span>
                 </li>
               ))}
-              <li className="border-t border-line pt-4 pb-4 sm:pb-0 flex items-start gap-3 title-s text-ink">
-                <Mail size={20} strokeWidth={2} className="mt-0.5 shrink-0 text-ink-2" aria-hidden />
-                <span className="flex flex-col gap-1.5">
-                  <span className="self-start label rounded-chip border border-line-strong bg-surface px-2 py-0.5 text-ink-2">
-                    {t('features.soon')}
-                  </span>
-                  <span>{t('features.emails')}</span>
-                </span>
-              </li>
             </ul>
           </div>
         </section>

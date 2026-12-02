@@ -53,7 +53,7 @@ export function AuthShell({
         className="flex flex-col items-center justify-center border-t border-line lg:border-t-0 px-6 py-10 sm:px-10 lg:p-12 gap-6 lg:gap-8"
         style={{ backgroundColor: hexToWash(CARD_PALETTE.ultramar, 0.08) }}
       >
-        <div className="w-full max-w-sm flex flex-col items-center gap-3">
+        <div className="w-full max-w-sm">
           <YCard
             name={t('sampleCard')}
             balance={48250}
@@ -66,9 +66,6 @@ export function AuthShell({
             shape="curve"
             className="w-full"
           />
-          <span className="label rounded-chip border border-line-strong bg-surface px-2.5 py-0.5 text-ink-2">
-            {t('example')}
-          </span>
         </div>
 
         <div className="text-center max-w-sm flex flex-col gap-2">

@@ -37,8 +37,8 @@ export function LandingHero() {
       style={{ backgroundColor: hexToWash(active.color, HERO_WASH_ALPHA) }}
       className="transition-colors duration-500"
     >
-      <div className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8 pt-10 pb-14 sm:pt-16 sm:pb-20 grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-6 items-center">
-        <div className="flex flex-col gap-5">
+      <div className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8 pt-10 pb-14 sm:pt-16 sm:pb-20 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+        <div className="lg:col-span-5 flex flex-col gap-5">
           <h1 className="display text-ink">{t('hero.title')}</h1>
           <p className="title-s text-ink max-w-md">
             {t('hero.body')}
@@ -54,24 +54,18 @@ export function LandingHero() {
           </div>
         </div>
 
-        <div className="flex flex-col items-center gap-2">
-          {/* One stack per layout, shown by CSS (as in Cuentas): a width chosen in JS
-              changed after hydration and the cards slid on load. */}
-          <div className="w-full max-w-md md:hidden">
-            <CardStack {...stackProps} />
+        <div className="lg:col-span-7 flex flex-col items-center gap-2">
+          {/* One stack per layout, shown by CSS (as in Cuentas): mobile bleeds edge-to-edge and desktop fits within 7 columns at 310px. */}
+          <div className="w-[calc(100%+2.5rem)] -mx-5 sm:w-[calc(100%+3rem)] sm:-mx-6 md:hidden">
+            <CardStack {...stackProps} cardWidth={290} />
           </div>
-          <div className="w-full max-w-xl hidden md:block">
-            <CardStack {...stackProps} cardWidth={380} />
+          <div className="w-full hidden md:block">
+            <CardStack {...stackProps} cardWidth={310} />
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <span className="label rounded-chip border border-line-strong bg-surface px-2.5 py-0.5 text-ink-2">
-              {t('month.example')}
-            </span>
-            <p className="body text-ink">
-              <span className="hidden [@media(hover:hover)]:inline">{t('hero.swipe')}</span>
-              <span className="[@media(hover:hover)]:hidden">{t('hero.swipeTouch')}</span>
-            </p>
-          </div>
+          <p className="body text-ink text-center">
+            <span className="hidden [@media(hover:hover)]:inline">{t('hero.swipe')}</span>
+            <span className="[@media(hover:hover)]:hidden">{t('hero.swipeTouch')}</span>
+          </p>
         </div>
       </div>
     </section>
