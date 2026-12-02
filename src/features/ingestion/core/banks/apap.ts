@@ -1,10 +1,11 @@
 import { date, defineBank, event, grab, ignored, label, last4, money, sentInRd, subject, time } from './kit.ts'
+import { domainsOf } from './catalog.ts'
 
 // Asociación Popular de Ahorros y Préstamos. Fixtures: __fixtures__/apap.
 const ENDING = /terminad[ao]\s+en\s*\**\s*(\d{4})/i
 const currencyOf = (raw: string | undefined) => (/d[oó]lar|\bUS\b|USD/i.test(raw ?? '') ? 'USD' : 'DOP')
 
-export const apap = defineBank('apap', ['apap.com.do'], [
+export const apap = defineBank('apap', domainsOf('apap'), [
   {
     // Monthly statement (statements.apap.com.do, PDF attached): no single movement to record.
     id: 'account-statement',

@@ -1,8 +1,9 @@
 import { date, defineBank, event, label, last4, money, subject, time } from './kit.ts'
+import { domainsOf } from './catalog.ts'
 
 // Banco BHD. Fixtures: __fixtures__/BHD. Amounts without a currency are in pesos.
 
-export const bhd = defineBank('bhd', ['bhd.com.do', 'bhdleon.com.do'], [
+export const bhd = defineBank('bhd', domainsOf('bhd'), [
   {
     id: 'recurring-service-payment',
     matches: (c) => subject(c, /pago\s+de\s+servicio/i) || /pago\s+de\s+servicio\s+recurrente\s+fue\s+realizado/i.test(c.text),

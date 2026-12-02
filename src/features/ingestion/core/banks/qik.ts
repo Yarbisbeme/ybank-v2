@@ -1,11 +1,12 @@
 import { date, defineBank, event, grab, ignored, label, last4, money, subject, time } from './kit.ts'
+import { domainsOf } from './catalog.ts'
 
 // Qik Banco Digital. Fixtures: __fixtures__/qik. Two senders: card alerts (qik.do, dates
 // MM-DD-YYYY) and account movements such as Toke (qik.com.do, dates "30 de nov. 2026").
 const CARD = /termina\s+en\s*([\d*]*\d{4})/i
 const merchantOf = (c: Parameters<typeof label>[0]) => label(c, 'merchant', ['Comercio', 'Localidad', 'Lugar'])
 
-export const qik = defineBank('qik', ['qik.do', 'qik.com.do'], [
+export const qik = defineBank('qik', domainsOf('qik'), [
   {
     // "Has recibido RD$ … por parte de X en tu Cuenta en pesos *1234." (Toke, Qik's P2P transfer)
     id: 'toke-received',
