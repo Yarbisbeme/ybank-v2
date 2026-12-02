@@ -9,7 +9,12 @@ const validPublic = {
 
 describe('parseEnv', () => {
   it('accepts a valid public env', () => {
-    expect(parseEnv(publicEnvSchema, validPublic)).toEqual(validPublic)
+    expect(parseEnv(publicEnvSchema, validPublic)).toEqual({ ...validPublic, NEXT_PUBLIC_BUILD_ID: 'dev' })
+  })
+
+  it('carries the build id that marks the offline cache, "dev" when unset', () => {
+    expect(parseEnv(publicEnvSchema, { ...validPublic, NEXT_PUBLIC_BUILD_ID: 'abc123' }).NEXT_PUBLIC_BUILD_ID).toBe('abc123')
+    expect(parseEnv(publicEnvSchema, { ...validPublic, NEXT_PUBLIC_BUILD_ID: '' }).NEXT_PUBLIC_BUILD_ID).toBe('dev')
   })
 
   it('defaults NEXT_PUBLIC_SITE_URL to localhost when unset or empty', () => {

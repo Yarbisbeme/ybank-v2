@@ -36,6 +36,11 @@ const withPWA = withPWAInit({
 });
 
 const nextConfig: NextConfig = {
+  // One id per build: the offline cache (QueryProvider) is discarded when it was written by
+  // another release, whose queries may be shaped differently (Cuentas crash, 2026-12-02).
+  env: {
+    NEXT_PUBLIC_BUILD_ID: process.env.VERCEL_GIT_COMMIT_SHA || `local-${Date.now()}`,
+  },
   // Lets route navigations run inside document.startViewTransition so
   // PageTransition can animate them.
   experimental: {
