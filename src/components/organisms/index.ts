@@ -50,6 +50,7 @@ export {
 export { Sidebar, type SidebarProps, type SidebarUser } from './Sidebar';
 export { TransactionTable, type TransactionTableProps } from './TransactionTable';
 export { YCard, type YCardProps } from './YCard';
+export { LiquidCard, type LiquidCardProps } from './LiquidCard';
 export {
   CARD_METAL_HEX,
   CARD_PALETTE,

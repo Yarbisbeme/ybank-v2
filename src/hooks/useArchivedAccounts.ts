@@ -51,23 +51,30 @@ export function useArchivedAccounts() {
 /** Refreshes active and archived accounts (one 'accounts' root) and the metrics they feed. */
 export function useRefreshAccounts() {
   const queryClient = useQueryClient();
-  return useCallback(() => {
-    void queryClient.invalidateQueries({ queryKey: accountKeys.all });
-    void queryClient.invalidateQueries({ queryKey: metricsKeys.all });
-  }, [queryClient]);
+  return useCallback(
+    () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: accountKeys.all }),
+        queryClient.invalidateQueries({ queryKey: metricsKeys.all }),
+      ]),
+    [queryClient],
+  );
 }
 
 /**
- * reactivate_account: the account and its dollar side come back to Cuentas and Inicio. The caller
- * refreshes (after the card has got its colour back), so the change can be seen.
+ * reactivate_account: the account and its dollar side come back to Cuentas and Inicio at once. The
+ * sheet keeps the card in view by itself while it fills and "Deshacer" lasts (cardsOnTheTable).
  */
 export function useReactivateAccount() {
+  const refresh = useRefreshAccounts();
   return useMutation({
     mutationFn: async (accountId: string) => {
       const response = await reactivateAccount(accountId);
       if (!response.success) throw new Error(response.error);
       return response.data;
     },
+    // Not awaited: the sheet must take the card over before the new list arrives without it.
+    onSettled: () => void refresh(),
   });
 }
 

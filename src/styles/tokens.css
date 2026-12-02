@@ -862,10 +862,10 @@
 }
 
 /*
- * An archived card is the person's own card, asleep: same face, without its colour. Reactivating
- * it (an action the person took) gives the colour back; nothing animates when the sheet opens.
+ * An archived card is the person's own card, asleep: same face, without its colour. LiquidCard
+ * pours the colour back over it; the card underneath only fades once it is covered.
  */
-.y2-card-dormancy {
+.y2-card-dormancy[data-settling='true'] {
   transition:
     filter var(--duration-base) var(--ease-standard),
     opacity var(--duration-base) var(--ease-standard);
@@ -873,6 +873,23 @@
 .y2-card-dormancy[data-dormant='true'] {
   filter: grayscale(1) contrast(0.92);
   opacity: 0.72;
+}
+
+/*
+ * The card drawn again, cut to the shape of the liquid. The card inside is kept as one picture and
+ * only the cut moves; its shadow stays with the card underneath.
+ */
+.y2-liquid-copy {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: clip-path;
+}
+.y2-liquid-copy > * {
+  will-change: transform;
+}
+.y2-liquid-copy article {
+  box-shadow: none;
 }
 
 /* A deleted movement folds away so the rows below slide up instead of jumping. */
