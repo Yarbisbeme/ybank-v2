@@ -85,14 +85,13 @@ test.describe.serial('Cuentas archivadas', () => {
     await expect(page.getByRole('button', { name: `Abrir cuenta ${USED}` })).toBeVisible()
   })
 
-  // reactivate_account updates both sides in one statement while trg_accounts_card_link already
-  // moves the dollar side: Postgres rejects it ("tuple to be updated was already modified").
-  // Fixed by backend #146; when it reaches dev this goes red: drop the .fail.
-  test.fail('KNOWN BUG: reactivar una bimoneda la devuelve a Cuentas con sus dos partes activas', async ({ page }) => {
+  // Regression: reactivate_account once updated both sides in one statement while
+  // trg_accounts_card_link already moved the dollar side, and Postgres rejected it (fixed in #146).
+  test('reactivar una bimoneda la devuelve a Cuentas con sus dos partes activas', async ({ page }) => {
     const id = idOf(DUAL)
     await openArchived(page)
     await row(page, id).getByRole('button', { name: 'Reactivar' }).click()
-    await expect(page.getByText(`${DUAL} volvió a tus cuentas.`)).toBeVisible({ timeout: 5_000 })
+    await expect(page.getByText(`${DUAL} volvió a tus cuentas.`)).toBeVisible()
     await expect
       .poll(() => sql(`select string_agg(is_active::text, ',' order by currency) from accounts where id = '${id}' or linked_card_id = '${id}'`))
       .toBe('true,true')
