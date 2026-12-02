@@ -13,6 +13,7 @@ import { Button, IconButton, Money } from '@/components/atoms';
 import { useTranslations } from 'next-intl';
 import { TransactionTable, type MoveRowData } from '@/components/organisms';
 import { summarizeByCurrency } from './transactions-ledger';
+import type { TransactionFormData } from '@/types';
 
 export interface ClientTransactionTableProps {
   compactMobileLimit?: number;
@@ -186,7 +187,8 @@ export default function ClientTransactionTable({
     openModal('transaction', {
       transactionId: tx.id,
       accountId: tx.account_id,
-      initialData: tx,
+      // A list row carries the fields the form reads (see TransactionModalWrapper).
+      initialData: tx as unknown as TransactionFormData,
     });
   };
 

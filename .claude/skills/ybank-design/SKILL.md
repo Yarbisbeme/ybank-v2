@@ -127,5 +127,5 @@ al navegar, al volver a una pantalla ni al cambiar de tarjeta.
 - [ ] Una cifra protagonista y un CTA primario por vista; sin anti-patrones de §8.
 - [ ] Solo tokens; textos de UI en español RD; código y commits en inglés.
 - [ ] Capturas revisadas (claro; móvil si cambió el layout). Enlace "Código fuente" (AGPL §13) intacto.
-- [ ] `typecheck`, `test`, lint de los archivos tocados sin errores nuevos, specs E2E afectados.
+- [ ] `typecheck`, `test`, `lint` en verde (obligatorio en CI), specs E2E afectados.
 - [ ] Si se tomó una decisión de diseño nueva con el dueño, anotarla en [references/decisiones.md](references/decisiones.md).
