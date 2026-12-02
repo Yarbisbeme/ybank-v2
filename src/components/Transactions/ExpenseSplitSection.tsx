@@ -82,7 +82,7 @@ export default function ExpenseSplitSection({
       : t('over', { amount: formatMoney(Math.abs(summary.remaining), { currency }) });
 
   return (
-    <div className="flex flex-col gap-3 rounded-panel border border-line bg-surface-sunk p-4">
+    <div className="flex flex-col gap-3 border-t border-line pt-4">
       <div className="flex items-center justify-between gap-2">
         <span className="label text-ink-2">{t('title')}</span>
         <span className="small text-ink-2 tabular-nums">
@@ -90,7 +90,7 @@ export default function ExpenseSplitSection({
         </span>
       </div>
 
-      <div className="rounded-panel border border-line bg-surface px-3">
+      <div>
         {items.map((item, index) => {
           const itemId = item._id ?? item.id ?? String(index);
           return (
@@ -124,39 +124,35 @@ export default function ExpenseSplitSection({
           {t('addItem')}
         </Button>
 
-        <div className="flex flex-wrap items-center gap-3 rounded-tile border border-line bg-surface px-3 py-2">
-          <div className="flex flex-col">
-            <span className="nav text-ink-2">{t('splitTotal')}</span>
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="small text-ink-2 tabular-nums">
             <Money
               value={summary.totalSplit}
               currency={currency}
               size="small"
               tone={summary.isBalanced ? 'income' : 'default'}
             />
-          </div>
-
-          <div className="h-6 w-px bg-line" aria-hidden="true" />
-
-          <div className="flex flex-col">
-            <span className="nav text-ink-2">{t('target')}</span>
+            {' / '}
             <Money
               value={summary.totalTarget}
               currency={currency}
               size="small"
               tone="muted"
             />
-          </div>
+          </span>
 
-          <div className="h-6 w-px bg-line" aria-hidden="true" />
-
-          {summary.isBalanced ? (
+          {summary.status === 'balanced' ? (
             <span className="inline-flex items-center gap-1 small text-credit">
               <CheckCircle2 size={14} strokeWidth={2} />
               {t('balanced')}
             </span>
-          ) : (
+          ) : summary.status === 'over' ? (
             <span className="inline-flex items-center gap-1 small text-debit">
               <AlertCircle size={14} strokeWidth={2} />
+              {differenceLabel}
+            </span>
+          ) : (
+            <span className="small text-pending tabular-nums">
               {differenceLabel}
             </span>
           )}

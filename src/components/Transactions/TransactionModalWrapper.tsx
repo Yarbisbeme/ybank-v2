@@ -105,6 +105,7 @@ export default function TransactionModalWrapper({
         <TransactionDetailView
           transaction={data}
           accounts={accounts}
+          tags={tags}
           onEditRequest={() => setIsForcedEdit(true)}
         />
       ) : (
