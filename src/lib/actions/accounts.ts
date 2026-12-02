@@ -36,7 +36,7 @@ export async function getAccountById(id: string) {
 // =========================================================
 // 3. CREATE - Crear nueva cuenta
 // =========================================================
-export async function createAccount(input: any) {
+export async function createAccount(input: unknown) {
   const parsed = createAccountSchema.safeParse(input)
   if (!parsed.success) return failure(zodErrorRef(parsed.error))
 
@@ -137,7 +137,7 @@ export async function createAccount(input: any) {
 // =========================================================
 // 4. UPDATE - Incluye personalización (Color, Pattern, Theme)
 // =========================================================
-export async function updateAccount(accountId: string, input: any) {
+export async function updateAccount(accountId: string, input: unknown) {
   const parsed = updateAccountSchema.safeParse(input)
   if (!parsed.success) return failure(zodErrorRef(parsed.error))
 

@@ -9,7 +9,7 @@ import { useTheme } from '@teispace/next-themes';
 import { useLocale, useTranslations } from 'next-intl';
 import { INTL_LOCALE } from '@/shared/i18n/catalogs';
 import { Download, Menu, Moon, Search, Sun } from 'lucide-react';
-import type { Account, Category, Tag, Transaction } from '@/types';
+import type { Account, Category, Tag, Transaction, TransactionFormData } from '@/types';
 import { signOut } from '@/lib/actions/auth';
 import { useAccounts, useCategories, useGlobalSearch, useTags } from '@/hooks/useCatalogs';
 import { useFilterStore } from '@/store/useFilterStore';
@@ -449,7 +449,8 @@ export function DashboardShell({
           openModal('transaction', {
             transactionId: tx.id,
             accountId: tx.account_id,
-            initialData: tx,
+            // A search result row carries the fields the form reads (see TransactionModalWrapper).
+            initialData: tx as unknown as TransactionFormData,
           });
         }}
         onSelectCategory={(cat) => {

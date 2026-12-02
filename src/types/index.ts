@@ -389,25 +389,13 @@ export interface ModalState {
     accountId?: string | null; 
     transactionId?: string | null; 
     categoryId?: string | null; 
-    initialData?: any; 
+    initialData?: TransactionFormData | null;
     forceEditMode?: boolean;
     /** Bank email being confirmed from the review queue (doc 06 §3.3). */
     reviewEmailId?: string | null;
   } | null;
   openModal: (type: ModalType, payload?: ModalState['payload']) => void;
   closeModal: () => void;
-}
-
-export interface FilterState {
-  type: TransactionType | null;
-  categoryId: string | null;
-  tagId: string | null;
-  accountId: string | null;
-  startDate: string | null;
-  endDate: string | null;
-  search: string | null;
-  setFilter: (key: string, value: any) => void;
-  clearFilters: () => void;
 }
 
 export interface ProfileUpdateInput {

@@ -188,7 +188,7 @@ export async function fetchTransactions(supabase: SupabaseClient, { page = 1, pa
         description: string | null;
         unit_price: number;
         quantity: number;
-        category?: any;
+        category?: { id?: string; name?: string | null; icon?: string | null; color?: string | null } | null;
     }
 
     interface DBTransaction {
@@ -199,12 +199,12 @@ export async function fetchTransactions(supabase: SupabaseClient, { page = 1, pa
         category_id: string | null;
         date: string;
         created_at: string;
-        category?: any;
+        category?: { id?: string; name?: string | null; icon?: string | null; color?: string | null } | null;
         items?: TransactionItem[]; 
-        [key: string]: any; 
+        [key: string]: unknown;
     }
 
-    let processedData: any[] = [];
+    let processedData: DBTransaction[] = [];
 
     if (data) {
         if (filters?.categoryId) {
@@ -239,7 +239,7 @@ export async function fetchTransactions(supabase: SupabaseClient, { page = 1, pa
                 }
             }
         } else {
-            processedData = data;
+            processedData = (data as unknown) as DBTransaction[];
         }
     }
 

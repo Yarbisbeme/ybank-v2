@@ -31,6 +31,31 @@ const isOffline = () => typeof window !== 'undefined' && !navigator.onLine;
 /** A save refused because there is no connection: its message is already the whole sentence. */
 class OfflineSaveError extends Error {}
 
+/**
+ * What the transaction form sends. saveTransaction validates it on the server (it takes unknown);
+ * here only the fields the optimistic row reads are named.
+ */
+type SaveTransactionPayload = {
+  id?: string;
+  note?: string | null;
+  description?: string | null;
+  date?: string | null;
+} & Record<string, unknown>;
+
+/** A row of fetchTransactions, with the fields the account view reshapes. */
+type ListRowFromServer = {
+  type: string;
+  amount: number;
+  date: string;
+  is_split_child?: boolean;
+  account_id?: string | null;
+  transfer_to_account_id?: string | null;
+  target_amount?: number | null;
+} & Record<string, unknown>;
+
+/** A cached transactions list page, as the optimistic updates touch it. */
+type TransactionListCache = { transactions: Array<{ id?: string } & Record<string, unknown>>; total: number };
+
 export const sanitizeDate = (rawDate: string | Date | null | undefined): string => {
   if (!rawDate) return new Date().toISOString().split('T')[0];
   
@@ -148,7 +173,7 @@ export function useTransactionsList(page: number = 1) {
       });
 
       if (response && response.transactions) {
-        response.transactions = response.transactions.map((tx: any) => {
+        response.transactions = response.transactions.map((tx: ListRowFromServer) => {
           
           // 🛡️ ESCUDO PROTECTOR: Si el servidor ya aplanó esto (ej. DGII de $1.50), lo pasamos intacto.
           if (tx.is_split_child) {
@@ -247,7 +272,7 @@ export function useSaveTransaction() {
     // back and the form keeps what was typed. A paused save looked saved, could be lost when the
     // app closed and is not idempotent (save_transaction has no client id yet, doc 01 A.3).
     networkMode: 'always',
-    mutationFn: async (payload: any) => {
+    mutationFn: async (payload: SaveTransactionPayload) => {
       if (!onlineManager.isOnline()) {
         throw new OfflineSaveError(tForm('offlineNotSaved'));
       }
@@ -267,7 +292,7 @@ export function useSaveTransaction() {
       await queryClient.cancelQueries({ queryKey: ['transactions'] });
       const previousState = queryClient.getQueriesData({ queryKey: ['transactions'] });
 
-      queryClient.setQueriesData({ queryKey: ['transactions'] }, (old: any) => {
+      queryClient.setQueriesData<TransactionListCache>({ queryKey: ['transactions'] }, (old) => {
         if (!old || !old.transactions) return old;
 
         // 💡 OPTIMISTIC UPDATE: Aseguramos que la UI instantánea tampoco cambie de día
@@ -282,7 +307,7 @@ export function useSaveTransaction() {
         };
 
         const updatedTransactions = newTx.id
-          ? old.transactions.map((tx: any) => tx.id === newTx.id ? { ...tx, ...optimisticTx } : tx)
+          ? old.transactions.map((tx) => tx.id === newTx.id ? { ...tx, ...optimisticTx } : tx)
           : [optimisticTx, ...old.transactions];
 
         return {
@@ -334,12 +359,12 @@ export function useDeleteTransaction() {
       await queryClient.cancelQueries({ queryKey: ['transactions'] });
       const previousState = queryClient.getQueriesData({ queryKey: ['transactions'] });
 
-      queryClient.setQueriesData({ queryKey: ['transactions'] }, (old: any) => {
+      queryClient.setQueriesData<TransactionListCache>({ queryKey: ['transactions'] }, (old) => {
         if (!old || !old.transactions) return old;
 
         return {
           ...old,
-          transactions: old.transactions.filter((tx: any) => tx.id !== deletedId),
+          transactions: old.transactions.filter((tx) => tx.id !== deletedId),
           total: Math.max(0, old.total - 1)
         };
       });
@@ -372,7 +397,7 @@ export function useUpdateSubTransaction() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ itemId, input }: { itemId: string, input: any }) => {
+    mutationFn: async ({ itemId, input }: { itemId: string, input: Parameters<typeof updateSubTransaction>[1] }) => {
       const response = await updateSubTransaction(itemId, input);
       if (!response.success) throw new Error(response.error);
       return response;
@@ -394,8 +419,9 @@ export function useSaveAccount() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (payload: any) => {
-      const response = payload.id 
+    // Validated by the account actions (Zod); only the id decides create or update.
+    mutationFn: async (payload: { id?: string } & Record<string, unknown>) => {
+      const response = payload.id
         ? await updateAccount(payload.id, payload)
         : await createAccount(payload);
         
@@ -426,7 +452,7 @@ export function useSaveTag() {
       return response;
     },
     onSuccess: (response) => {
-      queryClient.setQueryData(['tags'], (old: any) => {
+      queryClient.setQueryData<unknown[]>(['tags'], (old) => {
         return old ? [...old, response.data] : [response.data];
       });
       toast.success('Etiqueta creada');
