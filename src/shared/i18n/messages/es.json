@@ -441,6 +441,19 @@
     "new": "Nueva"
   },
   "accounts": {
+    "archived": {
+      "line": "{count, plural, one {# cuenta archivada} other {# cuentas archivadas}}",
+      "title": "Cuentas archivadas",
+      "description": "No cuentan en tus totales. Puedes reactivarlas cuando quieras.",
+      "reactivate": "Reactivar",
+      "delete": "Eliminar",
+      "reactivated": "{name} volvió a tus cuentas.",
+      "deleted": "{name} se eliminó.",
+      "deleteTitle": "¿Eliminar {name}?",
+      "deleteBody": "Se borra para siempre. No tiene movimientos, así que ningún saldo cambia.",
+      "loadError": "No pudimos cargar tus cuentas archivadas.",
+      "dual": "{first} y {second}"
+    },
     "types": {
       "savings": "Ahorro",
       "checking": "Corriente",
