@@ -51,3 +51,12 @@ export function archivedAccountRows<T extends ArchivedAccountLike>(
     })
     .sort((a, b) => a.name.localeCompare(b.name, 'es'));
 }
+
+/**
+ * The cards the sheet shows: the archived ones plus those just reactivated, which stay in their
+ * place while "Deshacer" lasts. Cuentas has them back already; this is only what is on the table.
+ */
+export function cardsOnTheTable<C extends { id: string; name: string }>(archived: C[], kept: C[]): C[] {
+  const ids = new Set(archived.map((card) => card.id));
+  return [...archived, ...kept.filter((card) => !ids.has(card.id))].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+}

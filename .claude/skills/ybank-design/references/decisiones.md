@@ -14,6 +14,8 @@ una decisión nueva, se agrega aquí (fecha, decisión, por qué).
 | 2026-12-01 | **Ir a Cuentas desde el menú no hace volar ninguna tarjeta.** Solo vuela la tarjeta que se tocó (y la que vuelve) | Tocar una tarjeta es abrir ese objeto; el menú solo navega: animar una tarjeta que no tocaste es animar una presencia (spec `09`) |
 | 2026-11 | Listas: filas que entran escalonadas, resaltado del movimiento nuevo, colapso al borrar; pulsación al 97 % en ambas pantallas | Aprobado en el Preview |
 | 2026-12-02 | Al reactivar una cuenta, la tarjeta **se llena de su color como un líquido**. Se usan las tres materias de la maqueta (agua, tinta, miel), **elegidas al azar**. Rechazadas: el filtro de golpe, las olas de festones o de mar y el frente "cuadrado" | La tarjeta es el recipiente; el agua debe comportarse como agua, y el azar hace que cada vez se sienta viva |
+| 2026-12-02 | **Dónde vive el líquido:** reactivar y crear una cuenta (al azar); cambio de tema (siempre tinta); "Guardando…" se mece abajo sin aparentar avance. **Fuera:** pestañas, pantallas de carga, saldos, salud de crédito, errores y borrar | Significa "algo mío se llenó de vida por algo que hice". Pide un recipiente, una causa y un color propio; si falta uno, es adorno |
+| 2026-12-02 | **"Deshacer" vacía la tarjeta** por donde se llenó, desde donde iba; la tarjeta se queda en la hoja mientras dura el aviso | Si entró como un líquido, se va como un líquido; nunca de repente |
 | 2026-11 | Efecto en intensidad **media** | La sutil no se notaba en el Preview |
 | 2026-11 | Inspeccionar tarjeta en móvil: mantener pulsado, se agranda, se inclina con el dedo, se queda hasta tocar; tamaños y contenido no cambian; movimiento no mecánico | Historia de usuario del dueño y sus correcciones |
 
