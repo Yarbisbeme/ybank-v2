@@ -966,16 +966,13 @@
   }
 }
 
-@keyframes y2-theme-wave-rise {
-  from {
-    mask-position: 0% 0%;
-    -webkit-mask-position: 0% 0%;
-  }
-
-  to {
-    mask-position: 100% 100%;
-    -webkit-mask-position: 100% 100%;
-  }
+/*
+ * Changing the theme: the new screen rises over the old one as ink (AppearanceTabPanel plays its
+ * clip-path). Everything is one picture meanwhile, so the header and the bottom nav are not
+ * crossfaded on their own above the ink.
+ */
+html.y2-theme-transition * {
+  view-transition-name: none !important;
 }
 
 html.y2-theme-transition::view-transition-old(root) {
@@ -984,15 +981,11 @@ html.y2-theme-transition::view-transition-old(root) {
 }
 
 html.y2-theme-transition::view-transition-new(root) {
-  z-index: 9999;
+  z-index: 1;
   mix-blend-mode: normal;
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 2400' preserveAspectRatio='none'%3E%3Cpath fill='%23fff' d='M0 1100 C34 1049 172 1051 200 1100 C234 1151 372 1149 400 1100 C434 1049 572 1051 600 1100 C634 1151 772 1149 800 1100 C834 1049 972 1051 1000 1100 C1034 1151 1172 1149 1200 1100 C1234 1049 1372 1051 1400 1100 C1434 1151 1572 1149 1600 1100 V2400 H0 Z'/%3E%3C/svg%3E");
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 2400' preserveAspectRatio='none'%3E%3Cpath fill='%23fff' d='M0 1100 C34 1049 172 1051 200 1100 C234 1151 372 1149 400 1100 C434 1049 572 1051 600 1100 C634 1151 772 1149 800 1100 C834 1049 972 1051 1000 1100 C1034 1151 1172 1149 1200 1100 C1234 1049 1372 1051 1400 1100 C1434 1151 1572 1149 1600 1100 V2400 H0 Z'/%3E%3C/svg%3E");
-  mask-size: 150% 250%;
-  -webkit-mask-size: 150% 250%;
-  mask-repeat: no-repeat;
-  -webkit-mask-repeat: no-repeat;
-  animation: y2-theme-wave-rise 780ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: none;
+  /* Hidden until the ink starts, so the new theme never flashes in whole. */
+  clip-path: inset(100% 0 0 0);
 }
 
 @media (prefers-reduced-motion: reduce) {
