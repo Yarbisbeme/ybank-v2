@@ -7,6 +7,7 @@
 - **Reprocesar al aprender** registraba solos otros pendientes (una nómina confirmada registró un retiro de cajero sin confirmación). Lo aprendido solo vale hacia adelante.
 - **Un motivo de revisión viejo** quedaba en correos ya resueltos ("error inesperado" en un registrado). Resolver limpia el motivo.
 - **Emparejar de más también es perder dinero:** un Toke de otra persona (día D-1) se fundió con la transferencia propia del día D (mismo monto, misma cuenta) y Qik quedó 2,000 por debajo. Emparejar exige orden en el tiempo (lo recibido no llega antes de lo enviado) y que el remitente, si se conoce, sea el usuario. Toda regla que "reutiliza" un movimiento necesita un escenario de dos movimientos distintos que **no** deben fundirse.
+- **Una política `FOR ALL` deja borrar:** `accounts_owner_all` permitía `DELETE` desde la API; las FK en cascada borraban los movimientos y el trigger de saldos movía las otras cuentas. Las tablas de dinero no se borran por la API: se separan las políticas y el borrado va por una función con reglas.
 - **"A terceros" no siempre es un tercero:** Scotiabank lo dice de cualquier ACH a otro banco. Sin destino, no se supone.
 - **Orden no determinista** de filas guardadas en la misma sentencia rompía tests: desempate `.order('id')`.
 
