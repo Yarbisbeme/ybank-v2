@@ -70,7 +70,7 @@ ingesta, el código (sin `ybank.`) se guarda en `inbound_emails.reason_code` y l
 
 ## Lecturas del navegador
 
-`src/lib/queries/reads.ts` (`fetchAccounts`, `fetchTransactions` con desempate `.order('id')`,
+`src/lib/queries/reads.ts` (`fetchAccounts`, `fetchTransactions` → RPC `list_transactions`: filtros, partidas por categoría, vista por cuenta y total,
 `fetchProfile`, `fetchRateQuote`…): el navegador lee directo con su sesión (RLS) y TanStack Query
 cachea con claves de una factory. Server Actions solo para mutaciones.
 

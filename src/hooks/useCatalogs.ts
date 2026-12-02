@@ -42,17 +42,6 @@ type SaveTransactionPayload = {
   date?: string | null;
 } & Record<string, unknown>;
 
-/** A row of fetchTransactions, with the fields the account view reshapes. */
-type ListRowFromServer = {
-  type: string;
-  amount: number;
-  date: string;
-  is_split_child?: boolean;
-  account_id?: string | null;
-  transfer_to_account_id?: string | null;
-  target_amount?: number | null;
-} & Record<string, unknown>;
-
 /** A cached transactions list page, as the optimistic updates touch it. */
 type TransactionListCache = { transactions: Array<{ id?: string } & Record<string, unknown>>; total: number };
 
@@ -165,49 +154,12 @@ export function useTransactionsList(page: number = 1) {
         ...(filters.search && { search: filters.search }),
       };
 
-      const response = await fetchTransactions(getSupabaseBrowserClient(), {
-        page: page,
+      return fetchTransactions(getSupabaseBrowserClient(), {
+        page,
         pageSize: TRANSACTIONS_PAGE_SIZE,
-        accountId: queryAccountId || undefined, 
-        filters: activeFilters 
+        accountId: queryAccountId || undefined,
+        filters: activeFilters,
       });
-
-      if (response && response.transactions) {
-        response.transactions = response.transactions.map((tx: ListRowFromServer) => {
-          
-          // 🛡️ ESCUDO PROTECTOR: Si el servidor ya aplanó esto (ej. DGII de $1.50), lo pasamos intacto.
-          if (tx.is_split_child) {
-            return {
-              ...tx,
-              date: sanitizeDate(tx.date)
-              // No tocamos 'amount' ni 'type', respetamos la orden del servidor.
-            };
-          }
-
-          // 🔄 LÓGICA NORMAL PARA TRANSACCIONES RAÍZ
-          let morphedType = tx.type;
-          let finalAmount = tx.amount;
-          
-          if (queryAccountId && tx.type === 'transfer') {
-            if (tx.transfer_to_account_id === queryAccountId) {
-              morphedType = 'income';
-              finalAmount = tx.target_amount || tx.amount;
-            } else if (tx.account_id === queryAccountId) {
-              morphedType = 'expense';
-            }
-          }
-
-          return {
-            ...tx,
-            type: morphedType,
-            original_type: tx.type,
-            amount: finalAmount,
-            date: sanitizeDate(tx.date)
-          };
-        });
-      }
-
-      return response;
     },
     placeholderData: keepPreviousData,
     networkMode: 'offlineFirst',
