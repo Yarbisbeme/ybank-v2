@@ -697,6 +697,20 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      list_transactions: {
+        Args: {
+          p_account_id?: string
+          p_category_id?: string
+          p_end_date?: string
+          p_limit?: number
+          p_offset?: number
+          p_search?: string
+          p_start_date?: string
+          p_tag_id?: string
+          p_type?: Database["public"]["Enums"]["transaction_type"]
+        }
+        Returns: Json
+      }
       save_account: { Args: { p: Json }; Returns: Json }
       account_family: { Args: { p_account_id: string }; Returns: string[] }
       archive_account: { Args: { p_account_id: string }; Returns: undefined }
