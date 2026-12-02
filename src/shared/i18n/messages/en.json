@@ -586,6 +586,7 @@
       "last4_required": "Enter the last 4 digits",
       "account_not_found": "Account not found",
       "account_has_movements": "This account has {count} transactions: archive it instead of deleting it",
+      "invalid_dollar_side": "Invalid dollar balance option",
       "delete_dollar_side": "Delete the whole card, not just its dollar side",
       "client_id_taken": "That identifier is already in use",
       "client_id_with_id": "A new transaction cannot edit another one",
