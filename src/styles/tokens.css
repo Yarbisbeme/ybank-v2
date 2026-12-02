@@ -384,16 +384,6 @@
   }
 }
 
-@keyframes leaf-wave-drift {
-  0% {
-    transform: translateX(0);
-  }
-
-  100% {
-    transform: translateX(-50%);
-  }
-}
-
 @keyframes skeleton-shimmer {
 
   0%,
@@ -432,8 +422,19 @@
   animation: y2-gs2 3s cubic-bezier(0.2, 0.9, 0.25, 1.25) infinite;
 }
 
-.animate-leaf-wave {
-  animation: leaf-wave-drift 3.2s linear infinite;
+/* The liquid of a busy button. It waits a beat, so a quick save never flashes it. */
+.y2-busy-liquid {
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  opacity: 0;
+  animation: y2-busy-in var(--duration-base) var(--ease-standard) 200ms forwards;
+}
+
+@keyframes y2-busy-in {
+  to {
+    opacity: 0.22;
+  }
 }
 
 .animate-skeleton {
@@ -498,49 +499,6 @@
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
   caret-color: var(--action);
-}
-
-@keyframes y2-wave {
-  0% {
-    transform: translateY(100%);
-    opacity: 1;
-  }
-
-  70% {
-    transform: translateY(0);
-    opacity: 1;
-  }
-
-  100% {
-    transform: translateY(0);
-    opacity: 0;
-  }
-}
-
-@keyframes y2-slide {
-  to {
-    transform: translateX(-50%);
-  }
-}
-
-.y2-seg-wave {
-  position: absolute;
-  inset: 0;
-  background: var(--action);
-  opacity: 0;
-  pointer-events: none;
-  overflow: visible;
-  animation: y2-wave 600ms var(--ease-standard);
-}
-
-.y2-seg-crest {
-  position: absolute;
-  left: 0;
-  top: -9px;
-  width: 200%;
-  height: 12px;
-  fill: var(--action);
-  animation: y2-slide 1.2s linear infinite;
 }
 
 .toast-ybank {
@@ -1049,8 +1007,6 @@ html.y2-theme-transition::view-transition-new(root) {
     scale: 1;
   }
 
-  .y2-seg-wave,
-  .y2-seg-crest,
   *,
   *::before,
   *::after {

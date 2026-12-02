@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { cn } from '@/lib/utils';
 
 export interface SegmentedOption<T extends string> {
@@ -20,10 +20,7 @@ export interface SegmentedProps<T extends string> {
   className?: string;
 }
 
-const CREST_PATH =
-  'M0 80 C34.0 29.0 172.0 31.1 200 80 C234.0 131.0 372.0 128.9 400 80 C434.0 29.0 572.0 31.1 600 80 C634.0 131.0 772.0 128.9 800 80 V200 H0Z';
-
-/** Accessible segmented radiogroup with inverted-ink active pill and brand leaf wave. */
+/** Accessible segmented radiogroup with an inverted-ink active option. Tapped many times a day: it only fades. */
 export function Segmented<T extends string>({
   options,
   value,
@@ -34,14 +31,6 @@ export function Segmented<T extends string>({
   className,
 }: SegmentedProps<T>) {
   const buttonRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const [waveTick, setWaveTick] = useState(0);
-
-  const selectValue = (next: T) => {
-    if (next !== value) {
-      setWaveTick((prev) => prev + 1);
-    }
-    onChange(next);
-  };
 
   const handleKeyDown = (
     event: React.KeyboardEvent<HTMLButtonElement>,
@@ -72,7 +61,7 @@ export function Segmented<T extends string>({
     if (nextIndex !== undefined) {
       event.preventDefault();
       buttonRefs.current[nextIndex]?.focus();
-      selectValue(options[nextIndex].value);
+      onChange(options[nextIndex].value);
     }
   };
 
@@ -101,10 +90,10 @@ export function Segmented<T extends string>({
             aria-checked={isActive}
             disabled={isDisabled}
             tabIndex={isActive ? 0 : -1}
-            onClick={() => selectValue(opt.value)}
+            onClick={() => onChange(opt.value)}
             onKeyDown={(e) => handleKeyDown(e, index)}
             className={cn(
-              'relative overflow-hidden inline-flex items-center justify-center rounded-chip font-sans whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
+              'inline-flex items-center justify-center rounded-chip font-sans whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
               size === 'sm' ? 'h-7 px-2.5 small' : 'h-8 px-3 label',
               fullWidth && 'flex-1',
               isActive
@@ -114,20 +103,7 @@ export function Segmented<T extends string>({
             )
       }
           >
-            {
-    isActive && waveTick > 0 ? (
-      <span key={waveTick} aria-hidden="true" className="y2-seg-wave">
-        <svg
-          className="y2-seg-crest"
-          viewBox="0 0 800 200"
-          preserveAspectRatio="none"
-        >
-          <path d={CREST_PATH} />
-        </svg>
-      </span>
-    ) : null
-  }
-  <span className="relative z-10 inline-flex items-center gap-1.5">
+  <span className="inline-flex items-center gap-1.5">
     {opt.icon ? <span className="shrink-0 inline-flex">{opt.icon}</span> : null}
     <span>{opt.label}</span>
   </span>
