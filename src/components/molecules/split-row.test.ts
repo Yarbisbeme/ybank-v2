@@ -8,6 +8,7 @@ describe('computeSplitSummary', () => {
       totalSplit: 0.3,
       remaining: 0,
       isBalanced: true,
+      status: 'balanced',
     });
   });
 
@@ -17,6 +18,7 @@ describe('computeSplitSummary', () => {
       totalSplit: 650.5,
       remaining: 349.5,
       isBalanced: false,
+      status: 'missing',
     });
 
     expect(computeSplitSummary(500, ['300', '250'])).toEqual({
@@ -24,6 +26,7 @@ describe('computeSplitSummary', () => {
       totalSplit: 550,
       remaining: -50,
       isBalanced: false,
+      status: 'over',
     });
   });
 
@@ -33,6 +36,7 @@ describe('computeSplitSummary', () => {
       totalSplit: 0,
       remaining: 0,
       isBalanced: false,
+      status: 'missing',
     });
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Account, Category, Tag, Transaction } from '@/types';
-import { filterCommandItems, type CommandPaletteData } from './command-palette';
+import { commandOptionId, filterCommandItems, type CommandPaletteData } from './command-palette';
 
 const SAMPLE_DATA: CommandPaletteData = {
   accounts: [
@@ -94,5 +94,10 @@ describe('filterCommandItems', () => {
 
     const byTag = filterCommandItems(SAMPLE_DATA, 'reembol');
     expect(byTag.tags.map((t) => t.id)).toEqual(['tag-1']);
+  });
+
+  it('builds stable DOM option IDs for ARIA combobox activedescendant', () => {
+    const res = filterCommandItems(SAMPLE_DATA, 'nacional');
+    expect(commandOptionId(res.flatItems[0])).toBe('cmd-opt-transaction-tx-1');
   });
 });

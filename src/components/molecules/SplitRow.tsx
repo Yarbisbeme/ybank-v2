@@ -1,6 +1,6 @@
 'use client';
 
-import { Trash2 } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { IconButton, type CurrencyCode } from '@/components/atoms';
@@ -81,13 +81,13 @@ export function SplitRow({
         />
 
         <IconButton
-          variant="danger"
+          variant="ghost"
           size="sm"
           disabled={!canRemove}
           aria-label={t('removeItem')}
           onClick={onRemove}
         >
-          <Trash2 size={16} strokeWidth={2} />
+          <X size={16} strokeWidth={2} />
         </IconButton>
       </div>
     </div>

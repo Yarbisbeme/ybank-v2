@@ -1,14 +1,18 @@
 'use client';
 
-import { useRef, useState } from 'react';
-import { useTranslations } from 'next-intl';
-import { CreditCard, Hash, Search, Tag as TagIcon } from 'lucide-react';
-import { cn, getCategoryIcon, getNodeIcon } from '@/lib/utils';
+import { useId, useRef, useState } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
+import { Hash, Search } from 'lucide-react';
+import { cn, getCategoryIcon } from '@/lib/utils';
+import { DEFAULT_LOCALE, isLocale, type Locale } from '@/shared/i18n/locales';
+import { shortDate } from '@/shared/i18n/format';
 import type { Account, Category, Tag, Transaction } from '@/types';
 import { CategoryChip, Money, Skeleton } from '@/components/atoms';
 import { EmptyState } from '@/components/molecules';
 import { Sheet } from './Sheet';
+import { resolveCardHex } from './y-card';
 import {
+  commandOptionId,
   filterCommandItems,
   type CommandItem,
   type CommandPaletteData,
@@ -41,6 +45,9 @@ export function CommandPalette({
   isLoading = false,
 }: CommandPaletteProps) {
   const t = useTranslations('search');
+  const rawLocale = useLocale();
+  const locale: Locale = isLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
+  const listboxId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [highlightedIndex, setHighlightedIndex] = useState(0);
 
@@ -50,6 +57,7 @@ export function CommandPalette({
     flatItems.length > 0
       ? Math.max(0, Math.min(highlightedIndex, flatItems.length - 1))
       : -1;
+  const activeOptionId = safeIndex >= 0 ? commandOptionId(flatItems[safeIndex]) : undefined;
 
   const activateItem = (entry: CommandItem) => {
     switch (entry.kind) {
@@ -103,6 +111,11 @@ export function CommandPalette({
           <input
             ref={inputRef}
             type="text"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={filtered.totalCount > 0}
+            aria-controls={listboxId}
+            aria-activedescendant={activeOptionId}
             value={query}
             placeholder={t('placeholder')}
             aria-label={t('title')}
@@ -113,6 +126,19 @@ export function CommandPalette({
             onKeyDown={handleKeyDown}
             className="w-full bg-transparent border-none outline-none body text-ink placeholder:text-ink-3 focus:outline-none"
           />
+          {query ? (
+            <button
+              type="button"
+              onClick={() => {
+                onQueryChange('');
+                setHighlightedIndex(0);
+                inputRef.current?.focus();
+              }}
+              className="label text-ink-2 hover:text-ink shrink-0 cursor-pointer rounded-chip px-1.5 py-0.5 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+            >
+              {t('clear')}
+            </button>
+          ) : null}
         </div>
 
         {isLoading ? (
@@ -134,26 +160,35 @@ export function CommandPalette({
             description={t('noMatches', { query: query.trim() })}
           />
         ) : (
-          <div className="flex flex-col gap-5">
+          <div id={listboxId} role="listbox" aria-label={t('title')} className="flex flex-col gap-5">
             {filtered.accounts.length > 0 ? (
               <CommandSection title={t('accounts')}>
                 {filtered.accounts.map((acc) => {
                   const idx = runningIndex++;
+                  const isActive = safeIndex === idx;
+                  const swatchColor = resolveCardHex(
+                    acc.color || acc.institution?.brand_color_primary,
+                  );
                   return (
                     <button
                       key={acc.id}
+                      id={commandOptionId({ kind: 'account', item: acc })}
                       type="button"
+                      role="option"
+                      aria-selected={isActive}
                       onMouseEnter={() => setHighlightedIndex(idx)}
                       onClick={() => activateItem({ kind: 'account', item: acc })}
                       className={cn(
                         'flex w-full items-center justify-between gap-3 rounded-control px-3 py-2.5 text-left transition-colors duration-150 cursor-pointer',
-                        safeIndex === idx ? 'bg-surface-sunk' : 'hover:bg-surface-sunk',
+                        isActive ? 'bg-surface-sunk' : 'hover:bg-surface-sunk',
                       )}
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-tile bg-surface-sunk text-ink-2">
-                          {getNodeIcon(acc.type, 16) ?? <CreditCard size={16} strokeWidth={2} />}
-                        </span>
+                        <span
+                          aria-hidden="true"
+                          className="h-3.5 w-5.5 shrink-0 rounded-chip border border-line"
+                          style={{ backgroundColor: swatchColor }}
+                        />
                         <div className="min-w-0">
                           <p className="body-strong text-ink truncate">{acc.name}</p>
                           <p className="small text-ink-2 truncate">
@@ -173,31 +208,30 @@ export function CommandPalette({
               <CommandSection title={t('movements')}>
                 {filtered.transactions.map((tx) => {
                   const idx = runningIndex++;
+                  const isActive = safeIndex === idx;
                   const isIncome = tx.type === 'income';
                   const isExpense = tx.type === 'expense';
                   return (
                     <button
                       key={tx.id}
+                      id={commandOptionId({ kind: 'transaction', item: tx })}
                       type="button"
+                      role="option"
+                      aria-selected={isActive}
                       onMouseEnter={() => setHighlightedIndex(idx)}
                       onClick={() => activateItem({ kind: 'transaction', item: tx })}
                       className={cn(
                         'flex w-full items-center justify-between gap-3 rounded-control px-3 py-2.5 text-left transition-colors duration-150 cursor-pointer',
-                        safeIndex === idx ? 'bg-surface-sunk' : 'hover:bg-surface-sunk',
+                        isActive ? 'bg-surface-sunk' : 'hover:bg-surface-sunk',
                       )}
                     >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-tile bg-surface-sunk text-ink-2">
-                          {getCategoryIcon(tx.category?.icon)}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="body-strong text-ink truncate">
-                            {tx.description || t('movement')}
-                          </p>
-                          <p className="small text-ink-2 truncate">
-                            {tx.category?.name ?? t('noCategory')} · {tx.date.split('T')[0]}
-                          </p>
-                        </div>
+                      <div className="min-w-0">
+                        <p className="body-strong text-ink truncate">
+                          {tx.description || t('movement')}
+                        </p>
+                        <p className="small text-ink-2 truncate">
+                          {tx.category?.name ?? t('noCategory')} · {shortDate(tx.date, locale)}
+                        </p>
                       </div>
                       <Money
                         value={tx.amount}
@@ -216,15 +250,19 @@ export function CommandPalette({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {filtered.categories.map((cat) => {
                     const idx = runningIndex++;
+                    const isActive = safeIndex === idx;
                     return (
                       <button
                         key={cat.id}
+                        id={commandOptionId({ kind: 'category', item: cat })}
                         type="button"
+                        role="option"
+                        aria-selected={isActive}
                         onMouseEnter={() => setHighlightedIndex(idx)}
                         onClick={() => activateItem({ kind: 'category', item: cat })}
                         className={cn(
                           'flex items-center justify-between gap-2 rounded-control border border-line px-3 py-2 text-left transition-colors duration-150 cursor-pointer',
-                          safeIndex === idx ? 'bg-surface-sunk border-line-strong' : 'hover:bg-surface-sunk',
+                          isActive ? 'bg-surface-sunk border-line-strong' : 'hover:bg-surface-sunk',
                         )}
                       >
                         <span className="flex items-center gap-2 min-w-0">
@@ -233,7 +271,11 @@ export function CommandPalette({
                           </span>
                           <span className="small text-ink truncate">{cat.name}</span>
                         </span>
-                        <span className="nav text-action shrink-0">{t('filter')}</span>
+                        {isActive ? (
+                          <span aria-hidden="true" className="label text-ink-2 shrink-0">
+                            ↵
+                          </span>
+                        ) : null}
                       </button>
                     );
                   })}
@@ -246,12 +288,16 @@ export function CommandPalette({
                 <div className="flex flex-wrap gap-2">
                   {filtered.tags.map((tag) => {
                     const idx = runningIndex++;
+                    const isActive = safeIndex === idx;
                     return (
                       <CategoryChip
                         key={tag.id}
+                        id={commandOptionId({ kind: 'tag', item: tag })}
+                        role="option"
+                        aria-selected={isActive}
                         label={tag.name}
                         icon={<Hash size={12} strokeWidth={2} />}
-                        active={safeIndex === idx}
+                        active={isActive}
                         onClick={() => activateItem({ kind: 'tag', item: tag })}
                       />
                     );
@@ -263,11 +309,26 @@ export function CommandPalette({
         )}
 
         <div className="hidden md:flex items-center justify-between border-t border-line pt-3 small text-ink-2">
-          <span className="inline-flex items-center gap-1.5">
-            <TagIcon size={14} strokeWidth={2} />
-            {t('keysHint')}
+          <span className="inline-flex items-center gap-2">
+            <span className="inline-flex items-center gap-1.5">
+              <kbd className="rounded-chip border border-line-strong bg-surface px-1.5 py-0.5 font-mono label text-ink">
+                ↑↓
+              </kbd>
+              {t('keysNavigate')}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <kbd className="rounded-chip border border-line-strong bg-surface px-1.5 py-0.5 font-mono label text-ink">
+                ↵
+              </kbd>
+              {t('keysOpen')}
+            </span>
           </span>
-          <span>{t('escHint')}</span>
+          <span className="inline-flex items-center gap-1.5">
+            <kbd className="rounded-chip border border-line-strong bg-surface px-1.5 py-0.5 font-mono label text-ink">
+              Esc
+            </kbd>
+            {t('keysClose')}
+          </span>
         </div>
       </div>
     </Sheet>

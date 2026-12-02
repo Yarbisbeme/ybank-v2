@@ -18,6 +18,10 @@ export interface FilteredCommandResults extends CommandPaletteData {
   totalCount: number;
 }
 
+export function commandOptionId(entry: CommandItem): string {
+  return `cmd-opt-${entry.kind}-${entry.item.id}`;
+}
+
 function normalizeQuery(text: string): string {
   return text
     .normalize('NFD')

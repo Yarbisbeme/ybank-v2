@@ -2,9 +2,12 @@ import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export interface CategoryChipProps {
+  id?: string;
   label: string;
   icon?: React.ReactNode;
   active?: boolean;
+  role?: React.AriaRole;
+  'aria-selected'?: boolean;
   onClick?: () => void;
   onRemove?: () => void;
   disabled?: boolean;
@@ -13,9 +16,12 @@ export interface CategoryChipProps {
 
 /** Compact category or tag chip with chip-level radius and optional native actions. */
 export function CategoryChip({
+  id,
   label,
   icon,
   active = false,
+  role,
+  'aria-selected': ariaSelected,
   onClick,
   onRemove,
   disabled = false,
@@ -33,10 +39,13 @@ export function CategoryChip({
   if (onClick && !onRemove) {
     return (
       <button
+        id={id}
         type="button"
+        role={role}
         onClick={onClick}
         disabled={disabled}
-        aria-pressed={active}
+        aria-pressed={role === 'option' ? undefined : active}
+        aria-selected={ariaSelected}
         className={cn(
           baseClasses,
           !disabled && 'cursor-pointer hover:border-line-strong',
