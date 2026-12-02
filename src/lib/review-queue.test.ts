@@ -67,6 +67,11 @@ describe('reviewItemView', () => {
     expect(reviewItemView({ ...row(null), subject: null }).title).toBeNull()
   })
 
+  it('without its own date, the item takes the RD day the email arrived (not the UTC one)', () => {
+    // 10:18 p. m. on Dec 1 in RD; it used to read "2 dic".
+    expect(reviewItemView({ ...row(null), received_at: '2026-12-02T02:18:00Z' }).date).toBe('2026-12-01')
+  })
+
   it('an email nobody could read shows its subject and no amount', () => {
     expect(reviewItemView(row(null))).toMatchObject({
       amount: null,

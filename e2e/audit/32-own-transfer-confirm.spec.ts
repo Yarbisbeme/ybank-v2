@@ -155,6 +155,7 @@ test.describe.serial('Buzón → Transferencias propias ACH (E1-E5)', () => {
     await openInbox(page)
     const card = inbox(page).locator(`[data-review-id="${outEmailId}"]`)
     await expect(card.getByRole('button', { name: 'A mi cuenta' })).toBeDisabled()
+    await expect(card.getByTestId('destination-heading')).toHaveText('?')
     await card.getByRole('button', { name: 'A otra persona' }).click()
     await expect(page.getByText('Anotado como transferencia a tercero (con impuesto DGII).')).toBeVisible()
 
@@ -173,6 +174,8 @@ test.describe.serial('Buzón → Transferencias propias ACH (E1-E5)', () => {
     const card = inbox(page).locator(`[data-review-id="${outEmailId}"]`)
     await expect(card.getByText(`¿A tu cuenta ${DEST}?`)).toBeVisible()
     await expect(card.getByRole('combobox')).toHaveValue(new RegExp(DEST))
+    // The whole card asks the same thing: the heading names the suggested account too.
+    await expect(card.getByTestId('destination-heading')).toHaveText(`${DEST}?`)
     await snap(page, '32-destination-suggested', [])
     expect(sql(`select status from inbound_emails where id = '${outEmailId}'`), 'only a suggestion').toBe('needs_review')
 
@@ -196,6 +199,7 @@ test.describe.serial('Buzón → Transferencias propias ACH (E1-E5)', () => {
       await select.click()
       await select.fill('Popular QA')
       await page.getByRole('option').filter({ hasText: 'Popular QA ach' }).first().click()
+      await expect(card.getByTestId('destination-heading')).toHaveText('Popular QA ach?')
       await expect(card.getByText(`¿A tu cuenta ${DEST}?`)).toHaveCount(0)
       await card.getByRole('button', { name: 'A mi cuenta' }).click()
 

@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { shortDate } from '@/shared/i18n/format';
 import type { Locale } from '@/shared/i18n/locales';
-import { ViewEmailButton } from './EmailBodySheet';
+import { ViewEmailButton } from './InboundEmailView';
 
 const stepButton =
   'inline-flex h-6 w-6 items-center justify-center rounded-chip text-ink-2 hover:bg-surface-sunk hover:text-ink disabled:opacity-35 cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2';
