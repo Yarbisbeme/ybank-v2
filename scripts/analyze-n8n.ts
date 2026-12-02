@@ -112,7 +112,7 @@ function main() {
         const fullPath = join(BACKUP_DIR, f);
         return statSync(fullPath).isFile();
       });
-  } catch (err) {
+  } catch {
     console.error(`❌ No se encontró la carpeta ${BACKUP_DIR}/`);
     console.error('   Exportá tus workflows primero. Mirá n8n-backup/README.md');
     process.exit(1);
