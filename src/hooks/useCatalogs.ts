@@ -7,7 +7,7 @@ import { filterCachedMovements, type CachedMovement } from '@/lib/offline-moveme
 import { useIsOnline } from '@/hooks/useIsOnline';
 import { createTag } from '@/lib/actions/tags';
 import { createAccount, updateAccount } from '@/lib/actions/accounts';
-import { saveTransaction, deleteTransaction, updateSubTransaction } from '@/lib/actions/transactions';
+import { saveTransaction, deleteTransaction } from '@/lib/actions/transactions';
 import { getSupabaseBrowserClient } from '@/shared/supabase/browser';
 import {
   fetchAccounts,
@@ -40,17 +40,6 @@ type SaveTransactionPayload = {
   note?: string | null;
   description?: string | null;
   date?: string | null;
-} & Record<string, unknown>;
-
-/** A row of fetchTransactions, with the fields the account view reshapes. */
-type ListRowFromServer = {
-  type: string;
-  amount: number;
-  date: string;
-  is_split_child?: boolean;
-  account_id?: string | null;
-  transfer_to_account_id?: string | null;
-  target_amount?: number | null;
 } & Record<string, unknown>;
 
 /** A cached transactions list page, as the optimistic updates touch it. */
@@ -165,49 +154,12 @@ export function useTransactionsList(page: number = 1) {
         ...(filters.search && { search: filters.search }),
       };
 
-      const response = await fetchTransactions(getSupabaseBrowserClient(), {
-        page: page,
+      return fetchTransactions(getSupabaseBrowserClient(), {
+        page,
         pageSize: TRANSACTIONS_PAGE_SIZE,
-        accountId: queryAccountId || undefined, 
-        filters: activeFilters 
+        accountId: queryAccountId || undefined,
+        filters: activeFilters,
       });
-
-      if (response && response.transactions) {
-        response.transactions = response.transactions.map((tx: ListRowFromServer) => {
-          
-          // 🛡️ ESCUDO PROTECTOR: Si el servidor ya aplanó esto (ej. DGII de $1.50), lo pasamos intacto.
-          if (tx.is_split_child) {
-            return {
-              ...tx,
-              date: sanitizeDate(tx.date)
-              // No tocamos 'amount' ni 'type', respetamos la orden del servidor.
-            };
-          }
-
-          // 🔄 LÓGICA NORMAL PARA TRANSACCIONES RAÍZ
-          let morphedType = tx.type;
-          let finalAmount = tx.amount;
-          
-          if (queryAccountId && tx.type === 'transfer') {
-            if (tx.transfer_to_account_id === queryAccountId) {
-              morphedType = 'income';
-              finalAmount = tx.target_amount || tx.amount;
-            } else if (tx.account_id === queryAccountId) {
-              morphedType = 'expense';
-            }
-          }
-
-          return {
-            ...tx,
-            type: morphedType,
-            original_type: tx.type,
-            amount: finalAmount,
-            date: sanitizeDate(tx.date)
-          };
-        });
-      }
-
-      return response;
     },
     placeholderData: keepPreviousData,
     networkMode: 'offlineFirst',
@@ -389,27 +341,6 @@ export function useDeleteTransaction() {
 
     onSuccess: () => {
       toast.success('Transacción eliminada permanentemente');
-    }
-  });
-}
-
-export function useUpdateSubTransaction() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async ({ itemId, input }: { itemId: string, input: Parameters<typeof updateSubTransaction>[1] }) => {
-      const response = await updateSubTransaction(itemId, input);
-      if (!response.success) throw new Error(response.error);
-      return response;
-    },
-    onSuccess: () => {
-      toast.success('Ítem actualizado correctamente');
-      queryClient.invalidateQueries({ queryKey: ['transactions'] });
-      queryClient.invalidateQueries({ queryKey: ['accounts'] });
-      queryClient.invalidateQueries({ queryKey: metricsKeys.all });
-    },
-    onError: (error) => {
-      toast.error(`Error al actualizar el ítem: ${error.message}`);
     }
   });
 }

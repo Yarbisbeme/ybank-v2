@@ -50,7 +50,7 @@ export function LandingTemplate() {
   const tFooter = useTranslations('footer');
   return (
     <div className="min-h-screen bg-canvas text-ink flex flex-col overflow-x-hidden">
-      <header className="sticky top-0 z-sticky bg-canvas/85 backdrop-blur">
+      <header className="sticky top-0 z-sticky bg-canvas border-b border-line">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-6 lg:px-8">
           <Link
             href="/"
@@ -62,7 +62,7 @@ export function LandingTemplate() {
           <nav aria-label={t('access')}>
             <Link
               href="/sign-in"
-              className="inline-flex h-10 items-center rounded-control px-3 body-strong text-ink transition-[background-color,scale] duration-150 hover:bg-black/5 motion-safe:active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+              className="inline-flex h-10 items-center rounded-control px-3 body-strong text-ink transition-[background-color,scale] duration-150 hover:bg-surface-sunk motion-safe:active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
             >
               {t('signIn')}
             </Link>
@@ -77,7 +77,9 @@ export function LandingTemplate() {
         <section aria-label={t('month.title')}>
           <div className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8 py-16 sm:py-20 grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
             <div className="flex flex-col gap-4">
-              <span className="self-start label rounded-chip bg-ink px-2.5 py-1 text-canvas">{t('month.example')}</span>
+              <span className="self-start label rounded-chip border border-line-strong bg-surface px-2.5 py-0.5 text-ink-2">
+                {t('month.example')}
+              </span>
               <h2 className="title-l text-ink">{t('month.title')}</h2>
               <div className="flex flex-col gap-1 pt-2">
                 <Money value={48250} currency="DOP" size="hero" className="whitespace-nowrap" />
@@ -90,7 +92,7 @@ export function LandingTemplate() {
                   <span>{t('month.creditUsed')}</span>
                   <span className="body-strong tabular-nums">{SAMPLE_CREDIT_USED_PCT}%</span>
                 </div>
-                <div className="h-2 rounded-chip bg-black/10 overflow-hidden" aria-hidden>
+                <div className="h-2 rounded-chip bg-surface-sunk border border-line overflow-hidden" aria-hidden>
                   <div className="h-full bg-credit" style={{ width: `${SAMPLE_CREDIT_USED_PCT}%` }} />
                 </div>
               </div>
@@ -110,21 +112,22 @@ export function LandingTemplate() {
         <section aria-label={t('features.region')}>
           <div className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8 py-16 sm:py-20 flex flex-col gap-8">
             <h2 className="title-l text-ink">{t('features.title')}</h2>
-            <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-5">
+            <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-0 sm:gap-y-6">
               {FEATURES.map(({ icon: Icon, key }) => (
-                <li key={key} className="flex items-center gap-3 title-s text-ink">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-action/10 text-action">
-                    <Icon size={20} strokeWidth={2} aria-hidden />
-                  </span>
-                  {t(`features.${key}`)}
+                <li
+                  key={key}
+                  className="border-t border-line pt-4 pb-4 sm:pb-0 flex items-start gap-3 title-s text-ink"
+                >
+                  <Icon size={20} strokeWidth={2} className="mt-0.5 shrink-0 text-ink-2" aria-hidden />
+                  <span>{t(`features.${key}`)}</span>
                 </li>
               ))}
-              <li className="flex items-center gap-3 title-s text-ink">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-black/5 text-ink">
-                  <Mail size={20} strokeWidth={2} aria-hidden />
-                </span>
-                <span className="flex flex-col">
-                  <span className="label text-action">{t('features.soon')}</span>
+              <li className="border-t border-line pt-4 pb-4 sm:pb-0 flex items-start gap-3 title-s text-ink">
+                <Mail size={20} strokeWidth={2} className="mt-0.5 shrink-0 text-ink-2" aria-hidden />
+                <span className="flex flex-col gap-1.5">
+                  <span className="self-start label rounded-chip border border-line-strong bg-surface px-2 py-0.5 text-ink-2">
+                    {t('features.soon')}
+                  </span>
                   <span>{t('features.emails')}</span>
                 </span>
               </li>
@@ -133,7 +136,7 @@ export function LandingTemplate() {
         </section>
 
         {/* Trust is the first objection with money: four plain answers. */}
-        <section aria-label={t('trust.region')} className="bg-ink text-canvas">
+        <section aria-label={t('trust.region')} className="ink-band border-t">
           <div className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8 py-16 sm:py-20 flex flex-col gap-10">
             <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {TRUST.map(({ icon: Icon, key }) => (
@@ -145,7 +148,7 @@ export function LandingTemplate() {
             </ul>
             <Link
               href="/sign-up"
-              className="self-start inline-flex h-12 items-center justify-center gap-2 rounded-control bg-canvas px-6 body-strong text-ink transition-[opacity,scale] duration-150 hover:opacity-90 motion-safe:active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-canvas focus-visible:outline-offset-2"
+              className="self-start inline-flex h-12 items-center justify-center gap-2 rounded-control bg-action px-6 body-strong text-action-ink transition-[background-color,scale] duration-150 hover:bg-action-hover motion-safe:active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
             >
               <span>{t('signUpFree')}</span>
               <ArrowRight size={18} strokeWidth={2} />
@@ -154,21 +157,21 @@ export function LandingTemplate() {
         </section>
       </main>
 
-      <footer className="bg-ink text-canvas/80 border-t border-white/10">
+      <footer className="ink-band ink-band-muted border-t ink-band-border">
         <div className="mx-auto flex max-w-6xl flex-col sm:flex-row items-center justify-between gap-4 px-5 sm:px-6 lg:px-8 py-6 body">
           <p>© 2026 YBank</p>
           <div className="flex flex-wrap items-center justify-center gap-5">
-            <Link href="/sign-in" className="hover:text-canvas transition-colors">
+            <Link href="/sign-in" className="hover:text-current hover:underline underline-offset-4 transition-colors">
               {t('signIn')}
             </Link>
-            <Link href="/sign-up" className="hover:text-canvas transition-colors">
+            <Link href="/sign-up" className="hover:text-current hover:underline underline-offset-4 transition-colors">
               {t('signUp')}
             </Link>
             <a
               href={SOURCE_CODE_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-canvas transition-colors"
+              className="hover:text-current hover:underline underline-offset-4 transition-colors"
             >
               {tFooter('sourceCode')} · {LICENSE_LABEL}
             </a>

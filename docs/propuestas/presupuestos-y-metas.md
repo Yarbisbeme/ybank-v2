@@ -57,6 +57,6 @@ Para respetar las reglas del proyecto y preparar futuras apps móviles:
 El sistema visual de YBank 2.0 ya cuenta con los bloques ideales para presentar este módulo cuando se implemente:
 
 * **Bloque dedicado en Inicio / sección propia:** Presentar los presupuestos activos (máximo 2–3 destacados en Home) usando el molécula existente [`BudgetBar`](file:///e:/Yarbis/Personal/NextJs/ybank-v2-ui/src/components/molecules/BudgetBar.tsx).
-* **Metas con lenguaje de agua (`LeafWave`):** Para metas de ahorro o viajes, usar [`LeafWave`](file:///e:/Yarbis/Personal/NextJs/ybank-v2-ui/src/components/atoms/LeafWave.tsx) para transmitir el progreso de llenado (*"se llenó el vaso"*).
+* **Metas con lenguaje de agua:** Para metas de ahorro o viajes, usar el líquido de `src/lib/card-liquid.ts` para transmitir el progreso de llenado (*"se llenó el vaso"*).
 * **Juego con propósito (`lime` y `AchievementBadge`):** El color `--lime` y el rebote solo se activan cuando el usuario **cumple** un presupuesto al cierre del mes o alcanza el `100%` de una meta (desbloqueando, por ejemplo, un acabado especial para sus tarjetas).
 * **Regla de color en gastos:** El gasto dentro de un presupuesto se muestra en `ink`; `pending` advierte al acercarse al límite (`>= 80%`) y `debit` solo cuando se excede (`> 100%`).

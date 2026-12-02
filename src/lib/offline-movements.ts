@@ -49,7 +49,7 @@ function matchesType(tx: CachedMovement, type: string): boolean {
   return tx.type === type;
 }
 
-/** The rows a category filter shows for one movement: itself, or its items of that category. */
+/** The rows a category filter shows for one movement: itself, or its items (same rule as list_transactions). */
 function byCategory(tx: CachedMovement, categoryId: string): CachedMovement[] {
   const items = (tx.items ?? []).filter((item) => item.category_id === categoryId);
   if (items.length > 0) {
@@ -59,10 +59,10 @@ function byCategory(tx: CachedMovement, categoryId: string): CachedMovement[] {
       amount: Number(item.unit_price) * Number(item.quantity || 1),
       category_id: item.category_id,
       category: item.category ?? tx.category,
-      description: `${tx.description ?? ''} ↳ ${item.name || 'Desglose'}`,
+      description: `${tx.description ?? ''} ↳ ${item.name || 'Desglose'}`.trim(),
       items: [],
       is_split_child: true,
-      type: 'expense',
+      type: (tx.original_type ?? tx.type) === 'income' ? 'income' : 'expense',
     }));
   }
   return tx.category_id === categoryId ? [{ ...tx, items: [] }] : [];

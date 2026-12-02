@@ -15,5 +15,6 @@ Tomadas y vigentes. No se vuelven a discutir salvo que él lo pida. Si se toma u
 | 2026-12-01 | **Origen de cada movimiento** visible para distinguir lo escrito por la persona de lo registrado desde un correo (`transactions.origin`). |
 | 2026-12-01 | **Transferencias sin destino** (ACH "a terceros"): esperan en la bandeja; la entrada en otra cuenta propia se sugiere como la misma transferencia; nunca un ingreso duplicado ni un impuesto que no corresponde (§5.9). |
 | 2026-12-01 | **Claves fijas** en categorías del sistema (`categories.key`) para traducir; las de cada persona se muestran tal cual. |
+| 2026-12-02 | **El impuesto no lo edita el usuario.** Lo deciden el correo del banco o `tax_rules`; si el banco cobró distinto, se corrige la regla o el parser. No proponer un ajuste manual del impuesto (doc 03 §3.3). |
 | siempre | **Producción solo con autorización** explícita del dueño para cada cambio, midiendo antes y después. **Nunca montos de producción** en PRs, commits o docs: solo conteos. |
 | siempre | **Hablarle en español claro** (sin jerga); código, commits y PRs en inglés. |

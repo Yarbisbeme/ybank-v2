@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Eye, EyeOff } from 'lucide-react';
+import { AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { toast } from 'sonner';
 import { loginWithEmail, signInWithGoogle } from '@/lib/actions/auth';
 import { Button, IconButton } from '@/components/atoms';
@@ -38,12 +38,10 @@ export default function SignInPage() {
 
       const message = result.error || tf('failed');
       setFormError(message);
-      toast.error(message);
       setLoading(false);
     } catch {
       const fallback = tf('unexpected');
       setFormError(fallback);
-      toast.error(fallback);
       setLoading(false);
     }
   };
@@ -55,7 +53,7 @@ export default function SignInPage() {
       footer={
         <p>
           {t('signIn.noAccount')}{' '}
-          <Link href="/sign-up" className="body-strong text-action hover:underline">
+          <Link href="/sign-up" className="body-strong text-ink underline underline-offset-4 hover:text-action">
             {t('signIn.createAccount')}
           </Link>
         </p>
@@ -70,8 +68,10 @@ export default function SignInPage() {
             placeholder={t('signIn.emailPlaceholder')}
             required
             value={email}
-            invalid={Boolean(formError)}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+              if (formError) setFormError(null);
+              setEmail(e.target.value);
+            }}
           />
         </Field>
 
@@ -79,7 +79,6 @@ export default function SignInPage() {
           label={t('password')}
           htmlFor="signin-password"
           required
-          error={formError ?? undefined}
         >
           <div className="relative flex items-center">
             <TextInput
@@ -89,8 +88,10 @@ export default function SignInPage() {
               placeholder={t('signIn.passwordPlaceholder')}
               required
               value={password}
-              invalid={Boolean(formError)}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                if (formError) setFormError(null);
+                setPassword(e.target.value);
+              }}
               className="pr-11"
             />
             <IconButton
@@ -110,6 +111,16 @@ export default function SignInPage() {
             </IconButton>
           </div>
         </Field>
+
+        {formError ? (
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 rounded-tile border border-debit bg-surface px-3.5 py-2.5 small text-debit"
+          >
+            <AlertCircle size={16} strokeWidth={2} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <span>{formError}</span>
+          </div>
+        ) : null}
 
         <Button
           type="submit"

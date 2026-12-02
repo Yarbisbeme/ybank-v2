@@ -1,26 +1,50 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ArrowRight } from 'lucide-react';
 import { Button, Skeleton, toast } from '@/components/atoms';
-import { ConfirmDialog, Sheet } from '@/components/organisms';
-import { useArchivedAccounts, useDeleteAccount, useReactivateAccount } from '@/hooks/useArchivedAccounts';
-import type { ArchivedAccountRow } from '@/lib/archived-accounts';
+import { ConfirmDialog, LiquidCard, Sheet, YCard } from '@/components/organisms';
+import { getAccountCardStyle, mapDbPatternToCardShape } from '@/components/organisms/y-card';
+import {
+  useArchiveAccount,
+  useArchivedAccounts,
+  useDeleteAccount,
+  useReactivateAccount,
+  type ArchivedCard,
+} from '@/hooks/useArchivedAccounts';
+import { cardsOnTheTable } from '@/lib/archived-accounts';
+import { nextLiquidMaterial, type LiquidMaterial } from '@/lib/card-liquid';
 import { cn } from '@/lib/utils';
 
+/** How long "Deshacer" lasts, and with it the reactivated card in the sheet. */
+const UNDO_MS = 4000;
+/** y2-row-collapse */
+const LEAVE_MS = 200;
+
+/** A card reactivated in this visit: it fills in front of the person, and can be put back. */
+interface RevivedCard {
+  card: ArchivedCard;
+  awake: boolean;
+  material: LiquidMaterial;
+  /** Still shown although it is no longer archived. */
+  kept: boolean;
+  leaving: boolean;
+}
+
 /**
- * "Cuentas archivadas" (owner-approved, 2026-12-01). Archived accounts used to vanish with no way
- * back: Cuentas, where their editor opens, no longer shows them. A quiet line on the page (only
- * when there are some) opens a sheet of flat rows with "Reactivar", and "Eliminar" only for an
- * account without movements. archive/reactivate/delete live in Postgres (#145).
+ * "Cuentas archivadas" (owner-approved; polished after the art-direction exam, 2026-12-01).
+ * Archived accounts are shown as the person's own cards, asleep (no colour). Tapping one chooses
+ * it; only then its actions appear: "Reactivar" and, for an account without movements, a quiet
+ * "Eliminar". Reactivating fills the card with its colour like a liquid (LiquidCard); it stays in the
+ * sheet while "Deshacer" lasts, which empties it. Cuentas is up to date from the first moment.
  */
 export default function ArchivedAccounts() {
   const t = useTranslations('accounts.archived');
-  const { data: rows = [] } = useArchivedAccounts();
+  const { data: cards = [] } = useArchivedAccounts();
   const [open, setOpen] = useState(false);
 
-  if (rows.length === 0 && !open) return null;
+  if (cards.length === 0 && !open) return null;
 
   return (
     <>
@@ -29,68 +53,126 @@ export default function ArchivedAccounts() {
         onClick={() => setOpen(true)}
         className="self-start inline-flex items-center gap-1.5 small text-ink-2 hover:text-ink rounded-chip cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
       >
-        {t('line', { count: rows.length })}
+        {t('line', { count: cards.length })}
         <ArrowRight size={14} strokeWidth={2} aria-hidden="true" />
       </button>
-      <ArchivedAccountsSheet open={open} onClose={() => setOpen(false)} />
+      <ArchivedCardsSheet open={open} onClose={() => setOpen(false)} />
     </>
   );
 }
 
-function ArchivedAccountsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+function ArchivedCardsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const t = useTranslations('accounts.archived');
   const tc = useTranslations('common');
-  const { data: rows = [], isLoading, isError, refetch } = useArchivedAccounts();
-  const [confirming, setConfirming] = useState<ArchivedAccountRow | null>(null);
-  const [leaving, setLeaving] = useState<Set<string>>(() => new Set());
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const { data: archived = [], isLoading, isError, refetch } = useArchivedAccounts();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [revived, setRevived] = useState<Record<string, RevivedCard>>({});
+  const [confirming, setConfirming] = useState<ArchivedCard | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const reactivate = useReactivateAccount();
+  const archive = useArchiveAccount();
   const remove = useDeleteAccount();
+  const leaveTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
 
-  // Only the row that changed moves: it folds away once the server agreed.
-  const fold = (id: string) => setLeaving((prev) => new Set(prev).add(id));
-  const setRowError = (id: string, message: string | null) =>
-    setErrors((prev) => {
-      const next = { ...prev };
-      if (message) next[id] = message;
-      else delete next[id];
-      return next;
+  useEffect(() => {
+    const timers = leaveTimers.current;
+    return () => timers.forEach(clearTimeout);
+  }, []);
+
+  const cards = cardsOnTheTable(
+    archived,
+    Object.values(revived).filter((r) => r.kept).map((r) => r.card),
+  );
+  const selected = cards.find((c) => c.id === selectedId) ?? null;
+  const isAwake = (id: string) => Boolean(revived[id]?.awake);
+  const busy = reactivate.isPending || remove.isPending;
+
+  const update = (id: string, change: Partial<RevivedCard>) =>
+    setRevived((prev) => (prev[id] ? { ...prev, [id]: { ...prev[id], ...change } } : prev));
+
+  const later = (id: string, ms: number, run: () => void) => {
+    clearTimeout(leaveTimers.current.get(id));
+    leaveTimers.current.set(id, setTimeout(run, ms));
+  };
+
+  /** Once it can no longer be undone here, the card leaves the sheet: it lives in Cuentas now. */
+  const leaveAfterUndo = (id: string) =>
+    later(id, UNDO_MS, () => {
+      update(id, { leaving: true });
+      later(id, LEAVE_MS, () => {
+        setRevived((prev) => Object.fromEntries(Object.entries(prev).filter(([key]) => key !== id)));
+        setSelectedId((current) => (current === id ? null : current));
+      });
     });
 
-  const handleReactivate = (row: ArchivedAccountRow) => {
-    setRowError(row.id, null);
-    reactivate.mutate(row.id, {
+  const close = () => {
+    leaveTimers.current.forEach(clearTimeout);
+    setRevived({});
+    setSelectedId(null);
+    onClose();
+  };
+
+  const choose = (id: string) => {
+    if (isAwake(id)) return;
+    setError(null);
+    setSelectedId((current) => (current === id ? null : id));
+  };
+
+  const handleReactivate = (card: ArchivedCard) => {
+    setError(null);
+    reactivate.mutate(card.id, {
       onSuccess: () => {
-        fold(row.id);
-        toast.success(t('reactivated', { name: row.name }));
+        setRevived((prev) => ({
+          ...prev,
+          [card.id]: { card, awake: true, material: nextLiquidMaterial(), kept: true, leaving: false },
+        }));
+        leaveAfterUndo(card.id);
+        toast.success(t('reactivated', { name: card.name }), {
+          duration: UNDO_MS,
+          action: { label: t('undo'), onClick: () => void handleUndo(card) },
+        });
       },
-      onError: (error) => setRowError(row.id, error.message),
+      onError: (e) => setError(e.message),
     });
   };
 
+  const handleUndo = async (card: ArchivedCard) => {
+    // Empties at once; if the card already left the sheet, it comes back asleep with the list.
+    clearTimeout(leaveTimers.current.get(card.id));
+    update(card.id, { awake: false, leaving: false });
+    try {
+      await archive.mutateAsync(card.id);
+      update(card.id, { kept: false });
+    } catch {
+      // It is still active: say so, and give the card its colour back.
+      update(card.id, { awake: true });
+      leaveAfterUndo(card.id);
+      toast.error(t('undoFailed', { name: card.name }));
+    }
+  };
+
   const handleDelete = () => {
-    const row = confirming;
-    if (!row) return;
-    setRowError(row.id, null);
-    remove.mutate(row.id, {
+    const card = confirming;
+    if (!card) return;
+    setError(null);
+    remove.mutate(card.id, {
       onSuccess: () => {
-        fold(row.id);
-        toast.success(t('deleted', { name: row.name }));
+        setSelectedId(null);
+        toast.success(t('deleted', { name: card.name }));
       },
-      // The server has the last word (ybank.account_has_movements): its sentence, in the row.
-      onError: (error) => setRowError(row.id, error.message),
+      // The server has the last word (ybank.account_has_movements): its sentence, under the card.
+      onError: (e) => setError(e.message),
       onSettled: () => setConfirming(null),
     });
   };
 
   return (
     <>
-      <Sheet open={open} onClose={onClose} title={t('title')} description={t('description')} size="md">
+      <Sheet open={open} onClose={close} title={t('title')} description={t('description')} size="md">
         {isLoading ? (
-          <div className="flex flex-col gap-3" aria-hidden="true">
-            <Skeleton variant="line" className="w-1/2" />
-            <Skeleton variant="line" className="w-1/3" />
-            <Skeleton variant="line" className="w-2/5 mt-3" />
+          <div className="grid grid-cols-2 gap-3" aria-hidden="true">
+            <Skeleton variant="card" />
+            <Skeleton variant="card" />
           </div>
         ) : isError ? (
           <div className="flex flex-col items-start gap-3">
@@ -100,57 +182,97 @@ function ArchivedAccountsSheet({ open, onClose }: { open: boolean; onClose: () =
             </Button>
           </div>
         ) : (
-          <ul className="-mx-5 -my-4">
-            {rows.map((row) => (
-              <li
-                key={row.id}
-                data-archived-account={row.id}
-                className={cn('border-b border-line last:border-b-0', leaving.has(row.id) && 'y2-row-collapse')}
-              >
-                <div className="flex items-center justify-between gap-3 px-5 py-3.5">
-                  <div className="min-w-0">
-                    <p className="body-strong text-ink truncate">{row.name}</p>
-                    <p className="small text-ink-2 truncate">
-                      {[
-                        row.bankName,
-                        row.currencies.length > 1
-                          ? t('dual', { first: row.currencies[0], second: row.currencies[1] })
-                          : row.currencies[0],
-                      ]
-                        .filter(Boolean)
-                        .join(' — ')}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    {row.canDelete ? (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        disabled={reactivate.isPending || remove.isPending}
-                        onClick={() => setConfirming(row)}
-                      >
-                        {t('delete')}
-                      </Button>
-                    ) : null}
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      loading={reactivate.isPending && reactivate.variables === row.id}
-                      disabled={reactivate.isPending || remove.isPending}
-                      onClick={() => handleReactivate(row)}
+          <div className="flex flex-col gap-4">
+            <ul className="grid grid-cols-2 gap-3">
+              {cards.map((card) => {
+                const account = card.account;
+                const isSelected = card.id === selectedId;
+                return (
+                  <li key={card.id} className={cn(revived[card.id]?.leaving && 'y2-row-collapse')}>
+                    <button
+                      type="button"
+                      data-archived-account={card.id}
+                      aria-pressed={isSelected}
+                      aria-disabled={isAwake(card.id) || undefined}
+                      aria-label={card.name}
+                      onClick={() => choose(card.id)}
+                      className={cn(
+                        'block w-full rounded-card cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
+                        isSelected && 'outline-2 outline-offset-2 outline-ink',
+                      )}
                     >
-                      {t('reactivate')}
-                    </Button>
-                  </div>
+                      <LiquidCard
+                        className="pointer-events-none"
+                        awake={isAwake(card.id)}
+                        material={revived[card.id]?.material ?? 'ink'}
+                      >
+                        <YCard
+                          name={account.name}
+                          balance={account.current_balance}
+                          creditLimit={account.credit_limit}
+                          currency={account.currency}
+                          accountType={account.type}
+                          bankName={account.institution?.name}
+                          bankLogoUrl={account.institution?.logo_url}
+                          last4={account.last_4_digits}
+                          color={account.color || account.institution?.brand_color_primary}
+                          {...getAccountCardStyle(account)}
+                          shape={mapDbPatternToCardShape(account.custom_pattern || account.institution?.card_pattern)}
+                          size="sm"
+                        />
+                      </LiquidCard>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+
+            {selected ? (
+              <div data-archived-actions={selected.id} className="flex flex-col gap-3 border-t border-line pt-4">
+                <div className="min-w-0">
+                  <p className="body-strong text-ink truncate">{selected.name}</p>
+                  <p className="small text-ink-2 truncate">
+                    {[
+                      selected.bankName,
+                      selected.currencies.length > 1
+                        ? t('dual', { first: selected.currencies[0], second: selected.currencies[1] })
+                        : selected.currencies[0],
+                    ]
+                      .filter(Boolean)
+                      .join(' — ')}
+                  </p>
                 </div>
-                {errors[row.id] ? (
-                  <p role="alert" className="small text-debit px-5 pb-3 -mt-1.5">
-                    {errors[row.id]}
+                <div className="flex items-center justify-between gap-3">
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    loading={reactivate.isPending}
+                    disabled={busy || isAwake(selected.id)}
+                    onClick={() => handleReactivate(selected)}
+                  >
+                    {t('reactivateNamed', { name: selected.name })}
+                  </Button>
+                  {selected.canDelete && !isAwake(selected.id) ? (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setConfirming(selected)}
+                      className="small text-ink-2 underline underline-offset-2 decoration-line-strong hover:text-ink cursor-pointer rounded-chip disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+                    >
+                      {t('delete')}
+                    </button>
+                  ) : null}
+                </div>
+                {error ? (
+                  <p role="alert" className="small text-debit">
+                    {error}
                   </p>
                 ) : null}
-              </li>
-            ))}
-          </ul>
+              </div>
+            ) : (
+              <p className="small text-ink-2">{cards.length > 0 ? t('choose') : t('none')}</p>
+            )}
+          </div>
         )}
       </Sheet>
 

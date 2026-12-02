@@ -11,6 +11,7 @@ import {
   hexToWash,
   mapDbPatternToCardShape,
   mixHex,
+  resolveCardHeader,
   resolveCardHex,
   toDbCardStyle,
 } from './y-card';
@@ -187,5 +188,23 @@ describe('YCard contrast and color helpers', () => {
     expect(mapDbPatternToCardShape('waves')).toBe('waves');
     expect(mapDbPatternToCardShape('lines')).toBe('lines');
     expect(mapDbPatternToCardShape('curve')).toBe('curve');
+  });
+
+  it('never duplicates the account type in both top corners when there is no bank', () => {
+    expect(
+      resolveCardHeader({ bankName: null, bankLogoUrl: null, typeLabel: 'Ahorro' }),
+    ).toEqual({ leftLabel: 'Ahorro', showRightType: false });
+
+    expect(
+      resolveCardHeader({ bankName: '  ', bankLogoUrl: null, typeLabel: 'Efectivo' }),
+    ).toEqual({ leftLabel: 'Efectivo', showRightType: false });
+
+    expect(
+      resolveCardHeader({ bankName: 'Banco Popular', bankLogoUrl: null, typeLabel: 'Ahorro' }),
+    ).toEqual({ leftLabel: 'Banco Popular', showRightType: true });
+
+    expect(
+      resolveCardHeader({ bankName: 'BHD', bankLogoUrl: '/banks/bhd.svg', typeLabel: 'Crédito' }),
+    ).toEqual({ leftLabel: null, showRightType: true });
   });
 });

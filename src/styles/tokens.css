@@ -31,6 +31,10 @@
   --credit: #067647;
   --debit: #b42318;
   --pending: #b54708;
+  --credit-ink: #ffffff;
+  --debit-ink: #ffffff;
+  --pending-ink: #ffffff;
+  --switch-thumb-off: #ffffff;
 
   /* User Card Palette */
   --card-ultramar: #1f4bff;
@@ -75,6 +79,10 @@
   --credit: #47cd89;
   --debit: #f97066;
   --pending: #fdb022;
+  --credit-ink: #0e0e10;
+  --debit-ink: #0e0e10;
+  --pending-ink: #0e0e10;
+  --switch-thumb-off: #a3a29c;
 }
 
 :root {
@@ -384,16 +392,6 @@
   }
 }
 
-@keyframes leaf-wave-drift {
-  0% {
-    transform: translateX(0);
-  }
-
-  100% {
-    transform: translateX(-50%);
-  }
-}
-
 @keyframes skeleton-shimmer {
 
   0%,
@@ -432,8 +430,19 @@
   animation: y2-gs2 3s cubic-bezier(0.2, 0.9, 0.25, 1.25) infinite;
 }
 
-.animate-leaf-wave {
-  animation: leaf-wave-drift 3.2s linear infinite;
+/* The liquid of a busy button. It waits a beat, so a quick save never flashes it. */
+.y2-busy-liquid {
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  opacity: 0;
+  animation: y2-busy-in var(--duration-base) var(--ease-standard) 200ms forwards;
+}
+
+@keyframes y2-busy-in {
+  to {
+    opacity: 0.22;
+  }
 }
 
 .animate-skeleton {
@@ -500,68 +509,22 @@
   caret-color: var(--action);
 }
 
-@keyframes y2-wave {
-  0% {
-    transform: translateY(100%);
-    opacity: 1;
-  }
-
-  70% {
-    transform: translateY(0);
-    opacity: 1;
-  }
-
-  100% {
-    transform: translateY(0);
-    opacity: 0;
-  }
-}
-
-@keyframes y2-slide {
-  to {
-    transform: translateX(-50%);
-  }
-}
-
-.y2-seg-wave {
-  position: absolute;
-  inset: 0;
-  background: var(--action);
-  opacity: 0;
-  pointer-events: none;
-  overflow: visible;
-  animation: y2-wave 600ms var(--ease-standard);
-}
-
-.y2-seg-crest {
-  position: absolute;
-  left: 0;
-  top: -9px;
-  width: 200%;
-  height: 12px;
-  fill: var(--action);
-  animation: y2-slide 1.2s linear infinite;
-}
-
+/* Light: inverted dark-ink toast with luminous icons. Dark: elevated surface (no white flash). */
 .toast-ybank {
-  background-color: var(--ink);
-  color: var(--canvas);
-  border-color: transparent;
+  background-color: #0e0e10;
+  color: #f4f3ef;
+  border-color: rgba(244, 243, 239, 0.14);
+  --credit: #47cd89;
+  --pending: #fdb022;
+  --debit: #f97066;
+  --action: #7c9bff;
 }
 
-.toast-ybank-success {
-  position: relative;
-  overflow: hidden;
-}
-
-.toast-ybank-success::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 6px;
-  background-color: var(--lime);
+[data-theme="dark"] .toast-ybank,
+.dark .toast-ybank {
+  background-color: var(--surface-raised);
+  color: var(--ink);
+  border-color: var(--line-strong);
 }
 
 .toast-ybank-error {
@@ -574,6 +537,9 @@
   background-color: #0e0e10;
   color: #f4f3ef;
   border-color: transparent;
+  --credit: #47cd89;
+  --pending: #fdb022;
+  --debit: #f97066;
 }
 
 [data-theme="dark"] .health-card-ink,
@@ -596,8 +562,49 @@
   background-color: rgba(244, 243, 239, 0.14);
 }
 
+.health-card-ink-skeleton {
+  background-color: rgba(244, 243, 239, 0.14);
+}
+
 .health-card-ink-link {
-  color: #7c9bff;
+  color: currentColor;
+  opacity: 0.9;
+}
+
+.health-card-ink-link:hover {
+  opacity: 1;
+}
+
+/* Inverted ink band for public sections: stays dark tinta in light mode, settles on --surface in dark mode. */
+.ink-band {
+  background-color: #0e0e10;
+  color: #f4f3ef;
+  border-color: rgba(244, 243, 239, 0.14);
+}
+
+[data-theme="dark"] .ink-band,
+.dark .ink-band {
+  background-color: var(--surface);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+.ink-band-muted {
+  color: rgba(244, 243, 239, 0.78);
+}
+
+[data-theme="dark"] .ink-band-muted,
+.dark .ink-band-muted {
+  color: var(--ink-2);
+}
+
+.ink-band-border {
+  border-color: rgba(244, 243, 239, 0.14);
+}
+
+[data-theme="dark"] .ink-band-border,
+.dark .ink-band-border {
+  border-color: var(--line);
 }
 
 .y2-card-perspective {
@@ -861,6 +868,37 @@
   }
 }
 
+/*
+ * An archived card is the person's own card, asleep: same face, without its colour. LiquidCard
+ * pours the colour back over it; the card underneath only fades once it is covered.
+ */
+.y2-card-dormancy[data-settling='true'] {
+  transition:
+    filter var(--duration-base) var(--ease-standard),
+    opacity var(--duration-base) var(--ease-standard);
+}
+.y2-card-dormancy[data-dormant='true'] {
+  filter: grayscale(1) contrast(0.92);
+  opacity: 0.72;
+}
+
+/*
+ * The card drawn again, cut to the shape of the liquid. The card inside is kept as one picture and
+ * only the cut moves; its shadow stays with the card underneath.
+ */
+.y2-liquid-copy {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: clip-path;
+}
+.y2-liquid-copy > * {
+  will-change: transform;
+}
+.y2-liquid-copy article {
+  box-shadow: none;
+}
+
 /* A deleted movement folds away so the rows below slide up instead of jumping. */
 .y2-row-collapse {
   display: grid;
@@ -960,20 +998,13 @@
   }
 }
 
-.y2-tab-panel {
-  animation: y2-page-in var(--duration-enter) var(--ease-standard);
-}
-
-@keyframes y2-theme-wave-rise {
-  from {
-    mask-position: 0% 0%;
-    -webkit-mask-position: 0% 0%;
-  }
-
-  to {
-    mask-position: 100% 100%;
-    -webkit-mask-position: 100% 100%;
-  }
+/*
+ * Changing the theme: the new screen rises over the old one as ink (AppearanceTabPanel plays its
+ * clip-path). Everything is one picture meanwhile, so the header and the bottom nav are not
+ * crossfaded on their own above the ink.
+ */
+html.y2-theme-transition * {
+  view-transition-name: none !important;
 }
 
 html.y2-theme-transition::view-transition-old(root) {
@@ -982,15 +1013,11 @@ html.y2-theme-transition::view-transition-old(root) {
 }
 
 html.y2-theme-transition::view-transition-new(root) {
-  z-index: 9999;
+  z-index: 1;
   mix-blend-mode: normal;
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 2400' preserveAspectRatio='none'%3E%3Cpath fill='%23fff' d='M0 1100 C34 1049 172 1051 200 1100 C234 1151 372 1149 400 1100 C434 1049 572 1051 600 1100 C634 1151 772 1149 800 1100 C834 1049 972 1051 1000 1100 C1034 1151 1172 1149 1200 1100 C1234 1049 1372 1051 1400 1100 C1434 1151 1572 1149 1600 1100 V2400 H0 Z'/%3E%3C/svg%3E");
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 2400' preserveAspectRatio='none'%3E%3Cpath fill='%23fff' d='M0 1100 C34 1049 172 1051 200 1100 C234 1151 372 1149 400 1100 C434 1049 572 1051 600 1100 C634 1151 772 1149 800 1100 C834 1049 972 1051 1000 1100 C1034 1151 1172 1149 1200 1100 C1234 1049 1372 1051 1400 1100 C1434 1151 1572 1149 1600 1100 V2400 H0 Z'/%3E%3C/svg%3E");
-  mask-size: 150% 250%;
-  -webkit-mask-size: 150% 250%;
-  mask-repeat: no-repeat;
-  -webkit-mask-repeat: no-repeat;
-  animation: y2-theme-wave-rise 780ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: none;
+  /* Hidden until the ink starts, so the new theme never flashes in whole. */
+  clip-path: inset(100% 0 0 0);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1018,8 +1045,6 @@ html.y2-theme-transition::view-transition-new(root) {
     scale: 1;
   }
 
-  .y2-seg-wave,
-  .y2-seg-crest,
   *,
   *::before,
   *::after {

@@ -16,7 +16,12 @@ import { visibleCards } from '@/lib/credit-card';
  */
 export default function CreditHealthBento() {
   const { currency } = useYBankStore();
-  const { data: accounts = [], isLoading: isLoadingAccounts } = useAccounts();
+  const {
+    data: accounts = [],
+    isLoading: isLoadingAccounts,
+    isError: isAccountsError,
+    refetch: refetchAccounts,
+  } = useAccounts();
   const openModal = useModalStore((state) => state.openModal);
   const t = useTranslations('health');
 
@@ -24,9 +29,15 @@ export default function CreditHealthBento() {
     () => visibleCards(accounts.filter((a) => a.type === 'credit_card' && a.is_active)).length > 0,
     [accounts],
   );
-  const { data: health, isLoading: isLoadingHealth } = useCreditHealth(currency);
+  const {
+    data: health,
+    isLoading: isLoadingHealth,
+    isError: isHealthError,
+    refetch: refetchHealth,
+  } = useCreditHealth(currency);
 
   const isLoading = (isLoadingAccounts && accounts.length === 0) || (hasCards && isLoadingHealth);
+  const isError = isAccountsError || (hasCards && isHealthError);
   // Without a rate Postgres returns NULL totals instead of mixing currencies: say so.
   const isRateUnavailable = Boolean(health?.rate_missing);
 
@@ -38,11 +49,16 @@ export default function CreditHealthBento() {
       currency={currency}
       nearestCutoffDays={health?.days_to_cutoff ?? null}
       isLoading={isLoading}
+      isError={isError}
       isRateUnavailable={isRateUnavailable}
       hasCards={hasCards}
       actionHref={hasCards ? '/accounts' : undefined}
       actionLabel={hasCards ? t('improve') : t('addCard')}
       onAction={!hasCards ? () => openModal('account') : undefined}
+      onRetry={() => {
+        void refetchAccounts();
+        void refetchHealth();
+      }}
       className="h-full"
     />
   );

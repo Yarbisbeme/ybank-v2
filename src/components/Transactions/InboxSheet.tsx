@@ -37,7 +37,7 @@ import type { TransactionFormData } from '@/types';
 import { OwnAccountCard } from './OwnAccountCard';
 import { OwnTransferCard } from './OwnTransferCard';
 import { TransferDestinationCard } from './TransferDestinationCard';
-import { ViewEmailButton, ViewEmailProvider } from './EmailBodySheet';
+import { InboundEmailView, ViewEmailButton, ViewEmailProvider, useViewEmail, useViewEmailState } from './InboundEmailView';
 
 const DISMISS_UNDO_MS = 2800;
 
@@ -299,6 +299,7 @@ function PlainNoteRow({
   onDismiss,
 }: PlainNoteRowProps) {
   const t = useTranslations('inbox');
+  const view = useViewEmail();
   const reasonText = useReasonText();
   const formatShortDate = useShortDate();
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -401,7 +402,21 @@ function PlainNoteRow({
       >
         <div className="min-w-0">
           <p className="small text-ink">
-            {itemTitle(item, t('fallbackTitle'))}
+            {/* The notice is the email: its title opens it (no extra "Ver correo" line per row). */}
+            {view ? (
+              <button
+                type="button"
+                onClick={() => view.open(row.id)}
+                onPointerDown={(event) => event.stopPropagation()}
+                aria-label={t('viewEmailOf', { title: itemTitle(item, t('fallbackTitle')) })}
+                // Same quiet underline as "Ver correo": on touch there is no hover to hint it opens.
+                className="text-left underline decoration-dotted decoration-line-strong underline-offset-2 hover:decoration-solid hover:decoration-current cursor-pointer rounded-chip focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+              >
+                {itemTitle(item, t('fallbackTitle'))}
+              </button>
+            ) : (
+              itemTitle(item, t('fallbackTitle'))
+            )}
             {item.amount !== null ? (
               <span className="text-ink-2 tabular-nums">
                 {' '}
@@ -412,7 +427,6 @@ function PlainNoteRow({
           <p className="label text-ink-2 mt-0.5">
             {dateLabel} · {reasonText(item.reason)}
           </p>
-          <ViewEmailButton emailId={row.id} />
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
@@ -450,6 +464,8 @@ export default function InboxSheet() {
   const isOpen = useInboxStore((s) => s.isOpen);
   const closeInbox = useInboxStore((s) => s.closeInbox);
   const openModal = useModalStore((s) => s.openModal);
+  const viewEmail = useViewEmailState();
+  const closeEmail = viewEmail.close;
 
   const { data: rows = [] } = usePendingReviews();
   const { data: accounts = [] } = useAccounts();
@@ -560,8 +576,10 @@ export default function InboxSheet() {
 
   const handleClose = useCallback(() => {
     setJustCleared(false);
+    // Opening the Buzón again shows its list, not the last email.
+    closeEmail();
     closeInbox();
-  }, [closeInbox]);
+  }, [closeInbox, closeEmail]);
 
   const openMovementFromRow = useCallback(
     (row: ReviewRow) => {
@@ -615,7 +633,7 @@ export default function InboxSheet() {
     setDeckIndex(Math.max(0, Math.min(drafts.length - 1, safeDeckIndex + delta)));
 
   return (
-    <ViewEmailProvider>
+    <ViewEmailProvider value={viewEmail}>
     <Sheet
       open={isOpen}
       onClose={handleClose}
@@ -628,6 +646,9 @@ export default function InboxSheet() {
       }
       bodyClassName="flex flex-col gap-6 overflow-x-hidden bg-canvas px-5 py-5"
     >
+      {viewEmail.emailId ? <InboundEmailView emailId={viewEmail.emailId} /> : null}
+      {/* The list stays mounted (its deck position and swipes survive) and comes back as it was. */}
+      <div className={viewEmail.emailId ? 'hidden' : 'contents'}>
       {visibleRows.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 py-10 text-center">
           <YMark
@@ -720,6 +741,7 @@ export default function InboxSheet() {
           ) : null}
         </>
       )}
+      </div>
     </Sheet>
     </ViewEmailProvider>
   );

@@ -1,11 +1,11 @@
 ---
 name: ybank-anti-ai-ui
-description: Guía completa del sistema de diseño YBank 2.0 ("Control con juego"), tokens (src/styles/tokens.css), arquitectura Atomic Design, modelo de tarjeta de 5 capas, identidad YMark/LeafWave y checklist anti-AI-UI para diseñar, refactorizar y verificar la interfaz de YBank v2.
+description: Guía completa del sistema de diseño YBank 2.0 ("Control con juego"), tokens (src/styles/tokens.css), arquitectura Atomic Design, modelo de tarjeta de 5 capas, identidad YMark/LiquidCard y checklist anti-AI-UI para diseñar, refactorizar y verificar la interfaz de YBank v2.
 ---
 
 # YBank 2.0 — Sistema de Diseño "Control con juego"
 
-> **Fuente compartida por todos los agentes:** [`.claude/skills/ybank-design/`](../../../.claude/skills/ybank-design/SKILL.md) — meta de la app, roles, prioridades, proceso (escenarios BDD aprobados antes del código), reglas de movimiento ("se anima un cambio, nunca una presencia"), honestidad de los datos y el registro de decisiones del dueño. Si algo de este archivo choca con ella, manda ella.
+> **Fuente compartida por todos los agentes:** [`.agents/skills/ybank-design/`](../ybank-design/SKILL.md) — meta de la app, roles, prioridades, proceso (escenarios BDD aprobados antes del código), reglas de movimiento ("se anima un cambio, nunca una presencia"), honestidad de los datos y el registro de decisiones del dueño. Si algo de este archivo choca con ella, manda ella.
 
 Guía operativa para portar y construir toda la interfaz de **YBank v2** bajo los principios de **YBank 2.0**: finanzas personales en DOP y USD para República Dominicana, con un dashboard neutro, plano y rápido donde **la tarjeta del usuario es la protagonista**.
 
@@ -56,10 +56,10 @@ Todos los tokens viven en `src/styles/tokens.css` y se mapean a Tailwind v4 en `
 
 ---
 
-## 3. Identidad Visual (`YMark`, `LeafWave`, `YCard`)
+## 3. Identidad Visual (`YMark`, líquido, `YCard`)
 
 - **`YMark`:** la **Y** de dos hojas crecientes (SVGs oficiales en `public/logos/ybank-y-*.svg`). Un solo color por fondo (nunca gradientes ni sombras). Lockup `Y` + `"Bank"` en `display` 800 pegados ópticamente (`margin-left: -0.08em`). Soporta animaciones `none`, `brote`, `logro` (destello `--lime` en la hoja pequeña) y `loop`.
-- **`LeafWave`:** ola con la cresta de la hoja de la Y para comunicar "se llenó" (metas, sincronización, transición en `Segmented` y `Skeleton` de espera larga).
+- **Líquido (`LiquidCard`, `BusyLiquid`, `src/lib/card-liquid.ts`):** una tarjeta se llena de su color al reactivarla o crearla, y un botón que guarda se mece sin aparentar avance. Dónde va y dónde no: `.claude/skills/ybank-design/references/decisiones.md`.
 - **`YCard` (5 capas independientes):**
   1. **Base:** `plana` · `degradado` (dos colores) · `materia` (gradiente mismo color a 155°, highlight superior inset y `--shadow-card`).
   2. **Color:** paleta `card-*` o picker.
@@ -73,7 +73,7 @@ Todos los tokens viven en `src/styles/tokens.css` y se mapean a Tailwind v4 en `
 
 Construidos a medida con TypeScript estricto y `lucide-react` (`strokeWidth={2}`, `16–22px`, inline sin cajas decorativas):
 
-- **`atoms/`:** `YMark`, `Button`, `IconButton`, `Switch`, `Money`, `CategoryChip`, `AchievementBadge`, `Skeleton`, `LeafWave`, `Toast`
+- **`atoms/`:** `YMark`, `Button`, `IconButton`, `Switch`, `Money`, `CategoryChip`, `AchievementBadge`, `Skeleton`, `BusyLiquid`, `Toast`
 - **`molecules/`:** `Field`, `AmountInput`, `Segmented`, `SearchSelect` *(listbox/option + teclado)*, `DatePicker`, `TagInput`, `SplitRow`, `EmptyState`, `BudgetBar`
 - **`organisms/`:**
   - Navegación/Overlays: `Sidebar` (240px desktop), `BottomNav` (móvil + botón central `+`), `MobileNavDrawer` (tablet `<lg`), `CommandPalette` (`⌘K`), `Sheet` (única superficie overlay, `Escape` + focus-trap)

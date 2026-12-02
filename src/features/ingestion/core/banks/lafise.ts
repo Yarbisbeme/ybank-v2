@@ -1,10 +1,11 @@
 import { date, defineBank, event, grab, ignored, label, last4, money, sentInRd, subject, time } from './kit.ts'
+import { domainsOf } from './catalog.ts'
 
 // Banco LAFISE. Fixtures: __fixtures__/lafise. Three senders: card alerts (lafise.com.do),
 // LAFISE Digital (notificaciones.lafise.com) and instant payments (lafise.com).
 const AMOUNT = String.raw`((?:USD|DOP|US\$|RD\$|\$)\s?[\d.,]+)`
 
-export const lafise = defineBank('lafise', ['lafise.com.do', 'lafise.com'], [
+export const lafise = defineBank('lafise', domainsOf('lafise'), [
   {
     // Sent with every instant payment: the LBTR schedule, no movement data.
     id: 'schedule-notice',

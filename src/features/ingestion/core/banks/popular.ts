@@ -1,4 +1,5 @@
 import { column, date, defineBank, event, grab, ignored, last4, money, sentInRd, subject, type Ctx } from './kit.ts'
+import { domainsOf } from './catalog.ts'
 
 // Banco Popular Dominicano. Fixtures: __fixtures__/popular. The details are a column table: a
 // row of headers ("Monto", "Moneda", "Fecha", "Comercio", "Estatus") and a row of values below.
@@ -16,7 +17,7 @@ function declined(c: Ctx) {
   return Boolean(status && !/aprobad/i.test(status))
 }
 
-export const popular = defineBank('popular', ['popularenlinea.com'], [
+export const popular = defineBank('popular', domainsOf('popular'), [
   {
     // Cash taken at an ATM with a code generated in the app: no card, so no account digits.
     id: 'cash-code-withdrawal',

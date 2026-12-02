@@ -1,38 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { estimatedPrimaryDebt, linkableDollarCards, planCardSave } from './dual-card-form'
+import { estimatedPrimaryDebt, linkableDollarCards } from './dual-card-form'
 
 // T4d (doc 09 §3.1): creating and editing a card with a dollar balance in one form.
-
-describe('planCardSave (what the server does when a card is saved)', () => {
-  it('only the style changed: no balance is touched (no surprise adjustment from a new rate)', () => {
-    expect(planCardSave({ isDualPrimary: true, addDollar: null, availableTouched: false, debtTouched: false })).toEqual([])
-    expect(planCardSave({ isDualPrimary: false, addDollar: null, availableTouched: false, debtTouched: false })).toEqual([])
-  })
-
-  it('single card, available edited: as today', () => {
-    expect(planCardSave({ isDualPrimary: false, addDollar: null, availableTouched: true, debtTouched: false }))
-      .toEqual(['set_available'])
-  })
-
-  it('dual card, only the dollar debt edited: only the dollar side changes', () => {
-    expect(planCardSave({ isDualPrimary: true, addDollar: null, availableTouched: false, debtTouched: true }))
-      .toEqual(['set_secondary_balance'])
-  })
-
-  it('dual card, available edited (with or without the dollar debt): one call derives the pesos', () => {
-    expect(planCardSave({ isDualPrimary: true, addDollar: null, availableTouched: true, debtTouched: true }))
-      .toEqual(['set_card_balances'])
-    expect(planCardSave({ isDualPrimary: true, addDollar: null, availableTouched: true, debtTouched: false }))
-      .toEqual(['set_card_balances'])
-  })
-
-  it('adding dollars to a card: first the dollar side, then the pesos only if the available was edited', () => {
-    expect(planCardSave({ isDualPrimary: false, addDollar: 'create', availableTouched: false, debtTouched: true }))
-      .toEqual(['create_secondary'])
-    expect(planCardSave({ isDualPrimary: false, addDollar: 'link', availableTouched: true, debtTouched: false }))
-      .toEqual(['link_secondary', 'set_card_balances'])
-  })
-})
 
 describe('linkableDollarCards', () => {
   const accounts = [

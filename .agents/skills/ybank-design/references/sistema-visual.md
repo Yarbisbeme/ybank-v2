@@ -55,14 +55,17 @@ Usar siempre estas clases, no tamaños sueltos. Dinero con `Money` / `formatMone
 | Inspeccionar tarjeta (móvil) | `card-inspect.ts` | mantener 350ms, tolerancia 6px, inclinación en 140px |
 | Cifra que cambió | `ChangedValue` | `y2-value-change` 320ms, solo tras un cambio |
 | Tarjeta entre pantallas | `SharedCard` | View Transition con nombre compartido |
+| Tarjeta que se llena o se vacía de su color | `LiquidCard` + `card-liquid.ts` | llenar 1.8s, vaciar 0.45–1s; agua, tinta o miel sin repetir. Solo tras reactivar, crear o deshacer |
+| Botón que guarda | `Button loading` + `BusyLiquid` | se mece a un tercio de altura, sin subir; aparece a los 200ms |
+| Cambio de tema (Apariencia) | `themeLiquidFrames` + View Transition | el tema nuevo sube como tinta, 1.8s; toda la pantalla es una sola imagen mientras tanto |
 
 ## Componentes (`src/components/`)
 
 Atomic Design propio, sin librerías de UI pesadas. **Reusar antes de crear.**
 
-- **atoms**: `Button`, `IconButton`, `Money` + `formatMoney`, `ChangedValue`, `Skeleton`, `Switch`, `CategoryChip`, `AchievementBadge`, `Toast`, `YMark`, `LeafWave`.
+- **atoms**: `Button`, `IconButton`, `Money` + `formatMoney`, `ChangedValue`, `Skeleton`, `Switch`, `CategoryChip`, `AchievementBadge`, `Toast`, `YMark`, `BusyLiquid`.
 - **molecules**: `Field` + `TextInput`, `AmountInput`, `Segmented` (radiogroup), `SearchSelect` (combobox + listbox), `DatePicker`, `TagInput`, `SplitRow`, `EmptyState`, `BudgetBar`, `Tabs`.
-- **organisms**: `Sheet` + `ConfirmDialog` (única superficie overlay), `YCard`, `CardStack`, `SharedCard`, `TransactionTable`, `MoveRow`, `FilterBar`, `HealthMeter`, `Sidebar`, `BottomNav`, `MobileNavDrawer`, `CommandPalette`, `AppTour`.
+- **organisms**: `Sheet` + `ConfirmDialog` (única superficie overlay), `YCard`, `LiquidCard`, `CardStack`, `SharedCard`, `TransactionTable`, `MoveRow`, `FilterBar`, `HealthMeter`, `Sidebar`, `BottomNav`, `MobileNavDrawer`, `CommandPalette`, `AppTour`.
 - **templates**: `DashboardShell`, `PageTransition`, `LandingTemplate` y sus escenas.
 - Dominio por pantalla en `src/components/accounts/`, `dashboard/`, `Transactions/` (`InboxSheet`, `InboxTriggerButton`, `ReviewQueue`), `settings/`.
 
@@ -74,7 +77,7 @@ Atomic Design propio, sin librerías de UI pesadas. **Reusar antes de crear.**
 - **Descarte reversible vs confirmación destructiva:** quitar un aviso o recibo del buzón aplica optimismo inmediato con toast **`Deshacer`** (`~2.8s–4s`) que cancela antes de escribir en BD; `ConfirmDialog` (`danger`) se reserva únicamente para acciones irreversibles sobre dinero o datos.
 
 Decisiones de pantalla en funciones puras junto al componente o en `src/lib/` (`account-carousel.ts`,
-`credit-card.ts`, `card-payment.ts`, `list-motion.ts`, `card-inspect.ts`), con su `*.test.ts`.
+`credit-card.ts`, `card-payment.ts`, `list-motion.ts`, `card-inspect.ts`, `card-liquid.ts`), con su `*.test.ts`.
 
 ## La tarjeta (`YCard`)
 

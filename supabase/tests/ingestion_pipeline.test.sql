@@ -4,6 +4,9 @@
 
 BEGIN;
 
+-- Other runs (E2E) leave emails in the shared local database; the counts below are over all of them.
+DELETE FROM public.inbound_emails;
+
 -- Start from an empty queue: other local runs (e2e of the review screens) may have left messages.
 -- Undone by the ROLLBACK at the end, like everything else here.
 SELECT pgmq.purge_queue('inbound_emails');

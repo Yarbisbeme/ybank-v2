@@ -5,6 +5,7 @@ import { flushSync } from 'react-dom';
 import { useTheme } from '@teispace/next-themes';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
+import { themeLiquidFrames } from '@/lib/card-liquid';
 import {
   HomePreviewSkeleton,
   type AppearancePreviewMode,
@@ -41,7 +42,7 @@ export interface AppearanceTabPanelProps {
   onChange: (nextMode: AppearancePreviewMode) => void;
 }
 
-/** Immersive Home skeleton with in-frame theme button, radial View Transition, and active palette swatches. */
+/** Immersive Home skeleton with in-frame theme button, the new theme rising as ink, and active palette swatches. */
 export function AppearanceTabPanel({
   value,
   primaryCardColor,
@@ -83,6 +84,15 @@ export function AppearanceTabPanel({
         flushSync(() => {
           onChange(nextMode);
         });
+      });
+
+      // The new theme rises over the old one like ink, the same liquid that fills the cards.
+      void transition.ready.then(() => {
+        const { frames, duration } = themeLiquidFrames(window.innerWidth, window.innerHeight);
+        root.animate(
+          { clipPath: frames },
+          { duration: duration * 1000, easing: 'linear', fill: 'forwards', pseudoElement: '::view-transition-new(root)' },
+        );
       });
 
       void transition.finished.finally(() => {

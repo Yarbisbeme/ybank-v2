@@ -31,6 +31,7 @@ const SECTION_WASH_ALPHA = 0.2;
  */
 export function LandingCardDesigner() {
   const t = useTranslations('landing.designer');
+  const tLanding = useTranslations('landing');
   const tCard = useTranslations('accountForm');
   const [color, setColor] = useState<CardColorKey>('coral');
   const [base, setBase] = useState<CardBase>('degradado');
@@ -63,14 +64,16 @@ export function LandingCardDesigner() {
                   onClick={() => setColor(key)}
                   style={{ backgroundColor: swatch }}
                   className={cn(
-                    'h-11 w-11 flex items-center justify-center rounded-full cursor-pointer transition-[scale] duration-150 motion-safe:active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
-                    selected ? 'ring-2 ring-ink ring-offset-2 ring-offset-transparent' : 'ring-1 ring-black/10',
+                    'h-11 w-11 flex items-center justify-center rounded-control cursor-pointer transition-[scale] duration-150 motion-safe:active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
+                    selected
+                      ? 'border-2 border-ink outline-2 outline-canvas -outline-offset-4'
+                      : 'border border-line-strong',
                   )}
                 >
                   {selected ? (
                     <Check
-                      size={18}
-                      strokeWidth={2.5}
+                      size={16}
+                      strokeWidth={2}
                       className={getCardTextTone(swatch) === 'dark' ? 'text-lime-ink' : 'text-white'}
                     />
                   ) : null}
@@ -95,7 +98,7 @@ export function LandingCardDesigner() {
           />
         </div>
 
-        <div className="order-1 lg:order-2 w-full max-w-md mx-auto">
+        <div className="order-1 lg:order-2 w-full max-w-md mx-auto flex flex-col items-center gap-3">
           <YCard
             name={t('cardName')}
             balance={18500}
@@ -109,7 +112,11 @@ export function LandingCardDesigner() {
             finish={finish}
             shape="curve"
             inspectable
+            className="w-full"
           />
+          <span className="label rounded-chip border border-line-strong bg-surface px-2.5 py-0.5 text-ink-2">
+            {tLanding('month.example')}
+          </span>
         </div>
       </div>
     </section>

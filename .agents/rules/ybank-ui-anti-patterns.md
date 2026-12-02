@@ -4,7 +4,11 @@ trigger: always_on
 
 # Regla UI/UX — Estándar Anti-Patrones IA YBank 2.0 ("Control con juego")
 
-> **Lee también la skill compartida [`.claude/skills/ybank-design/`](../../.claude/skills/ybank-design/SKILL.md)** (meta, roles, prioridades, proceso BDD → aprobación → TDD, movimiento y decisiones del dueño). Si algo choca, manda ella.
+> **Lee también la skill compartida [`.agents/skills/ybank-design/`](../skills/ybank-design/SKILL.md)** (meta, roles, prioridades, proceso BDD → aprobación → TDD, movimiento y decisiones del dueño). Si algo choca, manda ella.
+>
+> **Antes de cualquier maqueta:** responder el **Análisis desde el rol** de la skill (§4, 8 preguntas) y enseñárselo al dueño. La técnica se elige después.
+>
+> **Obligatorio:** todo cambio de UI pasa el **Examen de director de arte** de la skill (§4, 12 preguntas), al plantear y sobre capturas reales (escritorio, móvil 390 px y oscuro), con las respuestas escritas en el PR. Cumplir esta lista de anti-patrones **no basta**: algo puede no tener ninguno y aun así no ser YBank.
 
 Toda modificación de interfaz en YBank v2 debe seguir estrictamente el sistema de diseño **YBank 2.0 ("Control con juego")**: software financiero personal plano, nítido, directo y con personalidad propia nacida del usuario (su tarjeta) y de la marca (la Y de dos hojas). Queda estrictamente prohibido generar UI genérica con estética "AI slop".
 
@@ -19,7 +23,7 @@ Toda modificación de interfaz en YBank v2 debe seguir estrictamente el sistema 
 3. **Puntos de color decorativos o badges falsos de "live":**
    - Prohibidos los puntos de color parpadeantes (`animate-ping`) o "Systems Normal" sin telemetría real. Usar palabras claras y un icono si hace falta: `"Conciliado"`, `"Pendiente · hoy"`.
 4. **Spinners genéricos y puntos de carga:**
-   - Prohibidos los spinners/loading dots en vistas de carga. Usar `<Skeleton>` con la forma real del contenido o la ola `LeafWave` llenando la tarjeta para esperas largas.
+   - Prohibidos los spinners/loading dots en vistas de carga. Usar `<Skeleton>` con la forma real del contenido. En un botón que guarda, `loading` (`BusyLiquid`): se mece y nunca aparenta avance.
 5. **Gradientes neón, glassmorphism y glows:**
    - Prohibidos los gradientes púrpura-azul neón, `backdrop-blur-xl` decorativos, esferas difuminadas (`blur-[80px]`, `blur-3xl`), sombras de color (`shadow-blue-500/40`) y `bg-clip-text text-transparent`. Usar colores sólidos; la textura vive únicamente en la tarjeta del usuario.
 6. **Card dentro de card y cajas alrededor de todo:**

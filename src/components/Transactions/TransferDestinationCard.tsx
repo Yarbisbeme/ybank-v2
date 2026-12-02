@@ -50,6 +50,7 @@ export function TransferDestinationCard({
   const askSource = confirmation.sourceAccountId === '';
   const selectedSourceName =
     accounts.find((a) => a.id === sourceId)?.name || confirmation.sourceAccountName;
+  const chosenDestinationName = accounts.find((a) => a.id === destinationId)?.name ?? '';
   const showingSuggestion =
     Boolean(confirmation.suggestedAccountId) && destinationId === confirmation.suggestedAccountId;
 
@@ -87,7 +88,10 @@ export function TransferDestinationCard({
           <p className="title-s text-ink flex items-center gap-2 min-w-0">
             <span className="truncate">{selectedSourceName}</span>
             <ArrowRight size={16} strokeWidth={2} className="shrink-0 text-ink-2" aria-hidden="true" />
-            <span className="text-ink-2">?</span>
+            {/* The account being asked about, still a question (ink-2) until the person confirms. */}
+            <span data-testid="destination-heading" className="truncate text-ink-2">
+              {chosenDestinationName ? `${chosenDestinationName}?` : '?'}
+            </span>
           </p>
         ) : null}
       </div>

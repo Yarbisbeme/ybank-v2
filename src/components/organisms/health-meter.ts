@@ -1,5 +1,37 @@
 export type CreditHealthLevel = 'optimal' | 'elevated' | 'risk';
 
+export type HealthMeterMode =
+  | 'loading'
+  | 'error'
+  | 'rateUnavailable'
+  | 'noCards'
+  | 'noLimit'
+  | 'active';
+
+export interface HealthMeterModeInput {
+  isLoading?: boolean;
+  isError?: boolean;
+  isRateUnavailable?: boolean;
+  hasCards?: boolean;
+  totalLimit: number;
+}
+
+/** Strict state precedence for HealthMeter so missing data or errors never invent a score. */
+export function resolveHealthMeterMode({
+  isLoading = false,
+  isError = false,
+  isRateUnavailable = false,
+  hasCards = true,
+  totalLimit,
+}: HealthMeterModeInput): HealthMeterMode {
+  if (isLoading) return 'loading';
+  if (isError) return 'error';
+  if (isRateUnavailable) return 'rateUnavailable';
+  if (!hasCards) return 'noCards';
+  if (!Number.isFinite(totalLimit) || totalLimit <= 0) return 'noLimit';
+  return 'active';
+}
+
 export interface CreditHealthInput {
   totalLimit: number;
   totalUsed: number;
@@ -15,6 +47,7 @@ export type CreditHealthHeadline =
   | { key: 'cutoffSoon'; days: number };
 
 export interface CreditHealthResult {
+  hasLimit: boolean;
   utilizationPercent: number;
   clampedPercent: number;
   available: number;
@@ -38,6 +71,7 @@ export function computeCreditHealth({
 
   if (safeLimit <= 0) {
     return {
+      hasLimit: false,
       utilizationPercent: 0,
       clampedPercent: 0,
       available: 0,
@@ -63,6 +97,7 @@ export function computeCreditHealth({
       : { key: level };
 
   return {
+    hasLimit: true,
     utilizationPercent,
     clampedPercent,
     available,

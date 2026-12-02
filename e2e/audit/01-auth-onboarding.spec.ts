@@ -13,9 +13,9 @@ test('sign up with email → onboarding → dashboard', async ({ page }) => {
 
   await page.goto('/sign-up')
   await snap(page, '02-sign-up', errors)
-  await page.getByPlaceholder('Nombre completo').fill('Usuario Auditoría')
-  await page.getByPlaceholder('Correo electrónico').fill(email)
-  await page.getByPlaceholder('Contraseña (mín. 6 caracteres)').fill(password)
+  await page.getByLabel(/Nombre completo/).fill('Usuario Auditoría')
+  await page.getByLabel(/Correo electrónico/).fill(email)
+  await page.getByLabel(/Contraseña/).fill(password)
   await page.locator('form button[type="submit"]').first().click()
 
   await page.waitForURL(/onboarding|dashboard/, { timeout: 20_000 })

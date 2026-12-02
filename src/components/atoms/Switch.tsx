@@ -47,7 +47,7 @@ export function Switch({
           'h-4 w-4 rounded-chip transition-transform duration-150',
           checked
             ? 'translate-x-5 bg-action-ink'
-            : 'translate-x-0 bg-surface',
+            : 'translate-x-0 bg-switch-thumb-off',
         )}
       />
     </button>

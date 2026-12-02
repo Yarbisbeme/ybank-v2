@@ -13,6 +13,9 @@ una decisión nueva, se agrega aquí (fecha, decisión, por qué).
 | 2026-11 | La tarjeta "vuela" entre Inicio y Cuentas (en ambos sentidos) | Continuidad: es el mismo objeto |
 | 2026-12-01 | **Ir a Cuentas desde el menú no hace volar ninguna tarjeta.** Solo vuela la tarjeta que se tocó (y la que vuelve) | Tocar una tarjeta es abrir ese objeto; el menú solo navega: animar una tarjeta que no tocaste es animar una presencia (spec `09`) |
 | 2026-11 | Listas: filas que entran escalonadas, resaltado del movimiento nuevo, colapso al borrar; pulsación al 97 % en ambas pantallas | Aprobado en el Preview |
+| 2026-12-02 | Al reactivar una cuenta, la tarjeta **se llena de su color como un líquido**. Se usan las tres materias de la maqueta (agua, tinta, miel), **elegidas al azar**. Rechazadas: el filtro de golpe, las olas de festones o de mar y el frente "cuadrado" | La tarjeta es el recipiente; el agua debe comportarse como agua, y el azar hace que cada vez se sienta viva |
+| 2026-12-02 | **Dónde vive el líquido:** reactivar y crear una cuenta (al azar); cambio de tema (siempre tinta); "Guardando…" se mece abajo sin aparentar avance. **Fuera:** pestañas, pantallas de carga, saldos, salud de crédito, errores y borrar | Significa "algo mío se llenó de vida por algo que hice". Pide un recipiente, una causa y un color propio; si falta uno, es adorno |
+| 2026-12-02 | **"Deshacer" vacía la tarjeta** por donde se llenó, desde donde iba; la tarjeta se queda en la hoja mientras dura el aviso | Si entró como un líquido, se va como un líquido; nunca de repente |
 | 2026-11 | Efecto en intensidad **media** | La sutil no se notaba en el Preview |
 | 2026-11 | Inspeccionar tarjeta en móvil: mantener pulsado, se agranda, se inclina con el dedo, se queda hasta tocar; tamaños y contenido no cambian; movimiento no mecánico | Historia de usuario del dueño y sus correcciones |
 
@@ -24,6 +27,7 @@ una decisión nueva, se agrega aquí (fecha, decisión, por qué).
 | 2026-11 | La raíz `/` es la portada pública; con sesión redirige a `/dashboard` | Portfolio público |
 | 2026-11-30 | Buzón global (`InboxSheet`) con pila de recibos deslizable, notas full-bleed con `Deshacer` (2.8s) y `YMark` animado al llegar a cero, en vez de una 5ta pestaña o lista de cajas | Evita recargar la barra móvil, evita clones de Movimientos y quita el miedo a que los correos ya movieron saldo |
 | 2026-12-01 | Cabecera móvil de Inicio (1A): una fila con el Ícono de app oficial (`#1F4BFF` + `Y` blanca en claro, `#0E0E10` + `#7C9BFF` en oscuro) ejecutando el `brote` canónico de dos hojas al abrir antes de quedar estático + saludo + búsqueda + buzón, ocultando tema, fecha y avatar móvil; `Tabs` móviles (2A) con `shrink-0`, rail full-bleed con fade derecho y `Correos` corto | Libera altura arriba manteniendo peso visual equilibrado, alinea el lockup/brote/favicon/PWA 1:1 con `Logo · la Y pulida`, y evita que las pestañas colapsen entre sí |
+| 2026-12-02 | La tarjeta completa (`YCard`) vive donde es protagonista (Inicio, Cuentas, Archivadas, Ajustes Hero, Onboarding); en listas densas como el Buscador va una seña plana de color, y en el comprobante puntual (`TransactionDetailView`) sí acompaña una mini-tarjeta reconocible | Evita fatiga visual por repetir tarjetas decoradas en todas las listas, manteniendo la identidad en el comprobante |
 | 2026-11 | Portada en **escenas** con el lenguaje visual de la app, frases cortas, tarjetas con curvas | La primera versión era sosa |
 | 2026-11 | Dejar `hojas` como forma por defecto en la app → `curve` (respetando las elegidas) | El patrón de logos recarga |
 | 2026-11 | Fuentes autoalojadas | Los builds fallaban al descargarlas |
@@ -50,3 +54,5 @@ una decisión nueva, se agrega aquí (fecha, decisión, por qué).
 | 2026-11 | Escenarios BDD por pantalla (con excepciones) y aprobación **antes** del código; luego TDD |
 | 2026-11 | La comodidad de la persona es la prioridad |
 | 2026-11 | No correr toda la suite E2E en cada iteración: specs afectados; la suite completa en CI |
+| 2026-12-02 | **Análisis desde el rol obligatorio** antes de cualquier maqueta (SKILL.md §4): meta, concepto, objeto, materia, causa, frecuencia, alcance y fracaso. Nació de la ola de reactivación: se eligió la fórmula antes que el agua, y el dueño tuvo que hacer las preguntas |
+| 2026-12-01 | **Examen de director de arte obligatorio** (SKILL.md §4) en todo cambio de UI: dos veces (al plantear y sobre capturas reales, incluidas móvil y oscuro) y escrito en el PR. Pasar los anti-patrones no basta. Nació de una autocrítica: "Cuentas archivadas" pasaba §8 pero era una lista genérica, "Ver correo" repetía enlaces azules y abría una capa sobre otra, y nada se había revisado en móvil |

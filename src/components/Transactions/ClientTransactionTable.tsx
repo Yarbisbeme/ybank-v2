@@ -90,7 +90,8 @@ export default function ClientTransactionTable({
   }
 
   const transactions = useMemo(
-    () => (data?.transactions ?? []) as MoveRowData[],
+    // Online rows and offline cached ones both carry what a row shows.
+    () => (data?.transactions ?? []) as unknown as MoveRowData[],
     [data?.transactions],
   );
   const totalItems = data?.total ?? 0;
