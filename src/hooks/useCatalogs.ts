@@ -7,7 +7,7 @@ import { filterCachedMovements, type CachedMovement } from '@/lib/offline-moveme
 import { useIsOnline } from '@/hooks/useIsOnline';
 import { createTag } from '@/lib/actions/tags';
 import { createAccount, updateAccount } from '@/lib/actions/accounts';
-import { saveTransaction, deleteTransaction, updateSubTransaction } from '@/lib/actions/transactions';
+import { saveTransaction, deleteTransaction } from '@/lib/actions/transactions';
 import { getSupabaseBrowserClient } from '@/shared/supabase/browser';
 import {
   fetchAccounts,
@@ -389,27 +389,6 @@ export function useDeleteTransaction() {
 
     onSuccess: () => {
       toast.success('Transacción eliminada permanentemente');
-    }
-  });
-}
-
-export function useUpdateSubTransaction() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async ({ itemId, input }: { itemId: string, input: Parameters<typeof updateSubTransaction>[1] }) => {
-      const response = await updateSubTransaction(itemId, input);
-      if (!response.success) throw new Error(response.error);
-      return response;
-    },
-    onSuccess: () => {
-      toast.success('Ítem actualizado correctamente');
-      queryClient.invalidateQueries({ queryKey: ['transactions'] });
-      queryClient.invalidateQueries({ queryKey: ['accounts'] });
-      queryClient.invalidateQueries({ queryKey: metricsKeys.all });
-    },
-    onError: (error) => {
-      toast.error(`Error al actualizar el ítem: ${error.message}`);
     }
   });
 }
