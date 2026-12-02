@@ -50,3 +50,4 @@ una decisión nueva, se agrega aquí (fecha, decisión, por qué).
 | 2026-11 | Escenarios BDD por pantalla (con excepciones) y aprobación **antes** del código; luego TDD |
 | 2026-11 | La comodidad de la persona es la prioridad |
 | 2026-11 | No correr toda la suite E2E en cada iteración: specs afectados; la suite completa en CI |
+| 2026-12-01 | **Examen de director de arte obligatorio** (SKILL.md §4) en todo cambio de UI: dos veces (al plantear y sobre capturas reales, incluidas móvil y oscuro) y escrito en el PR. Pasar los anti-patrones no basta. Nació de una autocrítica: "Cuentas archivadas" pasaba §8 pero era una lista genérica, "Ver correo" repetía enlaces azules y abría una capa sobre otra, y nada se había revisado en móvil |
