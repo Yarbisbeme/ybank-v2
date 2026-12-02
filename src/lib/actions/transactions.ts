@@ -118,33 +118,7 @@ function buildTransaction(v: z.infer<typeof saveTransactionSchema>): { tx: Json 
 }
 
 // ==========================================
-// 5. UPDATE SUBTRANSACTION
-// ==========================================
-export async function updateSubTransaction(itemId: string, input: { 
-  name: string; 
-  unit_price: number; 
-  category_id: string;
-  quantity: number;
-}) {
-  const supabase = await createSupabaseClient();
-  
-  const { error } = await supabase
-    .from('transaction_items')
-    .update({
-      name: input.name,
-      unit_price: input.unit_price,
-      quantity: input.quantity,
-      category_id: input.category_id
-    })
-    .eq('id', itemId);
-
-  if (error) return failure(dbErrorRef(error));
-
-  return { success: true as const };
-}
-
-// ==========================================
-// 6. DELETE TRANSACTION
+// 5. DELETE TRANSACTION
 // ==========================================
 // One statement in the DB: items and tags cascade, the balance trigger reverts the balances.
 export async function deleteTransaction(id: string) {

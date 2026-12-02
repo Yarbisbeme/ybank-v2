@@ -99,7 +99,7 @@ supabase/       # backend: migraciones, RPC, Edge Functions, tests
 | # | Qué | Estado |
 |---|---|---|
 | 1 | Crear y editar cuentas: hasta 5 llamadas sueltas y el plan en TypeScript (`planCardSave`) | ✅ `save_account(p jsonb)` → `{ id, adjusted }`, todo o nada (`20261202100000_save_account.sql`, escenarios SA1–SA13 en `supabase/tests/save_account.test.sql`) |
-| 2 | `updateSubTransaction` edita una partida directo en la tabla, sin pasar por `save_transaction` | ⏳ |
+| 2 | Un cliente podía cambiar una partida directo en la tabla y dejar un desglose que no suma el monto | ✅ La regla vive en las tablas: `check_split_total`, al final de cada transacción (`20261202120000_split_total_invariant.sql`, escenarios ST1–ST6). `updateSubTransaction` no lo usaba nadie: eliminado |
 | 3 | El filtro por categoría y el desglose de partidas de `fetchTransactions` se calculan en TypeScript | ⏳ |
 | 4 | Paquete compartido con el lector de correos y los tipos (§5) | Cuando empiece la app móvil |
 
