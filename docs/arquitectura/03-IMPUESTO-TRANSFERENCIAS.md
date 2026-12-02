@@ -83,7 +83,7 @@ Las exenciones viven en una tabla pequeña (`tax_rule_exemptions(code, transfer_
 
 1. **Transacción ingerida por correo:** si el correo trae el cargo del impuesto, se usa **ese monto** (el banco es la fuente de verdad) y queda `tax_source = 'bank'`.
 2. **Si no lo trae,** o la transacción es manual: se calcula con `tax_rules` (tasa vigente en la fecha + exención por clase) y queda `tax_source = 'computed'`.
-3. **El usuario puede corregirlo** a mano (`tax_source = 'manual'`).
+3. ~~El usuario puede corregirlo a mano.~~ **Descartado por el dueño (2026-12-02):** el impuesto no lo edita el usuario. Lo fija el correo del banco o la regla vigente; si el banco cobró distinto, se corrige la regla o el lector del correo, no el movimiento.
 
 ### 3.4 El impuesto es una fila explícita, no un monto inflado
 

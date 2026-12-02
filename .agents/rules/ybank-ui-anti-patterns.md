@@ -4,7 +4,7 @@ trigger: always_on
 
 # Regla UI/UX — Estándar Anti-Patrones IA YBank 2.0 ("Control con juego")
 
-> **Lee también la skill compartida [`.claude/skills/ybank-design/`](../../.claude/skills/ybank-design/SKILL.md)** (meta, roles, prioridades, proceso BDD → aprobación → TDD, movimiento y decisiones del dueño). Si algo choca, manda ella.
+> **Lee también la skill compartida [`.agents/skills/ybank-design/`](../skills/ybank-design/SKILL.md)** (meta, roles, prioridades, proceso BDD → aprobación → TDD, movimiento y decisiones del dueño). Si algo choca, manda ella.
 >
 > **Antes de cualquier maqueta:** responder el **Análisis desde el rol** de la skill (§4, 8 preguntas) y enseñárselo al dueño. La técnica se elige después.
 >
