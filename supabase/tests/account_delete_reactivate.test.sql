@@ -37,7 +37,9 @@ INSERT INTO public.accounts (id, user_id, name, type, currency, credit_limit, in
   ('c5000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-0000000000c5', 'Visa', 'credit_card', 'DOP', 10000, 0, 0, NULL),
   ('c5000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-0000000000c5', 'Visa USD', 'credit_card', 'USD', NULL, 0, 0, 'c5000000-0000-0000-0000-000000000003'),
   ('c5000000-0000-0000-0000-000000000005', '00000000-0000-0000-0000-0000000000c5', 'Destino', 'savings', 'DOP', NULL, 0, 0, NULL),
-  ('c6000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000c6', 'Ajena', 'savings', 'DOP', NULL, 100, 100, NULL);
+  ('c6000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000c6', 'Ajena', 'savings', 'DOP', NULL, 100, 100, NULL),
+  ('c5000000-0000-0000-0000-000000000006', '00000000-0000-0000-0000-0000000000c5', 'Master', 'credit_card', 'DOP', 20000, 0, 0, NULL),
+  ('c5000000-0000-0000-0000-000000000007', '00000000-0000-0000-0000-0000000000c5', 'Master USD', 'credit_card', 'USD', NULL, 0, 0, 'c5000000-0000-0000-0000-000000000006');
 
 SELECT set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000c5","role":"authenticated"}', true);
 SET LOCAL ROLE authenticated;
@@ -68,6 +70,15 @@ DO $$ BEGIN
   PERFORM public.reactivate_account('c5000000-0000-0000-0000-000000000001');
   PERFORM pg_temp.eq(pg_temp.active('c5000000-0000-0000-0000-000000000001'), true, 'A5 reactivated');
   PERFORM pg_temp.eq(pg_temp.bal('c5000000-0000-0000-0000-000000000001'), 4000::numeric, 'A5 same balance');
+
+  -- A7. A dual card is archived and reactivated with its dollar side (regression: both rows in one
+  -- UPDATE clashed with trg_accounts_card_link).
+  PERFORM public.archive_account('c5000000-0000-0000-0000-000000000006');
+  PERFORM pg_temp.eq(pg_temp.active('c5000000-0000-0000-0000-000000000006'), false, 'A7 dual card archived');
+  PERFORM pg_temp.eq(pg_temp.active('c5000000-0000-0000-0000-000000000007'), false, 'A7 its dollar side too');
+  PERFORM public.reactivate_account('c5000000-0000-0000-0000-000000000006');
+  PERFORM pg_temp.eq(pg_temp.active('c5000000-0000-0000-0000-000000000006') AND pg_temp.active('c5000000-0000-0000-0000-000000000007'), true, 'A7 both reactivated');
+  PERFORM pg_temp.eq(pg_temp.err($q$SELECT public.archive_account('c5000000-0000-0000-0000-000000000007')$q$), 'ybank.account_not_found', 'A7 the dollar side alone is not managed');
 
   -- A6. Someone else's account: not found, nothing changes.
   PERFORM pg_temp.eq(pg_temp.err($q$SELECT public.delete_account('c6000000-0000-0000-0000-000000000001')$q$), 'ybank.account_not_found', 'A6 cannot delete another user''s');
