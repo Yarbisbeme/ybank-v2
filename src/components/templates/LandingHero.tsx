@@ -11,9 +11,9 @@ import { sampleAccounts } from './landing-samples';
 const HERO_WASH_ALPHA = 0.22;
 
 const ctaPrimary =
-  'inline-flex h-12 items-center justify-center gap-2 rounded-control bg-ink px-6 body-strong text-canvas transition-[opacity,scale] duration-150 hover:opacity-90 motion-safe:active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2';
+  'inline-flex h-12 items-center justify-center gap-2 rounded-control bg-action px-6 body-strong text-action-ink transition-[background-color,scale] duration-150 hover:bg-action-hover motion-safe:active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2';
 const ctaSecondary =
-  'inline-flex h-12 items-center justify-center rounded-control px-4 body-strong text-ink transition-[background-color,scale] duration-150 hover:bg-black/5 motion-safe:active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2';
+  'inline-flex h-12 items-center justify-center rounded-control px-4 body-strong text-ink transition-[background-color,scale] duration-150 hover:bg-surface-sunk motion-safe:active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2';
 
 /**
  * Full-bleed first screen, tinted by the card in front, like the app. The stack
@@ -63,10 +63,15 @@ export function LandingHero() {
           <div className="w-full max-w-xl hidden md:block">
             <CardStack {...stackProps} cardWidth={380} />
           </div>
-          <p className="body text-ink">
-            <span className="hidden [@media(hover:hover)]:inline">{t('hero.swipe')}</span>
-            <span className="[@media(hover:hover)]:hidden">{t('hero.swipeTouch')}</span>
-          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <span className="label rounded-chip border border-line-strong bg-surface px-2.5 py-0.5 text-ink-2">
+              {t('month.example')}
+            </span>
+            <p className="body text-ink">
+              <span className="hidden [@media(hover:hover)]:inline">{t('hero.swipe')}</span>
+              <span className="[@media(hover:hover)]:hidden">{t('hero.swipeTouch')}</span>
+            </p>
+          </div>
         </div>
       </div>
     </section>

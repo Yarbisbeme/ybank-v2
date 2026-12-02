@@ -22,9 +22,9 @@ test.describe('Páginas públicas en inglés', () => {
     const email = newAuditEmail()
     await page.goto('/sign-up')
     await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible()
-    await page.getByPlaceholder('Full name').fill('Audit English')
-    await page.getByPlaceholder('Email').fill(email)
-    await page.getByPlaceholder('Password (min. 6 characters)').fill('audit-pass-123')
+    await page.getByLabel(/Full name/).fill('Audit English')
+    await page.getByLabel(/Email/).fill(email)
+    await page.getByLabel(/Password/).fill('audit-pass-123')
     await page.getByRole('button', { name: 'Get started' }).click()
     await page.waitForURL(/onboarding|dashboard/, { timeout: 20_000 })
 
