@@ -51,6 +51,11 @@ export interface YCardProps {
   shapeIntensity?: 0 | 1 | 2;
   finish?: CardFinish;
   tilt?: boolean;
+  /**
+   * 'sm' is the same card in miniature (e.g. "Cuentas archivadas"): tighter padding, its name
+   * only (no amount, no card-number row) and no tilt. 'md' (default) is the card everywhere else.
+   */
+  size?: 'md' | 'sm';
   active?: boolean;
   isFavorite?: boolean;
   onToggleFavorite?: () => void;
@@ -103,6 +108,7 @@ export function YCard(props: YCardProps) {
     shapeIntensity = 1,
     finish = 'mate',
     tilt = true,
+    size = 'md',
     active = false,
     isFavorite = false,
     onToggleFavorite,
@@ -135,8 +141,9 @@ export function YCard(props: YCardProps) {
   const py = Math.round(pointer.y * 100);
   // Flat cards do not tilt on hover, but the lifted card tilts whatever its base:
   // looking at it closely is the point of inspecting.
+  const isSmall = size === 'sm';
   const shouldTilt =
-    Boolean(tiltPoint) || (tilt && effectiveBase !== 'plana' && pointer.on);
+    Boolean(tiltPoint) || (tilt && !isSmall && effectiveBase !== 'plana' && pointer.on);
 
   // The lifted card is bigger and held in the hand: it turns further than on hover.
   const maxRotateX = tiltPoint ? INSPECT_MAX_ROTATE_X : HOVER_MAX_ROTATE_X;
@@ -197,7 +204,8 @@ export function YCard(props: YCardProps) {
           visibility: inspection ? 'hidden' : undefined,
         }}
         className={cn(
-          'y2-card-press relative w-full aspect-iso-card rounded-card overflow-hidden select-none flex flex-col justify-between p-5',
+          'y2-card-press relative w-full aspect-iso-card rounded-card overflow-hidden select-none flex flex-col justify-between',
+          isSmall ? 'p-3' : 'p-5',
           // The lifted card is eased frame by frame (CardInspectOverlay); a CSS
           // transition on top restarts on every touch event and makes it jerky.
           tiltPoint ? 'transition-none' : 'transition-transform duration-200',
@@ -301,8 +309,10 @@ export function YCard(props: YCardProps) {
         </div>
 
         <div className="relative z-10 my-auto flex flex-col gap-0.5 pointer-events-none">
-          <p className={cn('title-s truncate', mutedInkClass)}>{name}</p>
-          {creditFace ? (
+          <p className={cn(isSmall ? 'body-strong' : 'title-s', 'truncate', mutedInkClass)}>{name}</p>
+          {/* The miniature names the card; its money lives in Cuentas (an unlabelled figure on a
+              sleeping card read as real money: art-direction exam, honest data). */}
+          {isSmall ? null : creditFace ? (
             <CreditFaceAmounts face={creditFace} mutedInkClass={mutedInkClass} />
           ) : (
             <Money
@@ -314,7 +324,7 @@ export function YCard(props: YCardProps) {
           )}
         </div>
 
-        <div className="relative z-10 flex items-end justify-between gap-3 pointer-events-none">
+        <div className={cn('relative z-10 flex items-end justify-between gap-3 pointer-events-none', isSmall && 'hidden')}>
           <span className={cn('card-number', mutedInkClass)}>
             •••• {last4 || '0000'}
           </span>

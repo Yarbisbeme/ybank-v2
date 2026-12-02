@@ -16,8 +16,8 @@ describe('archivedAccountRows', () => {
       { a: 0, b: 3 },
     );
     expect(rows).toEqual([
-      { id: 'a', name: 'Ahorro', bankName: null, currencies: ['USD'], familyIds: ['a'], canDelete: true },
-      { id: 'b', name: 'Nómina', bankName: 'Banco Popular', currencies: ['DOP'], familyIds: ['b'], canDelete: false },
+      expect.objectContaining({ id: 'a', name: 'Ahorro', bankName: null, currencies: ['USD'], familyIds: ['a'], canDelete: true }),
+      expect.objectContaining({ id: 'b', name: 'Nómina', bankName: 'Banco Popular', currencies: ['DOP'], familyIds: ['b'], canDelete: false }),
     ]);
   });
 
@@ -27,7 +27,7 @@ describe('archivedAccountRows', () => {
       { visa: 0, 'visa-usd': 0 },
     );
     expect(rows).toEqual([
-      { id: 'visa', name: 'Visa', bankName: 'Banco Popular', currencies: ['DOP', 'USD'], familyIds: ['visa', 'visa-usd'], canDelete: true },
+      expect.objectContaining({ id: 'visa', name: 'Visa', bankName: 'Banco Popular', currencies: ['DOP', 'USD'], familyIds: ['visa', 'visa-usd'], canDelete: true }),
     ]);
   });
 
@@ -38,6 +38,11 @@ describe('archivedAccountRows', () => {
     );
     expect(rows[0].canDelete).toBe(false);
   });
+
+  it('keeps the whole card account, so the sheet can draw its real face', () => {
+    const card = account({ id: 'visa', name: 'Visa', color: '#e8542f' } as Partial<ArchivedAccountLike> & { id: string })
+    expect(archivedAccountRows([card], {})[0].account).toBe(card)
+  })
 
   it('an unknown count never offers delete (the server decides anyway)', () => {
     expect(archivedAccountRows([account({ id: 'x' })], {})[0].canDelete).toBe(false);
