@@ -1,0 +1,145 @@
+import { test, expect } from '@playwright/test'
+import { snap, watch } from './helpers'
+
+// Track 2B (2026-12-02):
+// - Landing: solid header (no backdrop-blur), zero rounded-full, --action Hero CTA,
+//   neutral "Ejemplo" / "Próximamente" chips, dark-safe .ink-band, no black/* or white/* leaks.
+// - Auth (/sign-in, /sign-up): "Tu banco" + "Ejemplo" (never "YBank Personal"), visible card
+//   showcase at 390px, inline role="alert" error decoupled from password field (no duplicate toast),
+//   and show/hide password + realistic example placeholders on /sign-up.
+
+test.describe('Track 2B: Portada y Acceso', () => {
+  test('Portada en claro y oscuro (escritorio y 390 px): cero plantilla SaaS ni banda blanca en oscuro', async ({ page, browser }) => {
+    const errors = watch(page)
+    await page.goto('/')
+    await expect(page.getByRole('heading', { level: 1, name: 'Tu dinero, claro.' })).toBeVisible()
+
+    // 1) Solid header without backdrop-blur
+    const headerBackdrop = await page.locator('header').first().evaluate((el) => {
+      const s = getComputedStyle(el)
+      return s.backdropFilter || s.getPropertyValue('-webkit-backdrop-filter') || 'none'
+    })
+    expect(headerBackdrop).toBe('none')
+
+    // 2) Zero rounded-full elements anywhere on Landing
+    await expect(page.locator('.rounded-full')).toHaveCount(0)
+
+    // 3) Hero CTA uses --action, "Próximamente" is NOT --action
+    const heroCtaBg = await page.getByRole('link', { name: /crear cuenta gratis/i }).first().evaluate((el) => getComputedStyle(el).backgroundColor)
+    const actionColor = await page.evaluate(() => {
+      const probe = document.createElement('span')
+      probe.style.color = 'var(--action)'
+      document.body.appendChild(probe)
+      const rgb = getComputedStyle(probe).color
+      probe.remove()
+      return rgb
+    })
+    expect(heroCtaBg).toBe(actionColor)
+
+    const soonColor = await page.getByText('Próximamente', { exact: true }).evaluate((el) => getComputedStyle(el).color)
+    expect(soonColor).not.toBe(actionColor)
+
+    // 4) "Ejemplo" is visible in Presentación, Tu mes, and Diseña tus tarjetas
+    await expect(page.getByRole('region', { name: 'Presentación' }).getByText('Ejemplo', { exact: true })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Tu mes, al centavo' }).getByText('Ejemplo', { exact: true })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Diseña tus tarjetas' }).getByText('Ejemplo', { exact: true })).toBeVisible()
+
+    await snap(page, '45-landing-desktop-light', errors)
+
+    // 5) Mobile 390px light
+    await page.setViewportSize({ width: 390, height: 844 })
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    expect(overflow).toBeLessThanOrEqual(0)
+    await snap(page, '45-landing-mobile-light', errors)
+
+    // 6) Dark mode: .ink-band must settle on --surface (#17171a -> rgb(23, 23, 26)), never light bone (#f4f3ef)
+    const darkContext = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+    await darkContext.addInitScript(() => localStorage.setItem('theme', 'dark'))
+    const darkPage = await darkContext.newPage()
+    const darkErrors = watch(darkPage)
+    await darkPage.goto('/')
+    await expect(darkPage.locator('html')).toHaveClass(/\bdark\b/)
+    const inkBandBg = await darkPage.getByRole('region', { name: 'Por qué puedes confiar' }).evaluate((el) => getComputedStyle(el).backgroundColor)
+    expect(inkBandBg).toBe('rgb(23, 23, 26)')
+    await snap(darkPage, '45-landing-desktop-dark', darkErrors)
+    expect(darkErrors).toEqual([])
+    await darkContext.close()
+
+    expect(errors).toEqual([])
+  })
+
+  test('Iniciar sesión (/sign-in): sin señal bancaria falsa, tarjeta visible en 390 px y error global desacoplado', async ({ page, browser }) => {
+    const errors = watch(page)
+    await page.goto('/sign-in')
+
+    await expect(page.getByText('YBank Personal')).toHaveCount(0)
+    await expect(page.getByText('Tu banco')).toBeVisible()
+    await expect(page.getByText('Ejemplo', { exact: true })).toBeVisible()
+
+    // Submit invalid credentials -> single inline alert, password input NOT aria-invalid, zero duplicate toast
+    await page.locator('#signin-email').fill('nobody-track2b@ybank.test')
+    await page.locator('#signin-password').fill('wrong-pass-123')
+    await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click()
+
+    const alert = page.locator('form [role="alert"]').first()
+    await expect(alert).toBeVisible()
+    await expect(alert).toContainText('Credenciales incorrectas')
+    await expect(page.locator('#signin-password')).not.toHaveAttribute('aria-invalid', 'true')
+    await expect(page.locator('[data-sonner-toast]')).toHaveCount(0)
+
+    await snap(page, '45-signin-desktop-light', errors)
+
+    // Mobile 390px keeps card showcase visible
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(page.getByText('Cuenta principal')).toBeVisible()
+    await expect(page.getByText('Ejemplo', { exact: true })).toBeVisible()
+    await snap(page, '45-signin-mobile-light', errors)
+
+    // Dark desktop
+    const darkContext = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+    await darkContext.addInitScript(() => localStorage.setItem('theme', 'dark'))
+    const darkPage = await darkContext.newPage()
+    const darkErrors = watch(darkPage)
+    await darkPage.goto('/sign-in')
+    await expect(darkPage.locator('html')).toHaveClass(/\bdark\b/)
+    await snap(darkPage, '45-signin-desktop-dark', darkErrors)
+    expect(darkErrors).toEqual([])
+    await darkContext.close()
+
+    expect(errors).toEqual([])
+  })
+
+  test('Crear cuenta (/sign-up): toggle ver contraseña, placeholders de ejemplo y móvil oscuro', async ({ page, browser }) => {
+    const errors = watch(page)
+    await page.goto('/sign-up')
+
+    await expect(page.getByText('YBank Personal')).toHaveCount(0)
+    await expect(page.getByText('Tu banco')).toBeVisible()
+    await expect(page.getByText('Ejemplo', { exact: true })).toBeVisible()
+
+    await expect(page.locator('#signup-name')).toHaveAttribute('placeholder', 'Ej. María Pérez')
+    await expect(page.locator('#signup-email')).toHaveAttribute('placeholder', 'tu@correo.com')
+
+    const pwInput = page.locator('#signup-password')
+    await expect(pwInput).toHaveAttribute('type', 'password')
+    await page.getByRole('button', { name: 'Mostrar contraseña' }).click()
+    await expect(pwInput).toHaveAttribute('type', 'text')
+    await page.getByRole('button', { name: 'Ocultar contraseña' }).click()
+    await expect(pwInput).toHaveAttribute('type', 'password')
+
+    await snap(page, '45-signup-desktop-light', errors)
+
+    const darkContext = await browser.newContext({ viewport: { width: 390, height: 844 } })
+    await darkContext.addInitScript(() => localStorage.setItem('theme', 'dark'))
+    const darkPage = await darkContext.newPage()
+    const darkErrors = watch(darkPage)
+    await darkPage.goto('/sign-up')
+    await expect(darkPage.locator('html')).toHaveClass(/\bdark\b/)
+    await expect(darkPage.getByText('Cuenta principal')).toBeVisible()
+    await snap(darkPage, '45-signup-mobile-dark', darkErrors)
+    expect(darkErrors).toEqual([])
+    await darkContext.close()
+
+    expect(errors).toEqual([])
+  })
+})

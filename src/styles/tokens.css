@@ -575,6 +575,38 @@
   opacity: 1;
 }
 
+/* Inverted ink band for public sections: stays dark tinta in light mode, settles on --surface in dark mode. */
+.ink-band {
+  background-color: #0e0e10;
+  color: #f4f3ef;
+  border-color: rgba(244, 243, 239, 0.14);
+}
+
+[data-theme="dark"] .ink-band,
+.dark .ink-band {
+  background-color: var(--surface);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+.ink-band-muted {
+  color: rgba(244, 243, 239, 0.78);
+}
+
+[data-theme="dark"] .ink-band-muted,
+.dark .ink-band-muted {
+  color: var(--ink-2);
+}
+
+.ink-band-border {
+  border-color: rgba(244, 243, 239, 0.14);
+}
+
+[data-theme="dark"] .ink-band-border,
+.dark .ink-band-border {
+  border-color: var(--line);
+}
+
 .y2-card-perspective {
   perspective: 900px;
 }
