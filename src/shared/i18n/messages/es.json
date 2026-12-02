@@ -547,6 +547,13 @@
   },
   "errors": {
     "generic": "Ocurrió un error inesperado.",
+    "page": {
+      "title": "No pudimos abrir esta pantalla",
+      "body": "Reintentar suele resolverlo. Si vuelve a pasar, envíanos el detalle de abajo.",
+      "retry": "Reintentar",
+      "home": "Ir al Inicio",
+      "detail": "Detalle"
+    },
     "validation": {
       "invalid": "Dato inválido",
       "email": "Email inválido",
