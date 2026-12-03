@@ -295,6 +295,20 @@
       "merchant": "Código Cash"
     }
   },
+  "popular/03.eml": {
+    "status": "parsed",
+    "templateId": "branch-deposit",
+    "event": {
+      "bankId": "popular",
+      "templateId": "branch-deposit",
+      "eventType": "transfer_in",
+      "amount": "2273.25",
+      "currency": "DOP",
+      "occurredOn": "2026-11-14",
+      "accountLast4": "9707",
+      "merchant": "Depósito en sucursal · OFICINA CENTRO DEMO"
+    }
+  },
   "qik/01.eml": {
     "status": "parsed",
     "templateId": "card-transaction",
