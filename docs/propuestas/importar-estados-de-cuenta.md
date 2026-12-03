@@ -148,8 +148,11 @@ Supabase, para reusarlo en las apps móviles y en el Worker):
   adivina.
   - **Subido a mano:** si el PDF la pide, aparece el campo "Clave del estado" en la misma pantalla.
   - **Llegado por correo** (APAP, BHD): queda un aviso en la bandeja, "Llegó tu estado de APAP ·
-    Escribe la clave para leerlo". La persona lo toca, escribe la clave en el formulario y sigue a la
-    revisión.
+    Escribe la clave para leerlo". La persona lo toca ("Anotar"), escribe la clave en el formulario y
+    el estado se procesa. **Al abrir con la clave, el aviso sale de la bandeja** (decidido por el dueño
+    el 2026-12-03): el estado ya está leído y su comparación queda pendiente de revisión en la cuenta
+    (`statement_imports` con estado `pending_review`), así que salir a mitad de la revisión no obliga a
+    escribir la clave otra vez.
   - **Cómo se abre:** una Edge Function `statement-attachment` comprueba que el correo es de quien lo
     pide, saca el PDF del `.eml` guardado y se lo entrega a la app. El navegador lo abre con la clave
     **en memoria**: la clave nunca viaja al servidor.
@@ -182,8 +185,8 @@ Supabase, para reusarlo en las apps móviles y en el Worker):
 - **Crear cuenta → "Desde un estado de cuenta"**: el estado rellena el formulario y trae el historial.
 - **Bandeja, por correo.** LAFISE, QIK, APAP y BHD envían el PDF por correo:
   - Sin clave (LAFISE, QIK): el Worker lo lee al llegar y deja la comparación lista en la bandeja.
-  - Con clave (APAP, BHD): aviso en la bandeja, la persona escribe la clave en el formulario y sigue
-    a la revisión (§5.1).
+  - Con clave (APAP, BHD): aviso en la bandeja, la persona escribe la clave en el formulario, el
+    estado se procesa y el aviso sale de la bandeja (§5.1).
   - Scotiabank no adjunta el estado: su aviso dice "Descárgalo de tu banca en línea y súbelo aquí".
 
 ### Análisis desde el rol (para la pantalla de revisión)
@@ -224,8 +227,10 @@ Supabase, para reusarlo en las apps móviles y en el Worker):
   mal, "La clave no abre este estado" y puedo reintentar. *Cuando* la escribo bien, se lee, y la
   clave no se guarda ni se envía al servidor.
 - *Dado* que llega por correo un estado de APAP con clave, *entonces* la bandeja muestra "Llegó tu
-  estado de APAP · Escribe la clave para leerlo". *Cuando* la escribo en el formulario, paso a la
-  revisión. *Cuando* aplico, el aviso se resuelve.
+  estado de APAP · Escribe la clave para leerlo". *Cuando* la escribo bien en el formulario, el
+  estado se procesa, el aviso sale de la bandeja y paso a la revisión. *Cuando* salgo sin terminar, la
+  revisión sigue pendiente en la cuenta y no me vuelve a pedir la clave. *Cuando* la escribo mal, el
+  aviso se queda.
 - *Dado* que llega por correo un estado sin clave (LAFISE, QIK), *entonces* la bandeja muestra la
   comparación lista para revisar, sin pedir nada.
 - *Dado* el aviso del estado de otra persona, *entonces* `statement-attachment` no entrega su PDF.
