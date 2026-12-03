@@ -349,6 +349,7 @@
       "stepDone": "Done"
     },
     "appearance": {
+      "selectorLabel": "App theme",
       "modes": {
         "light": {
           "title": "Bone",
@@ -363,16 +364,6 @@
           "desc": "Switches between Bone and Ink following your device's setting."
         }
       },
-      "hint": "Tap the button inside the preview to switch",
-      "palette": "{name} color palette",
-      "swatches": {
-        "bone": "Bone",
-        "surface": "Surface",
-        "ink": "Ink",
-        "ultramarine": "Ultramarine",
-        "lime": "Lime"
-      },
-      "cycle": "Change appearance (current: {mode})",
       "goalMet": "Goal met",
       "day": "Day",
       "night": "Night"

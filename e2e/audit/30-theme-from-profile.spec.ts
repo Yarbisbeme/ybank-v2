@@ -32,17 +32,9 @@ test.describe.serial('Tema desde el perfil', () => {
     await expect(page.locator('html')).toHaveClass(/\bdark\b/)
     await page.goto('/settings')
     await page.getByRole('tab', { name: 'Apariencia' }).click()
-    // With "automático" the preview shows two frames (day and night), each with the same button.
-    const cycle = page.getByRole('button', { name: /Cambiar apariencia/ }).first()
-    // Dark → automatic → light: cycle until the screen says "Hueso" (light).
-    // One press at a time, waiting for the screen to change (a view transition sits in between).
-    for (let i = 0; i < 3; i++) {
-      const label = (await cycle.getAttribute('aria-label')) ?? ''
-      if (label.includes('Hueso')) break
-      await cycle.click()
-      await expect(cycle).not.toHaveAttribute('aria-label', label)
-    }
-    await expect(cycle).toHaveAttribute('aria-label', /Hueso/)
+    const boneOption = page.getByRole('radio', { name: 'Hueso' })
+    await boneOption.click()
+    await expect(boneOption).toHaveAttribute('aria-checked', 'true')
     await expect.poll(theme).toBe('light')
     await page.getByRole('link', { name: 'Cuentas' }).filter({ visible: true }).first().click()
     await expect(page).toHaveURL(/accounts/)
