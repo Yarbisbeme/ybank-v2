@@ -2,15 +2,15 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { toast } from 'sonner';
-import { loginWithEmail, signInWithGoogle } from '@/lib/actions/auth';
+import { loginWithEmail } from '@/lib/actions/auth';
 import { Button, IconButton } from '@/components/atoms';
 import { Field, TextInput } from '@/components/molecules';
 import { AuthShell } from '@/components/templates';
+import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
 
 export default function SignInPage() {
   const t = useTranslations('auth');
@@ -140,25 +140,7 @@ export default function SignInPage() {
         <div className="h-px flex-1 bg-line" />
       </div>
 
-      <form action={signInWithGoogle}>
-        <Button
-          type="submit"
-          variant="secondary"
-          size="lg"
-          fullWidth
-          leftIcon={
-            <Image
-              src="/icons/google.svg"
-              width={18}
-              height={18}
-              alt=""
-              aria-hidden="true"
-            />
-          }
-        >
-          {t('signIn.google')}
-        </Button>
-      </form>
+      <GoogleSignInButton mode="signIn" />
     </AuthShell>
   );
 }
