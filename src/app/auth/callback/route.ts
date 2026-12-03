@@ -1,5 +1,6 @@
 import { createSupabaseClient } from '@/lib/supabase/createServerClient';
 import { NextResponse } from 'next/server';
+import { destinationAfterSignIn } from '@/features/auth/google-sign-in';
 
 /** Only same-origin relative paths: blocks `//evil.com` and absolute URLs. */
 function safeNextPath(raw: string | null): string {
@@ -26,11 +27,7 @@ export async function GET(request: Request) {
         .eq('id', data.session.user.id)
         .single();
 
-      if (!profile?.onboarding_completed) {
-        return NextResponse.redirect(`${origin}/onboarding`);
-      }
-
-      return NextResponse.redirect(`${origin}${next}`);
+      return NextResponse.redirect(`${origin}${destinationAfterSignIn(profile?.onboarding_completed, next)}`);
     }
   }
 

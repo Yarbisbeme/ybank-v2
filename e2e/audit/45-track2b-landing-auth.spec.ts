@@ -3,9 +3,10 @@ import { snap, watch } from './helpers'
 
 // Track 2B (2026-12-02):
 // - Landing: solid header (no backdrop-blur), zero rounded-full, --action Hero CTA,
-//   neutral "Ejemplo" / "Próximamente" chips, dark-safe .ink-band, no black/* or white/* leaks.
-// - Auth (/sign-in, /sign-up): "Tu banco" + "Ejemplo" (never "YBank Personal"), visible card
-//   showcase at 390px, inline role="alert" error decoupled from password field (no duplicate toast),
+//   zero "Ejemplo" / "Próximamente" badges, unclipped CardStack in desktop & full-bleed mobile,
+//   dark-safe .ink-band, no black/* or white/* leaks.
+// - Auth (/sign-in, /sign-up): "Tu banco" without "Ejemplo" badge or "YBank Personal", visible
+//   card showcase at 390px, inline role="alert" error decoupled from password field (no duplicate toast),
 //   and show/hide password + realistic example placeholders on /sign-up.
 
 test.describe('Track 2B: Portada y Acceso', () => {
@@ -24,7 +25,7 @@ test.describe('Track 2B: Portada y Acceso', () => {
     // 2) Zero rounded-full elements anywhere on Landing
     await expect(page.locator('.rounded-full')).toHaveCount(0)
 
-    // 3) Hero CTA uses --action, "Próximamente" is NOT --action
+    // 3) Hero CTA uses --action, and zero "Ejemplo" / "Próximamente" chips anywhere on Landing
     const heroCtaBg = await page.getByRole('link', { name: /crear cuenta gratis/i }).first().evaluate((el) => getComputedStyle(el).backgroundColor)
     const actionColor = await page.evaluate(() => {
       const probe = document.createElement('span')
@@ -36,20 +37,61 @@ test.describe('Track 2B: Portada y Acceso', () => {
     })
     expect(heroCtaBg).toBe(actionColor)
 
-    const soonColor = await page.getByText('Próximamente', { exact: true }).evaluate((el) => getComputedStyle(el).color)
-    expect(soonColor).not.toBe(actionColor)
+    await expect(page.getByText('Ejemplo', { exact: true })).toHaveCount(0)
+    await expect(page.getByText('Próximamente', { exact: true })).toHaveCount(0)
 
-    // 4) "Ejemplo" is visible in Presentación, Tu mes, and Diseña tus tarjetas
-    await expect(page.getByRole('region', { name: 'Presentación' }).getByText('Ejemplo', { exact: true })).toBeVisible()
-    await expect(page.getByRole('region', { name: 'Tu mes, al centavo' }).getByText('Ejemplo', { exact: true })).toBeVisible()
-    await expect(page.getByRole('region', { name: 'Diseña tus tarjetas' }).getByText('Ejemplo', { exact: true })).toBeVisible()
+    // 4) Desktop Hero CardStack fits all visible cards cleanly inside .stage without clipping
+    const desktopClipping = await page.getByRole('region', { name: 'Presentación' }).evaluate((region) => {
+      const visibleStages = Array.from(region.querySelectorAll('.y2-stack .stage')).filter(
+        (el) => (el as HTMLElement).offsetParent !== null,
+      )
+      if (visibleStages.length !== 1) return { stageCount: visibleStages.length, clipped: [] as string[] }
+      const stageRect = visibleStages[0].getBoundingClientRect()
+      const slots = Array.from(visibleStages[0].querySelectorAll('.slot'))
+      const clipped: string[] = []
+      for (const slot of slots) {
+        if (parseFloat(getComputedStyle(slot).opacity) <= 0) continue
+        const r = slot.getBoundingClientRect()
+        if (r.left < stageRect.left - 1 || r.right > stageRect.right + 1) {
+          clipped.push(`slot(${r.left.toFixed(1)}..${r.right.toFixed(1)}) vs stage(${stageRect.left.toFixed(1)}..${stageRect.right.toFixed(1)})`)
+        }
+      }
+      return { stageCount: visibleStages.length, clipped }
+    })
+    expect(desktopClipping).toEqual({ stageCount: 1, clipped: [] })
+
+    // 4b) Features receipt breakdown (DGII 0.15%) and numbered 01-04 index
+    const featuresRegion = page.getByRole('region', { name: 'Qué hace YBank hoy' })
+    await expect(featuresRegion.getByText('Impuesto DGII (0.15%)')).toBeVisible()
+    await expect(featuresRegion.getByText(/DOP 20,030\.00/)).toBeVisible()
+    await expect(featuresRegion.getByText('01', { exact: true })).toBeVisible()
+    await expect(featuresRegion.getByText('04', { exact: true })).toBeVisible()
 
     await snap(page, '45-landing-desktop-light', errors)
 
-    // 5) Mobile 390px light
+    // 5) Mobile 390px light: full-bleed CardStack, 2x2 Trust grid on same first row, without horizontal overflow
     await page.setViewportSize({ width: 390, height: 844 })
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
-    expect(overflow).toBeLessThanOrEqual(0)
+    const mobileMetrics = await page.getByRole('region', { name: 'Presentación' }).evaluate((region) => {
+      const visibleStages = Array.from(region.querySelectorAll('.y2-stack .stage')).filter(
+        (el) => (el as HTMLElement).offsetParent !== null,
+      )
+      return {
+        stageCount: visibleStages.length,
+        stageWidth: visibleStages[0]?.getBoundingClientRect().width ?? 0,
+        overflow: document.documentElement.scrollWidth - window.innerWidth,
+      }
+    })
+    expect(mobileMetrics.stageCount).toBe(1)
+    expect(mobileMetrics.stageWidth).toBeGreaterThanOrEqual(389)
+    expect(mobileMetrics.overflow).toBeLessThanOrEqual(0)
+
+    const trustFirstTwoY = await page.getByRole('region', { name: 'Por qué puedes confiar' }).locator('ul li').evaluateAll((items) => {
+      const first = items[0]?.getBoundingClientRect()
+      const second = items[1]?.getBoundingClientRect()
+      return first && second ? Math.abs(first.y - second.y) : 999
+    })
+    expect(trustFirstTwoY).toBeLessThan(12)
+
     await snap(page, '45-landing-mobile-light', errors)
 
     // 6) Dark mode: .ink-band must settle on --surface (#17171a -> rgb(23, 23, 26)), never light bone (#f4f3ef)
@@ -74,7 +116,7 @@ test.describe('Track 2B: Portada y Acceso', () => {
 
     await expect(page.getByText('YBank Personal')).toHaveCount(0)
     await expect(page.getByText('Tu banco')).toBeVisible()
-    await expect(page.getByText('Ejemplo', { exact: true })).toBeVisible()
+    await expect(page.getByText('Ejemplo', { exact: true })).toHaveCount(0)
 
     // Submit invalid credentials -> single inline alert, password input NOT aria-invalid, zero duplicate toast
     await page.locator('#signin-email').fill('nobody-track2b@ybank.test')
@@ -92,7 +134,7 @@ test.describe('Track 2B: Portada y Acceso', () => {
     // Mobile 390px keeps card showcase visible
     await page.setViewportSize({ width: 390, height: 844 })
     await expect(page.getByText('Cuenta principal')).toBeVisible()
-    await expect(page.getByText('Ejemplo', { exact: true })).toBeVisible()
+    await expect(page.getByText('Ejemplo', { exact: true })).toHaveCount(0)
     await snap(page, '45-signin-mobile-light', errors)
 
     // Dark desktop
@@ -115,7 +157,7 @@ test.describe('Track 2B: Portada y Acceso', () => {
 
     await expect(page.getByText('YBank Personal')).toHaveCount(0)
     await expect(page.getByText('Tu banco')).toBeVisible()
-    await expect(page.getByText('Ejemplo', { exact: true })).toBeVisible()
+    await expect(page.getByText('Ejemplo', { exact: true })).toHaveCount(0)
 
     await expect(page.locator('#signup-name')).toHaveAttribute('placeholder', 'Ej. María Pérez')
     await expect(page.locator('#signup-email')).toHaveAttribute('placeholder', 'tu@correo.com')

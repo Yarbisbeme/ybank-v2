@@ -15,6 +15,9 @@ export const publicEnvSchema = z.object({
   // Set by next.config.ts at build time (the deploy's commit, or a timestamp locally). It marks
   // the offline cache so a release never restores data shaped by another release.
   NEXT_PUBLIC_BUILD_ID: z.string().min(1).default('dev'),
+  // The OAuth client Supabase's Google provider uses (public by design). With it, sign-in uses
+  // Google's own button; without it, the redirect through Supabase.
+  NEXT_PUBLIC_GOOGLE_CLIENT_ID: z.string().regex(/.apps.googleusercontent.com$/).optional(),
 })
 
 // Vars for features not built yet are optional; make them required when the
@@ -59,6 +62,7 @@ export const publicEnv: PublicEnv = parseEnv(publicEnvSchema, {
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
   NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
   NEXT_PUBLIC_BUILD_ID: process.env.NEXT_PUBLIC_BUILD_ID,
+  NEXT_PUBLIC_GOOGLE_CLIENT_ID: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID,
 })
 
 let cachedServerEnv: ServerEnv | undefined

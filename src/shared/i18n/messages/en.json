@@ -36,20 +36,39 @@
     "features": {
       "region": "What YBank does today",
       "title": "What it already does",
+      "lead": "Built for real accounts, cards and taxes in the Dominican Republic, with no manual spreadsheets.",
+      "receiptSource": "Bank email",
+      "receiptKind": "Transfer",
+      "receiptTitle": "Third-party transfer",
+      "receiptTransfer": "Transferred amount",
+      "receiptTax": "DGII tax (0.15%)",
+      "receiptFooter": "Calculated to the cent",
+      "receiptItems": "2 items",
       "cents": "Balances to the cent",
       "currencies": "Pesos and dollars",
+      "currenciesTitle": "Pesos and dollars kept separate",
+      "currenciesDesc": "Dual-currency cards, editable rates and your DOP and USD balances kept clear to the cent.",
       "credit": "Credit without surprises",
+      "creditDesc": "Statement date, statement balance and what's left to pay before the due date.",
       "tax": "DGII tax already worked out",
+      "taxDesc": "Every third-party transfer breaks out the 0.15% tax automatically, with no balance surprises.",
       "month": "Your whole month",
       "soon": "Coming soon",
-      "emails": "From your bank's emails"
+      "emails": "From your bank's emails",
+      "emailsDesc": "Forward your bank alerts and they land in your inbox ready to review and log in one tap."
     },
     "trust": {
       "region": "Why you can trust it",
+      "headline": "No bank password. No fine print.",
+      "lead": "Your money stays in your bank; YBank just helps you see it clearly.",
       "notBank": "It's not a bank",
-      "noPassword": "It never asks for your bank's password",
-      "private": "Your data, yours alone",
-      "free": "Free and open source"
+      "notBankDesc": "It only organizes your accounts, cards and transactions.",
+      "noPassword": "No bank logins",
+      "noPasswordDesc": "It never connects to your bank or asks for passwords.",
+      "private": "Your data, yours",
+      "privateDesc": "No ads, no tracking and no selling your data.",
+      "free": "Free and open",
+      "freeDesc": "Open source under AGPL-3.0 that anyone can audit today."
     },
     "designer": {
       "region": "Design your cards",
@@ -77,7 +96,8 @@
   "footer": {
     "sourceCode": "Source code",
     "tagline": "YBank · Your money in DOP and USD",
-    "freeSoftware": "YBank is free software —"
+    "freeSoftware": "YBank is free software —",
+    "testReport": "Tests"
   },
   "auth": {
     "backHome": "Back to home",
@@ -85,7 +105,6 @@
     "asideBody": "Keep your accounts, cards and transactions in DOP and USD in one place.",
     "sampleCard": "Main account",
     "sampleBank": "Your bank",
-    "example": "Example",
     "email": "Email",
     "password": "Password",
     "showPassword": "Show password",
@@ -101,6 +120,10 @@
       "submit": "Sign in",
       "or": "or continue with",
       "google": "Continue with Google"
+    },
+    "google": {
+      "failed": "We couldn't sign you in with Google. Try again or use your email.",
+      "loading": "Loading Google"
     },
     "signUp": {
       "title": "Create your account",
@@ -182,6 +205,10 @@
       "settings-studio": {
         "title": "Make it yours",
         "description": "Pick your favorite card to color your space, switch between light and dark, and set your monthly goal."
+      },
+      "bank-emails": {
+        "title": "Let your transactions record themselves",
+        "description": "If your bank emails you about them, forward those emails to your YBank address and your transactions record themselves. You set it up once, here in Bank emails."
       }
     }
   },
@@ -268,7 +295,7 @@
       "saving": "Saving...",
       "save": "Save changes",
       "tourTitle": "Quick tour",
-      "tourBody": "Walk through YBank's 4 key screens in five steps.",
+      "tourBody": "Walk through YBank's 4 key screens in six steps.",
       "tourStart": "Start quick tour",
       "freeSoftware": "YBank 2.0 is free software ({license})",
       "sourceOnGithub": "Source code on GitHub",

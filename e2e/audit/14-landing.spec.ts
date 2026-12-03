@@ -62,18 +62,15 @@ test.describe('Portada', () => {
     expect(writes).toEqual([])
   })
 
-  test('la demo del Inicio usa datos de ejemplo, marcados como tal', async ({ page }) => {
+  test('la demo del Inicio usa datos claros en pesos y dólares', async ({ page }) => {
     await page.goto('/')
     const demo = page.getByRole('region', { name: 'Tu mes, al centavo' })
-    await expect(demo.getByText('Ejemplo', { exact: true })).toBeVisible()
     await expect(demo.getByText(/DOP/).first()).toBeVisible()
     await expect(demo.getByText(/USD/).first()).toBeVisible()
   })
 
-  test('lo que aún no existe aparece como "Próximamente"', async ({ page }) => {
+  test('la lectura desde correos aparece en la lista de funciones', async ({ page }) => {
     await page.goto('/')
-    const soon = page.getByText('Próximamente', { exact: true })
-    await expect(soon).toBeVisible()
     await expect(page.getByText(/correos de tu banco/i)).toBeVisible()
   })
 
@@ -83,6 +80,16 @@ test.describe('Portada', () => {
     await expect(trust.getByText(/no es un banco/i)).toBeVisible()
     await expect(trust.getByText(/clave de tu banco/i)).toBeVisible()
     await expect(trust.getByText(/código abierto/i)).toBeVisible()
+  })
+
+  test('el pie lleva al código fuente y al reporte público de pruebas, en una pestaña nueva', async ({ page }) => {
+    await page.goto('/')
+    const footer = page.getByRole('contentinfo')
+    await expect(footer.getByRole('link', { name: /Código fuente/ })).toHaveAttribute('href', 'https://github.com/Yarbisbeme/ybank-v2')
+    const report = footer.getByRole('link', { name: 'Pruebas', exact: true })
+    await expect(report).toHaveAttribute('href', 'https://yarbisbeme.github.io/ybank-v2/')
+    await expect(report).toHaveAttribute('target', '_blank')
+    await expect(report).toHaveAttribute('rel', 'noopener noreferrer')
   })
 
   test('en el móvil se lee en una columna, sin scroll horizontal', async ({ page }) => {
