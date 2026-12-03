@@ -31,7 +31,10 @@ export default function DashboardPage() {
       >
         <div className="flex items-baseline justify-between gap-2">
           <h2 className="title text-ink">{t('recentActivity')}</h2>
-          <Link href="/transactions" className="small text-action hover:underline">
+          <Link
+            href="/transactions"
+            className="small text-ink-2 underline underline-offset-2 decoration-line-strong hover:text-ink transition-colors"
+          >
             {t('seeAll')}
           </Link>
         </div>

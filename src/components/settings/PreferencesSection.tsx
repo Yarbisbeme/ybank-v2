@@ -703,7 +703,6 @@ export default function PreferencesSection() {
                 onClick={() => {
                   void handleSignOut();
                 }}
-                className="text-debit hover:text-debit"
               >
                 {tp('profile.signOut')}
               </Button>

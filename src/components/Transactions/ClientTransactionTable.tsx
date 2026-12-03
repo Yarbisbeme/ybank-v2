@@ -193,6 +193,18 @@ export default function ClientTransactionTable({
     });
   };
 
+  const handleEditTransaction = (tx: MoveRowData) => {
+    if (tx.is_split_child || !tx.id) {
+      return;
+    }
+    openModal('transaction', {
+      transactionId: tx.id,
+      accountId: tx.account_id,
+      initialData: tx as unknown as TransactionFormData,
+      forceEditMode: true,
+    });
+  };
+
   const hasDateFilter = Boolean(filters.startDate || filters.endDate);
   // Offline the filters run over what this device has (useTransactionsList): the screen says the
   // result may be incomplete instead of presenting it as the whole history.
@@ -220,7 +232,6 @@ export default function ClientTransactionTable({
     <Button
       variant="primary"
       onClick={() => openModal('transaction')}
-      className="hidden md:inline-flex"
     >
       {t('empty.add')}
     </Button>
@@ -243,6 +254,7 @@ export default function ClientTransactionTable({
         }
       }}
       onSelectTransaction={handleSelectTransaction}
+      onEditTransaction={handleEditTransaction}
       groupByDay={groupByDay}
       showAccountName={showAccountName}
       page={currentPage}
