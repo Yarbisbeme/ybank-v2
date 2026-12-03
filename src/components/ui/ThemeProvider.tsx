@@ -13,6 +13,7 @@ function ThemeColorSync() {
     }
 
     const color = resolveThemeColor(resolvedTheme);
+    document.documentElement.style.colorScheme = resolvedTheme;
 
     const syncMetas = () => {
       const metas = Array.from(

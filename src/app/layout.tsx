@@ -12,6 +12,7 @@ export const viewport: Viewport = {
     { media: "(prefers-color-scheme: light)", color: "#f4f3ef" },
     { media: "(prefers-color-scheme: dark)", color: "#0e0e10" },
   ],
+  colorScheme: "light dark",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
