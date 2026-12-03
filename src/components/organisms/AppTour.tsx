@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 import { useProfile, useUpdateProfile } from '@/hooks/useCatalogs';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useCardContinuityStore } from '@/store/useCardContinuityStore';
-import { Button } from '@/components/atoms';
+import { Button, YMark } from '@/components/atoms';
 import {
   APP_TOUR_STEPS,
   START_APP_TOUR_EVENT,
@@ -23,6 +23,8 @@ interface TourProfileShape {
 }
 
 const ROUTE_SETTLE_DELAY_MS = 220;
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 function findVisibleTarget(selector: string): HTMLElement | null {
   const nodes = document.querySelectorAll<HTMLElement>(selector);
@@ -35,7 +37,7 @@ function findVisibleTarget(selector: string): HTMLElement | null {
   return null;
 }
 
-/** Interactive 5-step multi-screen spotlight tour persisted via profiles.tour_completed. */
+/** Interactive 6-step multi-screen spotlight tour persisted via profiles.tour_completed. */
 export function AppTour() {
   const t = useTranslations('tour');
   const pathname = usePathname();
@@ -57,6 +59,8 @@ export function AppTour() {
   const [targetRect, setTargetRect] = useState<TourRect | null>(null);
   const [cardHeight, setCardHeight] = useState(210);
   const cardRef = useRef<HTMLDivElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const wasOpenRef = useRef(false);
 
   const isAutoActive =
     manualStep === null &&
@@ -126,6 +130,21 @@ export function AppTour() {
   }, [pathname, router]);
 
   useEffect(() => {
+    if (isOpen && !wasOpenRef.current) {
+      previousFocusRef.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      cardRef.current?.focus({ preventScroll: true });
+    } else if (!isOpen && wasOpenRef.current) {
+      const prev = previousFocusRef.current;
+      previousFocusRef.current = null;
+      if (prev && prev.isConnected) {
+        prev.focus({ preventScroll: true });
+      }
+    }
+    wasOpenRef.current = isOpen;
+  }, [isOpen]);
+
+  useEffect(() => {
     if (!isOpen) {
       return;
     }
@@ -139,7 +158,33 @@ export function AppTour() {
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Tab') {
+        const container = cardRef.current;
+        if (!container) {
+          return;
+        }
+        const focusables = Array.from(
+          container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+        ).filter((el) => el.offsetParent !== null || el.getClientRects().length > 0);
+        if (focusables.length === 0) {
+          event.preventDefault();
+          container.focus({ preventScroll: true });
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement as HTMLElement | null;
+
+        if (event.shiftKey) {
+          if (!active || !container.contains(active) || active === container || active === first) {
+            event.preventDefault();
+            last.focus({ preventScroll: true });
+          }
+        } else if (!active || !container.contains(active) || active === last) {
+          event.preventDefault();
+          first.focus({ preventScroll: true });
+        }
+      } else if (event.key === 'Escape') {
         event.preventDefault();
         finishTour(false);
       } else if (event.key === 'ArrowRight') {
@@ -308,7 +353,7 @@ export function AppTour() {
             height: targetRect.height,
           }}
           className={cn(
-            'fixed pointer-events-none rounded-panel border border-action/70 ring-4 ring-action/15 ease-out',
+            'fixed pointer-events-none rounded-panel border-2 border-action ease-out',
             reduceMotion
               ? 'duration-0'
               : isRouteSettling
@@ -324,13 +369,14 @@ export function AppTour() {
         role="dialog"
         aria-modal="true"
         aria-label={t(`steps.${step.id}.title`)}
+        tabIndex={-1}
         style={{
           top: placement.top,
           left: placement.left,
           width: placement.width,
         }}
         className={cn(
-          'fixed rounded-panel border border-line-strong bg-surface p-5 shadow-overlay flex flex-col gap-4 ease-out',
+          'fixed rounded-panel border border-line-strong bg-surface-raised p-5 shadow-overlay flex flex-col gap-4 outline-none ease-out',
           reduceMotion
             ? 'duration-0'
             : isRouteSettling
@@ -343,6 +389,7 @@ export function AppTour() {
       >
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
+            <YMark size={16} tone="action" />
             <span className="label text-ink-2 tabular-nums">
               {t('step', { step: stepIndex + 1, total: APP_TOUR_STEPS.length })}
             </span>

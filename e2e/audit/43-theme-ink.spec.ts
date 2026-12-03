@@ -38,7 +38,7 @@ async function recordInk(page: Page) {
 async function openAppearance(page: Page) {
   await page.goto('/settings')
   await page.getByRole('tab', { name: 'Apariencia' }).click()
-  return page.getByRole('button', { name: /Cambiar apariencia/ }).first()
+  return page.getByRole('radio', { name: 'Tinta' })
 }
 
 test.describe.serial('El tema sube como tinta', () => {

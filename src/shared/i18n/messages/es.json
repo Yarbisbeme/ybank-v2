@@ -349,6 +349,7 @@
       "stepDone": "Hecho"
     },
     "appearance": {
+      "selectorLabel": "Tema de la aplicación",
       "modes": {
         "light": {
           "title": "Hueso",
@@ -363,16 +364,6 @@
           "desc": "Cambia solo entre Hueso y Tinta siguiendo la configuración de tu equipo."
         }
       },
-      "hint": "Toca el botón dentro de la vista previa para cambiar",
-      "palette": "Paleta de colores {name}",
-      "swatches": {
-        "bone": "Hueso",
-        "surface": "Superficie",
-        "ink": "Tinta",
-        "ultramarine": "Ultramar",
-        "lime": "Lima"
-      },
-      "cycle": "Cambiar apariencia (actual: {mode})",
       "goalMet": "Meta cumplida",
       "day": "Día",
       "night": "Noche"
