@@ -38,17 +38,21 @@ tarjeta como tal:
 
 | | Banco | Dígitos | Red | Vencimiento | Tarjetas de débito |
 |---|---|---|---|---|---|
-| Cuenta de ahorro / corriente | Sí | Los de la cuenta | — | **No** (las cuentas no vencen) | Sí, en carrusel |
+| Cuenta de ahorro / corriente | Sí | Los de la cuenta | **No** | **No** (las cuentas no vencen) | **Opcional**: ninguna, una o varias |
 | Tarjeta de débito | La de su cuenta | Los suyos | Sí | **Sí** | — |
 | Tarjeta de crédito | Sí | Los suyos | Sí | **Sí** | — |
 | Efectivo | **No** | No | No | No | No |
 
+- **La tarjeta de débito es una opción, no una obligación:** muchas cuentas no tienen. Una cuenta sin
+  tarjetas se ve y se edita como hoy.
+- **La red es de la tarjeta, no de la cuenta** (decidido por el dueño): la tarjeta de una cuenta de
+  ahorro o corriente se ve sin logo de red; el logo lo lleva su tarjeta de débito.
 - Hoy el editor ya oculta banco y dígitos en efectivo (✅ visto en `AccountFormWrapper.tsx`, y
-  `cash_account_institution.test.sql` en verde contra la BD local). Pero **muestra "vencimiento" en
-  ahorro y corriente**: ese campo se quita de esas cuentas y pasa a sus tarjetas de débito.
-- Los vencimientos que ya existen en cuentas de ahorro o corrientes **no se borran ni se migran en
-  producción**: la columna se queda, la UI deja de mostrarla en esas cuentas, y al agregar la primera
-  tarjeta de débito se usan como valor inicial de su vencimiento (y red).
+  `cash_account_institution.test.sql` en verde contra la BD local). Pero **muestra "vencimiento" y "red" en
+  ahorro y corriente**: esos campos se quitan de esas cuentas y pasan a sus tarjetas de débito.
+- Los vencimientos y redes que ya existen en cuentas de ahorro o corrientes **no se borran ni se
+  migran en producción**: las columnas se quedan, la UI deja de mostrarlas en esas cuentas, y si la
+  persona agrega una tarjeta de débito se usan como valor inicial de la primera.
 
 ### Datos
 
@@ -70,8 +74,10 @@ cuenta, conocida por sus 4 dígitos". Una migración nueva le agrega **solo lo t
 
 ### Interfaz
 
-- El editor hoy muestra una `YCard` de la cuenta arriba. Esa zona pasa a ser **un carrusel**: primero
-  la cuenta, después sus tarjetas de débito y al final un hueco "Agregar tarjeta".
+- **Sin tarjetas de débito:** el editor queda como hoy, con una sola `YCard` arriba y sin carrusel. En
+  los campos de una cuenta de ahorro o corriente hay una acción discreta, "Agregar tarjeta de débito".
+- **Con una o más:** la zona de arriba pasa a ser **un carrusel**: primero la cuenta y después sus
+  tarjetas. Para agregar otra se usa la misma acción. Si se quita la última, vuelve a ser una sola tarjeta.
 - **Solo las tarjetas** (decisión del dueño): sin flechas, sin puntos y sin texto debajo. Se cambia
   deslizando o tocando la tarjeta que asoma al lado.
 - **Al cambiar de tarjeta, cambian los campos de abajo:** en la cuenta, los de la cuenta (sin
@@ -101,17 +107,21 @@ cuenta, conocida por sus 4 dígitos". Una migración nueva le agrega **solo lo t
 
 ## 4. Escenarios (borrador para aprobar)
 
-- *Dado* una cuenta sin tarjetas de débito, *cuando* abro su editor, *entonces* veo la cuenta y el
-  hueco "Agregar tarjeta" a su lado.
-- *Dado* que deslizo al hueco y escribo 7777, *cuando* guardo, *entonces* la tarjeta aparece en el
-  carrusel y un correo pendiente con esos dígitos sigue esperando mi confirmación en la bandeja.
+- *Dado* una cuenta sin tarjetas de débito, *cuando* abro su editor, *entonces* lo veo como hoy: una
+  sola tarjeta, sin carrusel, sin red ni vencimiento, y la acción "Agregar tarjeta de débito".
+- *Dado* que nunca agrego una, *entonces* nada me la pide ni me recuerda que falta.
+- *Dado* que toco "Agregar tarjeta de débito" y escribo 7777, *cuando* guardo, *entonces* aparece el
+  carrusel con la cuenta y la tarjeta, y un correo pendiente con esos dígitos sigue esperando mi
+  confirmación en la bandeja.
+- *Dado* que quito la única tarjeta de débito, *entonces* el editor vuelve a una sola tarjeta.
 - *Dado* unos dígitos que la app aprendió de un correo o de un estado, *cuando* abro el editor,
   *entonces* veo la tarjeta •••• 7777 en el carrusel con el diseño de la cuenta, sin red ni vencimiento, y puedo completarlos.
 - *Dado* que estoy en una tarjeta de débito, *entonces* los campos son solo los técnicos de esa
   tarjeta (dígitos, red, vencimiento), la tarjeta se ve con el diseño de su cuenta y no muestra saldo.
 - *Dado* que cambio el color de la cuenta, *entonces* sus tarjetas de débito cambian con ella.
 - *Dado* el carrusel, *entonces* no hay flechas, puntos ni texto debajo: solo las tarjetas.
-- *Dado* una cuenta de ahorro o corriente, *entonces* su editor no tiene vencimiento. *Dado* que ya
+- *Dado* una cuenta de ahorro o corriente, *entonces* su editor no tiene vencimiento ni red, y su
+  tarjeta no muestra logo de red. *Dado* que ya
   tenía uno guardado, *cuando* agrego su primera tarjeta de débito, *entonces* ese vencimiento aparece
   ya puesto en la tarjeta.
 - *Dado* que escribí algo en la tarjeta y deslizo a la cuenta sin guardar, *entonces* no pierdo lo
@@ -139,8 +149,5 @@ Decididas (2026-12-03):
 - ✅ **Carrusel:** solo las tarjetas, sin flechas, puntos ni información debajo.
 - ✅ **Vencimiento:** lo tienen las tarjetas (débito y crédito), no las cuentas. El efectivo no tiene banco.
 
-Pendiente:
-1. **Red de la cuenta de ahorro o corriente:** hoy la cuenta muestra el logo de la red (Visa,
-   Mastercard) en su tarjeta. Como el vencimiento, ¿pasa a la tarjeta de débito y la cuenta se ve sin
-   logo de red? Recomendado: **sí**, por la misma regla (la red es de la tarjeta, no de la cuenta).
-   El valor guardado se usa para la primera tarjeta de débito, igual que el vencimiento.
+- ✅ **Opcional:** una cuenta puede no tener tarjeta de débito; agregarla es una acción, no un paso.
+- ✅ **Red:** es de la tarjeta, no de la cuenta.
