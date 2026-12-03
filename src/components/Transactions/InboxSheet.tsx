@@ -434,7 +434,7 @@ function PlainNoteRow({
             <button
               type="button"
               onClick={onManual}
-              className="small font-semibold text-action hover:underline cursor-pointer rounded-chip px-1 py-0.5 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+              className="small font-medium text-ink-2 underline underline-offset-2 decoration-line-strong hover:text-ink transition-colors cursor-pointer rounded-chip px-1 py-0.5 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
             >
               {t('note.annotate')}
             </button>

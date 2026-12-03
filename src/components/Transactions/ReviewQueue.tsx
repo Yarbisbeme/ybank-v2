@@ -30,7 +30,7 @@ export default function ReviewQueue() {
       <button
         type="button"
         onClick={openInbox}
-        className="small font-semibold text-action hover:underline cursor-pointer rounded-chip focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+        className="small font-medium text-ink-2 underline underline-offset-2 decoration-line-strong hover:text-ink transition-colors cursor-pointer rounded-chip focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
       >
         {t('open')}
       </button>

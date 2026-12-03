@@ -208,7 +208,7 @@ export function MobileNavDrawer({
               </div>
 
               <IconButton
-                variant="danger"
+                variant="ghost"
                 size="sm"
                 aria-label={t('actions.signOut')}
                 onClick={() => {
@@ -229,7 +229,7 @@ export function MobileNavDrawer({
                 onClose();
                 onSignOut();
               }}
-              className="justify-start text-ink-2 hover:text-debit"
+              className="justify-start text-ink-2 hover:text-ink"
             >
               {t('actions.signOut')}
             </Button>

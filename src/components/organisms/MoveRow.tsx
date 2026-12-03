@@ -20,6 +20,7 @@ export interface MoveRowProps {
   hideDateInSubtitle?: boolean;
   onToggleSelect?: () => void;
   onSelect?: () => void;
+  onEdit?: () => void;
   className?: string;
 }
 
@@ -35,6 +36,7 @@ export function MoveRow({
   hideDateInSubtitle = false,
   onToggleSelect,
   onSelect,
+  onEdit,
   className,
 }: MoveRowProps) {
   const [isExpanded, setIsExpanded] = useState(false);
@@ -190,11 +192,11 @@ export function MoveRow({
             <span className="label text-ink-2">
               {t('row.splitTitle', { items: t('items', { count: presentation.itemCount }) })}
             </span>
-            {onSelect ? (
+            {onEdit ?? onSelect ? (
               <button
                 type="button"
-                onClick={onSelect}
-                className="label text-action hover:underline cursor-pointer"
+                onClick={onEdit ?? onSelect}
+                className="label text-ink-2 underline underline-offset-2 decoration-line-strong hover:text-ink transition-colors cursor-pointer rounded-chip focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
               >
                 {t('row.edit')}
               </button>

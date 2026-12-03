@@ -278,7 +278,7 @@ export default function AccountInsightSection() {
                     if (!id) return;
                     openModal('transaction', { transactionId: id, accountId: activeAccount.id });
                   }}
-                  className="small text-action hover:underline cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+                  className="small text-ink-2 underline underline-offset-2 decoration-line-strong hover:text-ink transition-colors cursor-pointer shrink-0 rounded-chip focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
                 >
                   {t('summary.review')}
                 </button>
@@ -305,7 +305,7 @@ export default function AccountInsightSection() {
                       accountId: activeAccount.id,
                     });
                   }}
-                  className="small text-action hover:underline cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+                  className="small text-ink-2 underline underline-offset-2 decoration-line-strong hover:text-ink transition-colors cursor-pointer shrink-0 rounded-chip focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
                 >
                   {t('summary.review')}
                 </button>

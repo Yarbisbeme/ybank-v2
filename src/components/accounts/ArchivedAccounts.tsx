@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ArrowRight } from 'lucide-react';
 import { Button, Skeleton, toast } from '@/components/atoms';
-import { ConfirmDialog, LiquidCard, Sheet, YCard } from '@/components/organisms';
+import { LiquidCard, Sheet, YCard } from '@/components/organisms';
 import { getAccountCardStyle, mapDbPatternToCardShape } from '@/components/organisms/y-card';
 import {
   useArchiveAccount,
@@ -109,12 +109,14 @@ function ArchivedCardsSheet({ open, onClose }: { open: boolean; onClose: () => v
     leaveTimers.current.forEach(clearTimeout);
     setRevived({});
     setSelectedId(null);
+    setConfirming(null);
     onClose();
   };
 
   const choose = (id: string) => {
     if (isAwake(id)) return;
     setError(null);
+    setConfirming(null);
     setSelectedId((current) => (current === id ? null : id));
   };
 
@@ -229,40 +231,74 @@ function ArchivedCardsSheet({ open, onClose }: { open: boolean; onClose: () => v
 
             {selected ? (
               <div data-archived-actions={selected.id} className="flex flex-col gap-3 border-t border-line pt-4">
-                <div className="min-w-0">
-                  <p className="body-strong text-ink truncate">{selected.name}</p>
-                  <p className="small text-ink-2 truncate">
-                    {[
-                      selected.bankName,
-                      selected.currencies.length > 1
-                        ? t('dual', { first: selected.currencies[0], second: selected.currencies[1] })
-                        : selected.currencies[0],
-                    ]
-                      .filter(Boolean)
-                      .join(' — ')}
-                  </p>
-                </div>
-                <div className="flex items-center justify-between gap-3">
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    loading={reactivate.isPending}
-                    disabled={busy || isAwake(selected.id)}
-                    onClick={() => handleReactivate(selected)}
+                {confirming?.id === selected.id ? (
+                  <div
+                    role="group"
+                    aria-label={t('deleteTitle', { name: selected.name })}
+                    data-archived-confirm={selected.id}
+                    className="flex flex-col gap-3"
                   >
-                    {t('reactivateNamed', { name: selected.name })}
-                  </Button>
-                  {selected.canDelete && !isAwake(selected.id) ? (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => setConfirming(selected)}
-                      className="small text-ink-2 underline underline-offset-2 decoration-line-strong hover:text-ink cursor-pointer rounded-chip disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
-                    >
-                      {t('delete')}
-                    </button>
-                  ) : null}
-                </div>
+                    <div className="min-w-0">
+                      <p className="body-strong text-ink">{t('deleteTitle', { name: selected.name })}</p>
+                      <p className="small text-ink-2 mt-0.5">{t('deleteBody')}</p>
+                    </div>
+                    <div className="flex items-center justify-end gap-2">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={remove.isPending}
+                        onClick={() => setConfirming(null)}
+                      >
+                        {tc('cancel')}
+                      </Button>
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        loading={remove.isPending}
+                        onClick={handleDelete}
+                      >
+                        {t('delete')}
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <div className="min-w-0">
+                      <p className="body-strong text-ink truncate">{selected.name}</p>
+                      <p className="small text-ink-2 truncate">
+                        {[
+                          selected.bankName,
+                          selected.currencies.length > 1
+                            ? t('dual', { first: selected.currencies[0], second: selected.currencies[1] })
+                            : selected.currencies[0],
+                        ]
+                          .filter(Boolean)
+                          .join(' — ')}
+                      </p>
+                    </div>
+                    <div className="flex items-center justify-between gap-3">
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        loading={reactivate.isPending}
+                        disabled={busy || isAwake(selected.id)}
+                        onClick={() => handleReactivate(selected)}
+                      >
+                        {t('reactivateNamed', { name: selected.name })}
+                      </Button>
+                      {selected.canDelete && !isAwake(selected.id) ? (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => setConfirming(selected)}
+                          className="small text-ink-2 underline underline-offset-2 decoration-line-strong hover:text-ink cursor-pointer rounded-chip disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+                        >
+                          {t('delete')}
+                        </button>
+                      ) : null}
+                    </div>
+                  </>
+                )}
                 {error ? (
                   <p role="alert" className="small text-debit">
                     {error}
@@ -275,17 +311,6 @@ function ArchivedCardsSheet({ open, onClose }: { open: boolean; onClose: () => v
           </div>
         )}
       </Sheet>
-
-      <ConfirmDialog
-        open={Boolean(confirming)}
-        onClose={() => setConfirming(null)}
-        onConfirm={handleDelete}
-        title={confirming ? t('deleteTitle', { name: confirming.name }) : ''}
-        description={t('deleteBody')}
-        confirmLabel={t('delete')}
-        tone="danger"
-        loading={remove.isPending}
-      />
     </>
   );
 }
