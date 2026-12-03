@@ -5,8 +5,14 @@
   "start_url": "/dashboard",
   "display": "standalone",
   "background_color": "#f4f3ef",
-  "theme_color": "#1f4bff",
+  "theme_color": "#f4f3ef",
   "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
     {
       "src": "/icons/icon-192.png",
       "sizes": "192x192",
@@ -22,6 +28,18 @@
     {
       "src": "/icons/icon-512-maskable.png",
       "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/icon-1024.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-1024-maskable.png",
+      "sizes": "1024x1024",
       "type": "image/png",
       "purpose": "maskable"
     }

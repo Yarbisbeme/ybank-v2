@@ -91,6 +91,7 @@ input[type="number"] {
     border-color: var(--line);
   }
 
+  html,
   body {
     font-family: var(--font-sans);
     background-color: var(--canvas);
