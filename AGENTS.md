@@ -5,10 +5,10 @@ Este archivo es para cualquier agente que trabaje en el repo (Claude Code, Antig
 Las decisiones de arquitectura están en [`docs/arquitectura/`](docs/arquitectura/), numeradas del 00 al 09. **Léelas antes de proponer cambios de estructura.**
 
 Dos skills resumen cómo trabajar en cada lado:
-- **Backend** (BD, migraciones, RPC, RLS, ingesta, entornos, despliegue): [`.agents/skills/ybank-backend/`](.agents/skills/ybank-backend/SKILL.md).
-- **Interfaz** (diseño, UI/UX, movimiento): [`.agents/skills/ybank-design/`](.agents/skills/ybank-design/SKILL.md) (ver §10).
+- **Backend** (BD, migraciones, RPC, RLS, ingesta, entornos, despliegue): `../ybank-skills/skills/ybank-backend/SKILL.md`.
+- **Interfaz** (diseño, UI/UX, movimiento): `../ybank-skills/skills/ybank-design/SKILL.md` (ver §10).
 
-Las skills viven en `.agents/skills/`, la fuente común de todos los agentes. Esa carpeta y `.claude/` son **locales**: están en `.gitignore` y no forman parte del repo, así que no aparecen en un clon nuevo ni en un worktree; léelas desde la copia principal.
+Las skills y reglas de los agentes viven **fuera del repo**, en la carpeta hermana `ybank-skills/` (junto a `ybank-v2/` y `ybank-buzon/`), la fuente común de todos los agentes. Desde un worktree, búscala junto a la copia principal (`git rev-parse --git-common-dir` → su padre → `../ybank-skills/`). No crees `.agents/` ni `.claude/skills/` dentro del repo.
 
 ---
 
@@ -116,11 +116,11 @@ npm run db:types     # regenera src/shared/supabase/database.types.ts desde el p
 
 ## 10. UI / UX
 
-**Antes de diseñar o tocar interfaz, lee la skill de diseño [`.agents/skills/ybank-design/`](.agents/skills/ybank-design/SKILL.md)**: meta de la app, roles, prioridades, proceso (escenarios BDD aprobados antes del código), movimiento, honestidad de los datos, anti-patrones de UI generada por IA, tokens, componentes y las decisiones ya tomadas por el dueño.
+**Antes de diseñar o tocar interfaz, lee la skill de diseño `../ybank-skills/skills/ybank-design/SKILL.md`**: meta de la app, roles, prioridades, proceso (escenarios BDD aprobados antes del código), movimiento, honestidad de los datos, anti-patrones de UI generada por IA, tokens, componentes y las decisiones ya tomadas por el dueño.
 
-**Antes de cualquier maqueta: el [Análisis desde el rol](.agents/skills/ybank-design/SKILL.md#análisis-desde-el-rol-obligatorio-antes-del-cómo)** (meta, concepto, objeto, materia, causa, frecuencia, alcance, fracaso). Sus respuestas se le enseñan al dueño y la técnica se elige después.
+**Antes de cualquier maqueta: el Análisis desde el rol** de la skill de diseño (meta, concepto, objeto, materia, causa, frecuencia, alcance, fracaso). Sus respuestas se le enseñan al dueño y la técnica se elige después.
 
-**Obligatorio en todo cambio de UI: el [Examen de director de arte](.agents/skills/ybank-design/SKILL.md#examen-de-director-de-arte-obligatorio)** (12 preguntas). Se pasa al plantear el diseño y otra vez sobre las capturas reales (escritorio, móvil 390 px y oscuro), y sus respuestas van escritas en el PR. Si una falla, se rediseña. Un PR de UI sin el examen no está listo.
+**Obligatorio en todo cambio de UI: el Examen de director de arte** de la skill de diseño (12 preguntas). Se pasa al plantear el diseño y otra vez sobre las capturas reales (escritorio, móvil 390 px y oscuro), y sus respuestas van escritas en el PR. Si una falla, se rediseña. Un PR de UI sin el examen no está listo.
 
 - Componentes propios en `src/components/` (`atoms`, `molecules`, `organisms`, `templates`; Tailwind 4 + `cva`). Tokens en `src/styles/tokens.css`.
 - Accesibilidad: controles interactivos con su rol (`button`, `option`…), operables con teclado.
