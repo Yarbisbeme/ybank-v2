@@ -101,6 +101,10 @@
       "or": "or continue with",
       "google": "Continue with Google"
     },
+    "google": {
+      "failed": "We couldn't sign you in with Google. Try again or use your email.",
+      "loading": "Loading Google"
+    },
     "signUp": {
       "title": "Create your account",
       "subtitle": "Start organizing your accounts in DOP and USD in a minute.",

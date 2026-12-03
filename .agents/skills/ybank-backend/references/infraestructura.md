@@ -41,7 +41,7 @@ Flujo: `feature/*` → PR a `dev` (staging) → PR de release `dev` → `main` (
 | | `INGEST_CRON_SECRET` | el cron autoriza `process-emails` |
 | Secreto del Worker (cada env) | `INGEST_WEBHOOK_SECRET` | el mismo valor que el de su proyecto |
 | Vault de cada proyecto | `ingest_process_url`, `ingest_cron_secret` | `ingestion_tick()` llama a `process-emails`; sin ellos no hace nada |
-| Vercel | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (públicas); `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, `TOKEN_ENCRYPTION_KEY`… (secretas) | leídas solo vía `src/shared/config/env.ts` |
+| Vercel | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_GOOGLE_CLIENT_ID` (públicas; la última es el cliente OAuth del proveedor Google de Supabase, el mismo en staging y producción, y debe tener cada dominio en sus orígenes de JavaScript); `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, `TOKEN_ENCRYPTION_KEY`… (secretas) | leídas solo vía `src/shared/config/env.ts` |
 
 Cabeceras del webhook: `x-ybank-signature`, `x-ybank-timestamp`, `x-ybank-recipient`.
 
