@@ -2,6 +2,7 @@
 
 :root,
 [data-theme="light"] {
+  color-scheme: light;
   /* Surfaces */
   --canvas: #f4f3ef;
   --surface: #ffffff;
@@ -58,6 +59,7 @@
 
 [data-theme="dark"],
 .dark {
+  color-scheme: dark;
   --canvas: #0e0e10;
   --surface: #17171a;
   --surface-raised: #202024;

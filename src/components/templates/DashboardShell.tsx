@@ -210,7 +210,7 @@ export function DashboardShell({
   });
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-canvas text-ink font-sans">
+    <div className="flex h-dvh w-full overflow-hidden bg-canvas text-ink font-sans">
       <div className="hidden lg:flex h-full">
         <Sidebar
           user={user}
