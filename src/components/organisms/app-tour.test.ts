@@ -8,15 +8,20 @@ import { CATALOGS } from '@/shared/i18n/catalogs';
 import { LOCALES } from '@/shared/i18n/locales';
 
 describe('APP_TOUR_STEPS', () => {
-  it('covers all four main screens across 5 steps ending at /settings', () => {
-    expect(APP_TOUR_STEPS).toHaveLength(5);
+  it('covers all four main screens across 6 steps ending at /settings', () => {
+    expect(APP_TOUR_STEPS).toHaveLength(6);
     expect(APP_TOUR_STEPS.map((step) => step.route)).toEqual([
       '/dashboard',
       '/dashboard',
       '/accounts',
       '/transactions',
       '/settings',
+      '/settings',
     ]);
+  });
+
+  it('ends at the bank emails tab, so people learn their movements can record themselves', () => {
+    expect(APP_TOUR_STEPS.at(-1)).toEqual({ id: 'bank-emails', route: '/settings', target: '#settings-emails' });
   });
 
   it('has no text of its own: each step is worded by the catalog in every language', () => {

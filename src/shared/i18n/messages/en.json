@@ -204,6 +204,10 @@
       "settings-studio": {
         "title": "Make it yours",
         "description": "Pick your favorite card to color your space, switch between light and dark, and set your monthly goal."
+      },
+      "bank-emails": {
+        "title": "Let your transactions record themselves",
+        "description": "If your bank emails you about them, forward those emails to your YBank address and your transactions record themselves. You set it up once, here in Bank emails."
       }
     }
   },
@@ -290,7 +294,7 @@
       "saving": "Saving...",
       "save": "Save changes",
       "tourTitle": "Quick tour",
-      "tourBody": "Walk through YBank's 4 key screens in five steps.",
+      "tourBody": "Walk through YBank's 4 key screens in six steps.",
       "tourStart": "Start quick tour",
       "freeSoftware": "YBank 2.0 is free software ({license})",
       "sourceOnGithub": "Source code on GitHub",
