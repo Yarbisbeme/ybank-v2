@@ -82,6 +82,16 @@ test.describe('Portada', () => {
     await expect(trust.getByText(/código abierto/i)).toBeVisible()
   })
 
+  test('el pie lleva al código fuente y al reporte público de pruebas, en una pestaña nueva', async ({ page }) => {
+    await page.goto('/')
+    const footer = page.getByRole('contentinfo')
+    await expect(footer.getByRole('link', { name: /Código fuente/ })).toHaveAttribute('href', 'https://github.com/Yarbisbeme/ybank-v2')
+    const report = footer.getByRole('link', { name: 'Pruebas', exact: true })
+    await expect(report).toHaveAttribute('href', 'https://yarbisbeme.github.io/ybank-v2/')
+    await expect(report).toHaveAttribute('target', '_blank')
+    await expect(report).toHaveAttribute('rel', 'noopener noreferrer')
+  })
+
   test('en el móvil se lee en una columna, sin scroll horizontal', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 780 })
     await page.goto('/')

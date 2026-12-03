@@ -8,7 +8,7 @@ import {
   Mail,
   Sparkles,
 } from 'lucide-react';
-import { LICENSE_LABEL, SOURCE_CODE_URL } from '@/shared/config/app';
+import { LICENSE_LABEL, SOURCE_CODE_URL, TEST_REPORT_URL } from '@/shared/config/app';
 import { Money, YMark } from '@/components/atoms';
 import { CARD_PALETTE, MoveRow } from '@/components/organisms';
 import { LandingCardDesigner } from './LandingCardDesigner';
@@ -215,6 +215,14 @@ export function LandingTemplate() {
               className="hover:text-current hover:underline underline-offset-4 transition-colors"
             >
               {tFooter('sourceCode')} · {LICENSE_LABEL}
+            </a>
+            <a
+              href={TEST_REPORT_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-current hover:underline underline-offset-4 transition-colors"
+            >
+              {tFooter('testReport')}
             </a>
           </div>
         </div>

@@ -96,7 +96,8 @@
   "footer": {
     "sourceCode": "Source code",
     "tagline": "YBank · Your money in DOP and USD",
-    "freeSoftware": "YBank is free software —"
+    "freeSoftware": "YBank is free software —",
+    "testReport": "Tests"
   },
   "auth": {
     "backHome": "Back to home",
