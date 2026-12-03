@@ -16,9 +16,6 @@ const eslintConfig = defineConfig([
     "public/sw.js",
     "public/swe-worker-*.js",
     "public/workbox-*.js",
-    // n8n reference material, kept only until the native ingestion replaces it.
-    "n8n-backup/**",
-    "supabase/*.js",
     // Public test report, generated (docs/reporte-de-pruebas.md).
     "allure-results/**",
     "allure-report/**",
