@@ -317,6 +317,7 @@
   display: inline-block;
   flex-shrink: 0;
   overflow: visible;
+  shape-rendering: geometricPrecision;
 }
 
 .y2-ymark path {

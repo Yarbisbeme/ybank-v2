@@ -27,7 +27,7 @@ export function BottomNav({ onNewTransaction, badges, className }: BottomNavProp
     <nav
       aria-label={t('nav.mobile')}
       className={cn(
-        'y2-vt-bottom-nav md:hidden fixed inset-x-0 bottom-0 z-sticky border-t border-line bg-surface px-2 pb-2 pt-1.5',
+        'y2-vt-bottom-nav md:hidden fixed inset-x-0 bottom-0 z-sticky border-t border-line bg-surface px-2 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))]',
         className,
       )}
     >
