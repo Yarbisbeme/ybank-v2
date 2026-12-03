@@ -50,6 +50,7 @@ export interface TransactionTableProps {
   error?: string | null;
   onRetry?: () => void;
   onSelectTransaction?: (tx: MoveRowData) => void;
+  onEditTransaction?: (tx: MoveRowData) => void;
   selectable?: boolean;
   selectionActive?: boolean;
   selectedIds?: Set<string>;
@@ -83,6 +84,7 @@ export function TransactionTable({
   error = null,
   onRetry,
   onSelectTransaction,
+  onEditTransaction,
   selectable = false,
   selectionActive = false,
   selectedIds,
@@ -296,6 +298,9 @@ export function TransactionTable({
           }
           onSelect={
             onSelectTransaction ? () => onSelectTransaction(tx) : undefined
+          }
+          onEdit={
+            onEditTransaction ? () => onEditTransaction(tx) : undefined
           }
         />
       </div>

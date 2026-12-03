@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { SplitSquareHorizontal, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -11,7 +11,7 @@ import {
   useSaveTransaction,
 } from '@/hooks/useCatalogs';
 import { useConfirmInboundEmail } from '@/hooks/useIngestion';
-import { Button, IconButton, formatMoney, type CurrencyCode } from '@/components/atoms';
+import { Button, formatMoney, type CurrencyCode } from '@/components/atoms';
 import { useTransferTaxRate } from '@/hooks/useMetrics';
 import { useYBankStore } from '@/store/useYBankStore';
 import { visibleCards } from '@/lib/credit-card';
@@ -31,7 +31,6 @@ import {
   TagInput,
   TextInput,
 } from '@/components/molecules';
-import { ConfirmDialog } from '@/components/organisms';
 import ExpenseSplitSection from './ExpenseSplitSection';
 import { transferSourceAmount } from '@/lib/transfer-amount';
 import { useIsOnline } from '@/hooks/useIsOnline';
@@ -79,7 +78,7 @@ function extractInitialTagIds(
   return ids;
 }
 
-/** Create/edit transaction form composed from YBank 2.0 molecules and ConfirmDialog. */
+/** Create/edit transaction form composed from YBank 2.0 molecules with inline delete confirmation. */
 export default function TransactionForm({
   accounts,
   tags,
@@ -92,6 +91,7 @@ export default function TransactionForm({
   const isEditing = Boolean(initialData?.id);
 
   const t = useTranslations('movementForm');
+  const tc = useTranslations('common');
   const { mutate: createTagOptimistic } = useSaveTag();
   const { mutate: saveTx, isPending: isSaving } = useSaveTransaction();
   const { mutate: confirmEmail, isPending: isConfirming } = useConfirmInboundEmail();
@@ -175,6 +175,19 @@ export default function TransactionForm({
     extractInitialTagIds(initialData?.tags),
   );
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
+  const deleteConfirmRef = useRef<HTMLDivElement>(null);
+  const cancelDeleteRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!isDeleteConfirmOpen) {
+      return;
+    }
+    cancelDeleteRef.current?.focus({ preventScroll: true });
+    const frame = window.requestAnimationFrame(() => {
+      deleteConfirmRef.current?.scrollIntoView({ block: 'end' });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [isDeleteConfirmOpen]);
 
   const handleTypeChange = (nextType: TxFormType) => {
     setType(nextType);
@@ -416,7 +429,7 @@ export default function TransactionForm({
                     size="sm"
                     leftIcon={<SplitSquareHorizontal size={14} strokeWidth={2} />}
                     onClick={() => setIsSplit((prev) => !prev)}
-                    className="h-6 px-2 text-action"
+                    className="h-6 px-2 text-ink-2 hover:text-ink"
                   >
                     {isSplit ? t('closeSplit') : t('split')}
                   </Button>
@@ -432,7 +445,7 @@ export default function TransactionForm({
                   placeholder={t('searchCategory')}
                 />
               ) : (
-                <div className="flex h-10 items-center rounded-control border border-action bg-action-wash px-3 small text-action">
+                <div className="flex h-10 items-center rounded-control border border-line bg-surface-sunk px-3 small text-ink-2">
                   {t('splitCategoriesBelow')}
                 </div>
               )}
@@ -525,33 +538,69 @@ export default function TransactionForm({
           />
         ) : null}
 
-        <div className="flex items-center gap-3 border-t border-line pt-4">
-          {isEditing ? (
-            <IconButton
-              variant="danger"
-              size="lg"
+        <div className="border-t border-line pt-4">
+          {isDeleteConfirmOpen ? (
+            <div
+              ref={deleteConfirmRef}
+              role="group"
               aria-label={t('deleteMovement')}
-              title={t('delete')}
-              disabled={isSubmitting || isDeleting}
-              onClick={() => setIsDeleteConfirmOpen(true)}
+              data-delete-confirm="true"
+              className="flex flex-col gap-3"
             >
-              <Trash2 size={18} strokeWidth={2} />
-            </IconButton>
-          ) : null}
-
-          <Button
-            type="submit"
-            form="tx-form"
-            variant="primary"
-            size="lg"
-            fullWidth
-            loading={isSubmitting}
-            loadingLabel={t('saving')}
-            disabled={isDeleting || !isOnline}
-            aria-describedby={isOnline ? undefined : 'tx-form-offline'}
-          >
-            {!isOnline ? t('offline') : isEditing ? t('saveChanges') : t('create')}
-          </Button>
+              <div>
+                <p className="body-strong text-ink">{t('deleteMovement')}</p>
+                <p className="small text-ink-2 mt-0.5">{t('deleteConfirm')}</p>
+              </div>
+              <div className="grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2.5">
+                <Button
+                  ref={cancelDeleteRef}
+                  type="button"
+                  variant="secondary"
+                  size="lg"
+                  disabled={isDeleting}
+                  onClick={() => setIsDeleteConfirmOpen(false)}
+                >
+                  {tc('cancel')}
+                </Button>
+                <Button
+                  type="button"
+                  variant="danger"
+                  size="lg"
+                  loading={isDeleting}
+                  onClick={handleConfirmDelete}
+                >
+                  {t('delete')}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2.5">
+              <Button
+                type="submit"
+                form="tx-form"
+                variant="primary"
+                size="lg"
+                fullWidth
+                loading={isSubmitting}
+                loadingLabel={t('saving')}
+                disabled={isDeleting || !isOnline}
+                aria-describedby={isOnline ? undefined : 'tx-form-offline'}
+              >
+                {!isOnline ? t('offline') : isEditing ? t('saveChanges') : t('create')}
+              </Button>
+              {isEditing ? (
+                <button
+                  type="button"
+                  disabled={isSubmitting || isDeleting}
+                  onClick={() => setIsDeleteConfirmOpen(true)}
+                  className="inline-flex items-center justify-center gap-1.5 self-center small text-ink-2 hover:text-ink transition-colors cursor-pointer rounded-chip px-2 py-1 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+                >
+                  <Trash2 size={14} strokeWidth={2} />
+                  <span>{t('deleteMovement')}</span>
+                </button>
+              ) : null}
+            </div>
+          )}
         </div>
         {!isOnline ? (
           <p id="tx-form-offline" role="status" className="small text-ink-2 -mt-2">
@@ -559,17 +608,6 @@ export default function TransactionForm({
           </p>
         ) : null}
       </form>
-
-      <ConfirmDialog
-        open={isDeleteConfirmOpen}
-        onClose={() => setIsDeleteConfirmOpen(false)}
-        onConfirm={handleConfirmDelete}
-        title={t('deleteMovement')}
-        description={t('deleteConfirm')}
-        confirmLabel={t('delete')}
-        tone="danger"
-        loading={isDeleting}
-      />
     </>
   );
 }
