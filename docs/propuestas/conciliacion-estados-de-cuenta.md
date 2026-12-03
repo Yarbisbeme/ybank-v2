@@ -1,5 +1,7 @@
 # Propuesta: Conciliación con los estados de cuenta del banco
 
+> **Reemplazada** el 2026-12-03 por [`importar-estados-de-cuenta.md`](importar-estados-de-cuenta.md), que conserva sus principios.
+>
 > **Estado:** Propuesta futura (**no implementada**). Pedida por el dueño el 2026-12-01. Registra el
 > problema, lo que ya existe y un diseño por fases para una iteración posterior.
 
