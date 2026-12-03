@@ -54,8 +54,61 @@ const escape = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': 
 const failedText = (n) => (n === 1 ? "1 falló" : `${n} fallaron`);
 const vars = (t) => Object.entries(t).map(([k, v]) => `--${k}: ${v};`).join(' ');
 
+/** shields.io endpoint for the README badge: passed/total in the credit or debit token colour. */
+export function badge(summary, tokens) {
+  const { total } = summary;
+  const color = (total.failed ? tokens.light.debit : tokens.light.credit) ?? '';
+  return { schemaVersion: 1, label: 'pruebas', message: `${total.passed}/${total.total}`, color: color.replace('#', '') };
+}
+
+/** What a shared link shows (LinkedIn, WhatsApp…): the real figure, a description and og.png. */
+function shareTags(summary, pageUrl) {
+  if (!pageUrl) return '';
+  const title = `YBank · ${summary.total.passed} de ${summary.total.total} pruebas pasaron`;
+  const description = 'Pruebas unitarias y de punta a punta de YBank, una app de finanzas personales en DOP y USD, en cada cambio.';
+  return [
+    `<meta property="og:type" content="website">`,
+    `<meta property="og:url" content="${escape(pageUrl)}">`,
+    `<meta property="og:title" content="${escape(title)}">`,
+    `<meta property="og:description" content="${escape(description)}">`,
+    `<meta property="og:image" content="${escape(`${pageUrl}og.png`)}">`,
+    `<meta property="og:image:width" content="1200">`,
+    `<meta property="og:image:height" content="630">`,
+    `<meta name="twitter:card" content="summary_large_image">`,
+  ].join('\n');
+}
+
+/** The 1200 × 630 share image, as HTML for a browser to photograph (og-image.mjs). Always light. */
+export function ogCardHtml({ summary, tokens, logoSvg }) {
+  const { total, unit, e2e } = summary;
+  const ok = total.failed === 0;
+  return `<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><style>
+  :root { ${vars(tokens.light)} }
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1200px; height: 630px; background: var(--canvas); color: var(--ink); font-family: ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+         padding: 72px 88px; display: flex; flex-direction: column; justify-content: space-between; }
+  header { display: flex; align-items: center; gap: 16px; font-size: 34px; font-weight: 800; letter-spacing: -0.02em; }
+  header svg { width: 48px; height: 48px; }
+  h1 { font-size: 132px; line-height: 1; font-weight: 800; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
+  h1.bad { color: var(--debit); }
+  p { margin-top: 18px; font-size: 34px; color: var(--ink-2); }
+  ul { list-style: none; padding: 24px 0 0; border-top: 2px solid var(--line); display: flex; gap: 64px; font-size: 28px; font-variant-numeric: tabular-nums; }
+  ul b { font-weight: 700; }
+</style></head>
+<body>
+  <header>${logoSvg}YBank</header>
+  <div>
+    <h1 class="${ok ? '' : 'bad'}">${total.passed} de ${total.total}</h1>
+    <p>pruebas automáticas pasaron en el último cambio${ok ? '' : `: ${failedText(total.failed)}`}</p>
+  </div>
+  <ul><li><b>${unit.passed} de ${unit.total}</b> unitarias</li><li><b>${e2e.passed} de ${e2e.total}</b> de punta a punta</li></ul>
+</body></html>
+`;
+}
+
 /** The cover: one figure (how many passed), then unit and E2E apart, the commit and the run. */
-export function coverHtml({ summary, tokens, logoSvg, commit, repoUrl, runUrl, date }) {
+export function coverHtml({ summary, tokens, logoSvg, commit, repoUrl, runUrl, date, pageUrl = '' }) {
   const { total, unit, e2e } = summary;
   const ok = total.failed === 0;
   const when = new Intl.DateTimeFormat('es-DO', {
@@ -71,6 +124,7 @@ export function coverHtml({ summary, tokens, logoSvg, commit, repoUrl, runUrl, d
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>YBank · Pruebas</title>
 <meta name="description" content="Resultado de las pruebas automáticas de YBank en cada cambio.">
+${shareTags(summary, pageUrl)}
 <style>
   :root { ${vars(tokens.light)} color-scheme: light dark; }
   @media (prefers-color-scheme: dark) { :root { ${vars(tokens.dark)} } }
@@ -130,17 +184,26 @@ function main() {
   if (results.length === 0) throw new Error('No test results: not publishing an empty report.');
   const server = process.env.GITHUB_SERVER_URL ?? 'https://github.com';
   const repo = process.env.GITHUB_REPOSITORY ?? 'Yarbisbeme/ybank-v2';
+  // Absolute, for the share image: set by the workflow from actions/configure-pages.
+  const pageUrl = process.env.REPORT_URL ? process.env.REPORT_URL.replace(/\/?$/, '/') : '';
+  const summary = summarize(results);
+  const tokens = tokenVars(readFileSync(join(root, 'src/styles/tokens.css'), 'utf8'));
+  const logoSvg = readFileSync(join(root, 'public/logos/ybank-y-ultramar.svg'), 'utf8').replace(/<\?xml[^>]*>\s*/, '');
   const html = coverHtml({
-    summary: summarize(results),
-    tokens: tokenVars(readFileSync(join(root, 'src/styles/tokens.css'), 'utf8')),
-    logoSvg: readFileSync(join(root, 'public/logos/ybank-y-ultramar.svg'), 'utf8').replace(/<\?xml[^>]*>\s*/, ''),
+    summary,
+    tokens,
+    logoSvg,
     commit: process.env.GITHUB_SHA ?? 'local',
     repoUrl: `${server}/${repo}`,
     runUrl: process.env.GITHUB_RUN_ID ? `${server}/${repo}/actions/runs/${process.env.GITHUB_RUN_ID}` : '',
     date: new Date(),
+    pageUrl,
   });
   writeFileSync(join(root, 'test-report/index.html'), html);
-  console.log(`cover: ${results.length} results → test-report/index.html`);
+  writeFileSync(join(root, 'test-report/badge.json'), JSON.stringify(badge(summary, tokens)));
+  // Not published: og-image.mjs photographs it into og.png.
+  writeFileSync(join(root, 'allure-results/og-card.html'), ogCardHtml({ summary, tokens, logoSvg }));
+  console.log(`cover: ${results.length} results → test-report/index.html, badge.json`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main();
