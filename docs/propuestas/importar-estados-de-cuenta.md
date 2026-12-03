@@ -38,8 +38,8 @@ local y sin copiar su contenido):
 |---|---|---|---|
 | LAFISE | Tarjeta (RD$ y US$) | PDF adjunto, 1 página | ✅ Sí, con corte, pago mínimo, disponible y movimientos. |
 | QIK | Tarjeta de crédito | PDF adjunto, 3 páginas | ✅ Sí, con corte, fecha límite, límite y movimientos. |
-| APAP | Cuenta de ahorro | PDF adjunto **con contraseña** | Solo con la contraseña. |
-| BHD | Cuenta de ahorro | PDF adjunto **con contraseña** | Solo con la contraseña. |
+| APAP | Cuenta de ahorro | PDF adjunto **con clave** | Solo con la clave. |
+| BHD | Cuenta de ahorro | PDF adjunto **con clave** | Solo con la clave. |
 | Scotiabank | Cuenta corriente | **Sin adjunto**: el correo avisa y el estado se baja de la banca en línea | Falta una muestra del archivo descargado. |
 
 Los PDF tienen texto, no son imágenes escaneadas: **no hace falta OCR**, que es lo que haría
@@ -51,9 +51,13 @@ imposible el costo $0.
   corrige ni borra solo. El dueño lo confirmó el 2026-12-03: *el saldo cuadra registrando lo que
   falta, no ajustándolo a mano*.
 - **Nada se inventa.** Si un archivo no se puede leer con seguridad, se dice; no se adivina.
-- **Privacidad.** Un estado trae número de cuenta completo, nombre y todos los movimientos. **El
-  archivo no se guarda** y **la contraseña no se guarda**; solo llegan a la BD los movimientos que la
-  persona acepta y un resumen del estado (cuenta, periodo, saldos).
+- **Privacidad.** Un estado trae número de cuenta completo, nombre y todos los movimientos.
+  - **La clave nunca sale del dispositivo ni se guarda:** el PDF se abre en el navegador.
+  - **No se guarda una copia aparte del archivo.** Si se sube a mano, se lee en el navegador y no se
+    envía. Si llega por correo, el PDF ya vive dentro del correo original, que la ingesta guarda en
+    su bucket privado `inbound-emails` (solo el backend lo lee).
+  - A la BD solo llegan los movimientos que la persona acepta y un resumen del estado (cuenta,
+    periodo, saldos).
 - **Costo $0.** Sin OCR ni agregadores bancarios.
 - **Un lector por banco**, con muestras anonimizadas fuera del repo y pruebas golden, como los correos.
 
@@ -117,7 +121,7 @@ Supabase, para reusarlo en las apps móviles y en el Worker):
 - **Dígitos:** los de las tarjetas que aparecen en el estado se aprenden para esa cuenta (con la
   regla de siempre: nunca dos cuentas de la misma moneda con los mismos dígitos).
 - **Registro:** una fila en `statement_imports` (usuario, cuenta, banco, periodo, saldos, cuándo),
-  con RLS por dueño. Sin el archivo y sin la contraseña.
+  con RLS por dueño. Sin el archivo y sin la clave.
 
 ### 4.4 Riesgos de la comparación (los que más cuidado piden)
 
@@ -139,9 +143,18 @@ Supabase, para reusarlo en las apps móviles y en el Worker):
 
 - **Librería:** `unpdf` (MIT, envuelve pdf.js de Mozilla; funciona en navegador, en Workers y en
   Edge Functions). Se probó en local con las muestras: abre LAFISE y QIK, y en APAP y BHD responde
-  "pide contraseña" (`PasswordException`) en vez de fallar a ciegas.
-- **Contraseña:** si el PDF la pide, YBank la pide en pantalla, abre el archivo **en memoria** y la
-  olvida. No se guarda ni se envía.
+  "pide clave" (`PasswordException`) en vez de fallar a ciegas.
+- **Clave (decidido por el dueño el 2026-12-03): la escribe la persona.** YBank no la guarda ni la
+  adivina.
+  - **Subido a mano:** si el PDF la pide, aparece el campo "Clave del estado" en la misma pantalla.
+  - **Llegado por correo** (APAP, BHD): queda un aviso en la bandeja, "Llegó tu estado de APAP ·
+    Escribe la clave para leerlo". La persona lo toca, escribe la clave en el formulario y sigue a la
+    revisión.
+  - **Cómo se abre:** una Edge Function `statement-attachment` comprueba que el correo es de quien lo
+    pide, saca el PDF del `.eml` guardado y se lo entrega a la app. El navegador lo abre con la clave
+    **en memoria**: la clave nunca viaja al servidor.
+  - Clave incorrecta: "La clave no abre este estado", y se puede reintentar. Nada se compara hasta
+    que abra.
 - **Un lector por banco y producto** (`lafise/card`, `qik/card`, `apap/savings`, `bhd/savings`,
   `scotiabank/checking`): de las posiciones del texto saca encabezado, saldos y la tabla de
   movimientos. Cada uno con una muestra anonimizada (valores ficticios del mismo formato) y su
@@ -167,10 +180,11 @@ Supabase, para reusarlo en las apps móviles y en el Worker):
 - **Detalle de una cuenta o tarjeta → "Importar estado"**: es el caso más común, porque la cuenta ya
   se conoce. Acepta PDF, XLSX y CSV.
 - **Crear cuenta → "Desde un estado de cuenta"**: el estado rellena el formulario y trae el historial.
-- **Más adelante: automático por correo.** LAFISE, QIK, APAP y BHD envían el PDF por correo. Los que
-  no tienen contraseña (LAFISE, QIK) se pueden leer en el Worker al llegar y dejar la comparación en
-  la bandeja. Los que tienen contraseña dejan un aviso en la bandeja: "Llegó tu estado de APAP:
-  ábrelo para conciliar", porque YBank no guarda la contraseña.
+- **Bandeja, por correo.** LAFISE, QIK, APAP y BHD envían el PDF por correo:
+  - Sin clave (LAFISE, QIK): el Worker lo lee al llegar y deja la comparación lista en la bandeja.
+  - Con clave (APAP, BHD): aviso en la bandeja, la persona escribe la clave en el formulario y sigue
+    a la revisión (§5.1).
+  - Scotiabank no adjunta el estado: su aviso dice "Descárgalo de tu banca en línea y súbelo aquí".
 
 ### Análisis desde el rol (para la pantalla de revisión)
 
@@ -206,8 +220,15 @@ Supabase, para reusarlo en las apps móviles y en el Worker):
   los datos del estado. *Cuando* acepto, se crea con su historial y su saldo es igual al saldo final
   del estado.
 - *Dado* un estado cuyo límite cambió, *entonces* se muestra "antes / ahora" y solo cambia si lo acepto.
-- *Dado* un PDF con contraseña, *cuando* la escribo mal, *entonces* "Contraseña incorrecta" y puedo
-  reintentar. *Cuando* la escribo bien, se lee y la contraseña no queda guardada en ningún lado.
+- *Dado* un PDF con clave que subo a mano, *entonces* aparece "Clave del estado". *Cuando* la escribo
+  mal, "La clave no abre este estado" y puedo reintentar. *Cuando* la escribo bien, se lee, y la
+  clave no se guarda ni se envía al servidor.
+- *Dado* que llega por correo un estado de APAP con clave, *entonces* la bandeja muestra "Llegó tu
+  estado de APAP · Escribe la clave para leerlo". *Cuando* la escribo en el formulario, paso a la
+  revisión. *Cuando* aplico, el aviso se resuelve.
+- *Dado* que llega por correo un estado sin clave (LAFISE, QIK), *entonces* la bandeja muestra la
+  comparación lista para revisar, sin pedir nada.
+- *Dado* el aviso del estado de otra persona, *entonces* `statement-attachment` no entrega su PDF.
 - *Dado* un PDF de un banco sin lector, o una imagen escaneada, *entonces* se dice claramente y no se
   compara nada.
 - *Dado* una hoja propia con columnas "Día", "Concepto" y "Valor", *cuando* la subo, *entonces* YBank
@@ -223,10 +244,10 @@ Supabase, para reusarlo en las apps móviles y en el Worker):
 |---|---|---|
 | **A. Base + Excel/CSV genérico** | Estado normalizado, `statement_preview` / `statement_apply`, `statement_imports`, la pantalla de revisión y el lector genérico de hojas con mapeo. Ya sirve para cualquier banco que exporte. | — |
 | **B. PDF de tarjetas: LAFISE y QIK** | Lectores con sus pruebas golden y el corte guardado en `card_statements`. | A |
-| **C. PDF con contraseña: APAP y BHD** | Contraseña en memoria y lectores de cuentas de ahorro. | A |
+| **C. PDF con clave: APAP y BHD** | Campo "Clave del estado" al subir a mano, apertura en memoria y lectores de cuentas de ahorro. | A |
 | **D. Crear cuenta desde un estado** | Entrada en "Crear cuenta" y cuenta nueva con historial. | B o C |
 | **E. Formatos de Excel de banco y Scotiabank** | Lectores de exportaciones conocidas. | A + muestras |
-| **F. Automático por correo** | El Worker lee los PDF sin contraseña al llegar; aviso en la bandeja para los que la tienen. | B, C |
+| **F. Por correo, en la bandeja** | Sin clave: el Worker lee al llegar. Con clave: aviso con formulario y `statement-attachment`. Scotiabank: aviso para subirlo. | B, C |
 
 ## 9. Decisiones del dueño
 
@@ -234,10 +255,13 @@ Ya decididas (2026-12-03):
 - ✅ Excel: **ambos**, formato de banco y hoja propia con mapeo.
 - ✅ Saldo: **proponer movimientos**; no se ofrece un ajuste de saldo.
 - ✅ Bancos con muestra de estado: QIK, BHD, APAP, Scotiabank, LAFISE.
+- ✅ Clave: la escribe la persona, al subir el archivo o desde el aviso de la bandeja.
 
 Pendientes:
-1. **Contraseña de APAP y BHD:** ¿qué es? (cédula, otra cosa). Solo hace falta saber el *tipo*, para
-   escribir bien la ayuda en pantalla; la contraseña en sí no se comparte.
+1. **Cuánto se guarda el correo de un estado.** ❓ Hoy no encontré ninguna regla que borre los `.eml`
+   del bucket `inbound-emails`: se quedan indefinidamente. Un estado es el correo más sensible que
+   llega. Recomendado: **borrar el `.eml` de un estado cuando se aplica, o a los 60 días si nadie lo
+   abre**, y que el aviso lo diga ("Disponible hasta el 2 feb").
 2. **Muestras que faltan:** el estado de Scotiabank descargado de la banca en línea, y archivos
    exportados en Excel/CSV de los bancos que lo permitan.
 3. **Orden de fases:** la recomendación es A → B → C → D → E → F. A entrega el Excel y la base

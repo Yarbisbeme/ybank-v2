@@ -30,22 +30,39 @@ tarjeta como tal:
 - `accounts.linked_card_id` es otra cosa: une el lado en dólares de una tarjeta de crédito
   bimoneda. No se usa para débito.
 
-**Lo que falta:** la tarjeta como objeto (nombre, red, vencimiento) y verla en el editor.
+**Lo que falta:** la tarjeta como objeto (red y vencimiento propios, el resto heredado de la cuenta) y verla en el editor.
 
 ## 3. Cómo (recomendación)
+
+### Reglas de cada tipo (decididas por el dueño el 2026-12-03)
+
+| | Banco | Dígitos | Red | Vencimiento | Tarjetas de débito |
+|---|---|---|---|---|---|
+| Cuenta de ahorro / corriente | Sí | Los de la cuenta | — | **No** (las cuentas no vencen) | Sí, en carrusel |
+| Tarjeta de débito | La de su cuenta | Los suyos | Sí | **Sí** | — |
+| Tarjeta de crédito | Sí | Los suyos | Sí | **Sí** | — |
+| Efectivo | **No** | No | No | No | No |
+
+- Hoy el editor ya oculta banco y dígitos en efectivo (✅ visto en `AccountFormWrapper.tsx`, y
+  `cash_account_institution.test.sql` en verde contra la BD local). Pero **muestra "vencimiento" en
+  ahorro y corriente**: ese campo se quita de esas cuentas y pasa a sus tarjetas de débito.
+- Los vencimientos que ya existen en cuentas de ahorro o corrientes **no se borran ni se migran en
+  producción**: la columna se queda, la UI deja de mostrarla en esas cuentas, y al agregar la primera
+  tarjeta de débito se usan como valor inicial de su vencimiento (y red).
 
 ### Datos
 
 **Ampliar `account_digit_aliases`** en vez de crear otra tabla. Cada fila ya es "una tarjeta de esta
-cuenta, conocida por sus 4 dígitos". Una migración nueva le agrega columnas opcionales:
+cuenta, conocida por sus 4 dígitos". Una migración nueva le agrega **solo lo técnico**:
 
 | Columna | Qué | Nota |
 |---|---|---|
-| `label` | Nombre ("Débito Visa", "Adicional de mamá") | Opcional. Sin nombre: "Tarjeta •••• 7777". |
 | `network` | Visa, Mastercard… | Mismos valores que en `accounts`. |
 | `expiry_month`, `expiry_year` | Vencimiento | Solo mes y año. **Nunca** el número completo ni el CVV. |
 
-- Las filas aprendidas de la bandeja o de un estado son tarjetas sin datos; la persona las completa si quiere.
+- **Todo lo demás se hereda de la cuenta** y no se guarda en la tarjeta: nombre, banco, colores,
+  base, acabado, figura. Si cambias el diseño de la cuenta, sus tarjetas cambian con ella.
+- Las filas aprendidas de la bandeja o de un estado son tarjetas con solo dígitos; la persona completa red y vencimiento si quiere.
 - Agregar, editar y quitar van por RPC (`save_account_card`, `remove_account_card`), con las mismas
   validaciones de hoy. La tabla sigue sin `INSERT`/`UPDATE` directos.
 - **Quitar una tarjeta no cambia ningún saldo**, como hoy. Los movimientos son de la cuenta, no de la tarjeta.
@@ -55,10 +72,13 @@ cuenta, conocida por sus 4 dígitos". Una migración nueva le agrega columnas op
 
 - El editor hoy muestra una `YCard` de la cuenta arriba. Esa zona pasa a ser **un carrusel**: primero
   la cuenta, después sus tarjetas de débito y al final un hueco "Agregar tarjeta".
-- **Al cambiar de tarjeta, cambian los campos de abajo:** en la cuenta, los de la cuenta; en una
-  tarjeta, sus dígitos, nombre, red y vencimiento. Un solo "Guardar" para lo que se esté editando.
-- La tarjeta de débito **hereda el color de su cuenta** y se distingue con el rótulo "Débito" y sus
-  dígitos. Así se lee "es de esta cuenta" sin otra decoración (decisión 1 de §6).
+- **Solo las tarjetas** (decisión del dueño): sin flechas, sin puntos y sin texto debajo. Se cambia
+  deslizando o tocando la tarjeta que asoma al lado.
+- **Al cambiar de tarjeta, cambian los campos de abajo:** en la cuenta, los de la cuenta (sin
+  vencimiento); en una tarjeta de débito, solo lo técnico: dígitos, red y vencimiento. Un solo
+  "Guardar" para lo que se esté editando.
+- La tarjeta de débito **se ve igual que su cuenta** (mismo diseño heredado) y cambia solo lo técnico:
+  sus dígitos, su red, su vencimiento y "Débito" donde la cuenta dice su tipo.
 - El campo `CardDigitsField` desaparece: el carrusel lo reemplaza.
 - Teclado y lector de pantalla: el carrusel es un `tablist` (flechas para cambiar), cada tarjeta un
   `tab` con nombre accesible ("Tarjeta de débito terminada en 7777").
@@ -86,9 +106,14 @@ cuenta, conocida por sus 4 dígitos". Una migración nueva le agrega columnas op
 - *Dado* que deslizo al hueco y escribo 7777, *cuando* guardo, *entonces* la tarjeta aparece en el
   carrusel y un correo pendiente con esos dígitos sigue esperando mi confirmación en la bandeja.
 - *Dado* unos dígitos que la app aprendió de un correo o de un estado, *cuando* abro el editor,
-  *entonces* veo "Tarjeta •••• 7777" en el carrusel, sin nombre ni red, y puedo completarla.
-- *Dado* que estoy en una tarjeta de débito, *entonces* los campos son los de esa tarjeta (dígitos,
-  nombre, red, vencimiento), no los de la cuenta, y la tarjeta no muestra saldo.
+  *entonces* veo la tarjeta •••• 7777 en el carrusel con el diseño de la cuenta, sin red ni vencimiento, y puedo completarlos.
+- *Dado* que estoy en una tarjeta de débito, *entonces* los campos son solo los técnicos de esa
+  tarjeta (dígitos, red, vencimiento), la tarjeta se ve con el diseño de su cuenta y no muestra saldo.
+- *Dado* que cambio el color de la cuenta, *entonces* sus tarjetas de débito cambian con ella.
+- *Dado* el carrusel, *entonces* no hay flechas, puntos ni texto debajo: solo las tarjetas.
+- *Dado* una cuenta de ahorro o corriente, *entonces* su editor no tiene vencimiento. *Dado* que ya
+  tenía uno guardado, *cuando* agrego su primera tarjeta de débito, *entonces* ese vencimiento aparece
+  ya puesto en la tarjeta.
 - *Dado* que escribí algo en la tarjeta y deslizo a la cuenta sin guardar, *entonces* no pierdo lo
   escrito; o, si se descarta, se me avisa antes.
 - *Dado* dígitos que ya son de otra cuenta en la misma moneda, *cuando* guardo, *entonces* el error
@@ -108,9 +133,14 @@ cuenta, conocida por sus 4 dígitos". Una migración nueva le agrega columnas op
 
 ## 6. Decisiones del dueño
 
-1. **Diseño de la tarjeta de débito:** heredar el color de la cuenta, con el rótulo "Débito"
-   (**recomendado**: deja claro que es de esa cuenta), o un diseño propio como el de la cuenta.
-2. **Red y vencimiento de la cuenta:** hoy una cuenta de ahorro también tiene `network` y
-   `expiry_date`, que en la práctica son los de su tarjeta de débito. ¿Se quedan en la cuenta (como
-   hoy) o pasan a la primera tarjeta de débito? Recomendado: **quedarse como están**, para no
-   migrar datos de producción por esto.
+Decididas (2026-12-03):
+- ✅ **Diseño:** la tarjeta de débito hereda todo de su cuenta, salvo lo técnico (dígitos, red,
+  vencimiento, tipo).
+- ✅ **Carrusel:** solo las tarjetas, sin flechas, puntos ni información debajo.
+- ✅ **Vencimiento:** lo tienen las tarjetas (débito y crédito), no las cuentas. El efectivo no tiene banco.
+
+Pendiente:
+1. **Red de la cuenta de ahorro o corriente:** hoy la cuenta muestra el logo de la red (Visa,
+   Mastercard) en su tarjeta. Como el vencimiento, ¿pasa a la tarjeta de débito y la cuenta se ve sin
+   logo de red? Recomendado: **sí**, por la misma regla (la red es de la tarjeta, no de la cuenta).
+   El valor guardado se usa para la primera tarjeta de débito, igual que el vencimiento.
