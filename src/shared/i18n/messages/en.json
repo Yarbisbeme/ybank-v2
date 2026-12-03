@@ -36,20 +36,39 @@
     "features": {
       "region": "What YBank does today",
       "title": "What it already does",
+      "lead": "Built for real accounts, cards and taxes in the Dominican Republic, with no manual spreadsheets.",
+      "receiptSource": "Bank email",
+      "receiptKind": "Transfer",
+      "receiptTitle": "Third-party transfer",
+      "receiptTransfer": "Transferred amount",
+      "receiptTax": "DGII tax (0.15%)",
+      "receiptFooter": "Calculated to the cent",
+      "receiptItems": "2 items",
       "cents": "Balances to the cent",
       "currencies": "Pesos and dollars",
+      "currenciesTitle": "Pesos and dollars kept separate",
+      "currenciesDesc": "Dual-currency cards, editable rates and your DOP and USD balances kept clear to the cent.",
       "credit": "Credit without surprises",
+      "creditDesc": "Statement date, statement balance and what's left to pay before the due date.",
       "tax": "DGII tax already worked out",
+      "taxDesc": "Every third-party transfer breaks out the 0.15% tax automatically, with no balance surprises.",
       "month": "Your whole month",
       "soon": "Coming soon",
-      "emails": "From your bank's emails"
+      "emails": "From your bank's emails",
+      "emailsDesc": "Forward your bank alerts and they land in your inbox ready to review and log in one tap."
     },
     "trust": {
       "region": "Why you can trust it",
+      "headline": "No bank password. No fine print.",
+      "lead": "Your money stays in your bank; YBank just helps you see it clearly.",
       "notBank": "It's not a bank",
-      "noPassword": "It never asks for your bank's password",
-      "private": "Your data, yours alone",
-      "free": "Free and open source"
+      "notBankDesc": "It only organizes your accounts, cards and transactions.",
+      "noPassword": "No bank logins",
+      "noPasswordDesc": "It never connects to your bank or asks for passwords.",
+      "private": "Your data, yours",
+      "privateDesc": "No ads, no tracking and no selling your data.",
+      "free": "Free and open",
+      "freeDesc": "Open source under AGPL-3.0 that anyone can audit today."
     },
     "designer": {
       "region": "Design your cards",

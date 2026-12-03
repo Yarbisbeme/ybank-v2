@@ -36,20 +36,39 @@
     "features": {
       "region": "Qué hace YBank hoy",
       "title": "Lo que ya hace",
+      "lead": "Pensado para cuentas, tarjetas e impuestos reales de República Dominicana, sin planillas manuales.",
+      "receiptSource": "Correo bancario",
+      "receiptKind": "Traspaso",
+      "receiptTitle": "Transferencia a tercera persona",
+      "receiptTransfer": "Monto transferido",
+      "receiptTax": "Impuesto DGII (0.15%)",
+      "receiptFooter": "Calculado al centavo",
+      "receiptItems": "2 ítems",
       "cents": "Saldos al centavo",
       "currencies": "Pesos y dólares",
+      "currenciesTitle": "Pesos y dólares sin mezclarlos",
+      "currenciesDesc": "Cuentas duales, tasas editables y tus saldos en DOP y USD separados al centavo.",
       "credit": "Crédito sin sorpresas",
+      "creditDesc": "Fecha de corte, saldo al corte y lo que falta por pagar antes de que venza el mes.",
       "tax": "Impuesto DGII ya calculado",
+      "taxDesc": "Cada transferencia a terceros desglosa el 0.15 % automáticamente, sin sorpresas en el saldo.",
       "month": "Tu mes completo",
       "soon": "Próximamente",
-      "emails": "Desde los correos de tu banco"
+      "emails": "Desde los correos de tu banco",
+      "emailsDesc": "Reenvías los avisos de tu banco y llegan a tu buzón listos para revisar y anotar con un toque."
     },
     "trust": {
       "region": "Por qué puedes confiar",
+      "headline": "Sin la clave de tu banco. Sin letras pequeñas.",
+      "lead": "Tu dinero sigue en tu banco; YBank solo te ayuda a verlo ordenado.",
       "notBank": "No es un banco",
-      "noPassword": "No pide la clave de tu banco",
-      "private": "Tus datos, solo tuyos",
-      "free": "Gratis y de código abierto"
+      "notBankDesc": "Solo organiza tus cuentas, tarjetas y movimientos.",
+      "noPassword": "Sin clave bancaria",
+      "noPasswordDesc": "Nunca se conecta con tu usuario ni te pide contraseñas.",
+      "private": "Tus datos, tuyos",
+      "privateDesc": "Sin anuncios, sin rastreo ni venta de información.",
+      "free": "Gratis y abierto",
+      "freeDesc": "Código abierto bajo AGPL-3.0 que puedes revisar hoy."
     },
     "designer": {
       "region": "Diseña tus tarjetas",

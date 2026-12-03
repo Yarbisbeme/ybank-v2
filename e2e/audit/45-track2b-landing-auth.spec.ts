@@ -60,9 +60,16 @@ test.describe('Track 2B: Portada y Acceso', () => {
     })
     expect(desktopClipping).toEqual({ stageCount: 1, clipped: [] })
 
+    // 4b) Features receipt breakdown (DGII 0.15%) and numbered 01-04 index
+    const featuresRegion = page.getByRole('region', { name: 'Qué hace YBank hoy' })
+    await expect(featuresRegion.getByText('Impuesto DGII (0.15%)')).toBeVisible()
+    await expect(featuresRegion.getByText(/DOP 20,030\.00/)).toBeVisible()
+    await expect(featuresRegion.getByText('01', { exact: true })).toBeVisible()
+    await expect(featuresRegion.getByText('04', { exact: true })).toBeVisible()
+
     await snap(page, '45-landing-desktop-light', errors)
 
-    // 5) Mobile 390px light: full-bleed CardStack without horizontal overflow
+    // 5) Mobile 390px light: full-bleed CardStack, 2x2 Trust grid on same first row, without horizontal overflow
     await page.setViewportSize({ width: 390, height: 844 })
     const mobileMetrics = await page.getByRole('region', { name: 'Presentación' }).evaluate((region) => {
       const visibleStages = Array.from(region.querySelectorAll('.y2-stack .stage')).filter(
@@ -77,6 +84,14 @@ test.describe('Track 2B: Portada y Acceso', () => {
     expect(mobileMetrics.stageCount).toBe(1)
     expect(mobileMetrics.stageWidth).toBeGreaterThanOrEqual(389)
     expect(mobileMetrics.overflow).toBeLessThanOrEqual(0)
+
+    const trustFirstTwoY = await page.getByRole('region', { name: 'Por qué puedes confiar' }).locator('ul li').evaluateAll((items) => {
+      const first = items[0]?.getBoundingClientRect()
+      const second = items[1]?.getBoundingClientRect()
+      return first && second ? Math.abs(first.y - second.y) : 999
+    })
+    expect(trustFirstTwoY).toBeLessThan(12)
+
     await snap(page, '45-landing-mobile-light', errors)
 
     // 6) Dark mode: .ink-band must settle on --surface (#17171a -> rgb(23, 23, 26)), never light bone (#f4f3ef)
