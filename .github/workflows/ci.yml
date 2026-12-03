@@ -141,10 +141,20 @@ jobs:
           path: allure-results/
           merge-multiple: true
 
+      # Its base_url makes the share image link absolute (og:image needs it).
+      - id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Install Chromium (share image)
+        run: npx playwright install --with-deps chromium
+
       - name: Build the report
+        env:
+          REPORT_URL: ${{ steps.pages.outputs.base_url }}
         run: |
           npx allure generate allure-results
           node scripts/test-report/cover.mjs
+          node scripts/test-report/og-image.mjs
 
       - uses: actions/upload-pages-artifact@v3
         with:

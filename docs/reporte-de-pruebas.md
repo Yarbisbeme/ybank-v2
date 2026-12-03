@@ -19,8 +19,16 @@ gustaría. Costo: $0 (GitHub Actions y GitHub Pages en un repo público).
      ("643 de 643") y unitarias y E2E por separado;
    - **quita el Google Analytics que Allure inyecta** en su HTML (no tiene opción para apagarlo) y
      **falla si queda algún rastreador**, para no rastrear a quien abra el reporte;
-   - falla si no hay resultados, para no publicar un "0 de 0".
-4. **Publicación.** `actions/upload-pages-artifact` + `actions/deploy-pages`.
+   - falla si no hay resultados, para no publicar un "0 de 0";
+   - escribe `badge.json` (insignia del README vía shields.io: aprobadas/total, en `--credit` o
+     `--debit`) y las etiquetas `og:` para que un enlace compartido (LinkedIn, WhatsApp) muestre
+     una tarjeta con la cifra real.
+4. **Imagen para compartir.** `node scripts/test-report/og-image.mjs` fotografía con Chromium la
+   tarjeta de 1200 × 630 (`og.png`). La URL absoluta sale de `actions/configure-pages`.
+5. **Publicación.** `actions/upload-pages-artifact` + `actions/deploy-pages`.
+
+Dónde se ve: el README (insignia y enlace) y el pie de la portada de la app ("Pruebas", junto a
+"Código fuente").
 
 Allure 3 no permite cambiar sus colores (solo claro, oscuro o automático), por eso la identidad vive
 en la portada y en el logo; no se pisa su CSS, que cambiaría con cada versión.

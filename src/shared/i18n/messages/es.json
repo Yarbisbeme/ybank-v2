@@ -96,7 +96,8 @@
   "footer": {
     "sourceCode": "Código fuente",
     "tagline": "YBank · Tus finanzas en DOP y USD",
-    "freeSoftware": "YBank es software libre —"
+    "freeSoftware": "YBank es software libre —",
+    "testReport": "Pruebas"
   },
   "auth": {
     "backHome": "Volver al inicio",

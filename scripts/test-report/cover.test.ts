@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coverHtml, stripAnalytics, summarize, tokenVars } from './cover.mjs';
+import { badge, coverHtml, ogCardHtml, stripAnalytics, summarize, tokenVars } from './cover.mjs';
 
 const result = (framework: string, status: string) => ({ status, labels: [{ name: 'framework', value: framework }] });
 
@@ -77,5 +77,35 @@ describe('coverHtml', () => {
   it('loads nothing from other sites', () => {
     const html = coverHtml({ ...base, summary: summarize([]) });
     expect(html).not.toMatch(/<(script|link)[^>]+(src|href)="https?:/);
+  });
+});
+
+describe('sharing the report', () => {
+  const tokens = { light: { canvas: '#f4f3ef', credit: '#067647', debit: '#b42318' }, dark: {} };
+  const allGood = summarize([result('vitest', 'passed'), result('playwright', 'passed')]);
+  const oneBad = summarize([result('vitest', 'passed'), result('playwright', 'failed')]);
+
+  it('the README badge says passed/total, in the credit colour, or the debit colour when one fails', () => {
+    expect(badge(allGood, tokens)).toEqual({ schemaVersion: 1, label: 'pruebas', message: '2/2', color: '067647' });
+    expect(badge(oneBad, tokens)).toEqual({ schemaVersion: 1, label: 'pruebas', message: '1/2', color: 'b42318' });
+  });
+
+  it('a shared link shows a card: title with the real figure, description and an absolute image', () => {
+    const html = coverHtml({
+      summary: allGood, tokens, logoSvg: '<svg></svg>', commit: 'abc1234', repoUrl: 'https://github.com/o/r', runUrl: '',
+      date: new Date('2026-12-02T20:00:00Z'), pageUrl: 'https://o.github.io/r/',
+    });
+    expect(html).toContain('<meta property="og:title" content="YBank · 2 de 2 pruebas pasaron">');
+    expect(html).toContain('<meta property="og:image" content="https://o.github.io/r/og.png">');
+    expect(html).toContain('<meta property="og:url" content="https://o.github.io/r/">');
+    expect(html).toContain('<meta name="twitter:card" content="summary_large_image">');
+  });
+
+  it('the share image is 1200 × 630 with the figure, and says a failure too', () => {
+    const card = ogCardHtml({ summary: allGood, tokens, logoSvg: '<svg></svg>' });
+    expect(card).toContain('width: 1200px');
+    expect(card).toContain('height: 630px');
+    expect(card).toContain('2 de 2');
+    expect(ogCardHtml({ summary: oneBad, tokens, logoSvg: '<svg></svg>' })).toContain('1 falló');
   });
 });
