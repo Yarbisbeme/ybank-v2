@@ -4,7 +4,8 @@ export type TourStepId =
   | 'new-move'
   | 'accounts-stage'
   | 'transactions-ledger'
-  | 'settings-studio';
+  | 'settings-studio'
+  | 'bank-emails';
 
 export interface TourStepDefinition {
   id: TourStepId;
@@ -53,6 +54,13 @@ export const APP_TOUR_STEPS: TourStepDefinition[] = [
     id: 'settings-studio',
     route: '/settings',
     target: '[data-tour="settings-hero"]',
+  },
+  {
+    // YBank's most useful feature lives in the 4th settings tab: point at it, without opening it
+    // (owner-approved 2026-12-02). Tabs ids are `${idPrefix}-${value}` (PreferencesSection: "settings").
+    id: 'bank-emails',
+    route: '/settings',
+    target: '#settings-emails',
   },
 ];
 

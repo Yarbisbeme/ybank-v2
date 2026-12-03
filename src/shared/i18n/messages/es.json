@@ -205,6 +205,10 @@
       "settings-studio": {
         "title": "Hazlo tuyo",
         "description": "Elige tu tarjeta favorita para darle color a tu espacio, cambia entre tema claro u oscuro y fija tu meta mensual."
+      },
+      "bank-emails": {
+        "title": "Que tus movimientos se anoten solos",
+        "description": "Si tu banco te avisa por correo, reenvíalos a tu dirección de YBank y tus movimientos se anotan solos. Se configura una vez, aquí en Correos del banco."
       }
     }
   },
@@ -291,7 +295,7 @@
       "saving": "Guardando...",
       "save": "Guardar cambios",
       "tourTitle": "Guía rápida",
-      "tourBody": "Recorre las 4 pantallas clave de YBank en cinco pasos.",
+      "tourBody": "Recorre las 4 pantallas clave de YBank en seis pasos.",
       "tourStart": "Ver guía rápida",
       "freeSoftware": "YBank 2.0 es software libre ({license})",
       "sourceOnGithub": "Código fuente en GitHub",
