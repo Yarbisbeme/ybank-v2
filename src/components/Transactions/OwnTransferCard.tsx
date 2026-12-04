@@ -20,8 +20,9 @@ export interface OwnTransferCardProps {
 }
 
 /**
- * "¿Es tu transferencia?" (doc 06 §5.9 E2/E3): incoming transfer matching an outgoing transfer
- * whose destination was unknown. Confirming merges/links them via confirm_own_transfer().
+ * "¿Es tu transferencia?" (doc 06 §5.9 E2/E3/W1): incoming transfer matching an outgoing transfer
+ * whose destination was unknown, or one already sent to this account 2-7 days earlier. Confirming
+ * merges/links them via confirm_own_transfer().
  */
 export function OwnTransferCard({
   emailId,
@@ -36,12 +37,18 @@ export function OwnTransferCard({
   const locale = useLocale() as Locale;
   const confirm = useConfirmOwnTransfer();
   const isWaitingOutgoing = confirmation.sourceKind === 'outgoing_email';
+  const copy = ({
+    outgoing_email: { hint: 'ownTransfer.hintWaiting', saved: 'ownTransfer.savedWaiting' },
+    transaction: { hint: 'ownTransfer.hintExisting', saved: 'ownTransfer.savedExisting' },
+    linked_transfer: { hint: 'ownTransfer.hintLinked', saved: 'ownTransfer.savedLinked' },
+  } as const)[confirmation.sourceKind];
+  const names = { source: confirmation.sourceAccountName, destination: confirmation.destinationAccountName };
 
   const handleConfirm = () => {
     confirm.mutate(emailId, {
       onSuccess: () => {
         onResolved?.(isWaitingOutgoing ? 2 : 1);
-        toast.success(isWaitingOutgoing ? t('ownTransfer.savedWaiting') : t('ownTransfer.savedExisting'));
+        toast.success(t(copy.saved, names));
       },
       onError: (error) => toast.error(error.message),
     });
@@ -75,7 +82,7 @@ export function OwnTransferCard({
             {t('ownTransfer.question', { source: confirmation.sourceAccountName })}
           </p>
           <p className="small text-ink-2">
-            {isWaitingOutgoing ? t('ownTransfer.hintWaiting') : t('ownTransfer.hintExisting')}
+            {t(copy.hint, names)}
           </p>
         </div>
 

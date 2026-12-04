@@ -38,7 +38,7 @@ function seedOwnTransferToConfirm(
   amount: string,
   sentDate: string,
   arrivalDate: string,
-  link: { transactionId: string } | { outgoingEmailId: string },
+  link: { transactionId: string; linked?: boolean } | { outgoingEmailId: string },
 ) {
   const dedupe = `e2e-own-tx-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
   const event = {
@@ -133,6 +133,41 @@ test.describe.serial('Buzón → Transferencias propias ACH (E1-E5)', () => {
     expect(sql(`select count(*) from transaction_items where transaction_id = '${thirdPartyTxId}' and (tax_rule_id is not null or name like 'Comisión DGII%')`)).toBe('0')
     expect(sql(`select current_balance::numeric(14,2) from accounts where id = '${sourceId}'`)).toBe('43000.00')
     expect(sql(`select current_balance::numeric(14,2) from accounts where id = '${destId}'`)).toBe('17000.00')
+  })
+
+  // W1/W6: a transfer already sent to this account 2-7 days before the arrival is only suggested.
+  test('W6: traspaso ya anotado hacia esta cuenta días antes; "Sí, es mi transferencia" solo une el correo, sin mover saldos', async ({ page }) => {
+    const claims = JSON.stringify({ sub: userId, role: 'authenticated' })
+    const txPayload = JSON.stringify({
+      type: 'transfer',
+      account_id: sourceId,
+      transfer_to_account_id: destId,
+      amount: 2500,
+      date: '2026-11-26',
+      description: 'Traspaso QA',
+    })
+    const transferId = sql(
+      `select set_config('request.jwt.claims', '${claims}', true), public.save_transaction('${txPayload}'::jsonb) as id`,
+    ).split('|')[1]
+    const balance = (id: string) => sql(`select current_balance::numeric(14,2) from accounts where id = '${id}'`)
+    const movements = () => sql(`select count(*) from transactions where account_id in ('${sourceId}', '${destId}')`)
+    const [sourceBefore, destBefore, movementsBefore] = [balance(sourceId), balance(destId), movements()]
+
+    const inEmailId = seedOwnTransferToConfirm('2500.00', '2026-11-26', '2026-11-29', { transactionId: transferId, linked: true })
+    await openInbox(page)
+    const card = inbox(page).locator(`[data-review-id="${inEmailId}"]`)
+    await expect(card.getByText(`Ya está anotada como traspaso de ${SOURCE} a ${DEST}.`, { exact: false })).toBeVisible()
+    await expect(card.getByText(/recuperas el impuesto DGII/)).toHaveCount(0)
+    await snap(page, '32-own-transfer-linked', [])
+
+    await card.getByRole('button', { name: 'Sí, es mi transferencia' }).click()
+    await expect(page.getByText('Confirmado: el correo quedó unido a ese traspaso.')).toBeVisible()
+
+    await expect.poll(() => sql(`select status from inbound_emails where id = '${inEmailId}'`)).toBe('recorded')
+    expect(sql(`select transaction_id from inbound_emails where id = '${inEmailId}'`)).toBe(transferId)
+    expect(movements()).toBe(movementsBefore)
+    expect(balance(sourceId)).toBe(sourceBefore)
+    expect(balance(destId)).toBe(destBefore)
   })
 
   test('"No, es otro ingreso" abre el formulario prellenado como Entrada sin tocar saldos', async ({ page }) => {

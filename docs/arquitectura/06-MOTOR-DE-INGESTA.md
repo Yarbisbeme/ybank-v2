@@ -469,16 +469,25 @@ Caso real (2026-12-01): una transferencia de Scotiabank a la cuenta LAFISE del d
 - **E1. Sale sin destino.** *Dado* una cuenta Scotiabank y otra LAFISE, *cuando* llega un correo de transferencia enviada que no dice destino (ni dígitos ni beneficiario), *entonces* queda en el buzón "¿A dónde fue?" (`transfer_destination_unknown`), sin registrar nada, sin impuesto y sin tocar saldos.
 - **E2. Llega la recibida mientras la salida espera.** *Dado* E1, *cuando* llega a otra cuenta del usuario un aviso de dinero recibido por el mismo monto y moneda dentro de 7 días, *entonces* no se crea un ingreso: queda en revisión "Parece que es tu transferencia del DD/MM desde Scotia" (`own_transfer_to_confirm`). *Cuando* el usuario la confirma (`confirm_own_transfer`), *entonces* hay **un** movimiento entre sus cuentas, sin impuesto, y los dos correos quedan enlazados a él. No se puede confirmar dos veces.
 - **E3. La salida ya estaba registrada como tercero** (el caso real, de antes de este cambio). *Cuando* llega la recibida, *entonces* revisión sugerida, sin ingreso nuevo. *Cuando* el usuario confirma, *entonces* ese mismo movimiento pasa a ser entre sus cuentas, **desaparece la comisión DGII** y la cuenta de origen la recupera.
-- **E4. El usuario la corrigió a mano antes.** *Cuando* edita la transferencia a terceros como traspaso a LAFISE, *entonces* no lleva impuesto. *Cuando* el aviso de LAFISE llega después (hasta 7 días: un ACH puede cruzar un fin de semana), *entonces* se **empareja** con ella (`paired_with_existing_movement`): ningún movimiento nuevo.
+- **E4. El usuario la corrigió a mano antes.** *Cuando* edita la transferencia a terceros como traspaso a LAFISE, *entonces* no lleva impuesto. *Cuando* el aviso de LAFISE llega el mismo día o el siguiente, *entonces* se **empareja** con ella (`paired_with_existing_movement`): ningún movimiento nuevo. *Cuando* llega de 2 a 7 días después (un ACH puede cruzar un fin de semana), *entonces* **pregunta** (W1, abajo); al confirmar, tampoco hay movimiento nuevo.
 - **E5. Era un tercero de verdad.** *Cuando* el usuario responde en el buzón que fue a un tercero, *entonces* se registra como tercero con impuesto.
 - **Sugerencia del destino habitual** (`20261201320000_suggest_transfer_destination.sql`, pruebas: `suggest_transfer_destination.test.sql`). Algunos bancos no avisan lo recibido (el ACH a LAFISE del caso real nunca llegó), y el correo de salida no dice nada que se pueda aprender; las respuestas del usuario sí. `transfer_destination_unknown` trae `suggestedAccountId` / `suggestedAccountName`: la cuenta propia a la que más transfirió desde esa cuenta en 180 días, en **otro banco** (un "a terceros" siempre va a otro banco: los pagos a la tarjeta del mismo banco no cuentan), activa y en la misma moneda; empate → la más reciente.
   - **S1** Sin historial, la pregunta llega sin sugerencia. **S2/S3** Con historial, sugiere la habitual (no la tarjeta del mismo banco ni la de hace más de 180 días). **S4** Una cuenta archivada nunca se sugiere. **S5** Una sugerencia nunca registra: sigue en revisión hasta que el usuario confirme.
 - **E6. Otra cosa.** Un aviso recibido por otro monto, o más de 7 días después, es un ingreso normal.
 
+**Ventana del emparejamiento** (`20261203200000_ingest_pairing_window.sql`, pruebas: `ingest_pairing_window.test.sql`). Caso real (2026-12-03, staging): LAFISE → Qik el día D, sin aviso de llegada. El día D+2 el dueño mandó el mismo monto de Popular a Qik; Popular no envió correo, y el aviso de Qik (remitente: el dueño) se emparejó con el traspaso de LAFISE del día D porque la regla miraba 7 días atrás. El segundo traspaso nunca llegó a Qik en YBank, sin avisar.
+
+- **W1. Llega de 2 a 7 días después de un traspaso ya anotado hacia esa cuenta.** *Entonces* no se empareja solo: queda en revisión `own_transfer_to_confirm` con `reason_params.linked = true` y `transactionId` de ese traspaso. Nada se registra ni cambia de saldo mientras espera.
+- **W2/W3. El mismo día o el siguiente.** *Entonces* se empareja solo, como antes.
+- **W4. Más de 7 días.** Un ingreso normal.
+- **W5. "No, es otro ingreso".** Se registra como ingreso propio; el traspaso anterior no se toca.
+- **W6. "Sí, es mi transferencia".** `confirm_own_transfer` une el correo a ese traspaso, **sin mover dinero**. No se puede confirmar dos veces.
+- **W7. El traspaso cambió** (monto, cuentas, o ya tiene su aviso de llegada) antes de responder: se rechaza ("Esa transferencia cambió…") y el correo sigue esperando.
+
 Notas:
 - Un correo de salida que **sí** dice el destino (dígitos o nombre del beneficiario) sigue las reglas de §5.3 y §5.6.
 - `resolve_inbound_email` aprende los dígitos de un aviso recibido en la cuenta **donde llegó el dinero** (el destino de una transferencia), no en la de origen.
-- La UI necesita el botón "Sí, es mi transferencia" para `own_transfer_to_confirm` (`rpc('confirm_own_transfer', { p_email_id })`); `reason_params`: `transactionId` u `outgoingEmailId`, `sourceAccountId`, `sourceAccountName`, `destinationAccountId`, `date`.
+- La UI necesita el botón "Sí, es mi transferencia" para `own_transfer_to_confirm` (`rpc('confirm_own_transfer', { p_email_id })`); `reason_params`: `transactionId` u `outgoingEmailId`, `sourceAccountId`, `sourceAccountName`, `destinationAccountId`, `date` y, en W1, `linked: true` (el traspaso ya llega a esta cuenta: la tarjeta lo dice y confirmar no mueve saldos).
 
 ## 6. IA: solo como asistente, nunca como fuente de verdad
 
