@@ -28,7 +28,7 @@ export function SearchSelect({
   options,
   value,
   onChange,
-  placeholder = 'Seleccionar...',
+  placeholder: placeholderProp,
   disabled = false,
   invalid = false,
   id,
@@ -41,6 +41,7 @@ export function SearchSelect({
   const listboxId = `${inputId}-listbox`;
 
   const tc = useTranslations('common');
+  const placeholder = placeholderProp ?? tc('selectOption');
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
@@ -89,7 +90,7 @@ export function SearchSelect({
   };
 
   useEffect(() => {
-    const handleOutsideClick = (event: MouseEvent) => {
+    const handleOutsideClick = (event: PointerEvent) => {
       if (
         wrapperRef.current &&
         !wrapperRef.current.contains(event.target as Node)
@@ -97,11 +98,14 @@ export function SearchSelect({
         setIsOpen(false);
         setQuery('');
         setHighlightedIndex(-1);
+        if (document.activeElement === inputRef.current) {
+          inputRef.current?.blur();
+        }
       }
     };
 
-    document.addEventListener('mousedown', handleOutsideClick);
-    return () => document.removeEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('pointerdown', handleOutsideClick);
+    return () => document.removeEventListener('pointerdown', handleOutsideClick);
   }, []);
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -272,7 +276,7 @@ export function SearchSelect({
                       setHighlightedIndex(index);
                     }
                   }}
-                  onMouseDown={(e) => {
+                  onPointerDown={(e) => {
                     e.preventDefault();
                     if (!isDisabled) {
                       selectOption(opt.id);
@@ -284,11 +288,15 @@ export function SearchSelect({
                       ? 'opacity-50 cursor-not-allowed'
                       : 'cursor-pointer',
                     isHighlighted && !isDisabled && 'bg-surface-sunk',
-                    isSelected && 'text-action',
                   )}
                 >
                   <div className="flex min-w-0 flex-1 items-center justify-between gap-2">
-                    <span className="body-strong text-ink truncate">
+                    <span
+                      className={cn(
+                        'body-strong truncate',
+                        isSelected ? 'text-action' : 'text-ink',
+                      )}
+                    >
                       {opt.label}
                     </span>
                     {opt.subLabel ? (

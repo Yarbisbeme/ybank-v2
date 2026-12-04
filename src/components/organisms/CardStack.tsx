@@ -143,12 +143,11 @@ export function CardStack({
   const content = (
     <div
       ref={containerRef}
-      tabIndex={0}
       role="region"
       aria-roledescription={t('carousel')}
       aria-label={t('yourCards')}
       onKeyDown={handleKeyDown}
-      className={cn('y2 y2-stack w-full focus-visible:outline-none', className)}
+      className={cn('y2 y2-stack w-full', className)}
     >
       <div
         className={cn(
@@ -183,11 +182,18 @@ export function CardStack({
           }
           if (drag) {
             const delta = drag.deltaX;
+            const wasDrag = didDragRef.current;
             setDrag(null);
             if (delta < -cardWidth * 0.18) {
               goTo(safeIndex + 1);
             } else if (delta > cardWidth * 0.18) {
               goTo(safeIndex - 1);
+            } else if (!wasDrag) {
+              const slot = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-card-index]');
+              const idx = slot ? Number(slot.dataset.cardIndex) : -1;
+              if (idx >= 0 && idx !== safeIndex) {
+                goTo(idx);
+              }
             }
           }
         }}
@@ -223,7 +229,7 @@ export function CardStack({
               inspectable={isActive}
               isFavorite={favoriteAccountId === acc.id}
               onToggleFavorite={
-                onToggleFavorite ? () => onToggleFavorite(acc.id) : undefined
+                isActive && onToggleFavorite ? () => onToggleFavorite(acc.id) : undefined
               }
               onClick={
                 isActive && onCardClick
@@ -240,6 +246,7 @@ export function CardStack({
           return (
             <div
               key={acc.id}
+              data-card-index={k}
               className="slot"
               aria-hidden={!isActive}
               style={{
@@ -248,11 +255,6 @@ export function CardStack({
                 transform: `translateX(${frame.x.toFixed(1)}px) scale(${frame.scale.toFixed(3)}) rotate(${frame.rot.toFixed(2)}deg)`,
                 zIndex: frame.zIndex,
                 opacity: frame.opacity,
-              }}
-              onClick={() => {
-                if (!isActive && !didDragRef.current) {
-                  goTo(k);
-                }
               }}
             >
               <SharedCard

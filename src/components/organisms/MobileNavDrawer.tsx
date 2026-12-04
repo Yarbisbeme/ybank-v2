@@ -8,8 +8,10 @@ import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { LogOut, Moon, Plus, Sun, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { getFocusableElements, getNextTrappedFocusIndex } from '@/lib/focus-trap';
 import { Button, IconButton, YMark } from '@/components/atoms';
 import { NAV_ITEMS, isRouteActive } from './nav-items';
+import { NavCount } from './NavCount';
 import type { SidebarUser } from './Sidebar';
 import { LICENSE_LABEL, SOURCE_CODE_URL } from '@/shared/config/app';
 
@@ -22,6 +24,7 @@ export interface MobileNavDrawerProps {
   user?: SidebarUser;
   theme?: string;
   onToggleTheme?: () => void;
+  badges?: Partial<Record<string, number>>;
 }
 
 /** Slide-over navigation drawer bridging tablet (<lg) and mobile navigation. */
@@ -34,6 +37,7 @@ export function MobileNavDrawer({
   user,
   theme,
   onToggleTheme,
+  badges,
 }: MobileNavDrawerProps) {
   const pathname = usePathname();
   const t = useTranslations();
@@ -53,7 +57,8 @@ export function MobileNavDrawer({
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
-    drawerRef.current?.focus();
+    const focusables = drawerRef.current ? getFocusableElements(drawerRef.current) : [];
+    (focusables[0] ?? drawerRef.current)?.focus();
 
     return () => {
       document.body.style.overflow = previousOverflow;
@@ -66,15 +71,38 @@ export function MobileNavDrawer({
       return;
     }
 
-    const handleEscape = (event: KeyboardEvent) => {
+    const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
         onCloseRef.current();
+        return;
+      }
+
+      if (event.key !== 'Tab' || !drawerRef.current) {
+        return;
+      }
+
+      const focusables = getFocusableElements(drawerRef.current);
+      if (focusables.length === 0) {
+        event.preventDefault();
+        return;
+      }
+
+      const active = document.activeElement as HTMLElement | null;
+      const currentIndex = active ? focusables.indexOf(active) : -1;
+      const nextIndex = getNextTrappedFocusIndex(
+        focusables.length,
+        currentIndex,
+        event.shiftKey,
+      );
+      if (nextIndex !== -1) {
+        event.preventDefault();
+        focusables[nextIndex]?.focus();
       }
     };
 
-    document.addEventListener('keydown', handleEscape);
-    return () => document.removeEventListener('keydown', handleEscape);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
   }, [open]);
 
   if (!open || typeof document === 'undefined') {
@@ -150,6 +178,7 @@ export function MobileNavDrawer({
               >
                 <Icon size={18} strokeWidth={2} className="shrink-0" />
                 <span>{t(`nav.${item.labelKey}`)}</span>
+                <NavCount count={badges?.[item.href]} className="ml-auto" />
               </Link>
             );
           })}
@@ -180,7 +209,7 @@ export function MobileNavDrawer({
           </Button>
 
           {user ? (
-            <div className="mt-2 flex items-center justify-between gap-2 rounded-tile border border-line bg-surface-sunk px-3 py-2">
+            <div className="mt-2 flex items-center justify-between gap-2 border-t border-line pt-3">
               <div className="flex items-center gap-2.5 min-w-0">
                 {user.avatarUrl ? (
                   <Image

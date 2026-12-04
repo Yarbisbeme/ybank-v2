@@ -645,12 +645,6 @@
   outline: none;
 }
 
-.y2-stack:focus-visible .stage {
-  outline: 2px solid var(--action);
-  outline-offset: 4px;
-  border-radius: var(--radius-panel);
-}
-
 .y2-stack .stage {
   position: relative;
   touch-action: pan-y;
@@ -710,6 +704,11 @@
   background: var(--surface);
   transition: background-color 150ms, color 150ms;
   cursor: pointer;
+}
+
+.y2-stack .foot button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
 }
 
 .y2-stack .foot button:hover:not(:disabled) {
