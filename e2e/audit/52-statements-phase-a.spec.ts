@@ -1,0 +1,275 @@
+import { test, expect, type Page } from '@playwright/test'
+import { auditUser, signIn, snap, sql, watch } from './helpers'
+
+// Statements Phase A (docs/propuestas/importar-estados-de-cuenta.md §5.2, §6, §7):
+// - Entry from /accounts ("Importar estado") -> dedicated /accounts/import page
+// - Browser-only SheetJS reading (.csv / .xlsx) + honest Phase A rejection of .pdf
+// - Bank header skip, column mapping + skipped bad rows + 5-row preview table
+// - Honest review: never says "Cuadra" when closingBalance is null, shows matched (±2d),
+//   matched_tax DGII (zero checkbox), extraInYbank (never deleted), zero load animation
+// - Category assignment, network error retention on apply, atomic DB persistence (origin='statement',
+//   statement_imports row, account_balance_check() = 0 mismatches)
+// - Remembered column map skipping Step 2 on re-upload + alreadyImported notice + zero duplicates
+// - Responsive 390px light & dark verification with zero horizontal overflow
+
+const IMPORT_ACCOUNT = 'Nómina BHD QA'
+let userId = ''
+let originalTheme = ''
+let accountId = ''
+let foodCategoryId = ''
+let d1Iso = ''
+let d2Iso = ''
+let d3Iso = ''
+let d1Csv = ''
+let d2Csv = ''
+let d3Csv = ''
+
+function setup() {
+  const { email } = auditUser()
+  userId = sql(`select id from auth.users where email = '${email}'`)
+  originalTheme = sql(`select coalesce(theme_preference, '') from profiles where id = '${userId}'`)
+  sql(`update profiles set language = 'es', theme_preference = 'light' where id = '${userId}'`)
+
+  foodCategoryId = sql(
+    `select id from categories where name = 'Alimentación' and parent_id is null and user_id is null limit 1`,
+  )
+
+  const oldIds = `(select id from accounts where user_id = '${userId}' and name = '${IMPORT_ACCOUNT}')`
+  sql(`delete from statement_imports where account_id in ${oldIds}`)
+  sql(`delete from transactions where account_id in ${oldIds}`)
+  sql(`delete from accounts where user_id = '${userId}' and name = '${IMPORT_ACCOUNT}'`)
+
+  accountId = sql(`insert into accounts (user_id, institution_id, name, type, currency, initial_balance, current_balance, last_4_digits)
+    values ('${userId}', (select id from institutions where name = 'Banco BHD' limit 1), '${IMPORT_ACCOUNT}', 'savings', 'DOP', 50000, 50000, '4821')
+    returning id`).split('\n')[0]
+
+  // Seed dates relative to today_rd() so the test stays evergreen.
+  d1Iso = sql(`select (public.today_rd() - interval '3 days')::date::text`)
+  d2Iso = sql(`select (public.today_rd() - interval '2 days')::date::text`)
+  d3Iso = sql(`select (public.today_rd() - interval '1 day')::date::text`)
+  d1Csv = sql(`select to_char((public.today_rd() - interval '3 days')::date, 'DD/MM/YYYY')`)
+  d2Csv = sql(`select to_char((public.today_rd() - interval '2 days')::date, 'DD/MM/YYYY')`)
+  d3Csv = sql(`select to_char((public.today_rd() - interval '1 day')::date, 'DD/MM/YYYY')`)
+
+  // 1) Existing transfer with DGII 0.15% tax (5007.50 = 5000.00 principal + 7.50 tax)
+  sql(`insert into transactions (user_id, account_id, type, transfer_kind, amount, target_amount, description, date)
+    values ('${userId}', '${accountId}', 'transfer', 'third_party', 5007.50, 5000.00, 'Traspaso a Popular QA', '${d1Iso}')`)
+
+  // 2) Existing expense dated 1 day before bank posting date (tests +-2 day match)
+  sql(`insert into transactions (user_id, account_id, type, amount, description, date, category_id)
+    values ('${userId}', '${accountId}', 'expense', 650.00, 'Almuerzo QA', '${d1Iso}', '${foodCategoryId}')`)
+
+  // 3) Extra movement in YBank inside period that does NOT exist in the CSV (extraInYbank)
+  sql(`insert into transactions (user_id, account_id, type, amount, description, date, category_id)
+    values ('${userId}', '${accountId}', 'expense', 150.00, 'Pago parqueo efectivo QA', '${d2Iso}', '${foodCategoryId}')`)
+}
+
+function teardown() {
+  if (!userId) return
+  if (accountId) {
+    sql(`delete from statement_imports where account_id = '${accountId}'`)
+    sql(`delete from transactions where account_id = '${accountId}'`)
+    sql(`delete from accounts where id = '${accountId}'`)
+  }
+  sql(
+    `update profiles set language = 'es', theme_preference = ${originalTheme ? `'${originalTheme}'` : 'null'} where id = '${userId}'`,
+  )
+}
+
+function buildBankCsv(): Buffer {
+  const rows = [
+    'BANCO BHD',
+    'Estado de Movimientos Cuenta 4821',
+    '',
+    'Fecha Posteo,Descripción,Débito,Crédito',
+    `${d1Csv},TRASPASO A POPULAR,5000.00,`,
+    `${d1Csv},IMP. LEY 288-04 0.15%,7.50,`,
+    `${d2Csv},ALMUERZO QA,${'650.00'},`,
+    `${d2Csv},SUPERMERCADO NACIONAL LOPEZ DE VEGA,2450.00,`,
+    `${d3Csv},REEMBOLSO VIATICOS OFICINA,,3200.00`,
+    'N/A,TOTAL DEL PERIODO,7457.50,3200.00',
+  ]
+  return Buffer.from(rows.join('\n'), 'utf8')
+}
+
+async function selectSearchOption(page: Page, triggerLabel: RegExp, optionText: string) {
+  const combo = page.getByRole('combobox', { name: triggerLabel })
+  await combo.click()
+  await page.getByRole('option', { name: optionText, exact: false }).first().click()
+}
+
+test.describe.serial('Estados de cuenta Fase A (navegador Excel/CSV y revisión)', () => {
+  test.beforeAll(() => setup())
+  test.afterAll(() => teardown())
+
+  test('flujo completo: entrada, rechazo PDF, mapeo con fila mala, revisión DGII/extra, error de red, aplicación en BD y re-importación recordada', async ({
+    page,
+  }) => {
+    const errors = watch(page)
+    await page.setViewportSize({ width: 1280, height: 860 })
+    await signIn(page)
+
+    // S1: Entry from /accounts with target account selected
+    await page.goto(`/accounts?accountId=${accountId}`)
+    const importBtn = page.getByRole('button', { name: 'Importar estado' })
+    await expect(importBtn).toBeVisible()
+    await snap(page, '124-statements-entry-desktop-light', errors)
+
+    await importBtn.click()
+    await page.waitForURL(new RegExp(`/accounts/import\\?accountId=${accountId}`))
+    await expect(page.getByRole('heading', { name: 'Importar estado' })).toBeVisible()
+    await expect(
+      page.getByText('El archivo se lee en tu navegador y nunca se sube al servidor.'),
+    ).toBeVisible()
+
+    // Honest Phase A rejection of PDF without RPC call
+    let previewCalled = false
+    await page.route('**/rest/v1/rpc/statement_preview', async (route) => {
+      previewCalled = true
+      await route.continue()
+    })
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'estado_tarjeta.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF-1.4\n%fake\n', 'utf8'),
+    })
+    await expect(page.getByRole('alert')).toContainText(/PDF llegan en la siguiente fase/i)
+    expect(previewCalled).toBe(false)
+    await page.unroute('**/rest/v1/rpc/statement_preview')
+
+    // S2: Upload bank CSV -> auto-detect row 4, 1 skipped invalid row, 5 valid rows
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'movimientos_bhd.csv',
+      mimeType: 'text/csv',
+      buffer: buildBankCsv(),
+    })
+
+    await expect(page.getByRole('heading', { name: '2. Confirma las columnas' })).toBeVisible()
+    await expect(page.getByText('1 fila no se pudo leer y se omitirá')).toBeVisible()
+    await page.getByRole('button', { name: 'Ver filas omitidas' }).click()
+    await expect(page.getByText(/TOTAL DEL PERIODO/)).toBeVisible()
+    await expect(page.locator('table tbody tr')).toHaveCount(5)
+    await snap(page, '125-statements-mapping-desktop-light', errors)
+
+    // S3: Compare -> never says "Cuadra", zero [data-changed] on load, matched_tax has 0 checkboxes
+    await page.getByRole('button', { name: 'Comparar con YBank' }).click()
+    await expect(page.getByRole('heading', { name: 'Faltan 2 movimientos' })).toBeVisible()
+    await expect(
+      page.getByText('Esta hoja no incluye saldo final; solo comparamos movimientos.'),
+    ).toBeVisible()
+    await expect(page.getByRole('main')).not.toContainText(/\bCuadra\b/)
+    expect(await page.locator('[data-changed]').count()).toBe(0)
+
+    await expect(page.getByText('En YBank pero no en este archivo (1)')).toBeVisible()
+    await expect(page.getByText('Pago parqueo efectivo QA')).toBeVisible()
+
+    // Expand Ya registrados -> verify DGII matched_tax has NO checkbox
+    await page.getByRole('button', { name: /Ya registrados en YBank/i }).click()
+    await expect(page.getByText('Impuesto DGII incluido en transferencia')).toBeVisible()
+    await expect(page.locator('main input[type="checkbox"]')).toHaveCount(2)
+    await snap(page, '126-statements-review-desktop-light', errors)
+
+    // S4: Uncheck 2nd missing line ("REEMBOLSO"), categorize 1st ("SUPERMERCADO NACIONAL")
+    const secondCheckbox = page.getByRole('checkbox', {
+      name: /REEMBOLSO VIATICOS OFICINA/i,
+    })
+    await secondCheckbox.uncheck()
+    await expect(page.getByRole('button', { name: 'Agregar 1 movimiento' })).toBeVisible()
+
+    await page
+      .getByRole('button', { name: /Editar SUPERMERCADO NACIONAL LOPEZ DE VEGA/i })
+      .click()
+    await selectSearchOption(page, /^Categoría$/i, 'Alimentación')
+
+    // Simulate network failure on statement_apply -> preserves selection & shows alert
+    let failedOnce = false
+    await page.route('**/rest/v1/rpc/statement_apply', async (route) => {
+      if (!failedOnce) {
+        failedOnce = true
+        await route.abort('failed')
+        return
+      }
+      await route.continue()
+    })
+
+    await page.getByRole('button', { name: 'Agregar 1 movimiento' }).click()
+    await expect(page.getByRole('alert')).toBeVisible()
+    expect(await secondCheckbox.isChecked()).toBe(false)
+    await expect(
+      page.getByRole('button', { name: /Editar SUPERMERCADO NACIONAL LOPEZ DE VEGA/i }),
+    ).toContainText('Alimentación')
+
+    // Retry succeeds cleanly and verifies Postgres state
+    await page.getByRole('button', { name: 'Agregar 1 movimiento' }).click()
+    await expect(
+      page.getByText(new RegExp(`Se agregó 1 movimiento a ${IMPORT_ACCOUNT}`)),
+    ).toBeVisible()
+    await snap(page, '129-statements-confirm-desktop-light', errors)
+
+    const addedCount = Number(
+      sql(
+        `select count(*) from transactions where account_id = '${accountId}' and origin = 'statement' and category_id = '${foodCategoryId}'`,
+      ),
+    )
+    expect(addedCount).toBe(1)
+
+    const extraStillExists = Number(
+      sql(
+        `select count(*) from transactions where account_id = '${accountId}' and description = 'Pago parqueo efectivo QA'`,
+      ),
+    )
+    expect(extraStillExists).toBe(1)
+
+    const importRows = Number(
+      sql(
+        `select count(*) from statement_imports where account_id = '${accountId}' and status = 'applied' and lines_added = 1`,
+      ),
+    )
+    expect(importRows).toBe(1)
+
+    const balanceMismatchCount = Number(
+      sql(`select count(*) from public.account_balance_check('${accountId}')`),
+    )
+    expect(balanceMismatchCount).toBe(0)
+
+    // S5: Re-upload same CSV -> remembered map skips Step 2, warns alreadyImported, zero duplicates
+    await page.getByRole('button', { name: 'Importar otro archivo' }).click()
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'movimientos_bhd.csv',
+      mimeType: 'text/csv',
+      buffer: buildBankCsv(),
+    })
+
+    await expect(page.getByRole('heading', { name: 'Falta 1 movimiento' })).toBeVisible()
+    await expect(
+      page.getByText('Columnas aplicadas automáticamente por coincidencia previa.'),
+    ).toBeVisible()
+    await expect(page.getByText(/ya se había importado/i)).toBeVisible()
+
+    // Check mobile 390px light & dark with zero horizontal overflow
+    await page.setViewportSize({ width: 390, height: 844 })
+    const overflowLight = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    )
+    expect(overflowLight).toBeLessThanOrEqual(0)
+    await snap(page, '127-statements-review-mobile-light', errors)
+
+    sql(`update profiles set theme_preference = 'dark' where id = '${userId}'`)
+    await page.reload()
+    await expect(page.locator('html')).toHaveClass(/\bdark\b/)
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'movimientos_bhd.csv',
+      mimeType: 'text/csv',
+      buffer: buildBankCsv(),
+    })
+    await expect(page.getByRole('heading', { name: 'Falta 1 movimiento' })).toBeVisible()
+    const overflowDark = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    )
+    expect(overflowDark).toBeLessThanOrEqual(0)
+    await snap(page, '128-statements-review-mobile-dark', errors)
+
+    expect(errors).toEqual([])
+  })
+})
+

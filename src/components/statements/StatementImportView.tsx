@@ -1,0 +1,413 @@
+'use client'
+
+import { useMemo, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { FileSpreadsheet } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { useAccounts, useCategories, useProfile } from '@/hooks/useCatalogs'
+import {
+  useAccountStatementImports,
+  useStatementApply,
+  useStatementPreview,
+} from '@/hooks/useStatements'
+import {
+  loadSavedColumnMap,
+  saveColumnMap,
+} from '@/features/statements/browser/column-map-storage'
+import {
+  readSpreadsheetFile,
+  SpreadsheetReadError,
+  type ParsedWorkbook,
+} from '@/features/statements/browser/read-spreadsheet'
+import { buildApplyDecisions } from '@/features/statements/core/review-view'
+import {
+  buildNormalizedStatementFromGrid,
+  getHeaderColumns,
+  headerSignature,
+  suggestColumnMap,
+} from '@/features/statements/core/spreadsheet'
+import type {
+  NormalizedStatement,
+  SpreadsheetColumnMap,
+  StatementApplyResult,
+  StatementCurrency,
+  StatementPreview,
+} from '@/features/statements/core/types'
+import { Skeleton } from '@/components/atoms'
+import { EmptyState } from '@/components/molecules'
+import { StatementAccountHeader } from './StatementAccountHeader'
+import { StatementFileStep } from './StatementFileStep'
+import { StatementMappingStep } from './StatementMappingStep'
+import { StatementReviewStep } from './StatementReviewStep'
+import { StatementConfirmStep } from './StatementConfirmStep'
+
+type ImportStep = 'file' | 'mapping' | 'review' | 'confirm'
+
+function resolveReadErrorMessage(
+  err: unknown,
+  tErrors: ReturnType<typeof useTranslations<'statements.errors'>>,
+): string {
+  if (err instanceof SpreadsheetReadError) {
+    if (err.code === 'pdf_not_supported_yet') return tErrors('pdfNotSupportedYet')
+    if (err.code === 'unsupported_format') return tErrors('unsupportedFormat')
+    if (err.code === 'empty_file') return tErrors('emptyFile')
+    return tErrors('unreadableFile')
+  }
+  return err instanceof Error ? err.message : tErrors('unreadableFile')
+}
+
+export default function StatementImportView() {
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const t = useTranslations('statements')
+  const tErrors = useTranslations('statements.errors')
+
+  const { data: accounts = [], isLoading: isLoadingAccounts } = useAccounts()
+  const { data: profile } = useProfile()
+  const { data: categories = [] } = useCategories()
+
+  const urlAccountId = searchParams.get('accountId')
+  const [selectedAccountId, setSelectedAccountId] = useState<string | null>(urlAccountId)
+
+  const activeAccount = useMemo(() => {
+    if (accounts.length === 0) return null
+    return (
+      accounts.find((a) => a.id === selectedAccountId) ??
+      accounts.find((a) => a.id === urlAccountId) ??
+      accounts.find((a) => a.id === profile?.primary_account_id) ??
+      accounts[0]
+    )
+  }, [accounts, profile?.primary_account_id, selectedAccountId, urlAccountId])
+
+  const { data: importsHistory = [] } = useAccountStatementImports(activeAccount?.id)
+  const latestImport = importsHistory[0] ?? null
+
+  const previewMutation = useStatementPreview()
+  const applyMutation = useStatementApply()
+
+  const [step, setStep] = useState<ImportStep>('file')
+  const [isReadingFile, setIsReadingFile] = useState(false)
+  const [fileError, setFileError] = useState<string | null>(null)
+  const [compareError, setCompareError] = useState<string | null>(null)
+  const [applyError, setApplyError] = useState<string | null>(null)
+
+  const [workbook, setWorkbook] = useState<ParsedWorkbook | null>(null)
+  const [sheetName, setSheetName] = useState<string>('')
+  const [columnMap, setColumnMap] = useState<SpreadsheetColumnMap | null>(null)
+  const [autoMapped, setAutoMapped] = useState(false)
+
+  const [lastStatement, setLastStatement] = useState<NormalizedStatement | null>(null)
+  const [preview, setPreview] = useState<StatementPreview | null>(null)
+  const [selectedIndices, setSelectedIndices] = useState<Set<number>>(new Set())
+  const [categoryOverrides, setCategoryOverrides] = useState<Record<number, string | null>>({})
+  const [descriptionOverrides, setDescriptionOverrides] = useState<Record<number, string>>({})
+  const [applyResult, setApplyResult] = useState<StatementApplyResult | null>(null)
+
+  const activeSheet = useMemo(() => {
+    if (!workbook) return null
+    return workbook.sheets.find((s) => s.name === sheetName) ?? workbook.sheets[0] ?? null
+  }, [workbook, sheetName])
+
+  const columns = useMemo(() => {
+    if (!activeSheet || !columnMap) return []
+    return getHeaderColumns(activeSheet.rows, columnMap.headerRow)
+  }, [activeSheet, columnMap])
+
+  const activeCurrency: StatementCurrency =
+    activeAccount?.currency === 'USD' ? 'USD' : 'DOP'
+
+  const buildResult = useMemo(() => {
+    if (!workbook || !activeSheet || !columnMap) return null
+    return buildNormalizedStatementFromGrid({
+      rows: activeSheet.rows,
+      map: columnMap,
+      sourceFormat: workbook.sourceFormat,
+      currency: activeCurrency,
+      accountId: activeAccount?.id ?? null,
+    })
+  }, [workbook, activeSheet, columnMap, activeCurrency, activeAccount?.id])
+
+  const runPreviewWithStatement = async (
+    statement: NormalizedStatement,
+    wasAutoMapped: boolean,
+  ): Promise<boolean> => {
+    setCompareError(null)
+    setApplyError(null)
+    try {
+      const result = await previewMutation.mutateAsync(statement)
+      if (result.accountStatus === 'not_found') {
+        setCompareError(tErrors('accountNotFound'))
+        return false
+      }
+      const missingIndices = new Set(
+        result.lines.filter((l) => l.status === 'missing').map((l) => l.index),
+      )
+      setLastStatement(statement)
+      setPreview(result)
+      setSelectedIndices(missingIndices)
+      setCategoryOverrides({})
+      setDescriptionOverrides({})
+      setAutoMapped(wasAutoMapped)
+      setStep('review')
+      return true
+    } catch (err) {
+      setCompareError(err instanceof Error ? err.message : tErrors('unreadableFile'))
+      return false
+    }
+  }
+
+  const handlePickFile = async (file: File) => {
+    setIsReadingFile(true)
+    setFileError(null)
+    setCompareError(null)
+    setApplyError(null)
+
+    try {
+      const parsed = await readSpreadsheetFile(file)
+      const firstSheet = parsed.sheets[0]
+      const suggested = suggestColumnMap(firstSheet.rows)
+      const headers = getHeaderColumns(firstSheet.rows, suggested.headerRow)
+      const signature = headerSignature(headers)
+      const savedMap = loadSavedColumnMap(signature)
+
+      // Apply remembered map only when every mapped column is present in this sheet.
+      const savedMatches =
+        savedMap &&
+        headers.includes(savedMap.dateColumn) &&
+        headers.includes(savedMap.descriptionColumn) &&
+        (!savedMap.amountColumn || headers.includes(savedMap.amountColumn)) &&
+        (!savedMap.debitColumn || headers.includes(savedMap.debitColumn)) &&
+        (!savedMap.creditColumn || headers.includes(savedMap.creditColumn))
+
+      const activeMap = savedMatches ? savedMap : suggested
+      setWorkbook(parsed)
+      setSheetName(firstSheet.name)
+      setColumnMap(activeMap)
+
+      if (savedMatches && activeAccount) {
+        const built = buildNormalizedStatementFromGrid({
+          rows: firstSheet.rows,
+          map: activeMap,
+          sourceFormat: parsed.sourceFormat,
+          currency: activeCurrency,
+          accountId: activeAccount.id,
+        })
+        if (built.statement) {
+          const ok = await runPreviewWithStatement(built.statement, true)
+          if (ok) return
+        }
+      }
+
+      setAutoMapped(false)
+      setStep('mapping')
+    } catch (err) {
+      setFileError(resolveReadErrorMessage(err, tErrors))
+    } finally {
+      setIsReadingFile(false)
+    }
+  }
+
+  const handleSelectSheet = (nextSheetName: string) => {
+    if (!workbook) return
+    const sheet = workbook.sheets.find((s) => s.name === nextSheetName)
+    if (!sheet) return
+    setSheetName(nextSheetName)
+    setColumnMap(suggestColumnMap(sheet.rows))
+    setCompareError(null)
+  }
+
+  const handleCompare = async () => {
+    if (!buildResult?.statement || !activeSheet || !columnMap) return
+    const headers = getHeaderColumns(activeSheet.rows, columnMap.headerRow)
+    const signature = headerSignature(headers)
+    saveColumnMap(signature, columnMap)
+    await runPreviewWithStatement(buildResult.statement, false)
+  }
+
+  const handleSwitchAccount = async (nextAccountId: string) => {
+    setSelectedAccountId(nextAccountId)
+    setCompareError(null)
+    setApplyError(null)
+    const nextAcc = accounts.find((a) => a.id === nextAccountId)
+    if (!nextAcc || step !== 'review' || !workbook || !activeSheet || !columnMap) {
+      return
+    }
+    const nextCurrency: StatementCurrency = nextAcc.currency === 'USD' ? 'USD' : 'DOP'
+    const rebuilt = buildNormalizedStatementFromGrid({
+      rows: activeSheet.rows,
+      map: columnMap,
+      sourceFormat: workbook.sourceFormat,
+      currency: nextCurrency,
+      accountId: nextAcc.id,
+    })
+    if (rebuilt.statement) {
+      const ok = await runPreviewWithStatement(rebuilt.statement, autoMapped)
+      if (!ok) {
+        setStep('mapping')
+      }
+    }
+  }
+
+  const handleApply = async () => {
+    if (!lastStatement || !preview || !activeAccount) return
+    setApplyError(null)
+    const missingLines = preview.lines.filter((l) => l.status === 'missing')
+    const decisions = buildApplyDecisions({
+      accountId: activeAccount.id,
+      missingLines,
+      selectedIndices,
+      categoryOverrides,
+      descriptionOverrides,
+    })
+
+    try {
+      const result = await applyMutation.mutateAsync({
+        statement: lastStatement,
+        decisions,
+      })
+      setApplyResult(result)
+      setStep('confirm')
+    } catch (err) {
+      setApplyError(err instanceof Error ? err.message : tErrors('unreadableFile'))
+    }
+  }
+
+  const handleResetFlow = () => {
+    setStep('file')
+    setWorkbook(null)
+    setColumnMap(null)
+    setPreview(null)
+    setLastStatement(null)
+    setApplyResult(null)
+    setFileError(null)
+    setCompareError(null)
+    setApplyError(null)
+  }
+
+  if (isLoadingAccounts) {
+    return (
+      <div className="flex flex-col gap-4 max-w-4xl">
+        <Skeleton variant="line" className="w-44" />
+        <Skeleton variant="tile" className="h-24 w-full" />
+        <Skeleton variant="tile" className="h-44 w-full" />
+      </div>
+    )
+  }
+
+  if (!activeAccount) {
+    return (
+      <div className="max-w-4xl rounded-panel border border-line bg-surface">
+        <EmptyState
+          icon={<FileSpreadsheet size={24} strokeWidth={2} />}
+          title={t('noAccountsTitle')}
+          description={t('noAccountsBody')}
+          action={
+            <button
+              type="button"
+              onClick={() => router.push('/accounts')}
+              className="small font-medium text-action hover:underline underline-offset-4 cursor-pointer"
+            >
+              {t('createAccount')}
+            </button>
+          }
+        />
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex flex-col gap-5 max-w-4xl">
+      <StatementAccountHeader
+        accounts={accounts}
+        activeAccount={activeAccount}
+        latestImport={latestImport}
+        disabled={previewMutation.isPending || applyMutation.isPending}
+        onSelectAccount={(nextId) => void handleSwitchAccount(nextId)}
+      />
+
+      {step === 'file' ? (
+        <StatementFileStep
+          isReading={isReadingFile}
+          errorMessage={fileError}
+          onPickFile={(file) => void handlePickFile(file)}
+        />
+      ) : null}
+
+      {step === 'mapping' && workbook && activeSheet && columnMap && buildResult ? (
+        <StatementMappingStep
+          fileName={workbook.fileName}
+          currency={activeCurrency}
+          sheetNames={workbook.sheets.map((s) => s.name)}
+          activeSheetName={activeSheet.name}
+          onSelectSheet={handleSelectSheet}
+          columns={columns}
+          columnMap={columnMap}
+          onChangeMap={(next) => {
+            setColumnMap(next)
+            setCompareError(null)
+          }}
+          buildResult={buildResult}
+          isComparing={previewMutation.isPending}
+          compareError={compareError}
+          onBack={handleResetFlow}
+          onCompare={() => void handleCompare()}
+        />
+      ) : null}
+
+      {step === 'review' && preview && workbook && lastStatement ? (
+        <StatementReviewStep
+          fileName={workbook.fileName}
+          periodStart={lastStatement.periodStart}
+          periodEnd={lastStatement.periodEnd}
+          currency={activeCurrency}
+          preview={preview}
+          autoMapped={autoMapped}
+          categories={categories}
+          selectedIndices={selectedIndices}
+          categoryOverrides={categoryOverrides}
+          descriptionOverrides={descriptionOverrides}
+          onToggleIndex={(idx) =>
+            setSelectedIndices((prev) => {
+              const next = new Set(prev)
+              if (next.has(idx)) next.delete(idx)
+              else next.add(idx)
+              return next
+            })
+          }
+          onSelectAll={() =>
+            setSelectedIndices(
+              new Set(
+                preview.lines.filter((l) => l.status === 'missing').map((l) => l.index),
+              ),
+            )
+          }
+          onClearAll={() => setSelectedIndices(new Set())}
+          onChangeCategory={(idx, catId) =>
+            setCategoryOverrides((prev) => ({ ...prev, [idx]: catId }))
+          }
+          onChangeDescription={(idx, desc) =>
+            setDescriptionOverrides((prev) => ({ ...prev, [idx]: desc }))
+          }
+          onAdjustColumns={() => {
+            setCompareError(null)
+            setStep('mapping')
+          }}
+          onChangeFile={handleResetFlow}
+          onBackToAccounts={() => router.push(`/accounts?accountId=${activeAccount.id}`)}
+          onApply={() => void handleApply()}
+          isApplying={applyMutation.isPending}
+          applyError={applyError}
+        />
+      ) : null}
+
+      {step === 'confirm' && applyResult ? (
+        <StatementConfirmStep
+          accountName={activeAccount.name}
+          currency={activeCurrency}
+          result={applyResult}
+          onImportAnother={handleResetFlow}
+        />
+      ) : null}
+    </div>
+  )
+}
