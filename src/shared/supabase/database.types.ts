@@ -435,6 +435,78 @@ export type Database = {
           },
         ]
       }
+      statement_imports: {
+        Row: {
+          account_id: string
+          applied_at: string | null
+          bank_code: string | null
+          closing_balance: number | null
+          created_at: string
+          currency: string
+          id: string
+          lines_added: number
+          lines_matched: number
+          opening_balance: number | null
+          period_end: string
+          period_start: string
+          source_email_id: string | null
+          source_format: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          account_id: string
+          applied_at?: string | null
+          bank_code?: string | null
+          closing_balance?: number | null
+          created_at?: string
+          currency: string
+          id?: string
+          lines_added?: number
+          lines_matched?: number
+          opening_balance?: number | null
+          period_end: string
+          period_start: string
+          source_email_id?: string | null
+          source_format: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          account_id?: string
+          applied_at?: string | null
+          bank_code?: string | null
+          closing_balance?: number | null
+          created_at?: string
+          currency?: string
+          id?: string
+          lines_added?: number
+          lines_matched?: number
+          opening_balance?: number | null
+          period_end?: string
+          period_start?: string
+          source_email_id?: string | null
+          source_format?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "statement_imports_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "statement_imports_source_email_id_fkey"
+            columns: ["source_email_id"]
+            isOneToOne: false
+            referencedRelation: "inbound_emails"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tags: {
         Row: {
           id: string
@@ -888,6 +960,41 @@ export type Database = {
           day: string
           source: string
           total: number
+        }[]
+      }
+      statement_apply: {
+        Args: { p_decisions?: Json; p_statement: Json }
+        Returns: Json
+      }
+      statement_line_client_id: {
+        Args: {
+          p_account: string
+          p_amount: number
+          p_date: string
+          p_direction: string
+          p_index: number
+          p_reference: string
+          p_user: string
+        }
+        Returns: string
+      }
+      statement_preview: {
+        Args: { p_statement: Json }
+        Returns: Json
+      }
+      statement_resolve_account: {
+        Args: {
+          p_bank_id: string
+          p_currency: string
+          p_last4: string
+          p_req_account: string
+        }
+        Returns: {
+          currency: string
+          id: string
+          last_4_digits: string
+          name: string
+          type: string
         }[]
       }
       today_rd: { Args: Record<PropertyKey, never>; Returns: string }
