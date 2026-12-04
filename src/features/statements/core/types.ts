@@ -1,0 +1,142 @@
+/**
+ * Pure domain contract for statement & spreadsheet imports (Phase A).
+ * Kept free of Next.js, React, and Supabase imports so parsers and clients
+ * can share the exact same types across web, mobile, and Deno Edge Functions.
+ */
+
+export type StatementSourceFormat = 'pdf' | 'xlsx' | 'xls' | 'csv'
+
+export type StatementCurrency = 'DOP' | 'USD'
+
+export type StatementDirection = 'debit' | 'credit'
+
+export type StatementProduct = 'account' | 'credit_card'
+
+export interface StatementLine {
+  /** 0-based position within the parsed file; part of deterministic client_id. */
+  index: number
+  /** Local RD date (YYYY-MM-DD). */
+  date: string
+  /** Positive decimal string (e.g. "1250.00"); Postgres owns all money arithmetic. */
+  amount: string
+  direction: StatementDirection
+  description: string
+  reference?: string | null
+}
+
+export interface StatementCardMetadata {
+  cutoffDate?: string | null
+  dueDate?: string | null
+  statementBalancePrimary?: string | null
+  statementBalanceSecondary?: string | null
+  minimumPaymentPrimary?: string | null
+  minimumPaymentSecondary?: string | null
+  creditLimit?: string | null
+}
+
+export interface NormalizedStatement {
+  sourceFormat: StatementSourceFormat
+  accountId?: string | null
+  bankId?: string | null
+  product?: StatementProduct | null
+  last4?: string | null
+  currency: StatementCurrency
+  periodStart: string
+  periodEnd: string
+  openingBalance?: string | null
+  closingBalance?: string | null
+  cardStatement?: StatementCardMetadata | null
+  lines: StatementLine[]
+  confidence?: number
+  warnings?: string[]
+}
+
+export type StatementLineMatchStatus = 'matched' | 'matched_tax' | 'missing'
+
+export interface StatementPreviewLine {
+  index: number
+  date: string
+  amount: string
+  direction: StatementDirection
+  description: string
+  reference: string | null
+  status: StatementLineMatchStatus
+  matchedTransactionId: string | null
+  clientId: string | null
+}
+
+export interface StatementPreviewAccount {
+  id: string
+  name: string
+  type: 'checking' | 'savings' | 'credit_card' | 'investment' | 'cash'
+  currency: StatementCurrency
+  last4: string | null
+}
+
+export interface StatementPreviewBalance {
+  closingBalance: number
+  ybankBalanceAtEnd: number
+  difference: number
+  projectedDifference: number
+  reconciles: boolean
+  reconcilesAfterMissing: boolean
+}
+
+export interface StatementExtraTransaction {
+  id: string
+  date: string
+  type: 'income' | 'expense' | 'transfer' | 'payment'
+  amount: number
+  direction: StatementDirection
+  description: string
+}
+
+export interface StatementPreviewSummary {
+  totalLines: number
+  matchedCount: number
+  matchedTaxCount: number
+  missingCount: number
+  extraCount: number
+}
+
+export interface StatementPreview {
+  account: StatementPreviewAccount | null
+  accountStatus: 'matched' | 'not_found'
+  alreadyImported: boolean
+  balance: StatementPreviewBalance | null
+  lines: StatementPreviewLine[]
+  extraInYbank: StatementExtraTransaction[]
+  summary: StatementPreviewSummary
+}
+
+export interface StatementAcceptLine {
+  index: number
+  categoryId?: string | null
+  description?: string | null
+}
+
+export interface StatementApplyDecisions {
+  accountId?: string | null
+  acceptLines: StatementAcceptLine[]
+  recordCardStatement?: boolean
+}
+
+export interface StatementApplyResult {
+  importId: string
+  accountId: string
+  addedCount: number
+  transactionIds: string[]
+  balanceAfter: number
+}
+
+/** Column mapping saved for generic spreadsheet (XLSX/CSV) imports. */
+export interface SpreadsheetColumnMap {
+  headerRow: number
+  dateColumn: string
+  descriptionColumn: string
+  amountColumn?: string | null
+  debitColumn?: string | null
+  creditColumn?: string | null
+  referenceColumn?: string | null
+  dateFormat?: 'YYYY-MM-DD' | 'DD/MM/YYYY' | 'MM/DD/YYYY'
+}

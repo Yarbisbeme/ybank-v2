@@ -247,7 +247,7 @@ Supabase, para reusarlo en las apps móviles y en el Worker):
 
 | Fase | Qué entrega | Depende de |
 |---|---|---|
-| **A. Base + Excel/CSV genérico** | Estado normalizado, `statement_preview` / `statement_apply`, `statement_imports`, la pantalla de revisión y el lector genérico de hojas con mapeo. Ya sirve para cualquier banco que exporte. | — |
+| **A. Base + Excel/CSV genérico** | Estado normalizado, `statement_preview` / `statement_apply`, `statement_imports`, la pantalla de revisión y el lector genérico de hojas con mapeo. Ya sirve para cualquier banco que exporte. (**Backend en curso**: `20261204100000_statements_phase_a.sql`, `src/features/statements/core/types.ts`) | — |
 | **B. PDF de tarjetas: LAFISE y QIK** | Lectores con sus pruebas golden y el corte guardado en `card_statements`. | A |
 | **C. PDF con clave: APAP y BHD** | Campo "Clave del estado" al subir a mano, apertura en memoria y lectores de cuentas de ahorro. | A |
 | **D. Crear cuenta desde un estado** | Entrada en "Crear cuenta" y cuenta nueva con historial. | B o C |
@@ -256,18 +256,14 @@ Supabase, para reusarlo en las apps móviles y en el Worker):
 
 ## 9. Decisiones del dueño
 
-Ya decididas (2026-12-03):
+Ya decididas (2026-12-03 y 2026-12-04):
 - ✅ Excel: **ambos**, formato de banco y hoja propia con mapeo.
 - ✅ Saldo: **proponer movimientos**; no se ofrece un ajuste de saldo.
 - ✅ Bancos con muestra de estado: QIK, BHD, APAP, Scotiabank, LAFISE.
 - ✅ Clave: la escribe la persona, al subir el archivo o desde el aviso de la bandeja.
+- ✅ **Retención de `.eml` (2026-12-04):** no guardar correos de forma permanente; en Storage (`inbound-emails`) solo se conservan mientras estén pendientes en la bandeja y se eliminan al confirmarlos o descartarlos (plan Free de Supabase).
+- ✅ **Orden de fases (2026-12-04):** empezar por la **Fase A** (`A → B → C → D → E → F`).
 
 Pendientes:
-1. **Cuánto se guarda el correo de un estado.** ❓ Hoy no encontré ninguna regla que borre los `.eml`
-   del bucket `inbound-emails`: se quedan indefinidamente. Un estado es el correo más sensible que
-   llega. Recomendado: **borrar el `.eml` de un estado cuando se aplica, o a los 60 días si nadie lo
-   abre**, y que el aviso lo diga ("Disponible hasta el 2 feb").
-2. **Muestras que faltan:** el estado de Scotiabank descargado de la banca en línea, y archivos
+1. **Muestras que faltan:** el estado de Scotiabank descargado de la banca en línea, y archivos
    exportados en Excel/CSV de los bancos que lo permitan.
-3. **Orden de fases:** la recomendación es A → B → C → D → E → F. A entrega el Excel y la base
-   que todo lo demás reusa.
