@@ -133,7 +133,7 @@ test.describe.serial('Estados de cuenta Fase A (navegador Excel/CSV y revisión)
       mimeType: 'application/pdf',
       buffer: Buffer.from('%PDF-1.4\n%fake\n', 'utf8'),
     })
-    await expect(page.getByRole('alert')).toContainText(/PDF llegan en la siguiente fase/i)
+    await expect(page.getByRole('main').getByRole('alert')).toContainText(/PDF llegan en la siguiente fase/i)
     expect(previewCalled).toBe(false)
     await page.unroute('**/rest/v1/rpc/statement_preview')
 
@@ -193,7 +193,7 @@ test.describe.serial('Estados de cuenta Fase A (navegador Excel/CSV y revisión)
     })
 
     await page.getByRole('button', { name: 'Agregar 1 movimiento' }).click()
-    await expect(page.getByRole('alert')).toBeVisible()
+    await expect(page.getByRole('main').getByRole('alert')).toBeVisible()
     expect(await secondCheckbox.isChecked()).toBe(false)
     await expect(
       page.getByRole('button', { name: /Editar SUPERMERCADO NACIONAL LOPEZ DE VEGA/i }),
