@@ -40,6 +40,15 @@ Deno.serve(async (req) => {
             throw error
           }
         },
+        async listStaleRaw(qty) {
+          const { data, error } = await supabase.rpc('ingestion_list_stale_raw', { p_qty: qty })
+          if (error) throw error
+          return data ?? []
+        },
+        async markRawDeleted(emailIds) {
+          const { error } = await supabase.rpc('ingestion_mark_raw_deleted', { p_ids: emailIds })
+          if (error) throw error
+        },
       },
       ADAPTERS,
     )

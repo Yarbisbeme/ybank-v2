@@ -269,7 +269,7 @@ export type Database = {
           received_at: string
           sent_at: string | null
           status: string
-          storage_path: string
+          storage_path: string | null
           subject: string
           template_id: string | null
           trace: Json | null
@@ -293,7 +293,7 @@ export type Database = {
           received_at?: string
           sent_at?: string | null
           status?: string
-          storage_path: string
+          storage_path?: string | null
           subject?: string
           template_id?: string | null
           trace?: Json | null
@@ -317,7 +317,7 @@ export type Database = {
           received_at?: string
           sent_at?: string | null
           status?: string
-          storage_path?: string
+          storage_path?: string | null
           subject?: string
           template_id?: string | null
           trace?: Json | null

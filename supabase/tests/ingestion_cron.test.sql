@@ -4,9 +4,10 @@
 
 BEGIN;
 
--- Start from an empty queue: other local runs (e2e of the review screens) may have left messages.
+-- Start from an empty queue and no stale raw files left by other local runs.
 -- Undone by the ROLLBACK at the end, like everything else here.
 SELECT pgmq.purge_queue('inbound_emails');
+UPDATE public.inbound_emails SET storage_path = NULL WHERE status IN ('recorded', 'dismissed', 'ignored');
 
 CREATE FUNCTION pg_temp.eq(actual anyelement, expected anyelement, label text) RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
