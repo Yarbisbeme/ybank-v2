@@ -125,7 +125,8 @@ BEGIN
 END $$;
 
 -- E4. The user edits the third-party transfer by hand into a transfer to LAFISE: no tax; the
---     LAFISE email arriving later (five days, past a weekend) pairs with it, no new movement.
+--     LAFISE email arriving five days later (past a weekend) asks whether it is that transfer
+--     (more than a day apart: ingest_pairing_window W1), and confirming adds no movement.
 DO $$
 DECLARE v_tx uuid;
 BEGIN
@@ -139,8 +140,9 @@ END $$;
 RESET ROLE;
 SET LOCAL ROLE service_role;
 DO $$ BEGIN
-  PERFORM pg_temp.eq(pg_temp.received('e4', '700.00', '2026-12-16'), 'recorded', 'E4 arrival five days later: paired');
-  PERFORM pg_temp.eq((pg_temp.email('e4')).reason_code, 'paired_with_existing_movement', 'E4 paired, not added');
+  PERFORM pg_temp.eq(pg_temp.received('e4', '700.00', '2026-12-16'), 'needs_review', 'E4 arrival five days later: asks');
+  PERFORM pg_temp.eq((pg_temp.email('e4')).reason_code, 'own_transfer_to_confirm', 'E4 suggests that transfer');
+  PERFORM pg_temp.eq((pg_temp.email('e4')).reason_params->>'linked', 'true', 'E4 the transfer already reaches LAFISE');
   PERFORM pg_temp.eq(pg_temp.movements(), 3::bigint, 'E4 no second movement');
   PERFORM pg_temp.eq(pg_temp.bal('a5000000-0000-0000-0000-000000000002'), 8700::numeric, 'E4 LAFISE counted once');
 
@@ -156,8 +158,14 @@ RESET ROLE;
 SELECT set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a5","role":"authenticated"}', true);
 SET LOCAL ROLE authenticated;
 DO $$
-DECLARE v_tx uuid;
+DECLARE v_tx uuid; v_n bigint := pg_temp.movements(); v_lafise numeric := pg_temp.bal('a5000000-0000-0000-0000-000000000002');
 BEGIN
+  -- E4 (answer). "Sí, es mi transferencia": linked, no new movement, LAFISE counted once.
+  PERFORM public.confirm_own_transfer((pg_temp.email('e4')).id);
+  PERFORM pg_temp.eq((pg_temp.email('e4')).status, 'recorded', 'E4 confirmed');
+  PERFORM pg_temp.eq(pg_temp.movements(), v_n, 'E4 confirming adds no movement');
+  PERFORM pg_temp.eq(pg_temp.bal('a5000000-0000-0000-0000-000000000002'), v_lafise, 'E4 confirming does not move LAFISE');
+
   v_tx := public.confirm_inbound_email((pg_temp.email('e6a')).id,
     '{"type":"transfer","account_id":"a5000000-0000-0000-0000-000000000001","amount":300,"date":"2026-12-01"}');
   PERFORM pg_temp.eq((SELECT transfer_kind FROM public.transactions WHERE id = v_tx), 'third_party', 'E5 confirmed as third party');

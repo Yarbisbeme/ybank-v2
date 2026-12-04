@@ -1053,10 +1053,12 @@
       "question": "¿Es tu transferencia desde {source}?",
       "hintExisting": "Ya la anotamos como salida a terceros. Si confirmas, pasa a traspaso entre tus cuentas y recuperas el impuesto DGII.",
       "hintWaiting": "Se anotará un solo traspaso entre tus cuentas y resolveremos también el correo de salida que esperaba destino.",
+      "hintLinked": "Ya está anotada como traspaso de {source} a {destination}. Si confirmas, este correo queda como su llegada y ningún saldo cambia.",
       "yes": "Sí, es mi transferencia",
       "no": "No, es otro ingreso",
       "savedExisting": "Confirmado: pasó a traspaso propio y recuperaste el impuesto DGII.",
-      "savedWaiting": "Confirmado: un traspaso entre tus cuentas y ambos correos al día."
+      "savedWaiting": "Confirmado: un traspaso entre tus cuentas y ambos correos al día.",
+      "savedLinked": "Confirmado: el correo quedó unido a ese traspaso."
     },
     "destination": {
       "label": "Transferencia sin destino",

@@ -345,6 +345,19 @@ describe('ownTransferConfirmation & otherIncomePrefill (doc 06 §5.9 E2/E3)', ()
     })
   })
 
+  it('builds W1 confirmation when the transfer already reaches this account (linked)', () => {
+    expect(ownTransferConfirmation(row({ transactionId: 'tx-out', linked: true }), accounts)).toMatchObject({
+      sourceKind: 'linked_transfer',
+      transactionId: 'tx-out',
+      outgoingEmailId: null,
+      sentDate: '2026-11-28',
+    })
+  })
+
+  it('a linked suggestion without its transfer id is not a confirmation', () => {
+    expect(ownTransferConfirmation(row({ linked: true }), accounts)).toBeNull()
+  })
+
   it('returns null when reason_code does not match, accounts are inactive/same, or link id is missing', () => {
     expect(ownTransferConfirmation(row({ transactionId: 'tx-1' }, { reason_code: 'declined' }), accounts)).toBeNull()
     expect(ownTransferConfirmation(row({}), accounts)).toBeNull()

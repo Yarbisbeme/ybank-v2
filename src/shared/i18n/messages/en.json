@@ -1053,10 +1053,12 @@
       "question": "Is this your transfer from {source}?",
       "hintExisting": "We already recorded it as a third-party transfer. Confirming turns it into an own-account transfer and refunds the DGII tax.",
       "hintWaiting": "Records one transfer between your accounts and closes the outgoing email that was waiting in your inbox.",
+      "hintLinked": "It is already recorded as a transfer from {source} to {destination}. If you confirm, this email becomes its arrival and no balance changes.",
       "yes": "Yes, it's my transfer",
       "no": "No, it's another income",
       "savedExisting": "Confirmed: switched to own transfer and refunded the DGII tax.",
-      "savedWaiting": "Confirmed: one own transfer recorded and both emails resolved."
+      "savedWaiting": "Confirmed: one own transfer recorded and both emails resolved.",
+      "savedLinked": "Confirmed: the email is now linked to that transfer."
     },
     "destination": {
       "label": "Destination unknown",
