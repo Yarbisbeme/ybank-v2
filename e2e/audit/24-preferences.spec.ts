@@ -71,16 +71,9 @@ test.describe('Ajustes: lo que la pantalla promete se guarda', () => {
   test('tema oscuro: se aplica y se guarda en el perfil', async ({ page }) => {
     await signIn(page)
     await openTab(page, 'Apariencia')
-    // With "automático" the preview shows two frames (day and night), each with the same button.
-    const cycle = page.getByRole('button', { name: /Cambiar apariencia/ }).first()
-    // One press at a time, waiting for the screen to change (a view transition sits in between).
-    for (let i = 0; i < 3; i++) {
-      const label = (await cycle.getAttribute('aria-label')) ?? ''
-      if (label.includes('Tinta')) break
-      await cycle.click()
-      await expect(cycle).not.toHaveAttribute('aria-label', label)
-    }
-    await expect(cycle).toHaveAttribute('aria-label', /Tinta/)
+    const darkOption = page.getByRole('radio', { name: 'Tinta' })
+    await darkOption.click()
+    await expect(darkOption).toHaveAttribute('aria-checked', 'true')
     await expect(page.locator('html')).toHaveClass(/dark/)
     await expect.poll(() => profile('theme_preference')).toBe('dark')
   })

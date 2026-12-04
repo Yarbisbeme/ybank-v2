@@ -349,6 +349,7 @@
       "stepDone": "Done"
     },
     "appearance": {
+      "selectorLabel": "App theme",
       "modes": {
         "light": {
           "title": "Bone",
@@ -363,16 +364,6 @@
           "desc": "Switches between Bone and Ink following your device's setting."
         }
       },
-      "hint": "Tap the button inside the preview to switch",
-      "palette": "{name} color palette",
-      "swatches": {
-        "bone": "Bone",
-        "surface": "Surface",
-        "ink": "Ink",
-        "ultramarine": "Ultramarine",
-        "lime": "Lime"
-      },
-      "cycle": "Change appearance (current: {mode})",
       "goalMet": "Goal met",
       "day": "Day",
       "night": "Night"
@@ -491,7 +482,8 @@
     "emptyRegisteredBody": "Add your bank account, card or cash to start.",
     "design": "Design card",
     "designNew": "Design new card",
-    "new": "New"
+    "new": "New",
+    "importStatement": "Import statement"
   },
   "accounts": {
     "archived": {
@@ -693,7 +685,11 @@
       "own_account_to_confirm": "The transfer to \"{nickname}\" seems to go to one of your accounts: confirm it",
       "own_transfer_not_pending": "This email is no longer waiting for this confirmation",
       "own_transfer_changed": "That transfer changed since the email arrived: review it manually",
-      "exchange_rate_unavailable": "There's no exchange rate: enter the one on the receipt"
+      "exchange_rate_unavailable": "There's no exchange rate: enter the one on the receipt",
+      "statement_invalid": "The statement or spreadsheet data isn't valid",
+      "statement_currency_mismatch": "The file is in {statementCurrency} but the chosen account is in {accountCurrency}",
+      "statement_line_not_found": "Line {index} doesn't exist in this statement",
+      "category_not_found": "The selected category isn't valid"
     },
     "auth": {
       "invalid_credentials": "Wrong email or password",
@@ -908,6 +904,7 @@
     "thisMonth": "This month",
     "lastMonth": "Last month",
     "noResults": "No results",
+    "selectOption": "Select...",
     "openOptions": "Open options",
     "closeOptions": "Close options",
     "pickDate": "Pick a date",
@@ -1062,10 +1059,12 @@
       "question": "Is this your transfer from {source}?",
       "hintExisting": "We already recorded it as a third-party transfer. Confirming turns it into an own-account transfer and refunds the DGII tax.",
       "hintWaiting": "Records one transfer between your accounts and closes the outgoing email that was waiting in your inbox.",
+      "hintLinked": "It is already recorded as a transfer from {source} to {destination}. If you confirm, this email becomes its arrival and no balance changes.",
       "yes": "Yes, it's my transfer",
       "no": "No, it's another income",
       "savedExisting": "Confirmed: switched to own transfer and refunded the DGII tax.",
-      "savedWaiting": "Confirmed: one own transfer recorded and both emails resolved."
+      "savedWaiting": "Confirmed: one own transfer recorded and both emails resolved.",
+      "savedLinked": "Confirmed: the email is now linked to that transfer."
     },
     "destination": {
       "label": "Destination unknown",
@@ -1205,6 +1204,103 @@
       "noItemsBody": "This transaction has no receipt breakdown.",
       "item": "Item",
       "noCategory": "No category"
+    }
+  },
+  "statements": {
+    "backToAccounts": "Back to Accounts",
+    "title": "Import statement",
+    "privacyNote": "The file is read in your browser and never uploaded to the server.",
+    "changeAccount": "Change account",
+    "lastImport": "Last import from {from} to {to} ({count, plural, one {# added} other {# added}})",
+    "noPriorImports": "{type} at {bank}, no previous imports",
+    "noBankName": "Your account",
+    "noAccountsTitle": "Create an account first",
+    "noAccountsBody": "You need at least one active account or card to compare a file against.",
+    "createAccount": "Create account",
+    "steps": {
+      "chooseFileTitle": "1. Choose your Excel or CSV file",
+      "chooseFileBody": "Supports bank exports or your own spreadsheets (.xlsx, .xls, .csv).",
+      "selectFile": "Select file",
+      "reading": "Reading file...",
+      "mapColumnsTitle": "2. Confirm the columns",
+      "mapSummary": "{fileName} — headers on row {row}, {count, plural, one {# valid movement} other {# valid movements}}",
+      "sheetPicker": "Workbook sheet",
+      "dateColumn": "Date column",
+      "descriptionColumn": "Description column",
+      "amountMode": "How amounts are formatted",
+      "singleAmountMode": "Single column",
+      "splitAmountMode": "Debit and Credit",
+      "amountColumn": "Amount column",
+      "debitColumn": "Debit column (outflows)",
+      "creditColumn": "Credit column (inflows)",
+      "referenceColumn": "Reference (optional)",
+      "noColumn": "None",
+      "dateFormat": "Date format",
+      "dateFormatDDMMYYYY": "DD/MM/YYYY (Day/Month/Year)",
+      "dateFormatYYYYMMDD": "YYYY-MM-DD",
+      "dateFormatMMDDYYYY": "MM/DD/YYYY (Month/Day/Year)",
+      "skippedWarning": "{count, plural, one {# row couldn't be read and will be skipped} other {# rows couldn't be read and will be skipped}}",
+      "showSkipped": "Show skipped rows",
+      "hideSkipped": "Hide details",
+      "skippedRowDetail": "Row {row} — date \"{date}\" in \"{description}\"",
+      "skippedReasonDate": "invalid date",
+      "skippedReasonAmount": "missing or zero amount",
+      "previewHeading": "Preview of first {count} rows",
+      "colDate": "Date",
+      "colDescription": "Description",
+      "colAmount": "Amount ({currency})",
+      "noValidRowsTitle": "No valid movements found",
+      "noValidRowsBody": "Check that the date and amount columns match the data in your file.",
+      "chooseAnotherFile": "Choose another file",
+      "compareAction": "Compare with YBank",
+      "comparing": "Comparing..."
+    },
+    "review": {
+      "autoMapped": "Columns applied automatically from a previous match.",
+      "adjustColumns": "Adjust columns",
+      "alreadyImported": "This period ({period}) was already imported. Previously recorded movements won't be duplicated.",
+      "headlineReconciles": "Balances match",
+      "headlineMissing": "{count, plural, one {# movement missing} other {# movements missing}}",
+      "headlineUpToDateNoBalance": "Everything in this sheet is already in YBank",
+      "headlineMismatchNoMissing": "No missing movements",
+      "subtitleReconciles": "Your closing balance matches the statement ({balance}).",
+      "subtitleNoBalance": "This sheet doesn't include a closing balance; only movements are compared.",
+      "subtitleDifferenceReconciles": "Closing difference of {difference}. Adding the missing ones balances it.",
+      "subtitleDifferenceRemains": "Closing difference of {difference}. After adding selected lines it would be {projected}.",
+      "statementClosing": "Statement:",
+      "ybankClosing": "YBank:",
+      "missingSection": "Missing in YBank ({count})",
+      "selectAll": "Select all",
+      "clearSelection": "Clear selection",
+      "includeLine": "Include {description}",
+      "noCategory": "No category",
+      "editLineLabel": "Edit {description}",
+      "lineDescription": "Description",
+      "lineCategory": "Category",
+      "extraSection": "In YBank but not in this file ({count})",
+      "extraHint": "Notice only, never deleted",
+      "matchedSection": "Already recorded in YBank ({count})",
+      "showMatched": "Show details",
+      "hideMatched": "Hide details",
+      "dgiiIncluded": "DGII tax included in transfer",
+      "changeFile": "Change file",
+      "applyAction": "{count, plural, one {Add # movement} other {Add # movements}}",
+      "applying": "Adding...",
+      "noChangesApply": "Back to Accounts"
+    },
+    "confirm": {
+      "badge": "Import applied",
+      "title": "{count, plural, one {Added # movement to {account}} other {Added # movements to {account}}}",
+      "balanceLabel": "Balance at end of period in YBank",
+      "backToAccounts": "Back to Accounts",
+      "importAnother": "Import another file"
+    },
+    "errors": {
+      "pdfNotSupportedYet": "PDF statements arrive in the next phase; for now you can import Excel (.xlsx, .xls) or CSV spreadsheets.",
+      "unsupportedFormat": "Unsupported format. Pick a .xlsx, .xls, or .csv file.",
+      "unreadableFile": "We couldn't open that file. Make sure it isn't corrupted or password-protected.",
+      "emptyFile": "The sheet is empty or has no data rows.",
+      "accountNotFound": "We couldn't find that active account in YBank. Choose the account above to compare."
     }
   }
 }

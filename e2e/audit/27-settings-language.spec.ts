@@ -26,7 +26,11 @@ test.describe.serial('Ajustes y buscador en inglés', () => {
     await expect(page.getByText('Combined net worth on Home')).toBeVisible()
 
     await page.getByRole('tab', { name: 'Appearance' }).click()
-    await expect(page.getByText('Tap the button inside the preview to switch')).toBeVisible()
+    const themeGroup = page.getByRole('radiogroup', { name: 'App theme' })
+    await expect(themeGroup).toBeVisible()
+    await expect(themeGroup.getByRole('radio', { name: 'Bone' })).toBeVisible()
+    await expect(themeGroup.getByRole('radio', { name: 'Ink' })).toBeVisible()
+    await expect(themeGroup.getByRole('radio', { name: 'Automatic' })).toBeVisible()
 
     await page.getByRole('tab', { name: 'Goals' }).click()
     await expect(page.getByText('Monthly savings goal')).toBeVisible()

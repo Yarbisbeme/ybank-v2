@@ -15,6 +15,7 @@ export interface SheetProps {
   onClose: () => void;
   title?: string;
   description?: string;
+  'aria-label'?: string;
   size?: SheetSize;
   side?: SheetSide;
   initialFocusRef?: React.RefObject<HTMLElement | null>;
@@ -32,6 +33,8 @@ const SIZE_CLASSES: Record<SheetSize, string> = {
 
 /** Open sheets, oldest first: the last one is on top and owns the keyboard. */
 const openSheets: symbol[] = [];
+/** Body overflow before the first sheet locked scrolling; restored only when the last sheet closes. */
+let savedBodyOverflow: string | null = null;
 
 const FOCUSABLE_SELECTOR = [
   'a[href]',
@@ -51,6 +54,7 @@ export function Sheet({
   onClose,
   title,
   description,
+  'aria-label': ariaLabel,
   size = 'md',
   side = 'center',
   initialFocusRef,
@@ -75,8 +79,6 @@ export function Sheet({
     }
 
     const previousFocus = document.activeElement as HTMLElement | null;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
 
     const focusTarget =
       initialFocusRef?.current ??
@@ -85,7 +87,6 @@ export function Sheet({
     focusTarget?.focus();
 
     return () => {
-      document.body.style.overflow = previousOverflow;
       previousFocus?.focus();
     };
   }, [open, initialFocusRef]);
@@ -98,6 +99,10 @@ export function Sheet({
     // A sheet can open over another (the bank email over the Buzón): only the top one answers
     // Escape and traps Tab, so Escape closes one sheet at a time and focus stays in the top one.
     const token = Symbol('sheet');
+    if (openSheets.length === 0) {
+      savedBodyOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+    }
     openSheets.push(token);
 
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -140,6 +145,10 @@ export function Sheet({
       document.removeEventListener('keydown', handleKeyDown);
       const at = openSheets.indexOf(token);
       if (at !== -1) openSheets.splice(at, 1);
+      if (openSheets.length === 0) {
+        document.body.style.overflow = savedBodyOverflow ?? '';
+        savedBodyOverflow = null;
+      }
     };
   }, [open]);
 
@@ -179,6 +188,7 @@ export function Sheet({
         role="dialog"
         aria-modal="true"
         aria-labelledby={title ? titleId : undefined}
+        aria-label={!title ? ariaLabel : undefined}
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
         className={cn(

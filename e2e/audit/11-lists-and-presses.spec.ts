@@ -151,8 +151,10 @@ test.describe('Listas: solo se mueven cuando su contenido cambia por algo que hi
 
     await page.getByText('Lista gasto', { exact: true }).first().click()
     await page.getByRole('button', { name: /eliminar movimiento/i }).click()
-    const dialog = page.getByRole('dialog', { name: /eliminar movimiento/i })
-    await dialog.getByRole('button', { name: /^eliminar$/i }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(1)
+    const confirm = page.getByRole('group', { name: /eliminar movimiento/i })
+    await expect(confirm).toBeVisible()
+    await confirm.getByRole('button', { name: /^eliminar$/i }).click()
 
     await expectBalance('Nómina', before + 100)
     await expect(page.getByText('Lista gasto')).toHaveCount(0)

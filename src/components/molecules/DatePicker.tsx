@@ -19,11 +19,14 @@ import { INTL_LOCALE } from '@/shared/i18n/catalogs';
 import { shortDate } from '@/shared/i18n/format';
 import type { Locale } from '@/shared/i18n/locales';
 import { cn } from '@/lib/utils';
+import { getFocusableElements, getNextTrappedFocusIndex } from '@/lib/focus-trap';
 import { IconButton } from '@/components/atoms';
 import {
   formatLocalDate,
   getCalendarPresets,
+  moveCalendarDate,
   parseLocalDate,
+  resolvePopoverAlign,
 } from './date-picker';
 
 export interface DateRangeValue {
@@ -67,11 +70,15 @@ export function DatePicker({
 }: DatePickerProps) {
   const dialogId = useId();
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   const tc = useTranslations('common');
   const locale = useLocale() as Locale;
   const placeholder = placeholderProp ?? tc('pickDate');
   const [isOpen, setIsOpen] = useState(false);
+  const [align, setAlign] = useState<'left' | 'right'>('left');
+  const [focusedDate, setFocusedDate] = useState<string>(() => formatLocalDate(new Date()));
   const [viewMonth, setViewMonth] = useState<Date>(() => {
     const initial =
       mode === 'single'
@@ -84,12 +91,28 @@ export function DatePicker({
     return initial ?? new Date();
   });
 
+  const focusCalendarDay = (iso: string) => {
+    requestAnimationFrame(() => {
+      const target =
+        dialogRef.current?.querySelector<HTMLButtonElement>(`button[data-date="${iso}"]:not(:disabled)`) ??
+        dialogRef.current?.querySelector<HTMLButtonElement>('button[data-date]:not(:disabled)');
+      target?.focus();
+    });
+  };
+
+  const closePicker = (restoreFocus: boolean) => {
+    setIsOpen(false);
+    if (restoreFocus) {
+      requestAnimationFrame(() => triggerRef.current?.focus());
+    }
+  };
+
   useEffect(() => {
     if (!isOpen) {
       return;
     }
 
-    const handleOutside = (event: MouseEvent) => {
+    const handleOutside = (event: PointerEvent) => {
       if (
         wrapperRef.current &&
         !wrapperRef.current.contains(event.target as Node)
@@ -98,17 +121,39 @@ export function DatePicker({
       }
     };
 
-    const handleEscape = (event: KeyboardEvent) => {
+    const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        event.preventDefault();
         setIsOpen(false);
+        requestAnimationFrame(() => triggerRef.current?.focus());
+        return;
+      }
+
+      if (event.key === 'Tab' && dialogRef.current) {
+        const focusables = getFocusableElements(dialogRef.current);
+        if (focusables.length === 0) {
+          event.preventDefault();
+          return;
+        }
+        const active = document.activeElement as HTMLElement | null;
+        const currentIndex = active ? focusables.indexOf(active) : -1;
+        const nextIndex = getNextTrappedFocusIndex(
+          focusables.length,
+          currentIndex,
+          event.shiftKey,
+        );
+        if (nextIndex !== -1) {
+          event.preventDefault();
+          focusables[nextIndex]?.focus();
+        }
       }
     };
 
-    document.addEventListener('mousedown', handleOutside);
-    document.addEventListener('keydown', handleEscape);
+    document.addEventListener('pointerdown', handleOutside);
+    document.addEventListener('keydown', handleKeyDown);
     return () => {
-      document.removeEventListener('mousedown', handleOutside);
-      document.removeEventListener('keydown', handleEscape);
+      document.removeEventListener('pointerdown', handleOutside);
+      document.removeEventListener('keydown', handleKeyDown);
     };
   }, [isOpen]);
 
@@ -125,9 +170,29 @@ export function DatePicker({
           : startDate
             ? parseLocalDate(startDate)
             : null;
-      setViewMonth(anchor ?? new Date());
+      const targetMonth = anchor ?? new Date();
+      const targetFocus = formatLocalDate(anchor ?? new Date());
+      setViewMonth(targetMonth);
+      setFocusedDate(targetFocus);
+
+      if (typeof window !== 'undefined' && triggerRef.current) {
+        const rect = triggerRef.current.getBoundingClientRect();
+        const popoverWidth = window.innerWidth >= 640 ? 416 : 288;
+        setAlign(
+          resolvePopoverAlign({
+            triggerLeft: rect.left,
+            triggerRight: rect.right,
+            viewportWidth: window.innerWidth,
+            popoverWidth,
+          }),
+        );
+      }
+
+      setIsOpen(true);
+      focusCalendarDay(targetFocus);
+      return;
     }
-    setIsOpen((prev) => !prev);
+    closePicker(true);
   };
 
   const today = new Date();
@@ -156,14 +221,14 @@ export function DatePicker({
     } else {
       onChange?.(start);
     }
-    setIsOpen(false);
+    closePicker(true);
   };
 
   const handleDaySelect = (day: Date) => {
     const dayStr = formatLocalDate(day);
     if (mode === 'single') {
       onChange?.(dayStr);
-      setIsOpen(false);
+      closePicker(true);
       return;
     }
 
@@ -177,14 +242,32 @@ export function DatePicker({
       onRangeChange?.({ startDate: dayStr, endDate: null });
     } else {
       onRangeChange?.({ startDate, endDate: dayStr });
-      setIsOpen(false);
+      closePicker(true);
     }
+  };
+
+  const handleDayKeyDown = (day: Date, event: React.KeyboardEvent<HTMLButtonElement>) => {
+    const nextDate = moveCalendarDate(day, event.key);
+    if (!nextDate) {
+      return;
+    }
+    event.preventDefault();
+    const nextIso = formatLocalDate(nextDate);
+    if (!isSameMonth(nextDate, viewMonth)) {
+      setViewMonth(nextDate);
+    }
+    setFocusedDate(nextIso);
+    focusCalendarDay(nextIso);
   };
 
   const days = eachDayOfInterval({
     start: startOfWeek(startOfMonth(viewMonth), { weekStartsOn: 1 }),
     end: endOfWeek(endOfMonth(viewMonth), { weekStartsOn: 1 }),
   });
+  const hasFocusedDayInView = days.some(
+    (day) => isSameMonth(day, viewMonth) && formatLocalDate(day) === focusedDate,
+  );
+  const firstInMonthIso = formatLocalDate(startOfMonth(viewMonth));
 
   const formatDisplayDate = (iso: string) => shortDate(iso, locale, { withYear: true });
 
@@ -210,6 +293,7 @@ export function DatePicker({
   return (
     <div ref={wrapperRef} className={cn('relative inline-block w-full', className)}>
       <button
+        ref={triggerRef}
         id={id}
         type="button"
         disabled={disabled}
@@ -220,7 +304,7 @@ export function DatePicker({
         onClick={toggleOpen}
         className={cn(
           'flex h-10 w-full items-center justify-between gap-2 rounded-control border border-line-strong bg-surface px-3 body transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
-          hasValue ? 'text-ink' : 'text-ink-3',
+          hasValue ? 'text-ink' : 'text-ink-2',
           disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:border-ink-2',
         )}
       >
@@ -230,10 +314,14 @@ export function DatePicker({
 
       {isOpen ? (
         <div
+          ref={dialogRef}
           id={dialogId}
           role="dialog"
           aria-label={tc('datePicker')}
-          className="absolute left-0 top-full mt-1.5 flex flex-col sm:flex-row rounded-panel border border-line-strong bg-surface-raised shadow-overlay z-dropdown overflow-hidden"
+          className={cn(
+            'absolute top-full mt-1.5 flex flex-col sm:flex-row max-w-[calc(100vw-2rem)] rounded-panel border border-line-strong bg-surface-raised shadow-overlay z-dropdown overflow-hidden',
+            align === 'right' ? 'right-0' : 'left-0',
+          )}
         >
           <div className="flex flex-row sm:flex-col gap-1 border-b sm:border-b-0 sm:border-r border-line bg-surface-sunk p-2 sm:w-32 overflow-x-auto">
             <PresetButton
@@ -282,13 +370,17 @@ export function DatePicker({
             ) : null}
           </div>
 
-          <div className="p-3.5 w-72 bg-surface-raised">
+          <div className="p-3.5 w-full max-w-72 sm:w-72 bg-surface-raised">
             <div className="flex items-center justify-between mb-3">
               <IconButton
                 size="sm"
                 variant="ghost"
                 aria-label={tc('prevMonth')}
-                onClick={() => setViewMonth((m) => subMonths(m, 1))}
+                onClick={() => {
+                  const prev = subMonths(viewMonth, 1);
+                  setViewMonth(prev);
+                  setFocusedDate(formatLocalDate(startOfMonth(prev)));
+                }}
               >
                 <ChevronLeft size={16} strokeWidth={2} />
               </IconButton>
@@ -297,7 +389,11 @@ export function DatePicker({
                 size="sm"
                 variant="ghost"
                 aria-label={tc('nextMonth')}
-                onClick={() => setViewMonth((m) => addMonths(m, 1))}
+                onClick={() => {
+                  const next = addMonths(viewMonth, 1);
+                  setViewMonth(next);
+                  setFocusedDate(formatLocalDate(startOfMonth(next)));
+                }}
               >
                 <ChevronRight size={16} strokeWidth={2} />
               </IconButton>
@@ -319,6 +415,9 @@ export function DatePicker({
                 const dayStr = formatLocalDate(day);
                 const inMonth = isSameMonth(day, viewMonth);
                 const isToday = isSameDay(day, today);
+                const isFocusableDay =
+                  inMonth &&
+                  (hasFocusedDayInView ? dayStr === focusedDate : dayStr === firstInMonthIso);
 
                 const isSelectedSingle = mode === 'single' && value === dayStr;
                 const isSelectedStart = mode === 'range' && startDate === dayStr;
@@ -336,10 +435,13 @@ export function DatePicker({
                   <button
                     key={dayStr}
                     type="button"
+                    data-date={dayStr}
                     disabled={!inMonth}
+                    tabIndex={isFocusableDay ? 0 : -1}
                     aria-label={new Intl.DateTimeFormat(INTL_LOCALE[locale], { day: 'numeric', month: 'long', year: 'numeric' }).format(day)}
                     aria-pressed={isSelected}
                     onClick={() => handleDaySelect(day)}
+                    onKeyDown={(event) => handleDayKeyDown(day, event)}
                     className={cn(
                       'h-8 flex items-center justify-center small tabular-nums transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-1',
                       !inMonth && 'text-ink-3 cursor-not-allowed',

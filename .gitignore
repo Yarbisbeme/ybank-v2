@@ -61,3 +61,5 @@ next-env.d.ts
 
 # n8n workflow export: contains OAuth credentials, never commit
 /docs/Gastibiris.json
+/.agents/
+/.claude/

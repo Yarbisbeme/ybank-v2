@@ -349,6 +349,7 @@
       "stepDone": "Hecho"
     },
     "appearance": {
+      "selectorLabel": "Tema de la aplicación",
       "modes": {
         "light": {
           "title": "Hueso",
@@ -363,16 +364,6 @@
           "desc": "Cambia solo entre Hueso y Tinta siguiendo la configuración de tu equipo."
         }
       },
-      "hint": "Toca el botón dentro de la vista previa para cambiar",
-      "palette": "Paleta de colores {name}",
-      "swatches": {
-        "bone": "Hueso",
-        "surface": "Superficie",
-        "ink": "Tinta",
-        "ultramarine": "Ultramar",
-        "lime": "Lima"
-      },
-      "cycle": "Cambiar apariencia (actual: {mode})",
       "goalMet": "Meta cumplida",
       "day": "Día",
       "night": "Noche"
@@ -491,7 +482,8 @@
     "emptyRegisteredBody": "Agrega tu cuenta bancaria, tarjeta o efectivo para empezar.",
     "design": "Diseñar tarjeta",
     "designNew": "Diseñar nueva tarjeta",
-    "new": "Nueva"
+    "new": "Nueva",
+    "importStatement": "Importar estado"
   },
   "accounts": {
     "archived": {
@@ -693,7 +685,11 @@
       "own_account_to_confirm": "La transferencia a \"{nickname}\" parece ir a una cuenta tuya: confírmala",
       "own_transfer_not_pending": "Este correo ya no espera esta confirmación",
       "own_transfer_changed": "Esa transferencia cambió desde que llegó el correo: revísala a mano",
-      "exchange_rate_unavailable": "No hay tasa de cambio: escribe la del comprobante"
+      "exchange_rate_unavailable": "No hay tasa de cambio: escribe la del comprobante",
+      "statement_invalid": "Los datos del archivo o estado de cuenta no son válidos",
+      "statement_currency_mismatch": "El archivo está en {statementCurrency} pero la cuenta seleccionada está en {accountCurrency}",
+      "statement_line_not_found": "La línea {index} no existe en este estado de cuenta",
+      "category_not_found": "La categoría elegida no es válida"
     },
     "auth": {
       "invalid_credentials": "Credenciales incorrectas",
@@ -908,6 +904,7 @@
     "thisMonth": "Este mes",
     "lastMonth": "Mes pasado",
     "noResults": "Sin resultados",
+    "selectOption": "Seleccionar...",
     "openOptions": "Abrir opciones",
     "closeOptions": "Cerrar opciones",
     "pickDate": "Elegir fecha",
@@ -1062,10 +1059,12 @@
       "question": "¿Es tu transferencia desde {source}?",
       "hintExisting": "Ya la anotamos como salida a terceros. Si confirmas, pasa a traspaso entre tus cuentas y recuperas el impuesto DGII.",
       "hintWaiting": "Se anotará un solo traspaso entre tus cuentas y resolveremos también el correo de salida que esperaba destino.",
+      "hintLinked": "Ya está anotada como traspaso de {source} a {destination}. Si confirmas, este correo queda como su llegada y ningún saldo cambia.",
       "yes": "Sí, es mi transferencia",
       "no": "No, es otro ingreso",
       "savedExisting": "Confirmado: pasó a traspaso propio y recuperaste el impuesto DGII.",
-      "savedWaiting": "Confirmado: un traspaso entre tus cuentas y ambos correos al día."
+      "savedWaiting": "Confirmado: un traspaso entre tus cuentas y ambos correos al día.",
+      "savedLinked": "Confirmado: el correo quedó unido a ese traspaso."
     },
     "destination": {
       "label": "Transferencia sin destino",
@@ -1205,6 +1204,103 @@
       "noItemsBody": "Este movimiento no tiene desglose por recibo.",
       "item": "Ítem",
       "noCategory": "Sin categoría"
+    }
+  },
+  "statements": {
+    "backToAccounts": "Volver a Cuentas",
+    "title": "Importar estado",
+    "privacyNote": "El archivo se lee en tu navegador y nunca se sube al servidor.",
+    "changeAccount": "Cambiar cuenta",
+    "lastImport": "Última importación del {from} al {to} ({count, plural, one {# agregado} other {# agregados}})",
+    "noPriorImports": "{type} en {bank}, sin importaciones previas",
+    "noBankName": "Tu cuenta",
+    "noAccountsTitle": "Primero crea una cuenta",
+    "noAccountsBody": "Necesitas al menos una cuenta o tarjeta activa para comparar un archivo.",
+    "createAccount": "Crear cuenta",
+    "steps": {
+      "chooseFileTitle": "1. Elige tu archivo Excel o CSV",
+      "chooseFileBody": "Acepta exportaciones de banca en línea u hojas propias (.xlsx, .xls, .csv).",
+      "selectFile": "Seleccionar archivo",
+      "reading": "Leyendo archivo...",
+      "mapColumnsTitle": "2. Confirma las columnas",
+      "mapSummary": "{fileName} — encabezados en fila {row}, {count, plural, one {# movimiento válido} other {# movimientos válidos}}",
+      "sheetPicker": "Hoja del libro",
+      "dateColumn": "Columna de fecha",
+      "descriptionColumn": "Columna de descripción",
+      "amountMode": "Cómo vienen los montos",
+      "singleAmountMode": "Una columna",
+      "splitAmountMode": "Débito y Crédito",
+      "amountColumn": "Columna de monto",
+      "debitColumn": "Columna de débito (salidas)",
+      "creditColumn": "Columna de crédito (entradas)",
+      "referenceColumn": "Referencia (opcional)",
+      "noColumn": "Sin columna",
+      "dateFormat": "Formato de fecha",
+      "dateFormatDDMMYYYY": "DD/MM/YYYY (Día/Mes/Año)",
+      "dateFormatYYYYMMDD": "YYYY-MM-DD",
+      "dateFormatMMDDYYYY": "MM/DD/YYYY (Mes/Día/Año)",
+      "skippedWarning": "{count, plural, one {# fila no se pudo leer y se omitirá} other {# filas no se pudieron leer y se omitirán}}",
+      "showSkipped": "Ver filas omitidas",
+      "hideSkipped": "Ocultar detalle",
+      "skippedRowDetail": "Fila {row} — fecha \"{date}\" en \"{description}\"",
+      "skippedReasonDate": "fecha inválida",
+      "skippedReasonAmount": "monto faltante o en cero",
+      "previewHeading": "Vista previa de las primeras {count} filas",
+      "colDate": "Fecha",
+      "colDescription": "Descripción",
+      "colAmount": "Monto ({currency})",
+      "noValidRowsTitle": "No encontramos movimientos válidos",
+      "noValidRowsBody": "Revisa que las columnas de fecha y monto correspondan a los datos de tu archivo.",
+      "chooseAnotherFile": "Elegir otro archivo",
+      "compareAction": "Comparar con YBank",
+      "comparing": "Comparando..."
+    },
+    "review": {
+      "autoMapped": "Columnas aplicadas automáticamente por coincidencia previa.",
+      "adjustColumns": "Ajustar columnas",
+      "alreadyImported": "Este periodo ({period}) ya se había importado. Los movimientos ya registrados no se duplicarán.",
+      "headlineReconciles": "Cuadra",
+      "headlineMissing": "{count, plural, one {Falta # movimiento} other {Faltan # movimientos}}",
+      "headlineUpToDateNoBalance": "Todo lo de esta hoja ya está en YBank",
+      "headlineMismatchNoMissing": "Sin movimientos faltantes",
+      "subtitleReconciles": "Tu saldo al cierre coincide con el estado ({balance}).",
+      "subtitleNoBalance": "Esta hoja no incluye saldo final; solo comparamos movimientos.",
+      "subtitleDifferenceReconciles": "Diferencia al cierre de {difference}. Al agregar los que faltan queda cuadrado.",
+      "subtitleDifferenceRemains": "Diferencia al cierre de {difference}. Tras agregar los marcados quedaría en {projected}.",
+      "statementClosing": "Estado:",
+      "ybankClosing": "YBank:",
+      "missingSection": "Faltan en YBank ({count})",
+      "selectAll": "Seleccionar todos",
+      "clearSelection": "Quitar selección",
+      "includeLine": "Incluir {description}",
+      "noCategory": "Sin categoría",
+      "editLineLabel": "Editar {description}",
+      "lineDescription": "Descripción",
+      "lineCategory": "Categoría",
+      "extraSection": "En YBank pero no en este archivo ({count})",
+      "extraHint": "Solo aviso, nunca se borran",
+      "matchedSection": "Ya registrados en YBank ({count})",
+      "showMatched": "Mostrar detalle",
+      "hideMatched": "Ocultar detalle",
+      "dgiiIncluded": "Impuesto DGII incluido en transferencia",
+      "changeFile": "Cambiar archivo",
+      "applyAction": "{count, plural, one {Agregar # movimiento} other {Agregar # movimientos}}",
+      "applying": "Agregando...",
+      "noChangesApply": "Volver a Cuentas"
+    },
+    "confirm": {
+      "badge": "Importación aplicada",
+      "title": "{count, plural, one {Se agregó # movimiento a {account}} other {Se agregaron # movimientos a {account}}}",
+      "balanceLabel": "Saldo al final del periodo en YBank",
+      "backToAccounts": "Volver a Cuentas",
+      "importAnother": "Importar otro archivo"
+    },
+    "errors": {
+      "pdfNotSupportedYet": "Los estados en PDF llegan en la siguiente fase; por ahora puedes importar hojas Excel (.xlsx, .xls) o CSV.",
+      "unsupportedFormat": "Formato no admitido. Elige un archivo .xlsx, .xls o .csv.",
+      "unreadableFile": "No pudimos abrir ese archivo. Comprueba que no esté dañado ni protegido con clave.",
+      "emptyFile": "La hoja está vacía o no contiene filas con datos.",
+      "accountNotFound": "No encontramos esa cuenta activa en YBank. Elige la cuenta arriba para comparar."
     }
   }
 }

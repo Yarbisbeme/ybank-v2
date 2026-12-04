@@ -118,7 +118,8 @@ test.describe.serial('Cuentas archivadas', () => {
     await openArchived(page)
     await card(page, id).click()
     await actions(page, id).getByRole('button', { name: 'Eliminar' }).click()
-    const confirm = page.getByRole('dialog', { name: `¿Eliminar ${EMPTY}?` })
+    await expect(page.getByRole('dialog')).toHaveCount(1)
+    const confirm = sheet(page).getByRole('group', { name: `¿Eliminar ${EMPTY}?` })
     await expect(confirm).toBeVisible()
     await confirm.getByRole('button', { name: 'Eliminar' }).click()
 
@@ -137,7 +138,8 @@ test.describe.serial('Cuentas archivadas', () => {
     sql(`insert into transactions (user_id, account_id, type, amount, description, date)
       values ('${userId}', '${id}', 'expense', 5, 'Llega antes de borrar QA', public.today_rd())`)
     await actions(page, id).getByRole('button', { name: 'Eliminar' }).click()
-    await page.getByRole('dialog', { name: `¿Eliminar ${RACE}?` }).getByRole('button', { name: 'Eliminar' }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(1)
+    await sheet(page).getByRole('group', { name: `¿Eliminar ${RACE}?` }).getByRole('button', { name: 'Eliminar' }).click()
 
     await expect(actions(page, id).getByRole('alert')).toContainText(/archívala en vez de eliminarla/)
     expect(Number(sql(`select count(*) from accounts where id = '${id}'`))).toBe(1)

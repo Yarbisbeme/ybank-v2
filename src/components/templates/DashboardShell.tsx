@@ -24,6 +24,7 @@ import {
   Sidebar,
   type SidebarUser,
 } from '@/components/organisms';
+import { NavCount } from '@/components/organisms/NavCount';
 import { DataVersionSync } from '@/components/providers/DataVersionSync';
 import InboxSheet from '@/components/Transactions/InboxSheet';
 import { InboxTriggerButton } from '@/components/Transactions/InboxTriggerButton';
@@ -210,7 +211,7 @@ export function DashboardShell({
   });
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-canvas text-ink font-sans">
+    <div className="flex h-dvh w-full overflow-hidden bg-canvas text-ink font-sans">
       <div className="hidden lg:flex h-full">
         <Sidebar
           user={user}
@@ -226,17 +227,18 @@ export function DashboardShell({
             <main
               className={
                 isSettings
-                  ? 'flex-1 overflow-y-auto overflow-x-hidden px-0 pt-0 pb-24 lg:pb-12 flex flex-col'
+                  ? 'flex-1 overflow-y-auto overflow-x-hidden px-0 pt-[env(safe-area-inset-top)] pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-12 flex flex-col'
                   : isAccounts
-                    ? 'flex-1 overflow-y-auto overflow-x-hidden px-5 md:px-6 lg:px-10 pt-0 md:pt-5 lg:pt-6 pb-24 lg:pb-12 flex flex-col'
-                    : 'flex-1 overflow-y-auto overflow-x-hidden px-5 md:px-6 lg:px-10 pt-3 md:pt-5 lg:pt-6 pb-24 lg:pb-12 flex flex-col'
+                    ? 'flex-1 overflow-y-auto overflow-x-hidden px-5 md:px-6 lg:px-10 pt-[env(safe-area-inset-top)] md:pt-5 lg:pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-12 flex flex-col'
+                    : 'flex-1 overflow-y-auto overflow-x-hidden px-5 md:px-6 lg:px-10 pt-[calc(0.75rem+env(safe-area-inset-top))] md:pt-5 lg:pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-12 flex flex-col'
               }
             >
+              <div className="relative flex flex-1 flex-col w-full">
               {!showTopHeader ? (
                 <div
                   className={
                     isSettings
-                      ? 'hidden md:flex lg:hidden fixed top-4 left-4 z-sticky'
+                      ? 'hidden md:flex lg:hidden absolute top-4 left-6 z-sticky'
                       : 'hidden md:flex lg:hidden mx-auto mb-3 w-full max-w-6xl items-center'
                   }
                 >
@@ -245,8 +247,13 @@ export function DashboardShell({
                     size="md"
                     aria-label={t('nav.openMenu')}
                     onClick={() => setIsDrawerOpen(true)}
+                    className="relative"
                   >
                     <Menu size={20} strokeWidth={2} />
+                    <NavCount
+                      count={pendingReviews.length}
+                      className="absolute -top-1.5 -right-1.5"
+                    />
                   </IconButton>
                 </div>
               ) : (
@@ -261,9 +268,13 @@ export function DashboardShell({
                     size="md"
                     aria-label={t('nav.openMenu')}
                     onClick={() => setIsDrawerOpen(true)}
-                    className="hidden md:inline-flex lg:hidden"
+                    className="hidden md:inline-flex lg:hidden relative"
                   >
                     <Menu size={20} strokeWidth={2} />
+                    <NavCount
+                      count={pendingReviews.length}
+                      className="absolute -top-1.5 -right-1.5"
+                    />
                   </IconButton>
 
                   <Link
@@ -409,6 +420,7 @@ export function DashboardShell({
             </footer>
           </div>
           </PageTransition>
+          </div>
         </main>
       </div>
 
@@ -423,6 +435,7 @@ export function DashboardShell({
         user={user}
         theme={isHydrated ? theme : undefined}
         onToggleTheme={isHydrated ? handleToggleTheme : undefined}
+        badges={navBadges}
       />
 
       <CommandPalette

@@ -1,4 +1,13 @@
-import { endOfMonth, startOfMonth, subDays, subMonths } from 'date-fns';
+import {
+  addDays,
+  addMonths,
+  endOfMonth,
+  endOfWeek,
+  startOfMonth,
+  startOfWeek,
+  subDays,
+  subMonths,
+} from 'date-fns';
 
 export interface CalendarPresets {
   today: string;
@@ -64,4 +73,51 @@ export function getCalendarPresets(today: Date): CalendarPresets {
     lastMonthStart: formatLocalDate(startOfMonth(previousMonth)),
     lastMonthEnd: formatLocalDate(endOfMonth(previousMonth)),
   };
+}
+
+/** Moves keyboard focus across the calendar grid without mutating the input date. */
+export function moveCalendarDate(date: Date, key: string): Date | null {
+  switch (key) {
+    case 'ArrowLeft':
+      return addDays(date, -1);
+    case 'ArrowRight':
+      return addDays(date, 1);
+    case 'ArrowUp':
+      return addDays(date, -7);
+    case 'ArrowDown':
+      return addDays(date, 7);
+    case 'Home':
+      return startOfWeek(date, { weekStartsOn: 1 });
+    case 'End':
+      return endOfWeek(date, { weekStartsOn: 1 });
+    case 'PageUp':
+      return subMonths(date, 1);
+    case 'PageDown':
+      return addMonths(date, 1);
+    default:
+      return null;
+  }
+}
+
+/** Picks left or right popover alignment so the calendar never clips off the viewport on mobile. */
+export function resolvePopoverAlign({
+  triggerLeft,
+  triggerRight,
+  viewportWidth,
+  popoverWidth,
+  margin = 16,
+}: {
+  triggerLeft: number;
+  triggerRight: number;
+  viewportWidth: number;
+  popoverWidth: number;
+  margin?: number;
+}): 'left' | 'right' {
+  if (triggerLeft + popoverWidth <= viewportWidth - margin) {
+    return 'left';
+  }
+  if (triggerRight - popoverWidth >= margin) {
+    return 'right';
+  }
+  return triggerRight >= viewportWidth - triggerLeft ? 'right' : 'left';
 }

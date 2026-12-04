@@ -80,7 +80,7 @@ export function NextPaymentBlock({ card, summary, secondaryCurrency }: NextPayme
     <button
       type="button"
       onClick={() => setSheet('statement')}
-      className="small text-action hover:underline cursor-pointer self-start focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+      className="small text-ink-2 underline underline-offset-2 decoration-line-strong hover:text-ink transition-colors cursor-pointer self-start rounded-chip focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
     >
       {t('next.recordStatement')}
     </button>
@@ -186,7 +186,7 @@ export function NextPaymentBlock({ card, summary, secondaryCurrency }: NextPayme
                     type="button"
                     onClick={() => setSheet('statement')}
                     aria-label={t('next.noteMinimumIn', { currency: s.currency })}
-                    className="text-action hover:underline cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+                    className="text-ink-2 underline underline-offset-2 decoration-line-strong hover:text-ink transition-colors cursor-pointer rounded-chip focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
                   >
                     {t('next.note')}
                   </button>

@@ -2,6 +2,7 @@
 
 :root,
 [data-theme="light"] {
+  color-scheme: light;
   /* Surfaces */
   --canvas: #f4f3ef;
   --surface: #ffffff;
@@ -58,6 +59,7 @@
 
 [data-theme="dark"],
 .dark {
+  color-scheme: dark;
   --canvas: #0e0e10;
   --surface: #17171a;
   --surface-raised: #202024;
@@ -317,6 +319,7 @@
   display: inline-block;
   flex-shrink: 0;
   overflow: visible;
+  shape-rendering: geometricPrecision;
 }
 
 .y2-ymark path {
@@ -642,12 +645,6 @@
   outline: none;
 }
 
-.y2-stack:focus-visible .stage {
-  outline: 2px solid var(--action);
-  outline-offset: 4px;
-  border-radius: var(--radius-panel);
-}
-
 .y2-stack .stage {
   position: relative;
   touch-action: pan-y;
@@ -707,6 +704,11 @@
   background: var(--surface);
   transition: background-color 150ms, color 150ms;
   cursor: pointer;
+}
+
+.y2-stack .foot button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
 }
 
 .y2-stack .foot button:hover:not(:disabled) {

@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import esMessages from '@/shared/i18n/messages/es.json';
+import enMessages from '@/shared/i18n/messages/en.json';
 import {
   filterSelectOptions,
   getNextEnabledIndex,
@@ -45,5 +47,12 @@ describe('getNextEnabledIndex', () => {
         'first',
       ),
     ).toBe(-1);
+  });
+});
+
+describe('SearchSelect localized default placeholder', () => {
+  it('provides localized selectOption fallback in both es and en catalogs', () => {
+    expect(esMessages.common.selectOption).toBe('Seleccionar...');
+    expect(enMessages.common.selectOption).toBe('Select...');
   });
 });

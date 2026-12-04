@@ -8,7 +8,7 @@ Dos skills resumen cómo trabajar en cada lado:
 - **Backend** (BD, migraciones, RPC, RLS, ingesta, entornos, despliegue): [`.agents/skills/ybank-backend/`](.agents/skills/ybank-backend/SKILL.md).
 - **Interfaz** (diseño, UI/UX, movimiento): [`.agents/skills/ybank-design/`](.agents/skills/ybank-design/SKILL.md) (ver §10).
 
-Las skills viven **solo en `.agents/skills/`**, la fuente común de todos los agentes. Claude Code las encuentra por un `SKILL.md` mínimo en `.claude/skills/<nombre>/` que apunta allá: se edita siempre en `.agents/`, nunca el puntero. Una skill nueva lleva su puntero.
+Las skills viven en `.agents/skills/`, la fuente común de todos los agentes. Esa carpeta y `.claude/` son **locales**: están en `.gitignore` y no forman parte del repo, así que no aparecen en un clon nuevo ni en un worktree; léelas desde la copia principal.
 
 ---
 
@@ -26,7 +26,7 @@ Gran parte del código existente **funciona a medias**. Nada de lo que ya existe
 
 - Para afirmar que algo funciona: **ejecútalo** (test, build, consulta a la BD, la app corriendo).
 - Al reportar, distingue ✅ verificado (y cómo) de ❓ no verificado.
-- `Proyecto.md`, `RoadMap.md` y los reportes de `docs/` fuera de `docs/arquitectura/` son **hipótesis**, no hechos.
+- Los documentos de `docs/` fuera de `docs/arquitectura/` son **hipótesis**, no hechos.
 - El estado verificado de cada flujo está en [`docs/arquitectura/07-AUDITORIA-FUNCIONAL.md`](docs/arquitectura/07-AUDITORIA-FUNCIONAL.md).
 
 ## 3. Flujo de trabajo (doc 08)

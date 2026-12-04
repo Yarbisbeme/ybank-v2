@@ -368,7 +368,11 @@ export interface OwnTransferConfirmation {
   sourceAccountName: string
   destinationAccountId: string
   destinationAccountName: string
-  sourceKind: 'transaction' | 'outgoing_email'
+  /**
+   * transaction: recorded as a third party, becomes the transfer; outgoing_email: still waiting in
+   * the inbox; linked_transfer: already a transfer to this account, sent 2-7 days before (W1).
+   */
+  sourceKind: 'transaction' | 'outgoing_email' | 'linked_transfer'
   transactionId: string | null
   outgoingEmailId: string | null
 }
@@ -412,7 +416,7 @@ export function ownTransferConfirmation(
     sourceAccountName: sourceAcc.name || paramSourceName,
     destinationAccountId: destAcc.id,
     destinationAccountName: destAcc.name || '',
-    sourceKind: transactionId ? 'transaction' : 'outgoing_email',
+    sourceKind: transactionId ? (params.linked === true ? 'linked_transfer' : 'transaction') : 'outgoing_email',
     transactionId,
     outgoingEmailId,
   }

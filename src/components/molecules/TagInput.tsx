@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { Hash, Plus } from 'lucide-react';
+import { ChevronUp, Hash, Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { CategoryChip } from '@/components/atoms';
+import { filterAvailableTags, findExactTagMatch } from './tag-input';
 
 export interface TagOption {
   id: string;
@@ -52,17 +53,9 @@ export function TagInput({
     selectedTagIds.includes(tag.id),
   );
   const trimmed = inputValue.trim();
-  const normalizedQuery = trimmed.toLowerCase();
 
-  const filteredTags = availableTags.filter(
-    (tag) =>
-      !selectedTagIds.includes(tag.id) &&
-      tag.name.toLowerCase().includes(normalizedQuery),
-  );
-
-  const exactMatch = availableTags.find(
-    (tag) => tag.name.toLowerCase() === normalizedQuery,
-  );
+  const filteredTags = filterAvailableTags(availableTags, selectedTagIds, trimmed);
+  const exactMatch = findExactTagMatch(availableTags, trimmed);
   const canCreate = Boolean(onCreateTag && trimmed && !exactMatch);
   const totalOptions = filteredTags.length + (canCreate ? 1 : 0);
   const safeHighlight =
@@ -75,18 +68,21 @@ export function TagInput({
   const showDropdown = isOpen && totalOptions > 0 && !disabled;
 
   useEffect(() => {
-    const handleOutside = (event: MouseEvent) => {
+    const handleOutside = (event: PointerEvent) => {
       if (
         wrapperRef.current &&
         !wrapperRef.current.contains(event.target as Node)
       ) {
         setIsOpen(false);
         setHighlightedIndex(-1);
+        if (document.activeElement === inputRef.current) {
+          inputRef.current?.blur();
+        }
       }
     };
 
-    document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
+    document.addEventListener('pointerdown', handleOutside);
+    return () => document.removeEventListener('pointerdown', handleOutside);
   }, []);
 
   const handleSelect = (tagId: string) => {
@@ -110,6 +106,12 @@ export function TagInput({
     setInputValue('');
     setHighlightedIndex(0);
     inputRef.current?.focus();
+  };
+
+  const handleDismissMobile = () => {
+    setIsOpen(false);
+    setHighlightedIndex(-1);
+    inputRef.current?.blur();
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -177,9 +179,23 @@ export function TagInput({
       : undefined;
 
   return (
-    <div ref={wrapperRef} className={cn('relative w-full', className)}>
+    <div
+      ref={wrapperRef}
+      onBlur={(e) => {
+        if (!wrapperRef.current?.contains(e.relatedTarget as Node | null)) {
+          setIsOpen(false);
+          setHighlightedIndex(-1);
+        }
+      }}
+      className={cn('relative w-full', className)}
+    >
       <div
-        onClick={() => inputRef.current?.focus()}
+        onMouseDown={(e) => {
+          if (e.target === e.currentTarget && !disabled) {
+            e.preventDefault();
+            inputRef.current?.focus();
+          }
+        }}
         className={cn(
           'flex min-h-10 w-full flex-wrap items-center gap-1.5 rounded-control border border-line-strong bg-surface px-2.5 py-1.5 transition-colors duration-150 focus-within:border-action cursor-text',
           disabled && 'opacity-50 cursor-not-allowed',
@@ -215,14 +231,31 @@ export function TagInput({
             setHighlightedIndex(0);
           }}
           onKeyDown={handleKeyDown}
-          className="flex-1 min-w-24 bg-transparent border-none outline-none body text-ink placeholder:text-ink-3 focus:outline-none disabled:cursor-not-allowed"
+          className="flex-1 min-w-24 bg-transparent border-none outline-none body text-ink placeholder:text-ink-2 focus:outline-none disabled:cursor-not-allowed"
         />
+
+        {showDropdown ? (
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label={tc('closeOptions')}
+            onPointerDown={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+            }}
+            onClick={handleDismissMobile}
+            className="ml-auto inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-chip text-ink-2 hover:bg-surface-sunk hover:text-ink transition-colors cursor-pointer"
+          >
+            <ChevronUp size={16} strokeWidth={2} />
+          </button>
+        ) : null}
       </div>
 
       {showDropdown ? (
         <ul
           id={listboxId}
           role="listbox"
+          aria-multiselectable="true"
           aria-label={tc('suggestedTags')}
           className="absolute left-0 top-full mt-1.5 w-full max-h-48 overflow-y-auto rounded-panel border border-line-strong bg-surface-raised py-1 shadow-overlay z-dropdown"
         >
@@ -231,9 +264,10 @@ export function TagInput({
               key={tag.id}
               id={`${listboxId}-opt-${index}`}
               role="option"
-              aria-selected={index === safeHighlight}
+              aria-selected={false}
+              data-highlighted={index === safeHighlight || undefined}
               onMouseEnter={() => setHighlightedIndex(index)}
-              onMouseDown={(e) => {
+              onPointerDown={(e) => {
                 e.preventDefault();
                 handleSelect(tag.id);
               }}
@@ -251,9 +285,10 @@ export function TagInput({
             <li
               id={`${listboxId}-opt-${filteredTags.length}`}
               role="option"
-              aria-selected={safeHighlight === filteredTags.length}
+              aria-selected={false}
+              data-highlighted={safeHighlight === filteredTags.length || undefined}
               onMouseEnter={() => setHighlightedIndex(filteredTags.length)}
-              onMouseDown={(e) => {
+              onPointerDown={(e) => {
                 e.preventDefault();
                 handleCreate();
               }}

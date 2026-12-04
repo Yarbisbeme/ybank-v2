@@ -95,7 +95,7 @@ export function Sidebar({
                 size="sm"
                 fullWidth
                 onClick={onSignOut}
-                className="justify-start px-3 text-ink-2 hover:text-debit"
+                className="justify-start px-3 text-ink-2 hover:text-ink"
               >
                 {t('actions.signOut')}
               </Button>

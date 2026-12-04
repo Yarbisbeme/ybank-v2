@@ -4,7 +4,7 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalSt
 import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from '@teispace/next-themes';
 import { useTranslations } from 'next-intl';
-import { ChevronLeft, ChevronRight, CreditCard, Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CreditCard, FileSpreadsheet, Plus } from 'lucide-react';
 import type { Account } from '@/types';
 import {
   useAccounts,
@@ -362,6 +362,17 @@ export default function AccountCarousel({
         <h2 className="title text-ink">{title ?? t('yourCards')}</h2>
 
         <div className="flex items-center gap-2">
+          {isStackOnly && activeAccount ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              leftIcon={<FileSpreadsheet size={15} strokeWidth={2} />}
+              onClick={() => router.push(`/accounts/import?accountId=${activeAccount.id}`)}
+            >
+              {t('importStatement')}
+            </Button>
+          ) : null}
+
           <Button
             size="sm"
             variant="secondary"
