@@ -3,9 +3,10 @@ import { resolve } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { auditUser, signIn, sql, watch } from './helpers'
 
-// Block 4A: Home (/dashboard) v7 redesign — zero currency toggle on Home,
+// Block 4A: Home (/dashboard) on phones — zero currency toggle on Home,
 // pure YCard carousel without arrows or footer summary, quiet mobile credit row,
-// categories before recent activity on both viewports, and calm 5-row activity list.
+// credit above the cards, categories before recent activity, and calm 5-row activity list.
+// Tablet and desktop: 55.
 // Requires 01.
 
 const CARD_DOP_USD = 'Clásica LAFISE 4A'
@@ -99,9 +100,9 @@ test.describe.serial('Bloque 4A: Rediseño de Inicio (/dashboard)', () => {
   test.beforeAll(() => setup())
   test.afterAll(() => teardown())
 
-  test('desktop y móvil 390px cumplen BDD v7, orden, accesibilidad y sin errores ni overflow', async ({ page }) => {
+  test('móvil 390px: BDD v7, crédito encima de las tarjetas, accesibilidad y sin errores ni overflow', async ({ page }) => {
     const errors = watch(page)
-    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.setViewportSize({ width: 390, height: 844 })
     await signIn(page)
 
     const hero = page.getByRole('region', { name: 'Balance general' })
@@ -115,10 +116,12 @@ test.describe.serial('Bloque 4A: Rediseño de Inicio (/dashboard)', () => {
     await expect(hero.getByText('Balance neto')).toBeVisible()
     await hero.getByRole('radio', { name: 'Sin deudas' }).click()
 
-    // The hero says only what you have: no "fuera del capital" tag, no month row, no lime badge.
+    // The hero says only what you have: no "fuera del capital" tag, no month row, no lime badge,
+    // and the desktop counts stay off phones.
     await expect(hero.getByText(/fuera del capital/)).toHaveCount(0)
     await expect(hero.getByText('Gastaste')).toHaveCount(0)
     await expect(page.getByText(/^−\d+%$/)).toHaveCount(0)
+    await expect(hero.getByText('Cuentas de ahorro')).toBeHidden()
 
     // Pure card showcase: no < / > buttons, no footer summary strip, no "Debes" on limit cards.
     const cardsRegion = page.getByRole('region', { name: 'Tus tarjetas' })
@@ -132,43 +135,34 @@ test.describe.serial('Bloque 4A: Rediseño de Inicio (/dashboard)', () => {
     await expect(page.getByPlaceholder(/Buscar descripción/i)).toHaveCount(0)
     const activity = page.getByRole('region', { name: 'Actividad reciente' })
     await expect(activity).toBeVisible()
-    const desktopMoves = await activity.getByRole('button', { name: /DOP|USD/ }).count()
-    expect(desktopMoves).toBeLessThanOrEqual(5)
+    expect(await activity.getByRole('button', { name: /DOP|USD/ }).count()).toBeLessThanOrEqual(5)
 
-    // Desktop shows Salud financiera dark ink card and En qué se fue <mes>.
+    // Credit on phones: the quiet row (no ink slab), the total credit, between the total and the
+    // cards. The per-card rows of tablet and desktop are not here.
     const health = page.getByRole('region', { name: 'Salud financiera' })
-    // The ink class sits on the region itself, not on a descendant.
     await expect(health).toBeVisible()
-    await expect(health).toHaveClass(/\bhealth-card-ink\b/)
+    await expect(health).not.toHaveClass(/\bhealth-card-ink\b/)
+    await expect(health.getByRole('meter')).toBeVisible()
+    await expect(page.getByRole('list', { name: 'Crédito por tarjeta' })).toBeHidden()
+    const [heroBox, healthBox, cardsBox] = await Promise.all([
+      hero.boundingBox(),
+      health.boundingBox(),
+      cardsRegion.boundingBox(),
+    ])
+    expect(heroBox!.y).toBeLessThan(healthBox!.y)
+    expect(healthBox!.y).toBeLessThan(cardsBox!.y)
+
+    // The month lives in its own block: one figure and a same-day comparison in words.
     const month = new Intl.DateTimeFormat('es-DO', { month: 'long', timeZone: 'America/Santo_Domingo' }).format(new Date())
     const breakdown = page.getByRole('region', { name: `En qué se fue ${month}` })
     await expect(breakdown).toBeVisible()
-
-    // The month lives in its own block: one figure and a same-day comparison in words.
     await expect(breakdown.getByText('Gastaste')).toBeVisible()
     await expect(breakdown.getByText(new RegExp(`^\\d+% menos que al \\d+ de ${previousMonthName()}$`))).toBeVisible()
-
-    const desktopOverflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    )
-    expect(desktopOverflow).toBeLessThanOrEqual(0)
-
-    if (CAPTURE_DIR) {
-      mkdirSync(CAPTURE_DIR, { recursive: true })
-      await page.waitForLoadState('networkidle').catch(() => {})
-      await page.screenshot({ path: resolve(CAPTURE_DIR, 'desktop-light.png'), fullPage: true })
-    }
-
-    // Mobile 390x844
-    await page.setViewportSize({ width: 390, height: 844 })
-    await expect(health.locator('.health-card-ink')).toHaveCount(0)
-    await expect(health.getByRole('meter')).toBeVisible()
+    // The pace bar is for tablet and desktop.
+    await expect(breakdown.getByRole('img')).toBeHidden()
 
     // En qué se fue <mes> appears BEFORE Actividad reciente on mobile.
-    await expect(breakdown).toBeVisible()
     const [catBox, actBox] = await Promise.all([breakdown.boundingBox(), activity.boundingBox()])
-    expect(catBox).not.toBeNull()
-    expect(actBox).not.toBeNull()
     expect(catBox!.y).toBeLessThan(actBox!.y)
 
     const mobileOverflow = await page.evaluate(
@@ -177,7 +171,14 @@ test.describe.serial('Bloque 4A: Rediseño de Inicio (/dashboard)', () => {
     expect(mobileOverflow).toBeLessThanOrEqual(0)
 
     if (CAPTURE_DIR) {
+      mkdirSync(CAPTURE_DIR, { recursive: true })
+      await page.waitForLoadState('networkidle').catch(() => {})
       await page.screenshot({ path: resolve(CAPTURE_DIR, 'mobile-390-light.png'), fullPage: true })
+      // The whole screen for review, once the welcome toast is gone.
+      await expect(page.getByText('Bienvenido de nuevo')).toBeHidden({ timeout: 15_000 })
+      await page.setViewportSize({ width: 390, height: 1900 })
+      await page.screenshot({ path: resolve(CAPTURE_DIR, 'mobile-390-light-full.png') })
+      await page.setViewportSize({ width: 390, height: 844 })
     }
 
     // Dark theme mobile capture + contrast check.
@@ -192,6 +193,10 @@ test.describe.serial('Bloque 4A: Rediseño de Inicio (/dashboard)', () => {
     if (CAPTURE_DIR) {
       await page.waitForLoadState('networkidle').catch(() => {})
       await page.screenshot({ path: resolve(CAPTURE_DIR, 'mobile-390-dark.png'), fullPage: true })
+      await expect(page.getByText('Bienvenido de nuevo')).toBeHidden({ timeout: 15_000 })
+      await page.setViewportSize({ width: 390, height: 1900 })
+      await page.screenshot({ path: resolve(CAPTURE_DIR, 'mobile-390-dark-full.png') })
+      await page.setViewportSize({ width: 390, height: 844 })
     }
 
     // Cuándo NO debe animarse: reduced motion suppresses animations.

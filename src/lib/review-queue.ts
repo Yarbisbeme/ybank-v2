@@ -552,3 +552,39 @@ export function resolveTransferDestinationState(
     canConfirm: true,
   }
 }
+
+export interface ReviewPreviewItem extends Omit<ReviewItemView, 'reason'> {
+  /** The sending bank's name, or null when the email does not say which. */
+  bankName: string | null
+  /** Money coming in or going out; null when the email does not say (no sign is shown). */
+  direction: 'in' | 'out' | null
+}
+
+/**
+ * "Por revisar" on Inicio (tablet and desktop): the newest emails that still do not count in the
+ * figures, and how many there are. Rows arrive newest first (usePendingReviews).
+ */
+export function reviewPreview(
+  rows: ReviewRow[],
+  banks: { bank_code?: string | null; name?: string | null }[],
+  limit = 3,
+): { total: number; items: ReviewPreviewItem[] } {
+  return {
+    total: rows.length,
+    items: rows.slice(0, limit).map((row) => {
+      const { id, amount, currency, title, date } = reviewItemView(row)
+      const event = asEvent(row.event)
+      const type = event?.eventType ? TYPE_BY_EVENT[event.eventType] : undefined
+      const bank = event?.bankId ? banks.find((b) => b.bank_code === event.bankId) : undefined
+      return {
+        id,
+        amount,
+        currency,
+        title,
+        date,
+        bankName: bank?.name ?? null,
+        direction: amount === null || !type ? null : type === 'income' ? 'in' : 'out',
+      }
+    }),
+  }
+}

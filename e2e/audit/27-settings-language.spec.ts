@@ -38,12 +38,17 @@ test.describe.serial('Ajustes y buscador en inglés', () => {
     await page.getByRole('tab', { name: 'Bank emails' }).click()
     await expect(page.getByRole('heading', { name: 'How to set it up in Gmail' })).toBeVisible()
 
+    await page.getByRole('tab', { name: 'Import accounts' }).click()
+    await expect(page.getByRole('heading', { name: 'Import accounts' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Download template (.xlsx)' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Choose file' })).toBeVisible()
+
     await page.getByRole('tab', { name: 'Profile' }).click()
     await expect(page.getByRole('button', { name: 'Start quick tour' })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Source code on GitHub' })).toBeVisible()
 
     await expect(
-      page.getByText(/Patrimonio combinado|Objetivo mensual|Cómo configurarlo|Guía rápida|Cerrar sesión|Toca el botón/),
+      page.getByText(/Patrimonio combinado|Objetivo mensual|Cómo configurarlo|Guía rápida|Cerrar sesión|Toca el botón|Importar cuentas|Descargar plantilla|Elegir archivo/),
     ).toHaveCount(0)
   })
 

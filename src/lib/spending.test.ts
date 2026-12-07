@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { categoryBreakdown, categoryDistribution, dashboardWindow, monthSpendTotals, toDisplay, type SpendingRow } from './spending'
+import { categoryBreakdown, categoryDistribution, dashboardWindow, monthSpendTotals, paceBar, toDisplay, type SpendingRow } from './spending'
 
 const row = (o: Partial<SpendingRow>): SpendingRow => ({
   day: '2026-11-10',
@@ -53,6 +53,7 @@ describe('monthSpendTotals', () => {
     expect(monthSpendTotals(rows, { monthStart: '2026-11-01', prevMonthStart: '2026-10-01', prevSameDay: '2026-10-31' }, DOP)).toEqual({
       current: 1800,
       previous: 3000,
+      previousFull: 3000,
       savingsDeltaPct: 40,
       excluded: [],
       hasConverted: true,
@@ -64,6 +65,7 @@ describe('monthSpendTotals', () => {
     expect(monthSpendTotals(rows, { monthStart: '2026-11-01', prevMonthStart: '2026-10-01', prevSameDay: '2026-10-31' }, DOP)).toEqual({
       current: 500,
       previous: 0,
+      previousFull: 0,
       savingsDeltaPct: null,
       excluded: [],
       hasConverted: false,
@@ -181,5 +183,61 @@ describe('categoryDistribution', () => {
       excluded: ['USD'],
       hasConverted: false,
     })
+  })
+})
+
+// "Cómo va <mes>" (tablet and desktop): the bar is the whole of last month, the fill is this month
+// so far and the mark is where last month was on the same day.
+describe('monthSpendTotals also reports the whole of last month', () => {
+  const window = { monthStart: '2026-12-01', prevMonthStart: '2026-11-01', prevSameDay: '2026-11-07' }
+
+  it('adds every expense of last month, before and after the same day', () => {
+    const rows = [
+      row({ day: '2026-12-03', total: 860 }),
+      row({ day: '2026-11-05', total: 1000 }),
+      row({ day: '2026-11-30', total: 9000 }),
+      row({ day: '2026-10-31', total: 777 }),
+    ]
+    expect(monthSpendTotals(rows, window, DOP)).toMatchObject({ previous: 1000, previousFull: 10000 })
+  })
+
+  it('leaves the other currency out of last month too when there is no rate', () => {
+    const rows = [row({ day: '2026-11-05', total: 1000 }), row({ day: '2026-11-20', currency: 'USD', total: 50 })]
+    expect(monthSpendTotals(rows, window, { currency: 'DOP', rate: null }).previousFull).toBe(1000)
+  })
+})
+
+describe('paceBar', () => {
+  it('fills up to this month and marks last month at the same day, over the whole of last month', () => {
+    expect(paceBar({ current: 6590, previous: 7663, previousFull: 26450 })).toEqual({
+      fillPct: 24.9,
+      markPct: 29,
+      passedWholeMonth: false,
+    })
+  })
+
+  it('running ahead of last month: the fill goes past the mark', () => {
+    const bar = paceBar({ current: 9000, previous: 7663, previousFull: 26450 })
+    expect(bar?.fillPct).toBeGreaterThan(bar?.markPct ?? 100)
+    expect(bar?.passedWholeMonth).toBe(false)
+  })
+
+  it('past the whole of last month: full bar and says so', () => {
+    expect(paceBar({ current: 30000, previous: 7663, previousFull: 26450 })).toMatchObject({
+      fillPct: 100,
+      passedWholeMonth: true,
+    })
+  })
+
+  it('exactly the whole of last month is not past it', () => {
+    expect(paceBar({ current: 26450, previous: 7663, previousFull: 26450 })?.passedWholeMonth).toBe(false)
+  })
+
+  it('nothing spent this month: empty bar, the mark stays', () => {
+    expect(paceBar({ current: 0, previous: 7663, previousFull: 26450 })).toMatchObject({ fillPct: 0, markPct: 29 })
+  })
+
+  it('no spending last month: no bar (nothing to compare with)', () => {
+    expect(paceBar({ current: 500, previous: 0, previousFull: 0 })).toBeNull()
   })
 })
