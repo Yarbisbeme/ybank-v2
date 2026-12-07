@@ -19,6 +19,7 @@ export type Database = {
           account_id: string
           created_at: string
           expiry_date: string | null
+          is_current: boolean
           last4: string
           network: string | null
           source: string
@@ -28,6 +29,7 @@ export type Database = {
           account_id: string
           created_at?: string
           expiry_date?: string | null
+          is_current?: boolean
           last4: string
           network?: string | null
           source: string
@@ -37,6 +39,7 @@ export type Database = {
           account_id?: string
           created_at?: string
           expiry_date?: string | null
+          is_current?: boolean
           last4?: string
           network?: string | null
           source?: string
@@ -796,12 +799,11 @@ export type Database = {
           p_expiry_date?: string
           p_last4: string
           p_network?: string
-          p_previous_last4?: string
         }
         Returns: number
       }
       remove_account_card: {
-        Args: { p_account_id: string; p_last4: string }
+        Args: { p_account_id: string }
         Returns: undefined
       }
       account_family: { Args: { p_account_id: string }; Returns: string[] }
