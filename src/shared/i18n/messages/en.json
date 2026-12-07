@@ -1259,8 +1259,8 @@
     "noAccountsBody": "You need at least one active account or card to compare a file against.",
     "createAccount": "Create account",
     "steps": {
-      "chooseFileTitle": "1. Choose your Excel or CSV file",
-      "chooseFileBody": "Supports bank exports or your own spreadsheets (.xlsx, .xls, .csv).",
+      "chooseFileTitle": "1. Choose the PDF statement or your Excel or CSV file",
+      "chooseFileBody": "Supports PDF statements of LAFISE and QIK cards, bank exports and your own spreadsheets (.xlsx, .xls, .csv).",
       "selectFile": "Select file",
       "reading": "Reading file...",
       "mapColumnsTitle": "2. Confirm the columns",
@@ -1338,7 +1338,11 @@
     },
     "errors": {
       "pdfNotSupportedYet": "PDF statements arrive in the next phase; for now you can import Excel (.xlsx, .xls) or CSV spreadsheets.",
-      "unsupportedFormat": "Unsupported format. Pick a .xlsx, .xls, or .csv file.",
+      "pdfPasswordRequired": "This PDF has a password. For now we only read statements without one (LAFISE and QIK cards).",
+      "pdfUnknownBank": "We cannot read PDF statements from this bank yet. For now: LAFISE and QIK cards.",
+      "pdfUnreadable": "We recognised the bank but could not read the statement data. Use the original PDF the bank sends.",
+      "pdfNoStatementForCurrency": "This statement has no movements in {currency}. Choose the account in the other currency above.",
+      "unsupportedFormat": "Unsupported format. Pick a .pdf, .xlsx, .xls, or .csv file.",
       "unreadableFile": "We couldn't open that file. Make sure it isn't corrupted or password-protected.",
       "emptyFile": "The sheet is empty or has no data rows.",
       "accountNotFound": "We couldn't find that active account in YBank. Choose the account above to compare."
