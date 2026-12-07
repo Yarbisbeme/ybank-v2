@@ -167,13 +167,13 @@ test.describe.serial('Bloque 4A: Inicio en tableta y escritorio', () => {
     await expect(page.getByRole('region', { name: `En qué se fue ${month()}` })).toHaveCount(0)
     await expect(monthRegion.getByText('Gastaste')).toBeVisible()
     await expect(monthRegion.getByText(/^\d+% menos que al \d+ de /)).toBeVisible()
-    const pace = monthRegion.getByRole('img', { name: /va en DOP .* Al \d+ de .* ibas en DOP .* completo fue DOP/ })
+    const pace = monthRegion.getByRole('img', { name: /va en (≈ )?DOP .* Al \d+ de .* ibas en (≈ )?DOP .* completo fue (≈ )?DOP/ })
     await expect(pace).toBeVisible()
     const fill = Number(await pace.getAttribute('data-pace-fill'))
     const mark = Number(await pace.getAttribute('data-pace-mark'))
     expect(fill).toBeLessThan(mark)
-    await expect(monthRegion.getByText(/^Al \d+ .+: DOP /)).toBeVisible()
-    await expect(monthRegion.getByText(/ completo: DOP /)).toBeVisible()
+    await expect(monthRegion.getByText(/^Al \d+ .+: (≈ )?DOP /)).toBeVisible()
+    await expect(monthRegion.getByText(/ completo: (≈ )?DOP /)).toBeVisible()
 
     // Credit: total use, then one row per card ordered by the nearest cutoff.
     const credit = page.getByRole('region', { name: 'Crédito', exact: true })
