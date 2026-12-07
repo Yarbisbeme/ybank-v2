@@ -59,6 +59,7 @@ export function monthSpendTotals(
 ) {
   let current = 0
   let previous = 0
+  let hasConverted = false
   const excluded = new Set<string>()
   for (const r of rows) {
     if (r.source !== 'expense') continue
@@ -67,12 +68,16 @@ export function monthSpendTotals(
       continue
     }
     const amount = toDisplay(r.total, r.currency, display)
-    if (r.day >= window.monthStart) current += amount
-    else if (r.day >= window.prevMonthStart) previous += amount
+    if (r.day >= window.monthStart) {
+      current += amount
+      if (r.currency !== display.currency && amount > 0) hasConverted = true
+    } else if (r.day >= window.prevMonthStart) {
+      previous += amount
+    }
   }
   const savingsDeltaPct =
     previous > 0 && current < previous ? Math.round(((previous - current) / previous) * 100) : null
-  return { current, previous, savingsDeltaPct, excluded: [...excluded] }
+  return { current, previous, savingsDeltaPct, excluded: [...excluded], hasConverted }
 }
 
 /**
@@ -94,4 +99,76 @@ export function categoryBreakdown(
   return Array.from(byName, ([name, total]) => ({ name, total }))
     .sort((a, b) => b.total - a.total)
     .slice(0, limit)
+}
+
+export interface CategoryDistributionItem {
+  name: string | null
+  total: number
+  sharePct: number
+  isLead: boolean
+}
+
+export interface CategoryDistributionResult {
+  items: CategoryDistributionItem[]
+  excluded: string[]
+  hasConverted: boolean
+}
+
+/**
+ * Top categories of this month's expenses with integer shares summing to 100,
+ * plus whether any category amount required currency conversion or was left out without a rate.
+ */
+export function categoryDistribution(
+  rows: SpendingRow[],
+  monthStart: string,
+  display: DisplayCurrency,
+  limit = 3,
+): CategoryDistributionResult {
+  const byName = new Map<string | null, number>()
+  const excluded = new Set<string>()
+  let hasConverted = false
+
+  for (const r of rows) {
+    if (r.source !== 'expense' || r.day < monthStart) continue
+    if (leftOut(r.currency, display)) {
+      excluded.add(r.currency)
+      continue
+    }
+    const converted = toDisplay(r.total, r.currency, display)
+    if (r.currency !== display.currency && converted > 0) hasConverted = true
+    const name = r.category_name || null
+    byName.set(name, (byName.get(name) ?? 0) + converted)
+  }
+
+  const top = Array.from(byName, ([name, total]) => ({ name, total }))
+    .filter((entry) => entry.total > 0)
+    .sort((a, b) => b.total - a.total)
+    .slice(0, limit)
+
+  const sum = top.reduce((acc, entry) => acc + entry.total, 0)
+  if (top.length === 0 || sum <= 0) {
+    return { items: [], excluded: [...excluded], hasConverted }
+  }
+
+  const rawShares = top.map((entry) => (entry.total / sum) * 100)
+  const floors = rawShares.map((s) => Math.floor(s))
+  const remainder = 100 - floors.reduce((acc, v) => acc + v, 0)
+  const order = rawShares
+    .map((s, idx) => ({ idx, frac: s - floors[idx] }))
+    .sort((a, b) => b.frac - a.frac)
+
+  for (let i = 0; i < remainder && i < order.length; i++) {
+    floors[order[i].idx] += 1
+  }
+
+  return {
+    items: top.map((entry, idx) => ({
+      name: entry.name,
+      total: entry.total,
+      sharePct: floors[idx],
+      isLead: idx === 0,
+    })),
+    excluded: [...excluded],
+    hasConverted,
+  }
 }

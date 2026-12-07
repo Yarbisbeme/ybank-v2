@@ -17,6 +17,7 @@ import type { TransactionFormData } from '@/types';
 
 export interface ClientTransactionTableProps {
   compactMobileLimit?: number;
+  fixedLimit?: number;
   bare?: boolean;
   groupByDay?: boolean;
   showAccountName?: boolean;
@@ -26,6 +27,7 @@ export interface ClientTransactionTableProps {
 /** Connects TransactionTable organism to React Query pagination, filters, and direct multi-selection. */
 export default function ClientTransactionTable({
   compactMobileLimit,
+  fixedLimit,
   bare = false,
   groupByDay = false,
   showAccountName = false,
@@ -317,7 +319,30 @@ export default function ClientTransactionTable({
         </div>
       ) : null}
 
-      {typeof compactMobileLimit === 'number' ? (
+      {typeof fixedLimit === 'number' ? (
+        <TransactionTable
+          transactions={transactions.slice(0, fixedLimit)}
+          activeAccountId={activeAccountId}
+          isLoading={isQueryLoading}
+          error={isError ? t('checkConnection') : null}
+          onRetry={() => {
+            void refetch();
+          }}
+          selectable={false}
+          selectedIds={selectedIds}
+          onSelectTransaction={handleSelectTransaction}
+          showAccountName={showAccountName}
+          page={1}
+          totalPages={1}
+          totalCount={Math.min(totalItems, fixedLimit)}
+          emptyTitle={emptyTitle}
+          emptyDescription={emptyDescription}
+          emptyAction={emptyAction}
+          bare={bare}
+          listKey={shownListKey}
+          isStale={isPlaceholderData}
+        />
+      ) : typeof compactMobileLimit === 'number' ? (
         <>
           <div className="hidden md:block">{fullTable}</div>
           <div className="md:hidden">

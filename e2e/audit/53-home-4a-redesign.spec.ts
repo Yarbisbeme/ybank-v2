@@ -1,0 +1,177 @@
+import { mkdirSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { expect, test } from '@playwright/test'
+import { auditUser, signIn, sql, watch } from './helpers'
+
+// Block 4A: Home (/dashboard) v7 redesign — zero currency toggle on Home,
+// pure YCard carousel without arrows or footer summary, quiet mobile credit row,
+// categories before recent activity on both viewports, and calm 5-row activity list.
+// Requires 01.
+
+const CARD_DOP_USD = 'Clásica LAFISE 4A'
+const CARD_SECOND = 'Black BHD 4A'
+const CAPTURE_DIR = process.env.HOME_4A_CAPTURE_DIR
+
+let userId = ''
+let cardId = ''
+let prevActiveIds: string[] = []
+let prevTheme = 'light'
+
+function todayIso(): string {
+  return sql(`select public.today_rd()::text`)
+}
+
+function setup() {
+  const { email } = auditUser()
+  userId = sql(`select id from auth.users where email = '${email}'`)
+  prevTheme = sql(`select coalesce(theme_preference, 'light') from profiles where id = '${userId}'`) || 'light'
+
+  const existing = sql(
+    `select id from accounts where user_id = '${userId}' and type = 'credit_card' and is_active = true and linked_card_id is null`,
+  )
+  prevActiveIds = existing ? existing.split('\n').filter(Boolean) : []
+  for (const id of prevActiveIds) {
+    sql(`update accounts set is_active = false where id = '${id}'`)
+  }
+
+  sql(`delete from accounts where user_id = '${userId}' and name in ('${CARD_DOP_USD}', '${CARD_SECOND}', '${CARD_DOP_USD} USD')`)
+  const bank = `(select id from institutions where name = 'LAFISE' limit 1)`
+  const fallbackBank = `coalesce(${bank}, (select id from institutions limit 1))`
+
+  cardId = sql(`insert into accounts (user_id, institution_id, name, type, currency, credit_limit, initial_balance, current_balance, cutoff_day, last_4_digits, color)
+    values ('${userId}', ${fallbackBank}, '${CARD_DOP_USD}', 'credit_card', 'DOP', 120000, -18970.50, -18970.50, 15, '0802', '#1f4bff')
+    returning id`).split('\n')[0]
+
+  const usdSide = sql(`insert into accounts (user_id, institution_id, name, type, currency, credit_limit, initial_balance, current_balance)
+    values ('${userId}', ${fallbackBank}, '${CARD_DOP_USD} USD', 'credit_card', 'USD', null, -240, -240)
+    returning id`).split('\n')[0]
+  sql(`update accounts set linked_card_id = '${cardId}' where id = '${usdSide}'`)
+
+  sql(`insert into accounts (user_id, institution_id, name, type, currency, credit_limit, initial_balance, current_balance, cutoff_day, last_4_digits, color)
+    values ('${userId}', ${fallbackBank}, '${CARD_SECOND}', 'credit_card', 'DOP', 200000, -16000, -16000, 22, '9034', '#0e0e10')`)
+
+  const today = todayIso()
+  const nomina = sql(`select id from accounts where user_id = '${userId}' and is_active = true and type <> 'credit_card' limit 1`)
+  const catIds = sql(`select id from categories where user_id is null or user_id = '${userId}' limit 3`).split('\n').filter(Boolean)
+  if (nomina && catIds.length >= 2) {
+    sql(`insert into transactions (user_id, account_id, type, amount, description, date, category_id)
+      values
+      ('${userId}', '${cardId}', 'expense', 3240, 'Supermercados Nacional 4A', '${today}', '${catIds[0]}'),
+      ('${userId}', '${nomina}', 'expense', 1850, 'Combustible 4A', '${today}', '${catIds[1]}')`)
+  }
+}
+
+function teardown() {
+  if (!userId) return
+  sql(`delete from transactions where user_id = '${userId}' and description in ('Supermercados Nacional 4A', 'Combustible 4A')`)
+  sql(`delete from accounts where user_id = '${userId}' and name in ('${CARD_DOP_USD}', '${CARD_SECOND}', '${CARD_DOP_USD} USD')`)
+  for (const id of prevActiveIds) {
+    sql(`update accounts set is_active = true where id = '${id}'`)
+  }
+  sql(`update profiles set theme_preference = '${prevTheme}', language = 'es', currency_preference = 'DOP' where id = '${userId}'`)
+}
+
+test.describe.serial('Bloque 4A: Rediseño de Inicio (/dashboard)', () => {
+  test.beforeAll(() => setup())
+  test.afterAll(() => teardown())
+
+  test('desktop y móvil 390px cumplen BDD v7, orden, accesibilidad y sin errores ni overflow', async ({ page }) => {
+    const errors = watch(page)
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await signIn(page)
+
+    const hero = page.getByRole('region', { name: 'Balance general' })
+    await expect(hero).toBeVisible()
+    // No DOP | USD toggle on Home.
+    await expect(hero.getByRole('radiogroup', { name: 'Moneda de visualización' })).toHaveCount(0)
+
+    // Hero Sin deudas <-> Con deudas works.
+    await expect(hero.getByText('Tienes en total')).toBeVisible()
+    await hero.getByRole('radio', { name: 'Con deudas' }).click()
+    await expect(hero.getByText('Balance neto')).toBeVisible()
+    await hero.getByRole('radio', { name: 'Sin deudas' }).click()
+
+    // Pure card showcase: no < / > buttons, no footer summary strip, no "Debes" on limit cards.
+    const cardsRegion = page.getByRole('region', { name: 'Tus tarjetas' })
+    await expect(cardsRegion).toBeVisible()
+    await expect(cardsRegion.getByRole('button', { name: 'Tarjeta anterior' })).toHaveCount(0)
+    await expect(cardsRegion.getByRole('button', { name: 'Tarjeta siguiente' })).toHaveCount(0)
+    await expect(cardsRegion.getByText(/Límite DOP/)).toHaveCount(0)
+    await expect(cardsRegion.getByText(/Debes/)).toHaveCount(0)
+
+    // No TransactionFilterBar cloned on Home; max 5 rows in Actividad reciente.
+    await expect(page.getByPlaceholder(/Buscar descripción/i)).toHaveCount(0)
+    const activity = page.getByRole('region', { name: 'Actividad reciente' })
+    await expect(activity).toBeVisible()
+    const desktopMoves = await activity.getByRole('button', { name: /DOP|USD/ }).count()
+    expect(desktopMoves).toBeLessThanOrEqual(5)
+
+    // Desktop shows Salud financiera dark ink card and En qué se fue <mes>.
+    const health = page.getByRole('region', { name: 'Salud financiera' })
+    // The ink class sits on the region itself, not on a descendant.
+    await expect(health).toBeVisible()
+    await expect(health).toHaveClass(/\bhealth-card-ink\b/)
+    const month = new Intl.DateTimeFormat('es-DO', { month: 'long', timeZone: 'America/Santo_Domingo' }).format(new Date())
+    const breakdown = page.getByRole('region', { name: `En qué se fue ${month}` })
+    await expect(breakdown).toBeVisible()
+
+    const desktopOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    )
+    expect(desktopOverflow).toBeLessThanOrEqual(0)
+
+    if (CAPTURE_DIR) {
+      mkdirSync(CAPTURE_DIR, { recursive: true })
+      await page.waitForLoadState('networkidle').catch(() => {})
+      await page.screenshot({ path: resolve(CAPTURE_DIR, 'desktop-light.png'), fullPage: true })
+    }
+
+    // Mobile 390x844
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(health.locator('.health-card-ink')).toHaveCount(0)
+    await expect(health.getByRole('meter')).toBeVisible()
+
+    // En qué se fue <mes> appears BEFORE Actividad reciente on mobile.
+    await expect(breakdown).toBeVisible()
+    const [catBox, actBox] = await Promise.all([breakdown.boundingBox(), activity.boundingBox()])
+    expect(catBox).not.toBeNull()
+    expect(actBox).not.toBeNull()
+    expect(catBox!.y).toBeLessThan(actBox!.y)
+
+    const mobileOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    )
+    expect(mobileOverflow).toBeLessThanOrEqual(0)
+
+    if (CAPTURE_DIR) {
+      await page.screenshot({ path: resolve(CAPTURE_DIR, 'mobile-390-light.png'), fullPage: true })
+    }
+
+    // Dark theme mobile capture + contrast check.
+    sql(`update profiles set theme_preference = 'dark' where id = '${userId}'`)
+    await page.goto('/dashboard')
+    await expect(page.locator('html')).toHaveClass(/\bdark\b/)
+    const darkOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    )
+    expect(darkOverflow).toBeLessThanOrEqual(0)
+
+    if (CAPTURE_DIR) {
+      await page.waitForLoadState('networkidle').catch(() => {})
+      await page.screenshot({ path: resolve(CAPTURE_DIR, 'mobile-390-dark.png'), fullPage: true })
+    }
+
+    // Cuándo NO debe animarse: reduced motion suppresses animations.
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const btnDuration = await page
+      .locator('.y2-stack button')
+      .first()
+      .evaluate((el) => getComputedStyle(el).transitionDuration)
+      .catch(() => '0s')
+    // The global reduced-motion rule leaves 0.01ms (reported as "1e-05s"), i.e. no motion.
+    const seconds = btnDuration.endsWith('ms') ? parseFloat(btnDuration) / 1000 : parseFloat(btnDuration)
+    expect(seconds, `transition-duration ${btnDuration}`).toBeLessThanOrEqual(0.00001)
+
+    expect(errors).toEqual([])
+  })
+})

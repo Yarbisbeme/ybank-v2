@@ -16,17 +16,19 @@ export interface SegmentedProps<T extends string> {
   onChange: (value: T) => void;
   'aria-label': string;
   size?: 'sm' | 'md';
+  tone?: 'ink' | 'surface';
   fullWidth?: boolean;
   className?: string;
 }
 
-/** Accessible segmented radiogroup with an inverted-ink active option. Tapped many times a day: it only fades. */
+/** Accessible segmented radiogroup. Tapped many times a day: it only fades. */
 export function Segmented<T extends string>({
   options,
   value,
   onChange,
   'aria-label': ariaLabel,
   size = 'md',
+  tone = 'ink',
   fullWidth = false,
   className,
 }: SegmentedProps<T>) {
@@ -97,8 +99,10 @@ export function Segmented<T extends string>({
               size === 'sm' ? 'h-7 px-2.5 label' : 'h-8 px-3 small',
               fullWidth && 'flex-1',
               isActive
-                ? 'bg-ink text-canvas'
-              : 'text-ink-2 hover:text-ink',
+                ? tone === 'surface'
+                  ? 'bg-surface text-ink border border-line font-semibold'
+                  : 'bg-ink text-canvas'
+                : 'border border-transparent text-ink-2 hover:text-ink',
               isDisabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer',
             )
       }

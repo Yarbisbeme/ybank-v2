@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { categoryBreakdown, dashboardWindow, monthSpendTotals, toDisplay, type SpendingRow } from './spending'
+import { categoryBreakdown, categoryDistribution, dashboardWindow, monthSpendTotals, toDisplay, type SpendingRow } from './spending'
 
 const row = (o: Partial<SpendingRow>): SpendingRow => ({
   day: '2026-11-10',
@@ -49,6 +49,18 @@ describe('monthSpendTotals', () => {
       previous: 3000,
       savingsDeltaPct: 40,
       excluded: [],
+      hasConverted: true,
+    })
+  })
+
+  it('keeps hasConverted false when all current-month expenses are in the display currency', () => {
+    const rows = [row({ day: '2026-11-05', currency: 'DOP', total: 500 })]
+    expect(monthSpendTotals(rows, { monthStart: '2026-11-01', prevMonthStart: '2026-10-01' }, DOP)).toEqual({
+      current: 500,
+      previous: 0,
+      savingsDeltaPct: null,
+      excluded: [],
+      hasConverted: false,
     })
   })
 })
@@ -99,5 +111,37 @@ describe('without an exchange rate', () => {
       row({ total: 40, currency: 'USD', category_name: 'Comida' }),
     ]
     expect(categoryBreakdown(rows, '2026-11-01', NO_RATE)).toEqual([{ name: 'Comida', total: 300 }])
+  })
+})
+
+describe('categoryDistribution', () => {
+  it('computes shares summing to 100 across the top N categories with lead flag and conversion state', () => {
+    const rows = [
+      row({ category_name: 'Alimentación', total: 5240 }),
+      row({ category_name: 'Transporte', currency: 'USD', total: 70 }), // 4200 DOP
+      row({ category_name: 'Servicios', total: 2653 }),
+      row({ category_name: 'Ocio', total: 100 }),
+    ]
+    const result = categoryDistribution(rows, '2026-11-01', DOP, 3)
+    expect(result.hasConverted).toBe(true)
+    expect(result.excluded).toEqual([])
+    expect(result.items).toHaveLength(3)
+    expect(result.items[0]).toMatchObject({ name: 'Alimentación', total: 5240, isLead: true })
+    expect(result.items[1]).toMatchObject({ name: 'Transporte', total: 4200, isLead: false })
+    expect(result.items[2]).toMatchObject({ name: 'Servicios', total: 2653, isLead: false })
+    expect(result.items.reduce((sum, item) => sum + item.sharePct, 0)).toBe(100)
+  })
+
+  it('gives 100% to a single category and reports excluded currencies without a rate', () => {
+    const rows = [
+      row({ category_name: 'Alimentación', total: 1200 }),
+      row({ category_name: 'Transporte', currency: 'USD', total: 50 }),
+    ]
+    const result = categoryDistribution(rows, '2026-11-01', { currency: 'DOP', rate: null }, 3)
+    expect(result).toEqual({
+      items: [{ name: 'Alimentación', total: 1200, sharePct: 100, isLead: true }],
+      excluded: ['USD'],
+      hasConverted: false,
+    })
   })
 })

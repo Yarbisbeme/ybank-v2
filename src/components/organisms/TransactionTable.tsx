@@ -259,6 +259,7 @@ export function TransactionTable({
               currency={currency}
               showAccountName={showAccountName}
               hideDateInSubtitle={groupByDay}
+              bare={bare}
             />
           </div>
         </div>
@@ -293,6 +294,7 @@ export function TransactionTable({
           selected={isSelected}
           showAccountName={showAccountName}
           hideDateInSubtitle={groupByDay}
+          bare={bare}
           onToggleSelect={
             onToggleSelect ? () => onToggleSelect(tx) : undefined
           }

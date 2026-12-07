@@ -355,18 +355,12 @@ const SECONDARY_CURRENCY: CurrencyCode = 'USD';
 
 /**
  * Credit card face from credit_card_summary: one big number ("how much can I
- * spend?") and the debts per currency under it. Money in favour is its own line,
- * never part of "available" (doc 09 §2).
+ * spend?"). Money in favour shows on its own line; redundant "Debes" is omitted
+ * when an available limit figure leads the face.
  */
 function CreditFaceAmounts({ face, mutedInkClass }: { face: CreditFace; mutedInkClass: string }) {
   const t = useTranslations('cards');
   const currency = face.currency as CurrencyCode;
-  const debts = [
-    face.debtPrimary > 0 ? formatMoney(face.debtPrimary, { currency }) : null,
-    face.hasSecondary && face.debtSecondary > 0
-      ? formatMoney(face.debtSecondary, { currency: SECONDARY_CURRENCY })
-      : null,
-  ].filter(Boolean);
   const favors = [
     face.favorPrimary > 0 ? formatMoney(face.favorPrimary, { currency }) : null,
     face.favorSecondary > 0 ? formatMoney(face.favorSecondary, { currency: SECONDARY_CURRENCY }) : null,
@@ -377,13 +371,9 @@ function CreditFaceAmounts({ face, mutedInkClass }: { face: CreditFace; mutedInk
       ? { label: t('available'), value: face.available, currency }
       : { label: t('owe'), value: face.debtPrimary, currency };
   const detail =
-    face.kind === 'available'
-      ? debts.length > 0
-        ? t('oweList', { amounts: debts.join(' · ') })
-        : t('noDebt')
-      : face.hasSecondary && face.debtSecondary > 0
-        ? `+ ${formatMoney(face.debtSecondary, { currency: SECONDARY_CURRENCY })}`
-        : null;
+    face.kind === 'debt' && face.hasSecondary && face.debtSecondary > 0
+      ? `+ ${formatMoney(face.debtSecondary, { currency: SECONDARY_CURRENCY })}`
+      : null;
 
   return (
     <div className="flex flex-col gap-0.5 min-w-0">

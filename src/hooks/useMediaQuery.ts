@@ -17,3 +17,6 @@ export function useMediaQuery(query: string): boolean {
 
 /** Tailwind `md` breakpoint: where the app switches from the mobile to the desktop layout. */
 export const MD_UP = '(min-width: 768px)';
+
+/** Tailwind `lg` breakpoint: where responsive desktop panels replace compact mobile rows. */
+export const LG_UP = '(min-width: 1024px)';
