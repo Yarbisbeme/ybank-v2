@@ -54,14 +54,15 @@ SELECT pg_temp.eq(pg_temp.cycle((SELECT id FROM usd), '2026-11-20'),
 -- The purchase after the cutoff is not part of this statement but is part of the debt.
 SELECT pg_temp.eq((SELECT debt_primary FROM public.credit_card_summary((SELECT id FROM card), 60)), 1700::numeric, 'debt now = 3,000 + 500 - 1,800');
 
--- Minimum payment from the statement (only the bank knows it).
-SELECT public.record_card_statement(jsonb_build_object('card_id',(SELECT id FROM usd),'minimum_payment_primary',2500,'minimum_payment_secondary',10)) IS NOT NULL;
+-- Minimum payment from the statement (only the bank knows it). The cutoff is explicit: left out, it is
+-- the card's last cutoff as of the real today, which moves on while the dates here are fixed.
+SELECT public.record_card_statement(jsonb_build_object('card_id',(SELECT id FROM usd),'cutoff_date','2026-11-05','minimum_payment_primary',2500,'minimum_payment_secondary',10)) IS NOT NULL;
 SELECT pg_temp.eq(pg_temp.cycle((SELECT id FROM card), '2026-11-20'),
   'cut=2026-11-05 due=2026-11-25 days=5 st=3000/50(computed) paid=1800/50 pend=1200/0 min=2500/10 minpend=700/0',
   'minimum payment recorded for the last cutoff (either side); left of the minimum');
 
 -- The bank's statement balance wins over the computed one (e.g. interest charged at the cutoff).
-SELECT public.record_card_statement(jsonb_build_object('card_id',(SELECT id FROM card),'statement_balance_primary',3150)) IS NOT NULL;
+SELECT public.record_card_statement(jsonb_build_object('card_id',(SELECT id FROM card),'cutoff_date','2026-11-05','statement_balance_primary',3150)) IS NOT NULL;
 SELECT pg_temp.eq(pg_temp.cycle((SELECT id FROM card), '2026-11-20'),
   'cut=2026-11-05 due=2026-11-25 days=5 st=3150/50(bank) paid=1800/50 pend=1350/0 min=2500/10 minpend=700/0',
   'bank figure overrides the computed statement balance; earlier fields kept');
