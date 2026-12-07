@@ -6,15 +6,18 @@ import { ArrowRight, PieChart } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { useDashboardSpending } from '@/hooks/useMetrics';
-import { categoryDistribution } from '@/lib/spending';
+import { categoryDistribution, monthSpendTotals, type CategoryDistributionItem } from '@/lib/spending';
 import { INTL_LOCALE } from '@/shared/i18n/catalogs';
 import { useYBankStore } from '@/store/useYBankStore';
-import { Button, Skeleton, formatMoney } from '@/components/atoms';
+import { Button, Money, Skeleton, formatMoney } from '@/components/atoms';
 import { EmptyState } from '@/components/molecules';
 
-const SEGMENT_TONES = ['bg-ink', 'bg-ink-2', 'bg-line-strong'] as const;
+// ink-3 (not line-strong) for the third part: line-strong vanished on the dark canvas.
+const SEGMENT_TONES = ['bg-ink', 'bg-ink-2', 'bg-ink-3'] as const;
+const segmentTone = (item: CategoryDistributionItem, idx: number) =>
+  item.isOther ? 'bg-line-strong' : SEGMENT_TONES[idx] ?? 'bg-line-strong';
 
-/** Editorial top-3 category distribution with single segmented bar on --canvas. */
+/** The month's spending: one figure, the same-day comparison, and where it went (top 3 + Otros). */
 export default function MonthlyCategoryBreakdown() {
   const { currency, preferredRate } = useYBankStore();
   const t = useTranslations('home');
@@ -32,20 +35,21 @@ export default function MonthlyCategoryBreakdown() {
   const monthName = new Intl.DateTimeFormat(INTL_LOCALE[locale], { month: 'long' }).format(new Date());
   const title = t('breakdownTitle', { month: monthName });
 
-  const distribution = useMemo(
-    () =>
-      categoryDistribution(
-        spendingRows,
-        spendWindow.monthStart,
-        {
-          currency,
-          // No rate: the other currency is left out, never added 1:1.
-          rate: preferredRate?.rate ?? null,
-        },
-        3,
-      ),
-    [spendingRows, spendWindow.monthStart, currency, preferredRate],
+  const { distribution, totals } = useMemo(() => {
+    // No rate: the other currency is left out, never added 1:1.
+    const display = { currency, rate: preferredRate?.rate ?? null };
+    return {
+      distribution: categoryDistribution(spendingRows, spendWindow.monthStart, display, 3),
+      totals: monthSpendTotals(spendingRows, spendWindow, display),
+    };
+  }, [spendingRows, spendWindow, currency, preferredRate]);
+
+  // "al 7 de noviembre": last month only up to today's day, the same span as this month so far.
+  const [y, m, d] = spendWindow.prevSameDay.split('-').map(Number);
+  const prevSameDayLabel = new Intl.DateTimeFormat(INTL_LOCALE[locale], { day: 'numeric', month: 'long' }).format(
+    new Date(y, m - 1, d),
   );
+  const approx = distribution.hasConverted ? '≈ ' : '';
 
   if (isLoading) {
     return (
@@ -90,54 +94,72 @@ export default function MonthlyCategoryBreakdown() {
         </Link>
       </div>
 
-      {distribution.excluded.length > 0 ? (
-        <p className="nav text-pending font-medium">
-          {t('onlyCurrencySpend', { currency })}
-        </p>
-      ) : null}
-
       {distribution.items.length === 0 ? (
-        <EmptyState
-          icon={<PieChart size={22} strokeWidth={2} />}
-          title={t('breakdownEmptyTitle')}
-          description={t('breakdownEmptyBody')}
-        />
+        <>
+          {distribution.excluded.length > 0 ? (
+            <p className="nav text-pending font-medium">{t('onlyCurrencySpend', { currency })}</p>
+          ) : null}
+          <EmptyState
+            icon={<PieChart size={22} strokeWidth={2} />}
+            title={t('breakdownEmptyTitle')}
+            description={t('breakdownEmptyBody')}
+          />
+        </>
       ) : (
         <>
+          {/* The month's protagonist figure: the whole of the bar below. */}
+          <div className="flex flex-col gap-1">
+            <span className="small text-ink-2">{t('spentLabel')}</span>
+            <span className="flex items-baseline gap-1.5 text-ink">
+              {approx ? (
+                <span aria-label={t('approximate')} className="money-hero-sub text-ink-2">≈</span>
+              ) : null}
+              <Money value={totals.current} currency={currency} size="hero-sub" />
+            </span>
+            {/* Only a real saving against the same point of last month; no badge, no "−". */}
+            {totals.savingsDeltaPct !== null && totals.savingsDeltaPct > 0 ? (
+              <span className="small text-credit font-medium tabular-nums">
+                {t('lessThanLastMonth', { percent: totals.savingsDeltaPct, date: prevSameDayLabel })}
+              </span>
+            ) : null}
+            {distribution.excluded.length > 0 ? (
+              <span className="nav text-pending font-medium">{t('onlyCurrencySpend', { currency })}</span>
+            ) : null}
+          </div>
+
           <div className="flex w-full h-2 gap-0.5" aria-hidden="true">
             {distribution.items.map((item, idx) => (
               <div
-                key={item.name ?? '∅'}
-                className={cn(
-                  'h-full rounded-chip transition-all duration-250',
-                  SEGMENT_TONES[idx] ?? 'bg-line-strong',
-                )}
+                key={item.isOther ? 'other' : item.name ?? '∅'}
+                className={cn('h-full rounded-chip', segmentTone(item, idx))}
                 style={{ width: `${item.sharePct}%` }}
               />
             ))}
           </div>
 
-          <div className="flex flex-col gap-2.5">
-            {distribution.items.map((item, idx) => (
-              <div key={item.name ?? '∅'} className="flex items-baseline justify-between gap-2.5 small">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span
-                    aria-hidden="true"
-                    className={cn('h-2 w-2 rounded-chip shrink-0', SEGMENT_TONES[idx] ?? 'bg-line-strong')}
-                  />
-                  {/* Category names are the person's data; "no category" is the app's words. */}
-                  <span className={cn('text-ink truncate', item.isLead ? 'font-semibold' : 'font-medium')}>
-                    {item.name ?? t('uncategorized')}
-                  </span>
-                  <span className="nav text-ink-3 tabular-nums shrink-0">{item.sharePct}%</span>
-                </div>
-                <span className="font-semibold text-ink tabular-nums shrink-0">
-                  {distribution.hasConverted ? '≈ ' : ''}
-                  {formatMoney(item.total, { currency })}
-                </span>
-              </div>
-            ))}
-          </div>
+          <table className="w-full border-collapse small">
+            <caption className="sr-only">{t('breakdownCaption', { month: monthName })}</caption>
+            <tbody>
+              {distribution.items.map((item, idx) => (
+                <tr key={item.isOther ? 'other' : item.name ?? '∅'} className="h-8">
+                  <th scope="row" className="text-left font-medium text-ink">
+                    <span className="flex items-center gap-2 min-w-0">
+                      <span aria-hidden="true" className={cn('h-2 w-2 rounded-chip shrink-0', segmentTone(item, idx))} />
+                      {/* Category names are the person's data; "no category" and "Otros" are the app's words. */}
+                      <span className={cn('truncate', item.isLead && 'font-semibold')}>
+                        {item.isOther ? t('breakdownOther') : item.name ?? t('uncategorized')}
+                      </span>
+                    </span>
+                  </th>
+                  <td className="w-12 nav text-ink-2 tabular-nums">{item.sharePct}%</td>
+                  <td className="text-right font-semibold text-ink tabular-nums whitespace-nowrap">
+                    {approx}
+                    {formatMoney(item.total, { currency })}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </>
       )}
     </section>

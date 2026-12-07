@@ -39,22 +39,36 @@ export function toDisplay(amount: number, from: string, { currency, rate }: Disp
 const pad = (n: number) => String(n).padStart(2, '0')
 export const toIsoDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 
-/** First day of the previous month .. today: one window for every dashboard figure. */
+/**
+ * First day of the previous month .. today: one window for every dashboard figure.
+ * `prevSameDay` is today's day in the previous month (clamped to its last day), so this month
+ * so far is compared with last month at the same point, never with the whole month.
+ */
 export function dashboardWindow(today: Date = new Date()) {
   const monthStart = new Date(today.getFullYear(), today.getMonth(), 1)
   const prevMonthStart = new Date(today.getFullYear(), today.getMonth() - 1, 1)
+  const prevMonthLastDay = new Date(today.getFullYear(), today.getMonth(), 0).getDate()
+  const prevSameDay = new Date(
+    today.getFullYear(),
+    today.getMonth() - 1,
+    Math.min(today.getDate(), prevMonthLastDay),
+  )
   return {
     from: toIsoDate(prevMonthStart),
     to: toIsoDate(today),
     monthStart: toIsoDate(monthStart),
     prevMonthStart: toIsoDate(prevMonthStart),
+    prevSameDay: toIsoDate(prevSameDay),
   }
 }
 
-/** Expenses this month vs. last month, in the display currency. */
+/**
+ * Expenses this month so far vs. last month up to the same day, in the display currency.
+ * `savingsDeltaPct` is how much less was spent, or null when not less.
+ */
 export function monthSpendTotals(
   rows: SpendingRow[],
-  window: { monthStart: string; prevMonthStart: string },
+  window: { monthStart: string; prevMonthStart: string; prevSameDay: string },
   display: DisplayCurrency,
 ) {
   let current = 0
@@ -71,7 +85,7 @@ export function monthSpendTotals(
     if (r.day >= window.monthStart) {
       current += amount
       if (r.currency !== display.currency && amount > 0) hasConverted = true
-    } else if (r.day >= window.prevMonthStart) {
+    } else if (r.day >= window.prevMonthStart && r.day <= window.prevSameDay) {
       previous += amount
     }
   }
@@ -102,10 +116,13 @@ export function categoryBreakdown(
 }
 
 export interface CategoryDistributionItem {
+  /** null: no category, or the "Otros" part (see isOther); the client words both. */
   name: string | null
   total: number
   sharePct: number
   isLead: boolean
+  /** Everything past the top N, as one part, so the bar adds up to the whole month. */
+  isOther: boolean
 }
 
 export interface CategoryDistributionResult {
@@ -140,10 +157,12 @@ export function categoryDistribution(
     byName.set(name, (byName.get(name) ?? 0) + converted)
   }
 
-  const top = Array.from(byName, ([name, total]) => ({ name, total }))
+  const ranked = Array.from(byName, ([name, total]) => ({ name, total, isOther: false }))
     .filter((entry) => entry.total > 0)
     .sort((a, b) => b.total - a.total)
-    .slice(0, limit)
+  const top = ranked.slice(0, limit)
+  const rest = ranked.slice(limit).reduce((acc, entry) => acc + entry.total, 0)
+  if (rest > 0) top.push({ name: null, total: rest, isOther: true })
 
   const sum = top.reduce((acc, entry) => acc + entry.total, 0)
   if (top.length === 0 || sum <= 0) {
@@ -167,6 +186,7 @@ export function categoryDistribution(
       total: entry.total,
       sharePct: floors[idx],
       isLead: idx === 0,
+      isOther: entry.isOther,
     })),
     excluded: [...excluded],
     hasConverted,

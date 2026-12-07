@@ -10,6 +10,8 @@ import { auditUser, signIn, sql, watch } from './helpers'
 
 const CARD_DOP_USD = 'Clásica LAFISE 4A'
 const CARD_SECOND = 'Black BHD 4A'
+const OUTSIDE_CAPITAL = 'Fondo de emergencia 4A'
+const LAST_MONTH_TX = 'Compras noviembre 4A'
 const CAPTURE_DIR = process.env.HOME_4A_CAPTURE_DIR
 
 let userId = ''
@@ -19,6 +21,12 @@ let prevTheme = 'light'
 
 function todayIso(): string {
   return sql(`select public.today_rd()::text`)
+}
+
+/** Previous month's name in Spanish, from the DB's RD date (e.g. "noviembre"). */
+function previousMonthName(): string {
+  const [y, m] = sql(`select (date_trunc('month', public.today_rd()) - interval '1 day')::date::text`).split('-').map(Number)
+  return new Intl.DateTimeFormat('es-DO', { month: 'long' }).format(new Date(y, m - 1, 15))
 }
 
 function setup() {
@@ -34,7 +42,8 @@ function setup() {
     sql(`update accounts set is_active = false where id = '${id}'`)
   }
 
-  sql(`delete from accounts where user_id = '${userId}' and name in ('${CARD_DOP_USD}', '${CARD_SECOND}', '${CARD_DOP_USD} USD')`)
+  sql(`delete from transactions where user_id = '${userId}' and description = '${LAST_MONTH_TX}'`)
+  sql(`delete from accounts where user_id = '${userId}' and name in ('${CARD_DOP_USD}', '${CARD_SECOND}', '${CARD_DOP_USD} USD', '${OUTSIDE_CAPITAL}')`)
   const bank = `(select id from institutions where name = 'LAFISE' limit 1)`
   const fallbackBank = `coalesce(${bank}, (select id from institutions limit 1))`
 
@@ -58,13 +67,28 @@ function setup() {
       values
       ('${userId}', '${cardId}', 'expense', 3240, 'Supermercados Nacional 4A', '${today}', '${catIds[0]}'),
       ('${userId}', '${nomina}', 'expense', 1850, 'Combustible 4A', '${today}', '${catIds[1]}')`)
+
+    // Last month, by the same day, spent ~16% more than this month so far (≈ 14% less now).
+    // Dated on the 1st so it always falls before "the same day last month".
+    const monthSpend = Number(
+      sql(`select coalesce(sum(amount), 0) from transactions
+        where user_id = '${userId}' and type = 'expense' and date >= date_trunc('month', public.today_rd())::date`),
+    )
+    const lastMonth = Math.round(monthSpend / 0.86)
+    sql(`insert into transactions (user_id, account_id, type, amount, description, date, category_id)
+      values ('${userId}', '${nomina}', 'expense', ${lastMonth}, '${LAST_MONTH_TX}',
+        (date_trunc('month', public.today_rd()) - interval '1 month')::date, '${catIds[catIds.length - 1]}')`)
   }
+
+  // A savings account the person left out of "Tienes en total": the hero no longer names it.
+  sql(`insert into accounts (user_id, institution_id, name, type, currency, initial_balance, current_balance, include_in_net_worth)
+    values ('${userId}', ${fallbackBank}, '${OUTSIDE_CAPITAL}', 'savings', 'DOP', 40000, 40000, false)`)
 }
 
 function teardown() {
   if (!userId) return
-  sql(`delete from transactions where user_id = '${userId}' and description in ('Supermercados Nacional 4A', 'Combustible 4A')`)
-  sql(`delete from accounts where user_id = '${userId}' and name in ('${CARD_DOP_USD}', '${CARD_SECOND}', '${CARD_DOP_USD} USD')`)
+  sql(`delete from transactions where user_id = '${userId}' and description in ('Supermercados Nacional 4A', 'Combustible 4A', '${LAST_MONTH_TX}')`)
+  sql(`delete from accounts where user_id = '${userId}' and name in ('${CARD_DOP_USD}', '${CARD_SECOND}', '${CARD_DOP_USD} USD', '${OUTSIDE_CAPITAL}')`)
   for (const id of prevActiveIds) {
     sql(`update accounts set is_active = true where id = '${id}'`)
   }
@@ -91,6 +115,11 @@ test.describe.serial('Bloque 4A: Rediseño de Inicio (/dashboard)', () => {
     await expect(hero.getByText('Balance neto')).toBeVisible()
     await hero.getByRole('radio', { name: 'Sin deudas' }).click()
 
+    // The hero says only what you have: no "fuera del capital" tag, no month row, no lime badge.
+    await expect(hero.getByText(/fuera del capital/)).toHaveCount(0)
+    await expect(hero.getByText('Gastaste')).toHaveCount(0)
+    await expect(page.getByText(/^−\d+%$/)).toHaveCount(0)
+
     // Pure card showcase: no < / > buttons, no footer summary strip, no "Debes" on limit cards.
     const cardsRegion = page.getByRole('region', { name: 'Tus tarjetas' })
     await expect(cardsRegion).toBeVisible()
@@ -114,6 +143,10 @@ test.describe.serial('Bloque 4A: Rediseño de Inicio (/dashboard)', () => {
     const month = new Intl.DateTimeFormat('es-DO', { month: 'long', timeZone: 'America/Santo_Domingo' }).format(new Date())
     const breakdown = page.getByRole('region', { name: `En qué se fue ${month}` })
     await expect(breakdown).toBeVisible()
+
+    // The month lives in its own block: one figure and a same-day comparison in words.
+    await expect(breakdown.getByText('Gastaste')).toBeVisible()
+    await expect(breakdown.getByText(new RegExp(`^\\d+% menos que al \\d+ de ${previousMonthName()}$`))).toBeVisible()
 
     const desktopOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -173,5 +206,28 @@ test.describe.serial('Bloque 4A: Rediseño de Inicio (/dashboard)', () => {
     expect(seconds, `transition-duration ${btnDuration}`).toBeLessThanOrEqual(0.00001)
 
     expect(errors).toEqual([])
+  })
+
+  test('cuando este mes va por encima del mes pasado al mismo día, no hay frase de ahorro', async ({ page }) => {
+    const errors = watch(page)
+    // Last month by the same day now adds up to almost nothing: this month is ahead.
+    sql(`update transactions set amount = 1 where user_id = '${userId}' and description = '${LAST_MONTH_TX}'`)
+    try {
+      await page.setViewportSize({ width: 390, height: 844 })
+      await signIn(page)
+      const month = new Intl.DateTimeFormat('es-DO', { month: 'long', timeZone: 'America/Santo_Domingo' }).format(new Date())
+      const breakdown = page.getByRole('region', { name: `En qué se fue ${month}` })
+      await expect(breakdown.getByText('Gastaste')).toBeVisible()
+      await expect(breakdown.getByText(/menos que al/)).toHaveCount(0)
+      expect(errors).toEqual([])
+    } finally {
+      // Back to the seeded amount for any later run of the first test.
+      const monthSpend = Number(
+        sql(`select coalesce(sum(amount), 0) from transactions
+          where user_id = '${userId}' and type = 'expense' and date >= date_trunc('month', public.today_rd())::date`),
+      )
+      sql(`update transactions set amount = ${Math.round(monthSpend / 0.86)}
+        where user_id = '${userId}' and description = '${LAST_MONTH_TX}'`)
+    }
   })
 })

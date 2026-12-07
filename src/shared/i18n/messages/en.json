@@ -415,15 +415,16 @@
     "savingsAccounts": "Savings accounts",
     "checkingCash": "Checking and cash",
     "thisMonth": "This month",
-    "savingsBadge": "−{percent}%",
     "vsLastMonth": "−{percent}% vs last month",
-    "spendLeftOut": "Without {currencies} (missing rate)",
     "onlyCurrencySpend": "{currency} spending only (missing rate)",
+    "spentLabel": "You spent",
+    "lessThanLastMonth": "{percent}% less than by {date}",
     "breakdownTitle": "Where {month} went",
+    "breakdownCaption": "{month} spending by category",
+    "breakdownOther": "Other categories",
     "breakdownEmptyTitle": "No spending this month",
     "breakdownEmptyBody": "Once you record expenses, your top categories show up here.",
-    "uncategorized": "Other expenses",
-    "outsideCapital": "{count, plural, one {# account outside capital} other {# accounts outside capital}}"
+    "uncategorized": "Other expenses"
   },
   "health": {
     "title": "Financial health",
