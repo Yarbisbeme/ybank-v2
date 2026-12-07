@@ -1,12 +1,12 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useId, useMemo } from 'react';
 import Link from 'next/link';
 import { ArrowRight, PieChart } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { useDashboardSpending } from '@/hooks/useMetrics';
-import { categoryDistribution, monthSpendTotals, type CategoryDistributionItem } from '@/lib/spending';
+import { categoryDistribution, monthSpendTotals, paceBar, type CategoryDistributionItem } from '@/lib/spending';
 import { INTL_LOCALE } from '@/shared/i18n/catalogs';
 import { useYBankStore } from '@/store/useYBankStore';
 import { Button, Money, Skeleton, formatMoney } from '@/components/atoms';
@@ -51,9 +51,64 @@ export default function MonthlyCategoryBreakdown() {
   );
   const approx = distribution.hasConverted ? '≈ ' : '';
 
+  // Tablet and desktop: "Cómo va <mes>" with the pace bar; phones keep "En qué se fue <mes>".
+  // One heading names the section; the hidden wording is left out of its name.
+  const headingId = useId();
+  const paceTitle = t('paceTitle', { month: monthName });
+  const heading = (
+    <h2 id={headingId} className="title text-ink">
+      <span className="md:hidden">{title}</span>
+      <span className="hidden md:inline">{paceTitle}</span>
+    </h2>
+  );
+  const pace = paceBar(totals);
+  const prevMonthName = new Intl.DateTimeFormat(INTL_LOCALE[locale], { month: 'long' }).format(new Date(y, m - 1, 1));
+  const prevMonthTitle = prevMonthName.charAt(0).toLocaleUpperCase(locale) + prevMonthName.slice(1);
+  const prevSameDayShort = new Intl.DateTimeFormat(INTL_LOCALE[locale], { day: 'numeric', month: 'short' }).format(
+    new Date(y, m - 1, d),
+  );
+  const money = (value: number) => approx + formatMoney(value, { currency });
+  const monthTitle = monthName.charAt(0).toLocaleUpperCase(locale) + monthName.slice(1);
+
+  // The bar is the whole of last month; the fill, this month so far; the mark, last month on
+  // the same day. It is drawn already filled: nothing grows when the page opens.
+  const paceBlock = pace ? (
+    <div className="hidden md:flex flex-col gap-2">
+      <div
+        role="img"
+        aria-label={t('paceLabel', {
+          month: monthTitle,
+          current: money(totals.current),
+          date: prevSameDayLabel,
+          previous: money(totals.previous),
+          prevMonth: prevMonthName,
+          full: money(totals.previousFull),
+        })}
+        data-pace-fill={pace.fillPct}
+        data-pace-mark={pace.markPct}
+        className="relative h-2 w-full rounded-chip bg-line-strong"
+      >
+        <div className="h-full rounded-chip bg-ink" style={{ width: `${pace.fillPct}%` }} />
+        <span
+          aria-hidden="true"
+          className="absolute -top-1 -bottom-1 w-0.5 -translate-x-1/2 rounded-chip bg-ink-2"
+          style={{ left: `${pace.markPct}%` }}
+        />
+      </div>
+      <p className="nav text-ink-2 tabular-nums flex flex-wrap gap-x-4 gap-y-0.5">
+        <span>{t('paceAt', { date: prevSameDayShort, amount: money(totals.previous) })}</span>
+        <span>
+          {pace.passedWholeMonth
+            ? t('pacePassed', { month: prevMonthName, amount: money(totals.previousFull) })
+            : t('paceWhole', { month: prevMonthTitle, amount: money(totals.previousFull) })}
+        </span>
+      </p>
+    </div>
+  ) : null;
+
   if (isLoading) {
     return (
-      <div className="py-5 border-b border-line lg:border-b-0 lg:py-0 flex flex-col gap-3.5">
+      <div className="py-5 border-b border-line md:border-b-0 md:py-0 flex flex-col gap-3.5">
         <Skeleton variant="line" className="w-40" />
         <Skeleton variant="line" className="w-full h-2" />
         <Skeleton variant="tile" />
@@ -63,8 +118,8 @@ export default function MonthlyCategoryBreakdown() {
 
   if (isError) {
     return (
-      <section aria-label={title} className="py-5 border-b border-line lg:border-b-0 lg:py-0 flex flex-col gap-3">
-        <h2 className="title text-ink">{title}</h2>
+      <section aria-labelledby={headingId} className="py-5 border-b border-line md:border-b-0 md:py-0 flex flex-col gap-3">
+        {heading}
         <div
           role="alert"
           className="rounded-panel border border-line bg-surface px-4 py-3 flex items-center justify-between gap-3 small text-debit"
@@ -80,11 +135,11 @@ export default function MonthlyCategoryBreakdown() {
 
   return (
     <section
-      aria-label={title}
-      className="py-5 border-b border-line lg:border-b-0 lg:py-0 flex flex-col gap-3.5"
+      aria-labelledby={headingId}
+      className="py-5 border-b border-line md:border-b-0 md:py-0 flex flex-col gap-3.5"
     >
       <div className="flex items-baseline justify-between gap-2">
-        <h2 className="title text-ink">{title}</h2>
+        {heading}
         <Link
           href="/transactions"
           className="small text-ink-2 hover:text-ink transition-colors inline-flex items-center gap-1 whitespace-nowrap"
@@ -96,6 +151,15 @@ export default function MonthlyCategoryBreakdown() {
 
       {distribution.items.length === 0 ? (
         <>
+          {pace ? (
+            <div className="hidden md:flex flex-col gap-3.5">
+              <div className="flex flex-col gap-1">
+                <span className="small text-ink-2">{t('spentLabel')}</span>
+                <Money value={0} currency={currency} size="hero-sub" />
+              </div>
+              {paceBlock}
+            </div>
+          ) : null}
           {distribution.excluded.length > 0 ? (
             <p className="nav text-pending font-medium">{t('onlyCurrencySpend', { currency })}</p>
           ) : null}
@@ -126,6 +190,15 @@ export default function MonthlyCategoryBreakdown() {
               <span className="nav text-pending font-medium">{t('onlyCurrencySpend', { currency })}</span>
             ) : null}
           </div>
+
+          {paceBlock}
+
+          {/* Two bars in a row read as one: on tablet and desktop the second one is named. */}
+          {pace ? (
+            <span className="hidden md:block label text-ink-2 pt-3 border-t border-line">
+              {t('byCategory')}
+            </span>
+          ) : null}
 
           <div className="flex w-full h-2 gap-0.5" aria-hidden="true">
             {distribution.items.map((item, idx) => (

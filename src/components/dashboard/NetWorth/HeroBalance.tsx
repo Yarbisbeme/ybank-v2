@@ -69,17 +69,21 @@ export default function HeroBalance() {
 
   // Converted only with a real rate, never 1:1; debts subtract, money in favour does not.
   // "N cuentas" names what the total covers; accounts the person left out are not repeated here.
-  const { total, includedVisibleCount } = useMemo(
-    () => ({
+  const { total, includedVisibleCount, savingsCount, checkingCashCount } = useMemo(() => {
+    const visible = capitalAccounts.filter((a: Account) => !a.linked_card_id);
+    return {
       total: combineTotals(netWorthEntries(accounts, includeCredit), currency, preferredRate?.rate ?? null),
-      includedVisibleCount: capitalAccounts.filter((a: Account) => !a.linked_card_id).length,
-    }),
+      includedVisibleCount: visible.length,
+      savingsCount: visible.filter((a: Account) => a.type === 'savings').length,
+      checkingCashCount: visible.filter((a: Account) => a.type === 'checking' || a.type === 'cash').length,
+    };
+  },
     [accounts, capitalAccounts, currency, preferredRate, includeCredit],
   );
 
   if (isLoadingAccs) {
     return (
-      <div className="py-2.5 pb-5 md:rounded-panel md:border md:border-line md:bg-surface md:p-6 flex flex-col gap-4 h-full">
+      <div className="py-2.5 pb-5 lg:py-0 flex flex-col gap-4">
         <Skeleton variant="line" className="w-40" label={tr('loadingBalance')} />
         <Skeleton variant="tile" className="h-14" />
         <Skeleton variant="line" className="w-56" />
@@ -91,7 +95,7 @@ export default function HeroBalance() {
     return (
       <section
         aria-label={tr('balanceRegion')}
-        className="py-2.5 pb-5 md:rounded-panel md:border md:border-line md:bg-surface md:p-6 flex flex-col justify-between gap-3 h-full"
+        className="py-2.5 pb-5 lg:py-0 flex flex-col gap-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="small md:body text-ink-2">
@@ -135,7 +139,7 @@ export default function HeroBalance() {
   return (
     <section
       aria-label={tr('balanceRegion')}
-      className="h-full flex flex-col justify-between gap-3.5 md:gap-5 py-2.5 pb-5 md:rounded-panel md:border md:border-line md:bg-surface md:p-6"
+      className="flex flex-col gap-3.5 lg:gap-6 py-2.5 pb-5 lg:py-0"
     >
       <div className="flex flex-col gap-1.5">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -211,6 +215,18 @@ export default function HeroBalance() {
           </div>
         </div>
       </div>
+
+      {/* Desktop only, inside the tinted block: what the total is made of. */}
+      <dl className="hidden lg:flex gap-10 border-t border-line-strong pt-4">
+        <div className="flex flex-col gap-0.5">
+          <dt className="label text-ink-2 whitespace-nowrap">{tr('savingsAccounts')}</dt>
+          <dd className="title text-ink tabular-nums">{savingsCount}</dd>
+        </div>
+        <div className="flex flex-col gap-0.5">
+          <dt className="label text-ink-2 whitespace-nowrap">{tr('checkingCash')}</dt>
+          <dd className="title text-ink tabular-nums">{checkingCashCount}</dd>
+        </div>
+      </dl>
     </section>
   );
 }

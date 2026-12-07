@@ -216,7 +216,8 @@
     "newMovement": "Add transaction",
     "newAccount": "New account",
     "signOut": "Sign out",
-    "installApp": "Install app"
+    "installApp": "Install app",
+    "register": "Add"
   },
   "header": {
     "greeting": "Hi, {name}",
@@ -424,7 +425,22 @@
     "breakdownOther": "Other categories",
     "breakdownEmptyTitle": "No spending this month",
     "breakdownEmptyBody": "Once you record expenses, your top categories show up here.",
-    "uncategorized": "Other expenses"
+    "uncategorized": "Other expenses",
+    "paceTitle": "How {month} is going",
+    "byCategory": "By category",
+    "paceAt": "By {date}: {amount}",
+    "paceWhole": "All of {month}: {amount}",
+    "pacePassed": "You already passed all of {month} ({amount})",
+    "paceLabel": "{month} is at {current}. By {date} you were at {previous}; all of {prevMonth} was {full}",
+    "reviewTitle": "To review ({count})",
+    "reviewNote": "They do not count in your figures yet",
+    "reviewFrom": "Email from {bank} · {when}",
+    "reviewFromUnknown": "Bank email · {when}",
+    "reviewUntitled": "Bank email",
+    "today": "today",
+    "yesterday": "yesterday",
+    "openInbox": "Open inbox",
+    "walletRegion": "What you have"
   },
   "health": {
     "title": "Financial health",
@@ -453,6 +469,9 @@
     "configureLimit": "Set limit",
     "addCard": "Add card",
     "seeCards": "See cards",
+    "owes": "You owe {amounts}",
+    "noCutoff": "No cutoff day",
+    "cardsRegion": "Credit by card",
     "improve": "How to improve",
     "usedSuffix": "used",
     "availableAmount": "{available} available",

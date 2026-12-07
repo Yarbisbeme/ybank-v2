@@ -64,7 +64,8 @@ export function dashboardWindow(today: Date = new Date()) {
 
 /**
  * Expenses this month so far vs. last month up to the same day, in the display currency.
- * `savingsDeltaPct` is how much less was spent, or null when not less.
+ * `savingsDeltaPct` is how much less was spent, or null when not less. `previousFull` is the
+ * whole of last month (the length of the pace bar on tablet and desktop).
  */
 export function monthSpendTotals(
   rows: SpendingRow[],
@@ -73,6 +74,7 @@ export function monthSpendTotals(
 ) {
   let current = 0
   let previous = 0
+  let previousFull = 0
   let hasConverted = false
   const excluded = new Set<string>()
   for (const r of rows) {
@@ -85,13 +87,14 @@ export function monthSpendTotals(
     if (r.day >= window.monthStart) {
       current += amount
       if (r.currency !== display.currency && amount > 0) hasConverted = true
-    } else if (r.day >= window.prevMonthStart && r.day <= window.prevSameDay) {
-      previous += amount
+    } else if (r.day >= window.prevMonthStart) {
+      previousFull += amount
+      if (r.day <= window.prevSameDay) previous += amount
     }
   }
   const savingsDeltaPct =
     previous > 0 && current < previous ? Math.round(((previous - current) / previous) * 100) : null
-  return { current, previous, savingsDeltaPct, excluded: [...excluded], hasConverted }
+  return { current, previous, previousFull, savingsDeltaPct, excluded: [...excluded], hasConverted }
 }
 
 /**
@@ -191,4 +194,21 @@ export function categoryDistribution(
     excluded: [...excluded],
     hasConverted,
   }
+}const oneDecimal = (n: number) => Math.round(n * 10) / 10
+
+/**
+ * The pace bar of "Cómo va <mes>": its length is the whole of last month, `fillPct` is this month
+ * so far and `markPct` where last month was on the same day. Null without spending last month:
+ * there is nothing to compare with, so no bar.
+ */
+export function paceBar(totals: { current: number; previous: number; previousFull: number }) {
+  const { current, previous, previousFull } = totals
+  if (!(previousFull > 0)) return null
+  return {
+    fillPct: oneDecimal(Math.min(100, Math.max(0, (current / previousFull) * 100))),
+    markPct: oneDecimal(Math.min(100, Math.max(0, (previous / previousFull) * 100))),
+    passedWholeMonth: current > previousFull,
+  }
 }
+
+

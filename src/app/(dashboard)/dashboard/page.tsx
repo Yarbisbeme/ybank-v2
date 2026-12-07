@@ -5,33 +5,50 @@ import { ArrowRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import AccountCarousel from '@/components/accounts/AccountCarousel';
 import CreditHealthBento from '@/components/dashboard/CreditHealthBento';
+import CreditRail from '@/components/dashboard/CreditRail';
 import MonthlyCategoryBreakdown from '@/components/dashboard/MonthlyCategoryBreakdown';
 import HeroBalance from '@/components/dashboard/NetWorth/HeroBalance';
+import PendingReviewPreview from '@/components/dashboard/PendingReviewPreview';
 import ClientTransactionTable from '@/components/Transactions/ClientTransactionTable';
 
+/**
+ * Inicio, in three bands that answer "how am I doing?":
+ * 1. What I have: the total and the cards (desktop: one block tinted by the card in focus).
+ *    Phones put the quiet credit row between the total and the cards.
+ * 2. How I'm doing: the month (left) and what asks for attention (right: credit, then to review).
+ * 3. What happened: recent activity.
+ */
 export default function DashboardPage() {
   const t = useTranslations('home');
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 lg:gap-6 items-stretch">
-      <div data-tour="hero-balance" className="order-1 lg:order-1 lg:col-span-8">
-        <HeroBalance />
-      </div>
+    <div className="flex flex-col md:gap-8 lg:gap-10">
+      <AccountCarousel
+        showFooterSummary={false}
+        showArrows={false}
+        quietAddAction
+        lead={
+          <div data-tour="hero-balance">
+            <HeroBalance />
+          </div>
+        }
+        between={
+          <div className="md:hidden">
+            <CreditHealthBento />
+          </div>
+        }
+      />
 
-      <div className="order-3 lg:order-2 lg:col-span-4">
-        <CreditHealthBento />
-      </div>
-
-      <div className="order-2 lg:order-3 lg:col-span-12">
-        <AccountCarousel showFooterSummary={false} showArrows={false} quietAddAction />
-      </div>
-
-      <div className="order-4 lg:order-4 lg:col-span-5">
+      <div className="md:grid md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:gap-8 lg:gap-10">
         <MonthlyCategoryBreakdown />
+        <div className="hidden md:flex md:flex-col md:gap-8 md:border-l md:border-line md:pl-8 lg:pl-10">
+          <CreditRail />
+          <PendingReviewPreview />
+        </div>
       </div>
 
       <section
         aria-label={t('recentActivity')}
-        className="order-5 lg:order-5 lg:col-span-7 py-5 lg:py-0 flex flex-col gap-3"
+        className="py-5 md:py-0 flex flex-col gap-3"
       >
         <div className="flex items-baseline justify-between gap-2">
           <h2 className="title text-ink">{t('recentActivity')}</h2>

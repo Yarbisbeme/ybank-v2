@@ -8,14 +8,14 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTheme } from '@teispace/next-themes';
 import { useLocale, useTranslations } from 'next-intl';
 import { INTL_LOCALE } from '@/shared/i18n/catalogs';
-import { Menu, Moon, Search, Sun } from 'lucide-react';
+import { Menu, Moon, Plus, Search, Sun } from 'lucide-react';
 import type { Account, Category, Tag, Transaction, TransactionFormData } from '@/types';
 import { signOut } from '@/lib/actions/auth';
 import { useAccounts, useCategories, useGlobalSearch, useTags } from '@/hooks/useCatalogs';
 import { useFilterStore } from '@/store/useFilterStore';
 import { usePendingReviews } from '@/hooks/useIngestion';
 import { useModalStore } from '@/store/useModalStore';
-import { IconButton, YMark } from '@/components/atoms';
+import { Button, IconButton, YMark } from '@/components/atoms';
 import {
   AppTour,
   CommandPalette,
@@ -314,6 +314,21 @@ export function DashboardShell({
                     ) : null}
 
                     <InboxTriggerButton />
+
+                    {/* Tablet has neither the sidebar nor the bottom bar: Inicio's one blue
+                        action sits here. Its name keeps the visible word first. */}
+                    {isHome ? (
+                      <Button
+                        variant="primary"
+                        size="md"
+                        leftIcon={<Plus size={16} strokeWidth={2.2} />}
+                        aria-label={t('actions.newMovement')}
+                        onClick={() => openModal('transaction')}
+                        className="hidden md:inline-flex lg:hidden"
+                      >
+                        {t('actions.register')}
+                      </Button>
+                    ) : null}
 
                     <Link
                       href="/settings"

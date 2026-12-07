@@ -23,7 +23,7 @@ export interface HealthMeterProps {
   isRateUnavailable?: boolean;
   hasCards?: boolean;
   variant?: 'surface' | 'ink';
-  /** Use 'quiet' on Home mobile so credit sits calmly on --canvas instead of a heavy black slab. */
+  /** Use 'quiet' on Home mobile: a calm row on --canvas between the total and the cards (line above). */
   mobileVariant?: 'same' | 'quiet';
   cardCount?: number;
   actionHref?: string;
@@ -131,7 +131,7 @@ export function HealthMeter({
     const skelClass = isInk ? 'health-card-ink-skeleton' : undefined;
     if (useQuietMobile) {
       return (
-        <div className={cn('py-4 border-b border-line flex flex-col gap-2', className)}>
+        <div className={cn('py-4 border-t border-line flex flex-col gap-2', className)}>
           <Skeleton variant="line" className="w-48" label={t('loading')} />
           <Skeleton variant="line" className="w-full h-1" />
         </div>
@@ -157,7 +157,7 @@ export function HealthMeter({
       return (
         <section
           aria-label={t('title')}
-          className={cn('py-4 border-b border-line flex items-center justify-between gap-3', className)}
+          className={cn('py-4 border-t border-line flex items-center justify-between gap-3', className)}
         >
           <div className="flex items-baseline gap-2 flex-wrap small">
             <span className="font-semibold text-ink">{t('creditSingle')}</span>
@@ -221,7 +221,7 @@ export function HealthMeter({
       return (
         <section
           aria-label={t('title')}
-          className={cn('py-4 border-b border-line flex items-center justify-between gap-3', className)}
+          className={cn('py-4 border-t border-line flex items-center justify-between gap-3', className)}
         >
           <div className="flex items-baseline gap-2 flex-wrap small">
             <span className="font-semibold text-ink">{t('partialTitle')}</span>
@@ -286,7 +286,7 @@ export function HealthMeter({
       return (
         <section
           aria-label={t('title')}
-          className={cn('py-4 border-b border-line flex items-center justify-between gap-3', className)}
+          className={cn('py-4 border-t border-line flex items-center justify-between gap-3', className)}
         >
           <span className="small text-ink-2">{t('noCardsTitle')}</span>
           {onAction ? (
@@ -346,7 +346,7 @@ export function HealthMeter({
       return (
         <section
           aria-label={t('title')}
-          className={cn('py-4 border-b border-line flex items-center justify-between gap-3', className)}
+          className={cn('py-4 border-t border-line flex items-center justify-between gap-3', className)}
         >
           <div className="flex items-baseline gap-2 flex-wrap small">
             <span className="font-semibold text-ink">{creditTitleLabel}</span>
@@ -436,7 +436,7 @@ export function HealthMeter({
       return (
         <section
           aria-label={t('title')}
-          className={cn('py-4 border-b border-line flex flex-col gap-2', className)}
+          className={cn('py-4 border-t border-line flex flex-col gap-2', className)}
         >
           <div className="flex items-center justify-between gap-2.5 min-w-0">
             <div className="flex items-baseline gap-2 flex-wrap small tabular-nums">

@@ -41,10 +41,10 @@ test.describe.serial('Track 1: contraste AA, toast oscuro y HealthMeter honesto'
     const errors = watch(page)
     await signIn(page)
 
-    const section = page.getByRole('region', { name: 'Salud financiera' })
+    // Desktop: the credit column of Inicio (phones keep the quiet row).
+    const section = page.getByRole('region', { name: 'Crédito', exact: true })
     await expect(section).toBeVisible()
-    await expect(section.getByText('Sin tarjetas', { exact: true })).toBeVisible()
-    await expect(section.getByText('Sin tarjetas de crédito activas')).toBeVisible()
+    await expect(section.getByText('Cuando agregues una tarjeta de crédito verás aquí tu porcentaje de uso.')).toBeVisible()
     await expect(section.getByText('/ 100')).toHaveCount(0)
     await expect(section.getByRole('meter')).toHaveCount(0)
     await expect(section.getByRole('button', { name: /Agregar tarjeta/i })).toBeVisible()
@@ -58,9 +58,8 @@ test.describe.serial('Track 1: contraste AA, toast oscuro y HealthMeter honesto'
       returning id`).split('\n')[0]
 
     await signIn(page)
-    const section = page.getByRole('region', { name: 'Salud financiera' })
+    const section = page.getByRole('region', { name: 'Crédito', exact: true })
     await expect(section.getByText('Sin límite', { exact: true })).toBeVisible()
-    await expect(section.getByText('Sin límite anotado')).toBeVisible()
     await expect(section.getByText('/ 100')).toHaveCount(0)
     await expect(section.getByText(/0% usado/)).toHaveCount(0)
     await expect(section.getByRole('meter')).toHaveCount(0)
@@ -72,9 +71,8 @@ test.describe.serial('Track 1: contraste AA, toast oscuro y HealthMeter honesto'
     sql(`update accounts set credit_limit = 10000, initial_balance = -2500, current_balance = -2500 where id = '${cardId}'`)
 
     await signIn(page)
-    const section = page.getByRole('region', { name: 'Salud financiera' })
+    const section = page.getByRole('region', { name: 'Crédito', exact: true })
     await expect(section.getByText('25% usado')).toBeVisible()
-    await expect(section.getByText('Disponible DOP 7,500.00')).toBeVisible()
     await expect(section.getByText('Óptimo', { exact: true })).toBeVisible()
     await expect(section.getByRole('meter')).toHaveAttribute('aria-valuenow', '25')
 
@@ -95,7 +93,7 @@ test.describe.serial('Track 1: contraste AA, toast oscuro y HealthMeter honesto'
     await snap(page, '43-track1-desktop-light', errors)
 
     await page.setViewportSize({ width: 390, height: 844 })
-    await expect(section.getByText('25% usado')).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Salud financiera' }).getByText('25% usado')).toBeVisible()
     await snap(page, '43-track1-mobile-light', errors)
     expect(errors).toEqual([])
   })

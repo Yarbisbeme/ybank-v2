@@ -493,6 +493,20 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Inicio on desktop: the total shares the tinted block with the cards. It stays on one line at
+   the money-l step (approved mockup v6) instead of breaking "DOP" from its figure. */
+@media (min-width: 1024px) {
+  [data-home-wallet] .money-hero {
+    font-size: 40px;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+  }
+  [data-home-wallet] .money-hero-sub {
+    font-size: 28px;
+    white-space: nowrap;
+  }
+}
+
 .money-hero-sub {
   font-family: var(--font-display);
   font-size: clamp(20px, 2.8vw, 36px);

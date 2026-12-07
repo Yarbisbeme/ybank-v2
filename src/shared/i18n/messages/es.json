@@ -216,7 +216,8 @@
     "newMovement": "Registrar movimiento",
     "newAccount": "Nueva cuenta",
     "signOut": "Cerrar sesión",
-    "installApp": "Instalar app"
+    "installApp": "Instalar app",
+    "register": "Registrar"
   },
   "header": {
     "greeting": "Hola, {name}",
@@ -424,7 +425,22 @@
     "breakdownOther": "Otras categorías",
     "breakdownEmptyTitle": "Sin gastos este mes",
     "breakdownEmptyBody": "Cuando registres gastos verás aquí tus categorías principales.",
-    "uncategorized": "Otros gastos"
+    "uncategorized": "Otros gastos",
+    "paceTitle": "Cómo va {month}",
+    "byCategory": "Por categoría",
+    "paceAt": "Al {date}: {amount}",
+    "paceWhole": "{month} completo: {amount}",
+    "pacePassed": "Ya pasaste todo {month} ({amount})",
+    "paceLabel": "{month} va en {current}. Al {date} ibas en {previous}; {prevMonth} completo fue {full}",
+    "reviewTitle": "Por revisar ({count})",
+    "reviewNote": "Aún no cuentan en tus cifras",
+    "reviewFrom": "Correo de {bank} · {when}",
+    "reviewFromUnknown": "Correo del banco · {when}",
+    "reviewUntitled": "Correo del banco",
+    "today": "hoy",
+    "yesterday": "ayer",
+    "openInbox": "Abrir buzón",
+    "walletRegion": "Lo que tengo"
   },
   "health": {
     "title": "Salud financiera",
@@ -453,6 +469,9 @@
     "configureLimit": "Configurar límite",
     "addCard": "Agregar tarjeta",
     "seeCards": "Ver tarjetas",
+    "owes": "Debes {amounts}",
+    "noCutoff": "Sin día de corte",
+    "cardsRegion": "Crédito por tarjeta",
     "improve": "Ver cómo mejorar",
     "usedSuffix": "usado",
     "availableAmount": "Disponible {available}",
