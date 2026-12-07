@@ -56,20 +56,21 @@ const filterTab = (page: Page, name: string) =>
 // Independent of which movements other specs created: only "the list changed".
 const rows = (page: Page) =>
   page.getByRole('region', { name: 'Actividad reciente' }).getByRole('button', { name: /DOP|USD/ })
-const firstRow = (page: Page) => rows(page).first().getAttribute('aria-label').then(
-  async (label) => label ?? (await rows(page).first().innerText()),
-)
+const txRows = (page: Page) =>
+  page.getByRole('main').getByRole('button', { name: /DOP|USD/ })
+const firstRow = (page: Page, locatorFn = rows) =>
+  locatorFn(page).first().getAttribute('aria-label').then(
+    async (label) => label ?? (await locatorFn(page).first().innerText()),
+  )
 
-/** Switches the type filter and waits until the list shows the new results. */
 /**
- * Switches the type filter and waits until the list shows the new results and
- * their entrances have finished, so they cannot leak into the next recording
- * (on a slow runner an entrance could start just after the first row changed).
+ * Switches the type filter on /transactions and waits until the list shows the new
+ * results and their entrances have finished.
  */
 async function switchFilter(page: Page, tab: string) {
-  const before = await firstRow(page)
+  const before = await firstRow(page, txRows)
   await filterTab(page, tab).click()
-  await expect.poll(() => firstRow(page)).not.toBe(before)
+  await expect.poll(() => firstRow(page, txRows)).not.toBe(before)
   // Finished entrances stay in getAnimations() (fill-mode both): wait for running ones.
   await page.waitForFunction(
     () =>
@@ -86,6 +87,17 @@ async function signInOnInicio(page: Page) {
   await page.waitForLoadState('networkidle')
 }
 
+async function signInOnTransactions(page: Page) {
+  await recordRowAnimations(page)
+  await signIn(page)
+  await page.goto('/transactions')
+  await expect(txRows(page).first()).toBeVisible()
+  await page.waitForLoadState('networkidle')
+  // On Movimientos the type filter lives inside the "Filtros" panel.
+  await page.getByRole('button', { name: /^Filtros/ }).first().click()
+  await expect(filterTab(page, 'Todos')).toBeVisible()
+}
+
 test.describe('Listas: solo se mueven cuando su contenido cambia por algo que hice', () => {
   test('llegar a una pantalla no escalona la lista', async ({ page }) => {
     await signInOnInicio(page)
@@ -93,7 +105,7 @@ test.describe('Listas: solo se mueven cuando su contenido cambia por algo que hi
   })
 
   test('filtrar escalona las filas nuevas de arriba abajo', async ({ page }) => {
-    await signInOnInicio(page)
+    await signInOnTransactions(page)
     await switchFilter(page, 'Ingresos')
     await resetRows(page)
 
@@ -165,7 +177,7 @@ test.describe('Listas: solo se mueven cuando su contenido cambia por algo que hi
 
   test('con "reducir movimiento" no hay escalonado', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    await signInOnInicio(page)
+    await signInOnTransactions(page)
     await switchFilter(page, 'Ingresos')
     await switchFilter(page, 'Todos')
     expect(await rowAnimations(page)).toEqual([])
@@ -187,7 +199,12 @@ test.describe('Pulsaciones: todo lo que se pulsa responde al instante', () => {
 
   test('un control deshabilitado no responde', async ({ page }) => {
     await signIn(page)
+    await page.goto('/accounts')
     const disabled = page.getByRole('button', { name: 'Tarjeta anterior' }).first()
+    await expect(disabled).toBeVisible()
+    for (let i = 0; i < 6 && (await disabled.isEnabled()); i++) {
+      await disabled.click()
+    }
     await expect(disabled).toBeDisabled()
     await disabled.hover()
     await page.mouse.down()

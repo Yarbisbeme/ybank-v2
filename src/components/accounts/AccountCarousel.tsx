@@ -58,6 +58,8 @@ export interface AccountCarouselProps {
   onActiveCardClick?: (account: Account) => void;
   title?: string;
   showFooterSummary?: boolean;
+  showArrows?: boolean;
+  quietAddAction?: boolean;
   layoutMode?: 'responsive' | 'stack';
   sideContent?: React.ReactNode;
 }
@@ -69,6 +71,8 @@ export default function AccountCarousel({
   onActiveCardClick,
   title,
   showFooterSummary = true,
+  showArrows = true,
+  quietAddAction = false,
   layoutMode = 'responsive',
   sideContent,
 }: AccountCarouselProps = {}) {
@@ -141,7 +145,7 @@ export default function AccountCarousel({
     () => sortAccountsByPrimary(visibleCards(accounts), primaryAccountId),
     [accounts, primaryAccountId],
   );
-  const { faces: creditFaces } = useCreditCardSummaries(sortedAccounts);
+  const { summaries, faces: creditFaces } = useCreditCardSummaries(sortedAccounts);
 
   const arrivedId =
     born && sortedAccounts.some((acc) => acc.id === born.accountId) ? born.accountId : null;
@@ -301,7 +305,11 @@ export default function AccountCarousel({
 
   const activeColor =
     activeAccount.color || activeAccount.institution?.brand_color_primary;
-  const barModel = computeAccountBarModel(activeAccount, activeMonthSummary);
+  const barModel = computeAccountBarModel(
+    activeAccount,
+    activeMonthSummary,
+    summaries.get(activeAccount.id),
+  );
 
   const handleStackSelect = (acc: Account) => {
     if (sortedAccounts.some((a) => a.id === acc.id)) {
@@ -319,6 +327,7 @@ export default function AccountCarousel({
     onToggleFavorite: handleToggleFavorite,
     onAddAccount: () => openModal('account'),
     creditFaces,
+    showArrows,
     born,
   };
 
@@ -344,12 +353,15 @@ export default function AccountCarousel({
         aria-label={t('yourCards')}
         data-tour={isStackOnly ? 'accounts-stage' : undefined}
       style={{
-        backgroundColor: hexToWash(activeColor ?? '', getCardWashAlpha(isDark)),
+        backgroundColor: hexToWash(
+          activeColor ?? '',
+          isStackOnly ? getCardWashAlpha(isDark) : getCardWashAlpha(isDark) * 0.72,
+        ),
       }}
       className={
         isStackOnly
           ? '-mx-5 md:-mx-6 lg:mx-0 overflow-hidden rounded-none lg:rounded-panel px-5 pt-7 pb-5 md:px-6 md:py-5 flex flex-col gap-3 md:gap-4 transition-colors duration-250'
-          : '-mx-5 md:-mx-6 lg:mx-0 overflow-hidden rounded-none lg:rounded-panel px-5 py-4 md:px-0 md:py-5 flex flex-col gap-3 md:gap-4 transition-colors duration-250'
+          : '-mx-5 md:-mx-6 lg:mx-0 overflow-hidden rounded-none lg:rounded-panel border-y border-line lg:border px-5 py-4 md:px-0 md:py-5 flex flex-col gap-3 md:gap-4 transition-colors duration-250'
       }
     >
       <div
@@ -375,7 +387,7 @@ export default function AccountCarousel({
 
           <Button
             size="sm"
-            variant="secondary"
+            variant={quietAddAction ? 'ghost' : 'secondary'}
             leftIcon={<Plus size={15} strokeWidth={2} />}
             aria-label={t('designNew')}
             onClick={() => openModal('account')}
@@ -383,7 +395,7 @@ export default function AccountCarousel({
             {t('new')}
           </Button>
 
-          {!isStackOnly ? (
+          {!isStackOnly && showArrows ? (
             <div className="hidden md:flex items-center gap-1.5">
               <IconButton
                 size="sm"

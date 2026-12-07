@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { categoryBreakdown, dashboardWindow, monthSpendTotals, toDisplay, type SpendingRow } from './spending'
+import { categoryBreakdown, categoryDistribution, dashboardWindow, monthSpendTotals, toDisplay, type SpendingRow } from './spending'
 
 const row = (o: Partial<SpendingRow>): SpendingRow => ({
   day: '2026-11-10',
@@ -20,7 +20,13 @@ describe('dashboardWindow', () => {
       to: '2026-11-27',
       monthStart: '2026-11-01',
       prevMonthStart: '2026-10-01',
+      prevSameDay: '2026-10-27',
     })
+  })
+
+  it('clamps "the same day last month" to the last day of a shorter month', () => {
+    expect(dashboardWindow(new Date(2027, 2, 31)).prevSameDay).toBe('2027-02-28')
+    expect(dashboardWindow(new Date(2027, 0, 5)).prevSameDay).toBe('2026-12-05')
   })
 
   it('crosses the year boundary', () => {
@@ -44,12 +50,53 @@ describe('monthSpendTotals', () => {
       row({ day: '2026-10-20', total: 3000 }),
       row({ source: 'external_transfer', total: 999 }),
     ]
-    expect(monthSpendTotals(rows, { monthStart: '2026-11-01', prevMonthStart: '2026-10-01' }, DOP)).toEqual({
+    expect(monthSpendTotals(rows, { monthStart: '2026-11-01', prevMonthStart: '2026-10-01', prevSameDay: '2026-10-31' }, DOP)).toEqual({
       current: 1800,
       previous: 3000,
       savingsDeltaPct: 40,
       excluded: [],
+      hasConverted: true,
     })
+  })
+
+  it('keeps hasConverted false when all current-month expenses are in the display currency', () => {
+    const rows = [row({ day: '2026-11-05', currency: 'DOP', total: 500 })]
+    expect(monthSpendTotals(rows, { monthStart: '2026-11-01', prevMonthStart: '2026-10-01', prevSameDay: '2026-10-31' }, DOP)).toEqual({
+      current: 500,
+      previous: 0,
+      savingsDeltaPct: null,
+      excluded: [],
+      hasConverted: false,
+    })
+  })
+})
+
+// "14% menos que al 7 de noviembre" must compare like with like: last month only up to the same
+// day. Against the whole previous month almost every early month looked like a saving.
+describe('monthSpendTotals compares with last month up to the same day', () => {
+  const window = { monthStart: '2026-12-01', prevMonthStart: '2026-11-01', prevSameDay: '2026-11-07' }
+
+  it('ignores what was spent last month after the same day', () => {
+    const rows = [
+      row({ day: '2026-12-03', total: 860 }),
+      row({ day: '2026-11-05', total: 1000 }),
+      row({ day: '2026-11-20', total: 9000 }),
+    ]
+    expect(monthSpendTotals(rows, window, DOP)).toMatchObject({ current: 860, previous: 1000, savingsDeltaPct: 14 })
+  })
+
+  it('counts the same day itself', () => {
+    const rows = [row({ day: '2026-12-03', total: 500 }), row({ day: '2026-11-07', total: 1000 })]
+    expect(monthSpendTotals(rows, window, DOP)).toMatchObject({ previous: 1000, savingsDeltaPct: 50 })
+  })
+
+  it('reports no saving when this month runs ahead of last month at the same point', () => {
+    const rows = [
+      row({ day: '2026-12-03', total: 2000 }),
+      row({ day: '2026-11-05', total: 1000 }),
+      row({ day: '2026-11-25', total: 30000 }),
+    ]
+    expect(monthSpendTotals(rows, window, DOP)).toMatchObject({ previous: 1000, savingsDeltaPct: null })
   })
 })
 
@@ -79,7 +126,7 @@ describe('categoryBreakdown', () => {
 // is left out of the total and reported, so the screen can say so.
 describe('without an exchange rate', () => {
   const NO_RATE = { currency: 'DOP' as const, rate: null }
-  const window = { monthStart: '2026-11-01', prevMonthStart: '2026-10-01' }
+  const window = { monthStart: '2026-11-01', prevMonthStart: '2026-10-01', prevSameDay: '2026-10-31' }
 
   it('the month total only adds the main currency and names what it left out', () => {
     const rows = [
@@ -99,5 +146,40 @@ describe('without an exchange rate', () => {
       row({ total: 40, currency: 'USD', category_name: 'Comida' }),
     ]
     expect(categoryBreakdown(rows, '2026-11-01', NO_RATE)).toEqual([{ name: 'Comida', total: 300 }])
+  })
+})
+
+describe('categoryDistribution', () => {
+  it('computes shares summing to 100 across the top N categories with lead flag and conversion state', () => {
+    const rows = [
+      row({ category_name: 'Alimentación', total: 5240 }),
+      row({ category_name: 'Transporte', currency: 'USD', total: 70 }), // 4200 DOP
+      row({ category_name: 'Servicios', total: 2653 }),
+      row({ category_name: 'Ocio', total: 100 }),
+    ]
+    const result = categoryDistribution(rows, '2026-11-01', DOP, 3)
+    expect(result.hasConverted).toBe(true)
+    expect(result.excluded).toEqual([])
+    // The rest is one "Otros" part, so the bar adds up to the whole month.
+    expect(result.items).toHaveLength(4)
+    expect(result.items[0]).toMatchObject({ name: 'Alimentación', total: 5240, isLead: true, isOther: false })
+    expect(result.items[1]).toMatchObject({ name: 'Transporte', total: 4200, isLead: false })
+    expect(result.items[2]).toMatchObject({ name: 'Servicios', total: 2653, isLead: false })
+    expect(result.items[3]).toMatchObject({ name: null, total: 100, isLead: false, isOther: true })
+    expect(result.items.reduce((sum, item) => sum + item.total, 0)).toBe(5240 + 4200 + 2653 + 100)
+    expect(result.items.reduce((sum, item) => sum + item.sharePct, 0)).toBe(100)
+  })
+
+  it('gives 100% to a single category and reports excluded currencies without a rate', () => {
+    const rows = [
+      row({ category_name: 'Alimentación', total: 1200 }),
+      row({ category_name: 'Transporte', currency: 'USD', total: 50 }),
+    ]
+    const result = categoryDistribution(rows, '2026-11-01', { currency: 'DOP', rate: null }, 3)
+    expect(result).toEqual({
+      items: [{ name: 'Alimentación', total: 1200, sharePct: 100, isLead: true, isOther: false }],
+      excluded: ['USD'],
+      hasConverted: false,
+    })
   })
 })

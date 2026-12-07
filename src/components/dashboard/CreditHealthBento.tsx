@@ -25,10 +25,11 @@ export default function CreditHealthBento() {
   const openModal = useModalStore((state) => state.openModal);
   const t = useTranslations('health');
 
-  const hasCards = useMemo(
-    () => visibleCards(accounts.filter((a) => a.type === 'credit_card' && a.is_active)).length > 0,
+  const activeCreditCards = useMemo(
+    () => visibleCards(accounts.filter((a) => a.type === 'credit_card' && a.is_active)),
     [accounts],
   );
+  const hasCards = activeCreditCards.length > 0;
   const {
     data: health,
     isLoading: isLoadingHealth,
@@ -44,6 +45,8 @@ export default function CreditHealthBento() {
   return (
     <HealthMeter
       variant="ink"
+      mobileVariant="quiet"
+      cardCount={activeCreditCards.length}
       totalLimit={Number(health?.total_limit ?? 0)}
       totalUsed={Number(health?.total_used ?? 0)}
       currency={currency}

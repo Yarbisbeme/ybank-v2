@@ -18,6 +18,7 @@ export interface MoveRowProps {
   selected?: boolean;
   showAccountName?: boolean;
   hideDateInSubtitle?: boolean;
+  bare?: boolean;
   onToggleSelect?: () => void;
   onSelect?: () => void;
   onEdit?: () => void;
@@ -34,6 +35,7 @@ export function MoveRow({
   selected = false,
   showAccountName = false,
   hideDateInSubtitle = false,
+  bare = false,
   onToggleSelect,
   onSelect,
   onEdit,
@@ -72,10 +74,12 @@ export function MoveRow({
           : t(`row.${subtitle.key}`);
   const lead = accountSuffix ? `${kind} — ${accountSuffix}` : kind;
   const items = itemCount > 0 ? t('items', { count: itemCount }) : null;
-  // Grouped by day the date is in the header; the count then reads as an aside ("Súper — 2 ítems").
+  // Grouped by day the date is in the header; bare avoids middle-dot separators on Inicio.
   const subtitleText = hideDateInSubtitle
     ? [lead, items].filter(Boolean).join(' — ')
-    : [lead, shortDate(presentation.isoDate, locale), items].filter(Boolean).join(' · ');
+    : [lead, shortDate(presentation.isoDate, locale), items]
+        .filter(Boolean)
+        .join(bare ? ' — ' : ' · ');
 
   const rowInteractive = Boolean(onSelect) || Boolean(selectionActive && onToggleSelect);
 
@@ -87,7 +91,7 @@ export function MoveRow({
         className,
       )}
     >
-      <div className="flex items-center gap-3 px-3 sm:px-4 py-3">
+      <div className={cn('flex items-center gap-3 py-3', bare ? 'px-0' : 'px-3 sm:px-4')}>
         {canSelect && onToggleSelect ? (
           <button
             type="button"
@@ -130,6 +134,13 @@ export function MoveRow({
               </span>
             </span>
           </button>
+        ) : bare ? (
+          <span
+            aria-hidden="true"
+            className="flex h-5 w-5 shrink-0 items-center justify-center text-ink-2"
+          >
+            {getCategoryIcon(transaction.category?.icon)}
+          </span>
         ) : (
           <span
             aria-hidden="true"

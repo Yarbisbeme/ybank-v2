@@ -67,6 +67,9 @@ test('delete expense restores balance', async ({ page }) => {
 test('type filters show only matching rows', async ({ page }) => {
   const errors = watch(page)
   await signIn(page)
+  // Inicio no longer clones the filters: they live in Movimientos, behind "Filtros".
+  await page.goto('/transactions')
+  await page.getByRole('button', { name: /^Filtros/ }).first().click()
   const visible = async () => {
     const body = await page.locator('body').innerText()
     return ['Audit gasto', 'Audit ingreso', 'Audit traspaso'].filter((t) => body.includes(t))

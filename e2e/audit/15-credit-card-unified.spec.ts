@@ -40,11 +40,11 @@ test.describe.serial('Una tarjeta bimoneda es una sola tarjeta', () => {
     await expect(page.getByRole('button', { name: `Abrir cuenta ${SECONDARY}` })).toHaveCount(0)
   })
 
-  test('la cara dice cuánto queda (≈) y lo que debe en cada moneda', async ({ page }) => {
+  test('la cara muestra lo disponible (≈) sin repetir "Debes" cuando hay límite', async ({ page }) => {
     await signIn(page)
     const card = face(page, PRIMARY)
     await expect(card.getByText('Disponible ≈')).toBeVisible()
-    await expect(card.getByText(/Debes DOP 12,000\.00 · USD 140\.00/)).toBeVisible()
+    await expect(card.getByText(/Debes/)).toHaveCount(0)
   })
 
   test('el saldo a favor se muestra aparte y no suma al disponible', async ({ page }) => {

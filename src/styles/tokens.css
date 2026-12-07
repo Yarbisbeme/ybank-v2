@@ -732,6 +732,19 @@
   align-items: center;
 }
 
+.y2-stack .foot .segs button {
+  width: auto;
+  height: auto;
+  padding: 6px 2px;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.y2-stack .foot .segs button:hover:not(:disabled) {
+  background: transparent;
+}
+
 .y2-stack .segs span {
   width: 8px;
   height: 3px;

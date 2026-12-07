@@ -37,6 +37,8 @@ export interface CardStackProps {
   sharedAccountId?: string | null;
   /** Credit cards: what each face shows (credit_card_summary), by account id. */
   creditFaces?: Map<string, CreditFace>;
+  /** Show prev/next arrow buttons below the stack. Default true (used on /accounts). */
+  showArrows?: boolean;
   /** The account just created: its card fills with its colour as it appears. */
   born?: { accountId: string; material: LiquidMaterial } | null;
 }
@@ -60,6 +62,7 @@ export function CardStack({
   className,
   sharedAccountId = null,
   creditFaces,
+  showArrows = true,
   born = null,
 }: CardStackProps) {
   const initialIndex = Math.max(
@@ -279,30 +282,48 @@ export function CardStack({
 
       {accounts.length > 1 ? (
         <div className="foot">
-          <button
-            type="button"
-            aria-label={t('previous')}
-            disabled={safeIndex === 0}
-            onClick={() => goTo(safeIndex - 1)}
-          >
-            <ChevronLeft size={16} strokeWidth={2} />
-          </button>
+          {showArrows ? (
+            <button
+              type="button"
+              aria-label={t('previous')}
+              disabled={safeIndex === 0}
+              onClick={() => goTo(safeIndex - 1)}
+            >
+              <ChevronLeft size={16} strokeWidth={2} />
+            </button>
+          ) : null}
           <div
+            role={!showArrows ? 'tablist' : undefined}
             className="segs"
             aria-label={t('position', { current: safeIndex + 1, total: accounts.length })}
           >
-            {accounts.map((acc, k) => (
-              <span key={acc.id} className={k === safeIndex ? 'on' : ''} />
-            ))}
+            {accounts.map((acc, k) =>
+              showArrows ? (
+                <span key={acc.id} className={k === safeIndex ? 'on' : ''} />
+              ) : (
+                <button
+                  key={acc.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={k === safeIndex}
+                  aria-label={acc.name}
+                  onClick={() => goTo(k)}
+                >
+                  <span className={k === safeIndex ? 'on' : ''} />
+                </button>
+              ),
+            )}
           </div>
-          <button
-            type="button"
-            aria-label={t('next')}
-            disabled={safeIndex === accounts.length - 1}
-            onClick={() => goTo(safeIndex + 1)}
-          >
-            <ChevronRight size={16} strokeWidth={2} />
-          </button>
+          {showArrows ? (
+            <button
+              type="button"
+              aria-label={t('next')}
+              disabled={safeIndex === accounts.length - 1}
+              onClick={() => goTo(safeIndex + 1)}
+            >
+              <ChevronRight size={16} strokeWidth={2} />
+            </button>
+          ) : null}
         </div>
       ) : null}
     </div>

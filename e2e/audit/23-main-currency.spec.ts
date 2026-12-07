@@ -52,8 +52,15 @@ test.describe.serial('Moneda principal y totales en varias monedas', () => {
       Number(sql(`select coalesce(sum(current_balance), 0) from accounts where user_id = '${userId}' and currency = '${currency}' and type <> 'credit_card' and is_active`))
     const pesos = sum('DOP')
     const dollars = sum('USD')
-    const usdText = dollars.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-    await expect(hero(page).getByText(`Incluye USD ${usdText} con la tasa del día`)).toBeVisible()
+    const usdText = Math.abs(dollars).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    const escapedUsd = usdText.replace('.', '\\.')
+    // The amount carries its own sign: the sentence never puts an operator in front of it.
+    const sign = dollars < 0 ? '[−-]\\s?' : ''
+    await expect(
+      hero(page).getByText(new RegExp(`Incluye ${sign}USD ${escapedUsd}( \\(Tasa \\d+\\.\\d{2}\\))?`)),
+    ).toBeVisible()
+    // Regression: "+ − USD 1,750.00" read as money added when it was subtracted.
+    expect(await hero(page).innerText()).not.toMatch(/\+\s*[−-]/)
     const { currency, amount } = await heroAmount(page)
     expect(currency).toBe('DOP')
     // Dollars at the fixed market rate (60) plus the bank's spread: never 1:1.
@@ -87,15 +94,13 @@ test.describe.serial('Moneda principal y totales en varias monedas', () => {
     expect((await heroAmount(page)).currency).toBe('USD')
   })
 
-  test('cambio a DOP desde Inicio: es la misma preferencia (Ajustes también dice DOP)', async ({ page }) => {
+  test('Home no duplica el selector de moneda y Ajustes vuelve a DOP', async ({ page }) => {
     await signIn(page)
-    await hero(page).getByRole('radiogroup', { name: 'Moneda de visualización' }).getByRole('radio', { name: 'DOP' }).click()
+    await expect(hero(page).getByRole('radiogroup', { name: 'Moneda de visualización' })).toHaveCount(0)
+    await chooseInSettings(page, 'DOP')
     await expect.poll(preference).toBe('DOP')
-    await page.goto('/settings')
-    await page.getByRole('tab', { name: 'Moneda' }).click()
-    await expect(
-      page.getByRole('group', { name: 'Seleccionar moneda principal' }).getByRole('button', { name: 'DOP' }),
-    ).toHaveAttribute('aria-pressed', 'true')
+    await page.goto('/dashboard')
+    expect((await heroAmount(page)).currency).toBe('DOP')
   })
 
   test('en otro navegador (sin caché) arranca con la moneda guardada en el perfil', async ({ browser }) => {
