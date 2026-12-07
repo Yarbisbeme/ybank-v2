@@ -29,7 +29,7 @@ function setup() {
     returning id`).split('\n')[0]
 }
 
-const nudge = (page: Page) => page.getByRole('region', { name: 'Por revisar' })
+const inboxTrigger = (page: Page) => page.getByRole('button', { name: /Abrir buzón/ }).first()
 const inboxSheet = (page: Page) => page.getByRole('dialog', { name: 'Buzón' })
 const item = (page: Page, key: string) => inboxSheet(page).locator(`[data-review-id="${ids[key]}"]`)
 const statusOf = (key: string) => sql(`select status from inbound_emails where id = '${ids[key]}'`)
@@ -37,12 +37,12 @@ const statusOf = (key: string) => sql(`select status from inbound_emails where i
 test.describe.serial('Movimientos → Buzón global', () => {
   test.beforeAll(() => setup())
 
-  test('sin pendientes no aparece el aviso ni el contador y el buzón está al día', async ({ page }) => {
+  test('sin pendientes no aparece el contador y el buzón está al día', async ({ page }) => {
     await signIn(page)
     await page.goto('/transactions')
     await expect(page.getByRole('heading', { name: 'Movimientos', level: 1 })).toBeVisible()
-    await expect(nudge(page)).toHaveCount(0)
     await expect(page.locator('[data-nav-count]')).toHaveCount(0)
+    await expect(page.getByRole('region', { name: 'Por revisar' })).toHaveCount(0)
 
     await page.getByRole('button', { name: 'Abrir buzón' }).click()
     await expect(inboxSheet(page)).toBeVisible()
@@ -51,7 +51,7 @@ test.describe.serial('Movimientos → Buzón global', () => {
     await inboxSheet(page).getByRole('button', { name: 'Cerrar' }).click()
   })
 
-  test('con pendientes: aviso editorial en página y pila + notas dentro del buzón', async ({ page }) => {
+  test('con pendientes: contador en botón de cabecera y pila + notas dentro del buzón', async ({ page }) => {
     const errors = watch(page)
     seedEmail('purchase', 'needs_review', null, 'Consumo', {
       bankId: 'popular', templateId: 'consumo', eventType: 'purchase', amount: '850.00', currency: 'DOP',
@@ -65,11 +65,11 @@ test.describe.serial('Movimientos → Buzón global', () => {
 
     await signIn(page)
     await page.goto('/transactions')
-    await expect(nudge(page)).toContainText('1 recibo del banco esperando tu visto bueno')
+    await expect(page.getByRole('button', { name: 'Abrir buzón, 3 pendientes' })).toBeVisible()
     await expect(page.getByLabel('3 por revisar').filter({ visible: true }).first()).toBeVisible()
     await expect(page.locator('.y2-row-collapse')).toHaveCount(0)
 
-    await page.getByRole('button', { name: /Abrir buzón/ }).first().click()
+    await inboxTrigger(page).click()
     await expect(inboxSheet(page)).toBeVisible()
     await expect(item(page, 'purchase')).toContainText('FARMACIA QA')
     await expect(item(page, 'purchase')).toContainText('DOP 850.00')
@@ -100,7 +100,7 @@ test.describe.serial('Movimientos → Buzón global', () => {
     expect(sql(`select current_balance from accounts where id = '${accountId}'`)).toBe('9150')
     expect(sql(`select t.amount || ' ' || t.type from inbound_emails e join transactions t on t.id = e.transaction_id where e.id = '${ids.purchase}'`))
       .toBe('850 expense')
-    await expect(nudge(page)).toContainText('Tienes 2 avisos en tu buzón')
+    await expect(page.getByRole('button', { name: 'Abrir buzón, 2 pendientes' })).toBeVisible()
   })
 
   test('quitar aviso con opción Deshacer y sin registrar movimientos', async ({ page }) => {
@@ -131,6 +131,7 @@ test.describe.serial('Movimientos → Buzón global', () => {
     await item(page, 'broken').getByRole('button', { name: 'Quitar' }).click()
     await expect(page.getByText(/ya fue resuelto/i).first()).toBeVisible({ timeout: 7000 })
     await expect(inboxSheet(page).getByText('Buzón al día')).toBeVisible()
-    await expect(nudge(page)).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Abrir buzón' })).toBeVisible()
+    await expect(page.locator('[data-nav-count]')).toHaveCount(0)
   })
 })

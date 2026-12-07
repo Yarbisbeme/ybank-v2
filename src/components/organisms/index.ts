@@ -17,7 +17,12 @@ export {
   type CommandPaletteData,
   type FilteredCommandResults,
 } from './command-palette';
-export { FilterBar, type FilterBarProps, type FilterTypeOption } from './FilterBar';
+export {
+  FilterBar,
+  type ActiveFilterChipItem,
+  type FilterBarProps,
+  type FilterTypeOption,
+} from './FilterBar';
 export { HealthMeter, type HealthMeterProps } from './HealthMeter';
 export {
   computeCreditHealth,

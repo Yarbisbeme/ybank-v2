@@ -165,7 +165,7 @@ export function Sheet({
 
   const panelClasses =
     side === 'right'
-      ? 'w-full h-full md:max-w-lg rounded-t-sheet md:rounded-none md:border-l'
+      ? 'w-full h-auto max-h-[88dvh] md:h-full md:max-h-none md:max-w-lg rounded-t-sheet md:rounded-none md:border-l'
       : side === 'bottom'
         ? 'w-full max-h-[90vh] rounded-t-sheet md:rounded-panel md:mb-4'
         : 'w-full max-h-[92vh] rounded-t-sheet md:rounded-panel';

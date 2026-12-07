@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { X } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { TRANSACTIONS_PAGE_SIZE } from '@/lib/transaction-keys';
 import { useAccounts, useTransactionsList } from '@/hooks/useCatalogs';
 import { useFilterStore } from '@/store/useFilterStore';
@@ -45,16 +46,14 @@ export default function ClientTransactionTable({
     setTotalItemsInView,
   } = useSelectionStore();
 
-  const { preferredAccountId, currency } = useYBankStore();
+  const { currency } = useYBankStore();
   const urlAccountId = searchParams.get('accountId');
   const { data: accounts = [], isLoading: isLoadingAccounts } = useAccounts();
 
-  const activeAccountId = useMemo(
-    () => urlAccountId || preferredAccountId || accounts[0]?.id || null,
-    [urlAccountId, preferredAccountId, accounts],
-  );
-
   const filters = useFilterStore();
+  // Scope transfers to an account only when explicitly filtered by account (?accountId or store filter),
+  // never falling back to preferredAccountId / accounts[0] on the global ledger.
+  const activeAccountId = urlAccountId || filters.accountId || null;
 
   const filterSignature = JSON.stringify([
     urlAccountId,
@@ -269,11 +268,12 @@ export default function ClientTransactionTable({
       bare={bare}
       listKey={shownListKey}
       isStale={isPlaceholderData}
+      className={bare && groupByDay ? 'flex-1' : undefined}
     />
   );
 
   return (
-    <div className="relative flex flex-col gap-4">
+    <div className={cn('relative flex flex-col gap-4', bare && groupByDay && 'flex-1')}>
       {isOfflineView ? (
         <p role="status" className="small text-ink-2">
           {t('offlineFiltering')}

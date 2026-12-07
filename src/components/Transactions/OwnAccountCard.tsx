@@ -70,7 +70,7 @@ export function OwnAccountCard({
       onStep={onStep}
     >
       <div className="flex flex-col gap-1">
-        <Money value={confirmation.amount} currency={confirmation.currency as CurrencyCode} size="l" tone="muted" />
+        <Money value={confirmation.amount} currency={confirmation.currency as CurrencyCode} size="l" tone="default" />
         <h3 className="title-s text-ink">{confirmation.nickname}</h3>
       </div>
 

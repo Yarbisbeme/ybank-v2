@@ -513,3 +513,42 @@ export function transferDestinationPayload(
     note: confirmation.note,
   }
 }
+
+export interface TransferDestinationUIState {
+  headingTarget: string
+  mode: 'suggested' | 'chosen' | 'none'
+  chosenName: string | null
+  canConfirm: boolean
+}
+
+/** Keeps header, body question, and CTA synchronized with the currently chosen destination account. */
+export function resolveTransferDestinationState(
+  confirmation: Pick<TransferDestinationConfirmation, 'suggestedAccountId' | 'suggestedAccountName'>,
+  selectedDestinationId: string,
+  accounts: { id: string; name?: string | null }[],
+): TransferDestinationUIState {
+  const chosenAccount = selectedDestinationId
+    ? accounts.find((a) => a.id === selectedDestinationId)
+    : undefined
+  const isSuggested =
+    Boolean(confirmation.suggestedAccountId) && selectedDestinationId === confirmation.suggestedAccountId
+  const chosenName = isSuggested
+    ? confirmation.suggestedAccountName || chosenAccount?.name || null
+    : chosenAccount?.name || null
+
+  if (!chosenName) {
+    return {
+      headingTarget: '?',
+      mode: 'none',
+      chosenName: null,
+      canConfirm: false,
+    }
+  }
+
+  return {
+    headingTarget: `${chosenName}?`,
+    mode: isSuggested ? 'suggested' : 'chosen',
+    chosenName,
+    canConfirm: true,
+  }
+}

@@ -1,11 +1,16 @@
 'use client';
 
 import { useMemo } from 'react';
-import { useCategories, useTransactionsList } from '@/hooks/useCatalogs';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useLocale, useTranslations } from 'next-intl';
+import { useAccounts, useCategories, useTags, useTransactionsList } from '@/hooks/useCatalogs';
+import { shortDate } from '@/shared/i18n/format';
+import type { Locale } from '@/shared/i18n/locales';
 import { useFilterStore } from '@/store/useFilterStore';
 import { useSelectionStore } from '@/store/useSelectionStore';
 import type { SearchSelectOption } from '@/components/molecules';
-import { FilterBar } from '@/components/organisms';
+import { FilterBar, type ActiveFilterChipItem } from '@/components/organisms';
+import { buildActiveFilterChips, countLedgerFilters, type FilterChipKind } from './transactions-ledger';
 
 export interface TransactionFilterBarProps {
   bare?: boolean;
@@ -19,19 +24,30 @@ export default function TransactionFilterBar({
   variant = 'default',
   title,
 }: TransactionFilterBarProps = {}) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const t = useTranslations('movements');
+  const locale = useLocale() as Locale;
+
   const {
     type,
     categoryId,
     startDate,
     endDate,
     tagId,
+    accountId,
     search,
     setFilter,
     clearFilters,
   } = useFilterStore();
   const { data: categoriesTree = [] } = useCategories();
+  const { data: tags = [] } = useTags();
+  const { data: accounts = [] } = useAccounts();
   const { data: txData, isLoading: isLoadingTx } = useTransactionsList();
   const totalItemsInView = useSelectionStore((state) => state.totalItemsInView);
+
+  const urlAccountId = searchParams.get('accountId');
+  const effectiveAccountId = accountId ?? urlAccountId;
 
   const categoryOptions: SearchSelectOption[] = useMemo(() => {
     const result: SearchSelectOption[] = [];
@@ -53,6 +69,87 @@ export default function TransactionFilterBar({
     }
     return result;
   }, [categoriesTree, type]);
+
+  const dropUrlParam = (key: string) => {
+    if (!searchParams.has(key)) {
+      return;
+    }
+    const next = new URLSearchParams(searchParams.toString());
+    next.delete(key);
+    const qs = next.toString();
+    router.replace(qs ? `/transactions?${qs}` : '/transactions');
+  };
+
+  const activeChips: ActiveFilterChipItem[] = (() => {
+    if (variant !== 'ledger') {
+      return [];
+    }
+
+    const raw = buildActiveFilterChips({
+      type,
+      categoryId,
+      startDate,
+      endDate,
+      tagId,
+      accountId: effectiveAccountId,
+      categories: categoriesTree,
+      tags,
+      accounts,
+      typeLabels: {
+        income: t('types.income'),
+        expense: t('types.expense'),
+        transfer: t('types.transfer'),
+      },
+      dateRangeLabel: (start, end) =>
+        [
+          start ? shortDate(start, locale) : '…',
+          end ? shortDate(end, locale) : '…',
+        ].join(' – '),
+    });
+
+    const removeHandlers: Record<FilterChipKind, () => void> = {
+      tag: () => {
+        setFilter('tagId', null);
+        dropUrlParam('tagId');
+      },
+      account: () => {
+        setFilter('accountId', null);
+        dropUrlParam('accountId');
+      },
+      type: () => {
+        setFilter('type', null);
+        dropUrlParam('type');
+      },
+      category: () => {
+        setFilter('categoryId', null);
+        dropUrlParam('categoryId');
+      },
+      date: () => {
+        setFilter('startDate', null);
+        setFilter('endDate', null);
+      },
+    };
+
+    return raw.map((chip) => ({
+      id: chip.id,
+      label: t(`filterChips.${chip.id}`, { value: chip.value }),
+      onRemove: removeHandlers[chip.id],
+    }));
+  })();
+
+  // Note: URL ?accountId scopes a single account's ledger (e.g. from /accounts or date-range audit)
+  // so it stays visible as a chip without inflating the "Filtros (N)" count on user filters.
+  const filterCountOverride =
+    variant === 'ledger'
+      ? countLedgerFilters({
+          type,
+          categoryId,
+          startDate,
+          endDate,
+          tagId,
+          accountId: null,
+        })
+      : undefined;
 
   const hasActiveFilters = Boolean(
     type || categoryId || startDate || endDate || tagId || search,
@@ -76,8 +173,21 @@ export default function TransactionFilterBar({
       }}
       search={search ?? ''}
       onSearchChange={(q) => setFilter('search', q.trim() ? q : null)}
-      onClearFilters={clearFilters}
+      onClearFilters={() => {
+        clearFilters();
+        // Preserve ?accountId scope when clearing date/type/search filters; clear tag/type URL params.
+        if (searchParams.has('tagId') || searchParams.has('type') || searchParams.has('categoryId') || searchParams.has('search')) {
+          const next = new URLSearchParams();
+          if (urlAccountId) {
+            next.set('accountId', urlAccountId);
+          }
+          const qs = next.toString();
+          router.replace(qs ? `/transactions?${qs}` : '/transactions');
+        }
+      }}
       hasActiveFilters={hasActiveFilters}
+      filterCountOverride={filterCountOverride}
+      activeChips={activeChips}
       title={title}
       hideControls={hideControls}
       bare={bare}
