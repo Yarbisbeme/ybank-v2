@@ -792,6 +792,10 @@ export type Database = {
         }
         Returns: Json
       }
+      import_accounts: {
+        Args: { p_dry_run?: boolean; p_rows: Json }
+        Returns: Json
+      }
       save_account: { Args: { p: Json }; Returns: Json }
       save_account_card: {
         Args: {
