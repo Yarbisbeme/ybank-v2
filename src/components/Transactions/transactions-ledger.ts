@@ -142,3 +142,90 @@ export function summarizeByCurrency(
 
   return { count: rows.length, currencies: ordered };
 }
+
+export type FilterChipKind = 'tag' | 'account' | 'type' | 'category' | 'date';
+
+export interface ActiveFilterChip {
+  id: FilterChipKind;
+  value: string;
+}
+
+export interface BuildActiveFilterChipsInput {
+  type: 'income' | 'expense' | 'transfer' | null;
+  categoryId: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  tagId: string | null;
+  accountId: string | null;
+  categories?: { id: string; name: string; subcategories?: { id: string; name: string }[] }[];
+  tags?: { id: string; name: string }[];
+  accounts?: { id: string; name: string }[];
+  typeLabels?: Record<'income' | 'expense' | 'transfer', string>;
+  dateRangeLabel?: (start: string | null, end: string | null) => string;
+}
+
+/** Counts active ledger filters beyond the search box (matches FilterBar badge). */
+export function countLedgerFilters(
+  input: Pick<BuildActiveFilterChipsInput, 'type' | 'categoryId' | 'startDate' | 'endDate' | 'tagId' | 'accountId'>,
+): number {
+  return (
+    (input.type ? 1 : 0) +
+    (input.categoryId && input.type !== 'transfer' ? 1 : 0) +
+    (input.startDate || input.endDate ? 1 : 0) +
+    (input.tagId ? 1 : 0) +
+    (input.accountId ? 1 : 0)
+  );
+}
+
+/** Builds visible removable chips so URL filters (?tagId, ?accountId) never stay hidden. */
+export function buildActiveFilterChips(input: BuildActiveFilterChipsInput): ActiveFilterChip[] {
+  const chips: ActiveFilterChip[] = [];
+
+  if (input.tagId) {
+    const tag = input.tags?.find((item) => item.id === input.tagId);
+    if (tag) {
+      chips.push({ id: 'tag', value: tag.name });
+    }
+  }
+
+  if (input.accountId) {
+    const account = input.accounts?.find((item) => item.id === input.accountId);
+    if (account) {
+      chips.push({ id: 'account', value: account.name });
+    }
+  }
+
+  if (input.type) {
+    chips.push({
+      id: 'type',
+      value: input.typeLabels?.[input.type] ?? input.type,
+    });
+  }
+
+  if (input.categoryId && input.type !== 'transfer') {
+    let categoryName: string | null = null;
+    for (const parent of input.categories ?? []) {
+      if (parent.id === input.categoryId) {
+        categoryName = parent.name;
+        break;
+      }
+      const sub = parent.subcategories?.find((child) => child.id === input.categoryId);
+      if (sub) {
+        categoryName = sub.name;
+        break;
+      }
+    }
+    if (categoryName) {
+      chips.push({ id: 'category', value: categoryName });
+    }
+  }
+
+  if (input.startDate || input.endDate) {
+    const label = input.dateRangeLabel
+      ? input.dateRangeLabel(input.startDate, input.endDate)
+      : [input.startDate ?? '…', input.endDate ?? '…'].join(' – ');
+    chips.push({ id: 'date', value: label });
+  }
+
+  return chips;
+}

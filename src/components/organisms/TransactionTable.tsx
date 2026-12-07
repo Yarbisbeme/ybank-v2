@@ -313,12 +313,12 @@ export function TransactionTable({
     onPageChange && totalPages > 1 ? (
       <div
         className={cn(
-          'flex items-center justify-between gap-3 px-4 py-3',
+          'flex items-center justify-between gap-3',
+          bare && groupByDay ? 'pt-4 border-t border-line' : 'px-4 py-3',
           !groupByDay && 'border-t border-line',
         )}
       >
-        {/* Phone (owner, 2026-12-01): only two arrows at the edges, no words. The page status
-            stays for screen readers; the switch is CSS so nothing jumps after hydration. */}
+        {/* Phone (owner, 2026-12-01): arrows at the edges, bottom-anchored on flat ledger. */}
         <IconButton
           variant="surface"
           size="lg"
@@ -329,6 +329,12 @@ export function TransactionTable({
         >
           <ChevronLeft size={18} strokeWidth={2} />
         </IconButton>
+
+        {bare && groupByDay ? (
+          <span className="md:hidden small text-ink-2 tabular-nums">
+            {page} / {totalPages}
+          </span>
+        ) : null}
 
         <span aria-live="polite" className="sr-only md:not-sr-only small text-ink-2 tabular-nums">
           {typeof totalCount === 'number'
@@ -387,6 +393,28 @@ export function TransactionTable({
         });
       }
       bucket.push(row);
+    }
+
+    if (bare) {
+      return (
+        <div className={cn('flex flex-1 flex-col gap-5', className)}>
+          <div
+            className={cn('flex flex-1 flex-col gap-4', isStale && 'y2-list-stale')}
+            aria-busy={isStale}
+          >
+            {groups.map((group) => (
+              <section key={group.dateKey} aria-label={group.label} className="flex flex-col">
+                <h2 className="border-b border-line pb-2 small font-medium text-ink-2">
+                  {group.label}
+                </h2>
+                <div className="flex flex-col">{group.rows.map(renderRow)}</div>
+              </section>
+            ))}
+          </div>
+
+          {paginationFooter ? <div className="mt-auto">{paginationFooter}</div> : null}
+        </div>
+      );
     }
 
     return (

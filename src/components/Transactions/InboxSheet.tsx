@@ -225,9 +225,9 @@ function ReceiptCard({
                   disabled={index === 0}
                   onClick={() => onStep(-1)}
                   aria-label={t('receipt.previous')}
-                  className="inline-flex h-6 w-6 items-center justify-center rounded-chip text-ink-2 hover:bg-surface-sunk hover:text-ink disabled:opacity-35 cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-control text-ink-2 hover:bg-surface-sunk hover:text-ink disabled:opacity-35 cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
                 >
-                  <ChevronLeft size={14} strokeWidth={2} />
+                  <ChevronLeft size={16} strokeWidth={2} />
                 </button>
                 <span>
                   {t('receipt.position', { current: index + 1, total })}
@@ -237,9 +237,9 @@ function ReceiptCard({
                   disabled={index === total - 1}
                   onClick={() => onStep(1)}
                   aria-label={t('receipt.next')}
-                  className="inline-flex h-6 w-6 items-center justify-center rounded-chip text-ink-2 hover:bg-surface-sunk hover:text-ink disabled:opacity-35 cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-control text-ink-2 hover:bg-surface-sunk hover:text-ink disabled:opacity-35 cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
                 >
-                  <ChevronRight size={14} strokeWidth={2} />
+                  <ChevronRight size={16} strokeWidth={2} />
                 </button>
               </div>
             ) : (
@@ -253,7 +253,7 @@ function ReceiptCard({
                 value={item.amount}
                 currency={item.currency as CurrencyCode}
                 size="l"
-                tone="muted"
+                tone="default"
               />
             ) : null}
             <h3 className="title-s text-ink">{itemTitle(item, t('fallbackTitle'))}</h3>
@@ -508,15 +508,6 @@ export default function InboxSheet() {
     [dismiss, refreshQueue],
   );
 
-  const flushPendingDismissals = useCallback(() => {
-    const entries = Array.from(timersRef.current.entries());
-    for (const [id, timer] of entries) {
-      clearTimeout(timer);
-      timersRef.current.delete(id);
-      commitDismiss(id);
-    }
-  }, [commitDismiss]);
-
   useEffect(() => {
     const timers = timersRef.current;
     return () => {
@@ -583,7 +574,6 @@ export default function InboxSheet() {
 
   const openMovementFromRow = useCallback(
     (row: ReviewRow) => {
-      flushPendingDismissals();
       const prefill =
         row.event && typeof row.event === 'object'
           ? prefillFromEvent(row.event as ReviewEvent, accounts, aliases)
@@ -594,12 +584,11 @@ export default function InboxSheet() {
         initialData: prefill ? (prefill as unknown as TransactionFormData) : null,
       });
     },
-    [accounts, aliases, flushPendingDismissals, handleClose, openModal],
+    [accounts, aliases, handleClose, openModal],
   );
 
   const openOtherIncomeFromTransfer = useCallback(
     (row: ReviewRow, confirmation: OwnTransferConfirmation) => {
-      flushPendingDismissals();
       const prefill = otherIncomePrefill(row, confirmation);
       handleClose();
       openModal('transaction', {
@@ -607,7 +596,7 @@ export default function InboxSheet() {
         initialData: prefill as unknown as TransactionFormData,
       });
     },
-    [flushPendingDismissals, handleClose, openModal],
+    [handleClose, openModal],
   );
 
   const safeDeckIndex = Math.min(deckIndex, Math.max(0, drafts.length - 1));

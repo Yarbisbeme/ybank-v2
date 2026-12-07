@@ -15,6 +15,7 @@ import {
   otherIncomePrefill,
   transferDestinationConfirmation,
   transferDestinationPayload,
+  resolveTransferDestinationState,
   reviewReason,
 } from './review-queue'
 
@@ -466,5 +467,31 @@ describe('transferDestinationConfirmation & partitionReviewRows (doc 06 §5.9 E1
     }
     const { drafts } = partitionReviewRows([out, incoming])
     expect(drafts.map((d) => d.id)).toEqual(['email-in', 'email-out'])
+  })
+
+  it('resolveTransferDestinationState synchronizes heading, mode, and canConfirm with the chosen account', () => {
+    const conf = { suggestedAccountId: 'lafise', suggestedAccountName: 'LAFISE Ahorros' }
+    const list = [
+      { id: 'lafise', name: 'LAFISE Ahorros' },
+      { id: 'pop', name: 'Popular' },
+    ]
+    expect(resolveTransferDestinationState(conf, 'lafise', list)).toEqual({
+      headingTarget: 'LAFISE Ahorros?',
+      mode: 'suggested',
+      chosenName: 'LAFISE Ahorros',
+      canConfirm: true,
+    })
+    expect(resolveTransferDestinationState(conf, 'pop', list)).toEqual({
+      headingTarget: 'Popular?',
+      mode: 'chosen',
+      chosenName: 'Popular',
+      canConfirm: true,
+    })
+    expect(resolveTransferDestinationState(conf, '', list)).toEqual({
+      headingTarget: '?',
+      mode: 'none',
+      chosenName: null,
+      canConfirm: false,
+    })
   })
 })

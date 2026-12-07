@@ -15,11 +15,13 @@ export interface MoveSubItem {
 export type MoveSubtitle =
   | { key: 'movement' | 'split' | 'transfer' }
   | { key: 'from' | 'to'; name: string | null }
+  | { key: 'between'; from: string; to: string }
   | { key: 'category'; name: string };
 
 export interface MoveRowData {
   id?: string;
   type: string;
+  original_type?: string;
   description: string;
   date: string;
   amount: number;
@@ -72,7 +74,8 @@ export function resolveMovePresentation(
   options?: MovePresentationOptions,
 ): MovePresentation {
   const isSplitChild = Boolean(tx.is_split_child);
-  const isTransfer = !isSplitChild && tx.type === 'transfer';
+  const rawType = tx.original_type ?? tx.type;
+  const isTransfer = !isSplitChild && rawType === 'transfer';
   const isReceiver =
     isTransfer &&
     Boolean(activeAccountId) &&
@@ -120,6 +123,8 @@ export function resolveMovePresentation(
   let subtitle: MoveSubtitle = { key: 'movement' };
   if (isReceiver) {
     subtitle = { key: 'from', name: tx.account?.name || null };
+  } else if (isTransfer && !activeAccountId && tx.account?.name && tx.transfer_to_account?.name) {
+    subtitle = { key: 'between', from: tx.account.name, to: tx.transfer_to_account.name };
   } else if (isTransfer && tx.transfer_to_account?.name) {
     subtitle = { key: 'to', name: tx.transfer_to_account.name };
   } else if (tx.category?.name) {

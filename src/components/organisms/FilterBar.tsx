@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
+import { RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/atoms';
 import {
@@ -15,6 +15,12 @@ import {
 } from '@/components/molecules';
 
 export type FilterTypeOption = 'expense' | 'income' | 'transfer' | null;
+
+export interface ActiveFilterChipItem {
+  id: string;
+  label: string;
+  onRemove: () => void;
+}
 
 export interface FilterBarProps {
   type: FilterTypeOption;
@@ -29,6 +35,8 @@ export interface FilterBarProps {
   onSearchChange?: (query: string) => void;
   onClearFilters: () => void;
   hasActiveFilters: boolean;
+  filterCountOverride?: number;
+  activeChips?: ActiveFilterChipItem[];
   extraActions?: React.ReactNode;
   title?: string;
   hideControls?: boolean;
@@ -55,6 +63,8 @@ export function FilterBar({
   onSearchChange,
   onClearFilters,
   hasActiveFilters,
+  filterCountOverride,
+  activeChips = [],
   extraActions,
   title,
   hideControls = false,
@@ -71,9 +81,10 @@ export function FilterBar({
     ...categoryOptions,
   ];
   const ledgerFilterCount =
-    (type ? 1 : 0) +
-    (categoryId && type !== 'transfer' ? 1 : 0) +
-    (startDate || endDate ? 1 : 0);
+    filterCountOverride ??
+    ((type ? 1 : 0) +
+      (categoryId && type !== 'transfer' ? 1 : 0) +
+      (startDate || endDate ? 1 : 0));
   const advancedFilterCount =
     (categoryId && type !== 'transfer' ? 1 : 0) +
     (startDate || endDate ? 1 : 0) +
@@ -85,7 +96,14 @@ export function FilterBar({
       size="sm"
       options={TYPE_OPTIONS}
       value={segmentedValue}
-      onChange={(next) => onTypeChange(next === 'all' ? null : next)}
+      onChange={(next) => {
+        if (next === 'all') {
+          onTypeChange(null);
+          return;
+        }
+        onTypeChange(ledger && next === type ? null : next);
+      }}
+      className={ledger ? 'w-full sm:w-auto [&_button]:flex-1 sm:[&_button]:flex-none' : undefined}
     />
   );
 
@@ -111,19 +129,39 @@ export function FilterBar({
             </div>
           ) : null}
 
-          <Button
-            variant={
-              showAdvanced || ledgerFilterCount > 0 ? 'secondary' : 'ghost'
-            }
-            size="sm"
-            leftIcon={<SlidersHorizontal size={14} strokeWidth={2} />}
-            aria-expanded={showAdvanced}
-            onClick={() => setShowAdvanced((prev) => !prev)}
+          <div
+            className={cn(
+              'inline-flex items-stretch rounded-control shrink-0 overflow-hidden',
+              hasActiveFilters && 'border border-line-strong bg-surface',
+            )}
           >
-            {ledgerFilterCount > 0
-              ? t('filtersCount', { count: ledgerFilterCount })
-              : t('filters')}
-          </Button>
+            <Button
+              variant={
+                hasActiveFilters ? 'ghost' : showAdvanced ? 'secondary' : 'ghost'
+              }
+              size="sm"
+              leftIcon={<SlidersHorizontal size={14} strokeWidth={2} />}
+              aria-expanded={showAdvanced}
+              onClick={() => setShowAdvanced((prev) => !prev)}
+              className={hasActiveFilters ? 'rounded-none' : undefined}
+            >
+              {ledgerFilterCount > 0
+                ? t('filtersCount', { count: ledgerFilterCount })
+                : t('filters')}
+            </Button>
+
+            {hasActiveFilters ? (
+              <button
+                type="button"
+                aria-label={t('clear')}
+                title={t('clear')}
+                onClick={onClearFilters}
+                className="inline-flex w-8 items-center justify-center border-l border-line text-ink-2 hover:bg-surface-sunk hover:text-ink transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-[-2px]"
+              >
+                <X size={14} strokeWidth={2} aria-hidden="true" />
+              </button>
+            ) : null}
+          </div>
         </div>
 
         {showAdvanced ? (
@@ -152,17 +190,31 @@ export function FilterBar({
                 onRangeChange={onDateRangeChange}
               />
             </div>
+          </div>
+        ) : null}
 
-            {hasActiveFilters ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                leftIcon={<RotateCcw size={14} strokeWidth={2} />}
-                onClick={onClearFilters}
+        {activeChips.length > 0 ? (
+          <div
+            role="region"
+            aria-label={t('filterChips.region')}
+            className="flex flex-wrap items-center gap-1.5"
+          >
+            {activeChips.map((chip) => (
+              <span
+                key={chip.id}
+                className="inline-flex items-center gap-1.5 rounded-chip border border-line bg-surface px-2 py-1 label text-ink"
               >
-                {t('clear')}
-              </Button>
-            ) : null}
+                <span>{chip.label}</span>
+                <button
+                  type="button"
+                  aria-label={t('filterChips.remove', { label: chip.label })}
+                  onClick={chip.onRemove}
+                  className="inline-flex items-center justify-center rounded-chip text-ink-2 hover:text-ink cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+                >
+                  <X size={12} strokeWidth={2} aria-hidden="true" />
+                </button>
+              </span>
+            ))}
           </div>
         ) : null}
       </div>
