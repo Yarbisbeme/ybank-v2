@@ -35,9 +35,10 @@ import {
 } from '@/components/organisms';
 import { AppearanceTabPanel } from './AppearanceTabPanel';
 import { BankEmailsTabPanel } from './BankEmailsTabPanel';
+import { ImportAccountsTabPanel } from './ImportAccountsTabPanel';
 import { SettingsHero } from './SettingsHero';
 
-type SettingsTabId = 'currency' | 'appearance' | 'goals' | 'emails' | 'profile';
+type SettingsTabId = 'currency' | 'appearance' | 'goals' | 'emails' | 'import' | 'profile';
 
 interface ProfileRecord {
   id?: string;
@@ -60,7 +61,7 @@ interface ProfileDraftState {
   goalInput?: string;
 }
 
-const SETTINGS_TAB_IDS: SettingsTabId[] = ['currency', 'appearance', 'goals', 'emails', 'profile'];
+const SETTINGS_TAB_IDS: SettingsTabId[] = ['currency', 'appearance', 'goals', 'emails', 'import', 'profile'];
 
 /** Tabbed YBank 2.0 Settings studio replacing stacked cards with flush hero wash and live previews. */
 export default function PreferencesSection() {
@@ -77,7 +78,12 @@ export default function PreferencesSection() {
   const settingsTabs: TabOption<SettingsTabId>[] = SETTINGS_TAB_IDS.map((id) => ({
     value: id,
     label: t(`tabs.${id}`),
-    mobileLabel: id === 'emails' ? t('tabs.emailsShort') : undefined,
+    mobileLabel:
+      id === 'emails'
+        ? t('tabs.emailsShort')
+        : id === 'import'
+          ? t('tabs.importShort')
+          : undefined,
   }));
   // Each language is named in itself, so it can be found whatever language is on screen.
   const languageOptions = LOCALES.map((value) => ({ value, label: t(`language.${value}`) }));
@@ -567,6 +573,17 @@ export default function PreferencesSection() {
           className="y2-tab-panel w-full"
         >
           <BankEmailsTabPanel />
+        </div>
+      ) : null}
+
+      {activeTab === 'import' ? (
+        <div
+          id="settings-panel-import"
+          role="tabpanel"
+          aria-labelledby="settings-import"
+          className="y2-tab-panel w-full"
+        >
+          <ImportAccountsTabPanel />
         </div>
       ) : null}
 
