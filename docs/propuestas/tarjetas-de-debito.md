@@ -1,7 +1,7 @@
 # Propuesta: Tarjetas de débito visibles en su cuenta
 
-> **Estado:** Propuesta (**no implementada**), pedida por el dueño el 2026-12-03. Falta su aprobación
-> (decisiones de §6) antes del código.
+> **Estado:** pedida por el dueño el 2026-12-03 y aprobada (§6). **Fase 1 (datos) implementada**
+> (`20261207100000_debit_cards.sql`, prueba `supabase/tests/debit_cards.test.sql`). Fases 2 y 3 pendientes.
 
 ---
 
@@ -62,13 +62,19 @@ cuenta, conocida por sus 4 dígitos". Una migración nueva le agrega **solo lo t
 | Columna | Qué | Nota |
 |---|---|---|
 | `network` | Visa, Mastercard… | Mismos valores que en `accounts`. |
-| `expiry_month`, `expiry_year` | Vencimiento | Solo mes y año. **Nunca** el número completo ni el CVV. |
+| `expiry_date` | Vencimiento | Texto `MM/AA`, el mismo formato que `accounts.expiry_date` (lo leen ya el editor y la `YCard`). Solo mes y año. **Nunca** el número completo ni el CVV. |
 
 - **Todo lo demás se hereda de la cuenta** y no se guarda en la tarjeta: nombre, banco, colores,
   base, acabado, figura. Si cambias el diseño de la cuenta, sus tarjetas cambian con ella.
 - Las filas aprendidas de la bandeja o de un estado son tarjetas con solo dígitos; la persona completa red y vencimiento si quiere.
 - Agregar, editar y quitar van por RPC (`save_account_card`, `remove_account_card`), con las mismas
   validaciones de hoy. La tabla sigue sin `INSERT`/`UPDATE` directos.
+  - `save_account_card(cuenta, dígitos, red, vencimiento, dígitos_anteriores)`: solo en cuentas de ahorro o
+    corrientes. Con `dígitos_anteriores` edita esa tarjeta (si cambian los dígitos, la tarjeta pasa a ser
+    `manual`; si no, conserva su origen). Errores: `ybank.debit_card_account_type`, `ybank.card_network_invalid`,
+    `ybank.card_expiry_invalid`, `ybank.card_already_added`, `ybank.card_not_found`, `ybank.account_digits_taken`.
+  - Igual que al aprender dígitos desde la bandeja, los correos pendientes con esos dígitos **no se reprocesan**
+    (decisión del 2026-12-01): siguen esperando confirmación y ya sugieren la cuenta. La RPC devuelve cuántos son.
 - **Quitar una tarjeta no cambia ningún saldo**, como hoy. Los movimientos son de la cuenta, no de la tarjeta.
 - La ingesta no cambia: sigue buscando por dígitos.
 
@@ -137,7 +143,7 @@ cuenta, conocida por sus 4 dígitos". Una migración nueva le agrega **solo lo t
 
 | Fase | Qué entrega |
 |---|---|
-| **1. Datos** | Migración (columnas nuevas), RPC `save_account_card` / `remove_account_card`, pruebas SQL. Sin UI nueva todavía. |
+| **1. Datos** ✅ | Migración (columnas nuevas), RPC `save_account_card` / `remove_account_card`, pruebas SQL. Sin UI nueva todavía. |
 | **2. Carrusel en el editor** | La UI y sus E2E. Reemplaza `CardDigitsField`. |
 | **3. Aprender del estado** | Llega con la fase B o C de la importación de estados. |
 
