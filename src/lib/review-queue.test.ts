@@ -17,6 +17,7 @@ import {
   transferDestinationPayload,
   resolveTransferDestinationState,
   reviewReason,
+  reviewPreview,
 } from './review-queue'
 
 // Review queue for bank emails (doc 06 §3.3): what each pending email says and how it
@@ -493,5 +494,46 @@ describe('transferDestinationConfirmation & partitionReviewRows (doc 06 §5.9 E1
       chosenName: null,
       canConfirm: false,
     })
+  })
+})
+
+// "Por revisar" on Inicio (tablet and desktop): what came from the bank but does not count yet.
+describe('reviewPreview', () => {
+  const banks = [{ bank_code: 'lafise', name: 'LAFISE' }, { bank_code: 'apap', name: 'APAP' }]
+  const email = (id: string, event: unknown, subject: string | null = null) => ({
+    id,
+    status: 'needs_review',
+    reason: null,
+    subject,
+    received_at: '2026-12-07T14:00:00Z',
+    event,
+  })
+
+  it('shows at most 3, newest first as they come, and counts them all', () => {
+    const rows = [1, 2, 3, 4].map((n) => email(String(n), { eventType: 'purchase', amount: '10', merchant: 'M' + n }))
+    const preview = reviewPreview(rows, banks)
+    expect(preview.total).toBe(4)
+    expect(preview.items.map((i) => i.id)).toEqual(['1', '2', '3'])
+  })
+
+  it('a purchase goes out, a transfer received comes in, each with its bank', () => {
+    const { items } = reviewPreview(
+      [
+        email('a', { eventType: 'purchase', amount: '1245', currency: 'DOP', merchant: 'Supermercados Bravo', bankId: 'lafise' }),
+        email('b', { eventType: 'transfer_in', amount: '5000', currency: 'DOP', bankId: 'apap' }, 'Transferencia recibida'),
+      ],
+      banks,
+    )
+    expect(items[0]).toMatchObject({ title: 'Supermercados Bravo', bankName: 'LAFISE', amount: 1245, currency: 'DOP', direction: 'out' })
+    expect(items[1]).toMatchObject({ title: 'Transferencia recibida', bankName: 'APAP', amount: 5000, direction: 'in' })
+  })
+
+  it('an email without an amount shows none (never 0) and no direction', () => {
+    const [item] = reviewPreview([email('x', null, 'Aviso')], banks).items
+    expect(item).toMatchObject({ amount: null, direction: null, bankName: null, title: 'Aviso' })
+  })
+
+  it('nothing to review: empty', () => {
+    expect(reviewPreview([], banks)).toEqual({ total: 0, items: [] })
   })
 })

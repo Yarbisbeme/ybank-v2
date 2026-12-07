@@ -49,15 +49,16 @@ test.describe.serial('Idioma de la app', () => {
     await expect(page.getByText(/DOP [\d,]+\.\d{2}/).first()).toBeVisible()
   })
 
-  test('Inicio en inglés: total, salud financiera, actividad y el mes en inglés', async ({ page }) => {
+  test('Inicio en inglés: total, crédito, actividad y el mes en inglés', async ({ page }) => {
     await signIn(page)
     await expect(page.getByText(/^(Your total|Net balance)$/)).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Financial health' })).toBeVisible()
+    // Desktop: the credit column and "How <month> is going" (phones keep the quiet row, see 53).
+    await expect(page.getByRole('heading', { name: 'Credit', exact: true })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Recent activity' })).toBeVisible()
     const month = new Intl.DateTimeFormat('en-US', { month: 'long', timeZone: 'America/Santo_Domingo' }).format(new Date())
-    await expect(page.getByRole('heading', { name: `Where ${month} went` })).toBeVisible()
+    await expect(page.getByRole('heading', { name: `How ${month} is going` })).toBeVisible()
     // Nothing of Inicio left in Spanish.
-    await expect(page.getByText(/Tienes en total|Salud financiera|Actividad reciente|En qué se fue/)).toHaveCount(0)
+    await expect(page.getByText(/Tienes en total|Salud financiera|Crédito|Actividad reciente|En qué se fue|Cómo va/)).toHaveCount(0)
   })
 
   test('Cuentas en inglés: tarjetas, resumen del mes y nada en español', async ({ page }) => {
