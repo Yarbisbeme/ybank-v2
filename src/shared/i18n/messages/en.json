@@ -1300,6 +1300,15 @@
       "card_payment_without_card": "The card payment has no destination card",
       "counterparty_not_found": "We didn't find the payment's other account (ending in {last4})",
       "event_not_recordable": "This kind of notice isn't recorded automatically ({eventType})"
+    },
+    "missingAccount": {
+      "reactivate": "Reactivate {name} and record",
+      "retry": "Record in {name}",
+      "create": "Create {bank} account …{last4}",
+      "createNoDigits": "Create {bank} account",
+      "busy": "Recording…",
+      "reactivated": "{name} is active again. The movement shows up in your movements in a moment.",
+      "recording": "We're recording it: it shows up in your movements in a moment."
     }
   },
   "movementForm": {

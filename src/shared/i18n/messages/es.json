@@ -1300,6 +1300,15 @@
       "card_payment_without_card": "El pago de tarjeta no tiene una tarjeta de destino",
       "counterparty_not_found": "No encontramos la otra cuenta del pago (terminada en {last4})",
       "event_not_recordable": "Este tipo de aviso no se registra solo ({eventType})"
+    },
+    "missingAccount": {
+      "reactivate": "Reactivar {name} y registrar",
+      "retry": "Registrar en {name}",
+      "create": "Crear cuenta {bank} …{last4}",
+      "createNoDigits": "Crear cuenta {bank}",
+      "busy": "Registrando…",
+      "reactivated": "Reactivamos {name}. En un momento el movimiento aparece en tus movimientos.",
+      "recording": "Lo estamos registrando: en un momento aparece en tus movimientos."
     }
   },
   "movementForm": {
