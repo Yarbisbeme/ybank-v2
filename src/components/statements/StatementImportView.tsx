@@ -22,7 +22,11 @@ import {
 } from '@/features/statements/browser/read-spreadsheet'
 import { PdfReadError, readPdfTextItemsFromFile } from '@/features/statements/browser/read-pdf'
 import { readPdfStatement } from '@/features/statements/core/pdf/read-pdf-statement'
-import { buildApplyDecisions } from '@/features/statements/core/review-view'
+import {
+  buildApplyDecisions,
+  buildInitialLineDecisions,
+  type StatementLineDecision,
+} from '@/features/statements/core/review-view'
 import {
   buildNormalizedStatementFromGrid,
   getHeaderColumns,
@@ -112,6 +116,7 @@ export default function StatementImportView() {
   const [lastStatement, setLastStatement] = useState<NormalizedStatement | null>(null)
   const [preview, setPreview] = useState<StatementPreview | null>(null)
   const [selectedIndices, setSelectedIndices] = useState<Set<number>>(new Set())
+  const [lineDecisions, setLineDecisions] = useState<Record<number, StatementLineDecision>>({})
   const [categoryOverrides, setCategoryOverrides] = useState<Record<number, string | null>>({})
   const [descriptionOverrides, setDescriptionOverrides] = useState<Record<number, string>>({})
   const [applyResult, setApplyResult] = useState<StatementApplyResult | null>(null)
@@ -158,6 +163,7 @@ export default function StatementImportView() {
       setLastStatement(statement)
       setPreview(result)
       setSelectedIndices(missingIndices)
+      setLineDecisions(buildInitialLineDecisions(result))
       setCategoryOverrides({})
       setDescriptionOverrides({})
       setAutoMapped(wasAutoMapped)
@@ -354,6 +360,7 @@ export default function StatementImportView() {
       accountId: activeAccount.id,
       missingLines,
       selectedIndices,
+      lineDecisions,
       categoryOverrides,
       descriptionOverrides,
     })
@@ -378,6 +385,7 @@ export default function StatementImportView() {
     setPasswordError(null)
     setColumnMap(null)
     setPreview(null)
+    setLineDecisions({})
     setLastStatement(null)
     setApplyResult(null)
     setFileError(null)
@@ -466,11 +474,14 @@ export default function StatementImportView() {
           periodStart={lastStatement.periodStart}
           periodEnd={lastStatement.periodEnd}
           currency={activeCurrency}
+          accounts={accounts}
+          activeAccountId={activeAccount.id}
           preview={preview}
           warnings={lastStatement.warnings}
           autoMapped={autoMapped}
           categories={categories}
           selectedIndices={selectedIndices}
+          lineDecisions={lineDecisions}
           categoryOverrides={categoryOverrides}
           descriptionOverrides={descriptionOverrides}
           onToggleIndex={(idx) =>
@@ -481,14 +492,24 @@ export default function StatementImportView() {
               return next
             })
           }
-          onSelectAll={() =>
-            setSelectedIndices(
-              new Set(
-                preview.lines.filter((l) => l.status === 'missing').map((l) => l.index),
-              ),
-            )
+          onToggleBatch={(indices, selected) =>
+            setSelectedIndices((prev) => {
+              const next = new Set(prev)
+              for (const idx of indices) {
+                if (selected) next.add(idx)
+                else next.delete(idx)
+              }
+              return next
+            })
           }
-          onClearAll={() => setSelectedIndices(new Set())}
+          onChangeLineDecision={(idx, decision) =>
+            setLineDecisions((prev) => {
+              const next = { ...prev }
+              if (decision) next[idx] = decision
+              else delete next[idx]
+              return next
+            })
+          }
           onChangeCategory={(idx, catId) =>
             setCategoryOverrides((prev) => ({ ...prev, [idx]: catId }))
           }
@@ -500,7 +521,6 @@ export default function StatementImportView() {
             setStep('mapping')
           }}
           onChangeFile={handleResetFlow}
-          onBackToAccounts={() => router.push(`/accounts?accountId=${activeAccount.id}`)}
           onApply={() => void handleApply()}
           isApplying={applyMutation.isPending}
           applyError={applyError}
