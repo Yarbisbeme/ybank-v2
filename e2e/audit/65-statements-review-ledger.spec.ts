@@ -25,7 +25,7 @@ let dRegIso = ''
 let dTodayIso = ''
 let dBeforeTodayIso = ''
 
-let taxOn3000 = ''
+let taxOnCard = ''
 let s1Items: PdfTextItem[] = []
 let s2Items: PdfTextItem[] = []
 
@@ -144,10 +144,11 @@ function setup() {
   dTodayIso = sql(`select public.today_rd()::text`)
   dBeforeTodayIso = sql(`select (public.today_rd() - interval '1 day')::date::text`)
 
-  taxOn3000 = sql(
-    `select to_char(round(3000.00 * r.rate, 2), 'FM999990.00') from public.transfer_tax_rule('${dCardIso}'::date, 'own_credit_card_payment') r`,
+  // Non-round amounts prevent cross-spec join collisions with 02/03 transactions left on the shared audit user.
+  taxOnCard = sql(
+    `select to_char(round(3700.00 * r.rate, 2), 'FM999990.00') from public.transfer_tax_rule('${dCardIso}'::date, 'own_credit_card_payment') r`,
   )
-  const taxNum = Number(taxOn3000)
+  const taxNum = Number(taxOnCard)
 
   // S1 account: created today (everything <= today_rd() is covered)
   recentId = sql(`insert into accounts (user_id, institution_id, name, type, currency, initial_balance, current_balance, last_4_digits)
@@ -167,7 +168,7 @@ function setup() {
 
   // Existing income in APAP that joins line 1 of Nómina statement
   sql(`insert into transactions (user_id, account_id, type, amount, description, date, origin)
-    values ('${userId}', '${apapId}', 'income', 4500.00, 'Transferencia recibida QA', '${dJoinIso}', 'manual')`)
+    values ('${userId}', '${apapId}', 'income', 4537.00, 'Transferencia recibida QA', '${dJoinIso}', 'manual')`)
 
   cardId = sql(`insert into accounts (user_id, institution_id, name, type, currency, credit_limit, initial_balance, current_balance, last_4_digits)
     values ('${userId}', (select id from institutions where name = 'Banco BHD' limit 1), '${CARD_ACC}', 'credit_card', 'DOP', 30000.00, -8000.00, -8000.00, '9001')
@@ -185,19 +186,19 @@ function setup() {
     ],
   })
 
-  const closingS2 = Number((39300 - taxNum).toFixed(2))
+  const closingS2 = Number((38383 - taxNum).toFixed(2))
   s2Items = buildBhdItems({
     last4: '4108',
     cutoffIso: dRegIso,
-    opening: 50500.0,
+    opening: 50537.0,
     closing: closingS2,
     rows: [
-      { dateIso: dAnchorCoveredIso, ref: 'R00', desc: 'FARMACIA ANTES ANCLA QA', debit: 500.0, running: 50000.0 },
-      { dateIso: dJoinIso, ref: 'R01', desc: 'TRANSF ENTRE CTAS QA', debit: 4500.0, running: 45500.0 },
-      { dateIso: dOwnIso, ref: 'R02', desc: 'DEB TRANSF / PAGO QA', debit: 2000.0, running: 43500.0 },
-      { dateIso: dCardIso, ref: 'R03', desc: 'PAGO TARJETA DE CREDITO', debit: 3000.0, running: 40500.0 },
-      { dateIso: dCardIso, ref: 'R04', desc: 'IMPUESTO DGII', debit: taxNum, running: Number((40500 - taxNum).toFixed(2)) },
-      { dateIso: dRegIso, ref: 'R05', desc: 'SUPERMERCADO NACIONAL QA', debit: 1200.0, running: closingS2 },
+      { dateIso: dAnchorCoveredIso, ref: 'R00', desc: 'FARMACIA ANTES ANCLA QA', debit: 537.0, running: 50000.0 },
+      { dateIso: dJoinIso, ref: 'R01', desc: 'TRANSF ENTRE CTAS QA', debit: 4537.0, running: 45463.0 },
+      { dateIso: dOwnIso, ref: 'R02', desc: 'DEB TRANSF / PAGO QA', debit: 2143.0, running: 43320.0 },
+      { dateIso: dCardIso, ref: 'R03', desc: 'PAGO TARJETA DE CREDITO', debit: 3700.0, running: 39620.0 },
+      { dateIso: dCardIso, ref: 'R04', desc: 'IMPUESTO DGII', debit: taxNum, running: Number((39620 - taxNum).toFixed(2)) },
+      { dateIso: dRegIso, ref: 'R05', desc: 'SUPERMERCADO NACIONAL QA', debit: 1237.0, running: closingS2 },
     ],
   })
 }
@@ -289,7 +290,7 @@ test.describe.serial('Componente 1 — Libreta viva de estados de cuenta', () =>
     await regCheckbox.uncheck()
     await expect(page.locator('[data-changed]')).toHaveCount(1)
     await expect(page.getByTestId('reconcile-gap-label')).toContainText('Diferencia')
-    await expect(page.getByTestId('reconcile-gap-label')).toContainText('1,200.00')
+    await expect(page.getByTestId('reconcile-gap-label')).toContainText('1,237.00')
     await regCheckbox.check()
     await expect(page.getByTestId('reconcile-gap-label')).toHaveText('Cuadra exacto')
 
@@ -337,10 +338,10 @@ test.describe.serial('Componente 1 — Libreta viva de estados de cuenta', () =>
       page.getByRole('heading', { name: new RegExp(`Se agregaron 3 movimientos a ${NOMINA_ACC}`) }),
     ).toBeVisible({ timeout: 15_000 })
 
-    const taxNum = Number(taxOn3000)
-    expect(balanceOf(NOMINA_ACC)).toBe(Number((39300 - taxNum).toFixed(2)))
-    expect(balanceOf(APAP_ACC)).toBe(16500)
-    expect(balanceOf(CARD_ACC)).toBe(-5000)
+    const taxNum = Number(taxOnCard)
+    expect(balanceOf(NOMINA_ACC)).toBe(Number((38383 - taxNum).toFixed(2)))
+    expect(balanceOf(APAP_ACC)).toBe(16680)
+    expect(balanceOf(CARD_ACC)).toBe(-4300)
 
     const diffs = Number(
       sql(
