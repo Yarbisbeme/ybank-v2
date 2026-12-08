@@ -864,6 +864,9 @@
       "statement_join_not_candidate": "That movement doesn't match this statement line.",
       "statement_join_twice": "That movement is already joined to another statement line.",
       "statement_own_account_invalid": "Choose another active account of yours in the same currency (not a card).",
+      "statement_taxed_needs_debit": "Only money going out can be a card payment or a transfer to someone else.",
+      "statement_card_invalid": "Choose an active card of yours in the same currency.",
+      "statement_tax_not_separable": "We couldn't separate the tax from this line: add it as an expense.",
       "statement_line_covered": "That line is already inside the account's balance: it is not added.",
       "statement_line_not_found": "Line {index} doesn't exist in this statement",
       "category_not_found": "The selected category isn't valid"
@@ -1409,7 +1412,7 @@
     "createAccount": "Create account",
     "steps": {
       "chooseFileTitle": "1. Choose the PDF statement or your Excel or CSV file",
-      "chooseFileBody": "Supports PDF statements of LAFISE and QIK cards, bank exports and your own spreadsheets (.xlsx, .xls, .csv).",
+      "chooseFileBody": "Supports PDF statements from LAFISE and QIK cards, APAP and BHD savings (with password), Scotiabank, and Excel or CSV sheets (.xlsx, .xls, .csv).",
       "selectFile": "Select file",
       "reading": "Reading file...",
       "mapColumnsTitle": "2. Confirm the columns",
@@ -1476,7 +1479,22 @@
       "changeFile": "Change file",
       "applyAction": "{count, plural, one {Add # movement} other {Add # movements}}",
       "applying": "Adding...",
-      "noChangesApply": "Back to Accounts"
+      "noChangesApply": "Back to Accounts",
+      "noteNoOpeningBalance": "This statement does not print an opening balance; we compare your transactions against the closing balance.",
+      "warningTotalsMismatch": "The extracted transactions do not match the PDF totals. Review them carefully before adding.",
+      "warningUnreadableLines": "{count, plural, one {We could not read 1 line from the PDF.} other {We could not read # lines from the PDF.}} Review carefully before adding.",
+      "warningTotalsAndUnreadable": "The extracted transactions do not match the PDF totals and {count, plural, one {we could not read 1 line} other {we could not read # lines}}. Review carefully before adding."
+    },
+    "password": {
+      "protectedHint": "This PDF needs a password to open",
+      "label": "Statement password",
+      "placeholder": "ID number or bank password",
+      "privacyNote": "Opened only on your device; YBank never saves or sends this password.",
+      "openButton": "Open statement",
+      "opening": "Opening statement...",
+      "changeFile": "Change file",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password"
     },
     "confirm": {
       "badge": "Import applied",
@@ -1487,9 +1505,9 @@
     },
     "errors": {
       "pdfNotSupportedYet": "PDF statements arrive in the next phase; for now you can import Excel (.xlsx, .xls) or CSV spreadsheets.",
-      "pdfPasswordRequired": "This PDF has a password. For now we only read statements without one (LAFISE and QIK cards).",
+      "pdfPasswordRequired": "This PDF requires the bank password to open.",
       "pdfWrongPassword": "That password doesn't open this statement. Check it and try again.",
-      "pdfUnknownBank": "We cannot read PDF statements from this bank yet. For now: LAFISE and QIK cards.",
+      "pdfUnknownBank": "We cannot read PDF statements from this bank yet. Supported today: LAFISE and QIK cards, APAP, BHD, and Scotiabank.",
       "pdfUnreadable": "We recognised the bank but could not read the statement data. Use the original PDF the bank sends.",
       "pdfNoStatementForCurrency": "This statement has no movements in {currency}. Choose the account in the other currency above.",
       "unsupportedFormat": "Unsupported format. Pick a .pdf, .xlsx, .xls, or .csv file.",

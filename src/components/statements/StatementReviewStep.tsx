@@ -1,12 +1,15 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { AlertCircle, Check, ChevronDown } from 'lucide-react'
+import { AlertCircle, AlertTriangle, Check, ChevronDown } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import type { CategoryTree } from '@/types'
 import { DEFAULT_LOCALE, isLocale, type Locale } from '@/shared/i18n/locales'
 import { shortDate } from '@/shared/i18n/format'
-import { buildStatementReviewView } from '@/features/statements/core/review-view'
+import {
+  buildStatementReviewView,
+  classifyStatementWarnings,
+} from '@/features/statements/core/review-view'
 import type { StatementCurrency, StatementPreview } from '@/features/statements/core/types'
 import { Button, Money, formatMoney } from '@/components/atoms'
 import { SearchSelect, TextInput, type SearchSelectOption } from '@/components/molecules'
@@ -17,6 +20,7 @@ export interface StatementReviewStepProps {
   periodEnd: string
   currency: StatementCurrency
   preview: StatementPreview
+  warnings?: readonly string[]
   autoMapped: boolean
   categories: CategoryTree[]
   selectedIndices: ReadonlySet<number>
@@ -42,6 +46,7 @@ export function StatementReviewStep({
   periodEnd,
   currency,
   preview,
+  warnings,
   autoMapped,
   categories,
   selectedIndices,
@@ -70,6 +75,22 @@ export function StatementReviewStep({
     () => buildStatementReviewView(preview, selectedIndices),
     [preview, selectedIndices],
   )
+  const warningSummary = useMemo(() => classifyStatementWarnings(warnings), [warnings])
+  const hasReadingWarning =
+    warningSummary.hasTotalsMismatch || warningSummary.unreadableLineCount > 0
+
+  let readingWarningText = ''
+  if (warningSummary.hasTotalsMismatch && warningSummary.unreadableLineCount > 0) {
+    readingWarningText = t('warningTotalsAndUnreadable', {
+      count: warningSummary.unreadableLineCount,
+    })
+  } else if (warningSummary.hasTotalsMismatch) {
+    readingWarningText = t('warningTotalsMismatch')
+  } else if (warningSummary.unreadableLineCount > 0) {
+    readingWarningText = t('warningUnreadableLines', {
+      count: warningSummary.unreadableLineCount,
+    })
+  }
 
   const { categoryOptions, categoryLabels } = useMemo(() => {
     const opts: SearchSelectOption[] = [{ id: '', label: t('noCategory') }]
@@ -124,7 +145,7 @@ export function StatementReviewStep({
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div data-testid="statement-review-step" className="flex flex-col gap-5">
       {autoMapped ? (
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2.5">
           <span className="small text-ink-2">{t('autoMapped')}</span>
@@ -151,7 +172,7 @@ export function StatementReviewStep({
           <p className="label">
             {fileName} ({periodLabel})
           </p>
-          <h2 className={`money-xl mt-1 ${headlineClass}`}>{headlineText}</h2>
+          <h2 className={`title-l md:money-xl mt-1 ${headlineClass}`}>{headlineText}</h2>
           <p className="small text-ink-2 mt-1">{subtitleText}</p>
         </div>
 
@@ -172,6 +193,25 @@ export function StatementReviewStep({
           </div>
         ) : null}
       </div>
+
+      {hasReadingWarning ? (
+        <div
+          role="status"
+          data-testid="statement-reading-warning"
+          className="flex items-start gap-2 border-y border-line py-2.5 text-pending"
+        >
+          <AlertTriangle size={15} strokeWidth={2} className="shrink-0 mt-0.5" aria-hidden="true" />
+          <p className="small">{readingWarningText}</p>
+        </div>
+      ) : warningSummary.hasNoOpeningBalance ? (
+        <div
+          role="note"
+          data-testid="statement-no-opening-note"
+          className="border-y border-line py-2.5"
+        >
+          <p className="small text-ink-2">{t('noteNoOpeningBalance')}</p>
+        </div>
+      ) : null}
 
       {view.missingLines.length > 0 ? (
         <section aria-label={t('missingSection', { count: view.missingLines.length })}>
@@ -201,6 +241,7 @@ export function StatementReviewStep({
               return (
                 <div
                   key={line.index}
+                  data-testid="statement-missing-row"
                   className="grid grid-cols-[44px_minmax(0,1fr)] items-start gap-1 py-2.5 pr-4 pl-1 sm:px-3"
                 >
                   <label className="flex h-11 w-11 items-center justify-center cursor-pointer">
@@ -389,6 +430,7 @@ export function StatementReviewStep({
         {view.missingLines.length > 0 ? (
           <Button
             variant="primary"
+            data-testid="statement-apply-btn"
             disabled={!view.canApply}
             loading={isApplying}
             onClick={onApply}

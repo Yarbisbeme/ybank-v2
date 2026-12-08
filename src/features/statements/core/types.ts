@@ -76,6 +76,15 @@ export interface StatementPreviewLine {
   /** Where the person usually sends from this account (money out only). */
   suggestedOwnAccountId?: string | null
   suggestedOwnAccountName?: string | null
+  /** The text says it is a card payment: offer "Pago a mi tarjeta". */
+  looksLikeCardPayment?: boolean
+  /** This payment's DGII tax is the statement line with this index: it is included, never added apart. */
+  taxLineIndex?: number
+  /** This line is the DGII tax of the payment with this index. */
+  taxOfIndex?: number
+  /** Money out on one line holding payment + tax: the payment, when it adds up to the cent (to a third party / to a card). */
+  netAmount?: string | null
+  netAmountCard?: string | null
   index: number
   date: string
   amount: string
@@ -141,6 +150,10 @@ export interface StatementAcceptLine {
   joinTransactionId?: string | null
   /** "It went to (came from) an account of mine" (not a card): a transfer instead of spending or income. */
   ownAccountId?: string | null
+  /** A payment to one of the person's cards: a taxed transfer whose tax line is included. */
+  cardAccountId?: string | null
+  /** A transfer to someone else: a taxed transfer whose tax line is included. */
+  thirdParty?: boolean
   categoryId?: string | null
   description?: string | null
 }

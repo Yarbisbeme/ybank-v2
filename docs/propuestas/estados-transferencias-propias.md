@@ -84,3 +84,17 @@ Orden de trabajo:
 1. El "lado cubierto" (BD, con pruebas de dinero).
 2. Los candidatos y las pistas en `statement_preview`, y la conversión al aplicar.
 3. La UI de "¿A dónde fue?", de frontend o Antigravity.
+
+## 7. Pagos a tarjeta y transferencias a terceros (impuesto DGII)
+
+> Aprobado por el dueño (2026-12-08): las dos cosas, y "gasto con aviso" cuando el impuesto no se puede separar.
+
+**Lo que ya estaba resuelto.** YBank guarda una transferencia gravada en **un solo movimiento**: sale pago + impuesto (0.20 %), llega el pago. Un estado la trae en dos líneas ("Pago 3,000.00" e "Impuesto DGII 6.00") o en una sola ("Pago 3,006.00"). La comparación reconoce las dos formas para lo que **ya está** en YBank: el pago por lo que llegó y el impuesto como `matched_tax`, o el total en una sola línea.
+
+**Lo que faltaba: crear uno nuevo desde el estado.** Al crear una transferencia gravada, YBank le suma el impuesto. Si el banco además trae la línea del impuesto y se acepta, el impuesto se cobra dos veces. Si lo trae dentro de una sola línea, se cobra sobre el total. Las transferencias entre cuentas propias no pagan impuesto (exención), por eso no tenían este problema.
+
+**Cómo se resuelve:**
+- La revisión **empareja** cada salida con la línea de su impuesto en el mismo estado: ±1 día, monto igual al impuesto de ese pago según la regla vigente, y texto de impuesto ("impuesto", "DGII", "ley", "0.15 %"…). El pago trae `taxLineIndex` y el impuesto `taxOfIndex`.
+- **Sin línea de impuesto aparte:** el pago se calcula del total, de modo que pago + impuesto dé **exactamente** ese total al centavo (`netAmount`). Si ningún monto cuadra exacto, no se adivina: la línea queda como **gasto**, con un aviso.
+- **Al aplicar,** `{ index, cardAccountId }` (pago a una tarjeta mía) o `{ index, thirdParty: true }` (otra persona) crea la transferencia con el pago. La línea de su impuesto queda **incluida**: no se agrega aparte aunque venga marcada. Si la tarjeta se creó después de esa fecha, su lado queda cubierto.
+- En el estado **de la tarjeta**, un abono que vino de una cuenta tuya ya funciona con `ownAccountId`: el impuesto se cobra en esa cuenta, como en el banco.
