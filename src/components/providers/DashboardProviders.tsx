@@ -13,6 +13,8 @@ import { transactionKeys } from '@/lib/transaction-keys';
 
 interface DashboardProvidersProps {
   children: React.ReactNode;
+  /** The signed-in user, or null when the server could not tell (offline). */
+  userId: string | null;
   primaryAccountId: string | null;
   institutionId: string | null;
   currencyPreference: 'DOP' | 'USD' | null;
@@ -93,13 +95,14 @@ function DataHydrator({ initialData }: { initialData: DashboardProvidersProps['i
 
 export default function DashboardProviders({
   children,
+  userId,
   primaryAccountId,
   institutionId,
   currencyPreference,
   initialData,
 }: DashboardProvidersProps): React.JSX.Element {
   return (
-    <QueryProvider>
+    <QueryProvider userId={userId}>
       {/* 💡 2. Inyectamos nuestro vigilante dentro del QueryProvider para que tenga acceso a limpiar la caché */}
       <AuthWatcher />
       
