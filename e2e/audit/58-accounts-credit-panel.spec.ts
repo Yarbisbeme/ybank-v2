@@ -116,7 +116,7 @@ test.describe.serial('Cuentas: panel de crédito (componente 1)', () => {
     // a limit, whose panel is taller.
     await page.goto(`/accounts?accountId=${ids.savings}`)
     const frame = page.getByTestId('smooth-height')
-    await expect(panel(page)).toContainText('Entradas')
+    await expect(panel(page).getByTestId(/^month-ledger/).first()).toBeVisible()
     await expect(frame).not.toHaveAttribute('data-animating')
     const short = await frame.evaluate((el) => el.getBoundingClientRect().height)
 
