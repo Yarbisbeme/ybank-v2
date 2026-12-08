@@ -33,6 +33,7 @@ import type { Locale } from '@/shared/i18n/locales';
 import { cn } from '@/lib/utils';
 import { useInboxStore } from '@/store/useInboxStore';
 import { useModalStore } from '@/store/useModalStore';
+import { useYBankStore } from '@/store/useYBankStore';
 import type { TransactionFormData } from '@/types';
 import { OwnAccountCard } from './OwnAccountCard';
 import { OwnTransferCard } from './OwnTransferCard';
@@ -470,6 +471,8 @@ export default function InboxSheet() {
   const { data: rows = [] } = usePendingReviews();
   const { data: accounts = [] } = useAccounts();
   const { data: aliases = [] } = useDigitAliases();
+  // Dollar card payments made from pesos are filled in at this rate (see prefillFromEvent).
+  const appRate = useYBankStore((s) => s.preferredRate?.rate ?? null);
   const dismiss = useDismissInboundEmail();
 
   const [hiddenIds, setHiddenIds] = useState<Set<string>>(() => new Set());
@@ -576,7 +579,7 @@ export default function InboxSheet() {
     (row: ReviewRow) => {
       const prefill =
         row.event && typeof row.event === 'object'
-          ? prefillFromEvent(row.event as ReviewEvent, accounts, aliases)
+          ? prefillFromEvent(row.event as ReviewEvent, accounts, aliases, appRate)
           : null;
       handleClose();
       openModal('transaction', {
@@ -584,7 +587,7 @@ export default function InboxSheet() {
         initialData: prefill ? (prefill as unknown as TransactionFormData) : null,
       });
     },
-    [accounts, aliases, handleClose, openModal],
+    [accounts, aliases, appRate, handleClose, openModal],
   );
 
   const openOtherIncomeFromTransfer = useCallback(
