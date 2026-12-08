@@ -51,7 +51,11 @@ export interface NormalizedStatement {
   warnings?: string[]
 }
 
-export type StatementLineMatchStatus = 'matched' | 'matched_tax' | 'missing'
+/**
+ * covered: not in YBank but dated up to the account's balance anchor (when it was created or its
+ * latest balance adjustment): already inside that balance, so it is never added.
+ */
+export type StatementLineMatchStatus = 'matched' | 'matched_tax' | 'missing' | 'covered'
 
 export interface StatementPreviewLine {
   index: number
@@ -96,12 +100,16 @@ export interface StatementPreviewSummary {
   matchedCount: number
   matchedTaxCount: number
   missingCount: number
+  /** Lines already inside the account's opening balance or latest adjustment. */
+  coveredCount?: number
   extraCount: number
 }
 
 export interface StatementPreview {
   account: StatementPreviewAccount | null
   accountStatus: 'matched' | 'not_found'
+  /** The day up to which the account's balance already holds everything (opening or latest adjustment). */
+  coveredUntil?: string | null
   alreadyImported: boolean
   balance: StatementPreviewBalance | null
   lines: StatementPreviewLine[]
