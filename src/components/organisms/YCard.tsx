@@ -269,6 +269,7 @@ export function YCard(props: YCardProps) {
                 width={84}
                 height={22}
                 unoptimized
+                data-testid="card-bank-logo"
                 className="h-5 w-auto max-w-24 object-contain object-left"
               />
             ) : header.leftLabel ? (
