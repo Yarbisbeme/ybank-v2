@@ -544,7 +544,7 @@ export function ImportAccountsTabPanel() {
       ) : null}
 
       <ol className="flex flex-col">
-        <li className="flex gap-3 border-t border-line py-5 first:border-t-0 first:pt-1">
+        <li data-tour="import-accounts-template" className="flex gap-3 border-t border-line py-5 first:border-t-0 first:pt-1">
           <span className="title-s tabular-nums w-5 shrink-0 text-ink">1</span>
           <div className="flex min-w-0 flex-1 flex-col gap-3">
             <div className="flex flex-col gap-1">

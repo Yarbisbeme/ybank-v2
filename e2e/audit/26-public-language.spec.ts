@@ -42,7 +42,7 @@ test.describe('Páginas públicas en inglés', () => {
       .toBe('en')
     const skip = page.getByRole('button', { name: 'Skip' })
     await expect(skip).toBeVisible({ timeout: 15_000 })
-    await expect(page.getByRole('dialog', { name: 'Your pulse on Home' })).toBeVisible()
+    await expect(page.getByRole('dialog', { name: 'Your number' })).toBeVisible()
     await skip.click()
   })
 

@@ -35,12 +35,12 @@ function useCopy(text: string) {
   return { state, copy };
 }
 
-function CopyLine({ value, label, copiedLabel, testId }: { value: string; label: string; copiedLabel: string; testId: string }) {
+function CopyLine({ value, label, copiedLabel, testId, tourId }: { value: string; label: string; copiedLabel: string; testId: string; tourId?: string }) {
   const t = useTranslations('prefs.emails');
   const { state, copy } = useCopy(value);
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-3 border-y border-line py-3">
+      <div data-tour={tourId} className="flex flex-wrap items-center gap-3 border-y border-line py-3">
         <span data-testid={testId} className="font-mono text-sm leading-6 text-ink break-words select-all w-full min-w-0 sm:w-auto sm:flex-1">
           {value}
         </span>
@@ -156,7 +156,7 @@ export function BankEmailsTabPanel() {
                         </Button>
                       </div>
                     ) : (
-                      <CopyLine value={email} label={t('copy')} copiedLabel={t('copied')} testId="ingestion-address" />
+                      <CopyLine value={email} label={t('copy')} copiedLabel={t('copied')} testId="ingestion-address" tourId="bank-email-address" />
                     )
                   ) : null}
 

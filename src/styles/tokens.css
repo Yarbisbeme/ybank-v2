@@ -379,6 +379,26 @@
   }
 }
 
+/* Primeros pasos: a step done since the last visit fills its circle once; its count flashes lime. */
+@keyframes y2-step-pop {
+  from {
+    transform: scale(0.6);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes y2-count-flash {
+  from {
+    background: var(--lime);
+    color: var(--lime-ink);
+  }
+  to {
+    background: transparent;
+  }
+}
+
 @keyframes y2-lime {
   0%,
   55% {
