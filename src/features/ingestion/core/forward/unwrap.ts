@@ -14,12 +14,15 @@ import { parseDate, parseTime } from '../values/dates.ts'
  *   Subject: …                                    (or "Asunto:")
  *   To: <persona@gmail.com>                       (or "Para:")
  *
+ * Outlook (desktop and web) writes no marker line: a rule of underscores in the plain text, an <hr>
+ * and div#divRplyFwdMsg in the HTML, then "De: / Enviado: / Para: / Asunto:" ("From: / Sent: …").
+ *
  * unwrapForward() returns the original email (sender, subject, date and body without that block)
  * so the bank adapters read it as if it had come straight from the bank. Nothing here proves the
  * bank wrote it: anyone can type that block. parse.ts therefore never records a forward on its own.
  */
 
-const MARKER = /^\s*(?:-{2,}\s*(?:forwarded message|mensaje reenviado|original message|mensaje original)\s*-{2,}|begin forwarded message:|inicio del mensaje reenviado:)\s*$/i
+const MARKER = /^\s*(?:-{2,}\s*(?:forwarded message|mensaje reenviado|original message|mensaje original)\s*-{2,}|begin forwarded message:|inicio del mensaje reenviado:|_{10,})\s*$/i
 // The same marker at the start of an element's text (Gmail's block breaks lines with <br> only).
 const MARKER_START = /^\s*(?:-{2,}\s*(?:forwarded message|mensaje reenviado|original message|mensaje original)\s*-{2,}|begin forwarded message:|inicio del mensaje reenviado:)/i
 const HEADER = /^\s*(from|de|date|fecha|sent|enviado|subject|asunto|to|para|cc)\s*:\s*(.*)$/i
@@ -99,6 +102,22 @@ function gmailInnerHtml(html: string): string | null {
   return DomUtils.getOuterHTML(quote ? quote.children : dom.children, { encodeEntities: 'utf8' })
 }
 
+/**
+ * Outlook's HTML forward: the header block in div#divRplyFwdMsg (after an <hr>), the original email
+ * in what follows it. Returns the header lines (with a marker line first, so readForwardHeaders
+ * reads them like any other block) and the original HTML, or null when it is not one.
+ */
+function outlookParts(html: string): { headerLines: string[]; innerHtml: string | null } | null {
+  const dom = parseDocument(html)
+  const block = DomUtils.findOne((el: Element) => el.attribs?.id === 'divRplyFwdMsg', dom.children)
+  if (!block) return null
+  const headerLines = ['__________', ...htmlLines(DomUtils.getOuterHTML(block, { encodeEntities: 'utf8' }))]
+  const siblings = block.parent ? (block.parent as Element).children : dom.children
+  const after = siblings.slice(siblings.indexOf(block) + 1)
+  const innerHtml = after.length ? DomUtils.getOuterHTML(after, { encodeEntities: 'utf8' }).trim() || null : null
+  return { headerLines, innerHtml }
+}
+
 const htmlLines = (html: string) =>
   DomUtils.textContent(parseDocument(html.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|tr|li|h\d)>/gi, '\n'))).split('\n')
 
@@ -106,10 +125,13 @@ const htmlLines = (html: string) =>
 export function unwrapForward(email: DecodedEmail): DecodedEmail | null {
   const textLines = (email.text ?? '').split(/\r?\n/)
   const fromText = readForwardHeaders(textLines)
-  const headers = fromText ?? (email.html ? readForwardHeaders(htmlLines(email.html)) : null)
+  const outlook = email.html ? outlookParts(email.html) : null
+  const headers = fromText
+    ?? (email.html ? readForwardHeaders(htmlLines(email.html)) : null)
+    ?? (outlook ? readForwardHeaders(outlook.headerLines) : null)
   if (!headers) return null
 
-  const innerHtml = email.html ? gmailInnerHtml(email.html) : null
+  const innerHtml = email.html ? (gmailInnerHtml(email.html) ?? outlook?.innerHtml ?? null) : null
   // Without a known HTML layout, the plain text after the header block is the original body.
   const innerText = fromText ? textLines.slice(fromText.bodyStart).join('\n').trim() : null
   if (!innerHtml && !innerText) return null
