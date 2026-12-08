@@ -6,6 +6,7 @@ import { useTheme } from '@teispace/next-themes';
 import { useTranslations } from 'next-intl';
 import { CreditCard, FileDown, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { SmoothHeight } from './SmoothHeight';
 import type { Account } from '@/types';
 import {
   useAccounts,
@@ -543,7 +544,12 @@ export default function AccountCarousel({
         </div>
       ) : null}
       </section>
-      {sideContent ? <div className="lg:hidden">{sideContent}</div> : null}
+      {sideContent ? (
+        // Mobile: the panel takes its content's height; switching account animates the change.
+        <SmoothHeight changeKey={activeAccount?.id ?? null} className="lg:hidden">
+          {sideContent}
+        </SmoothHeight>
+      ) : null}
     </>
   );
 }

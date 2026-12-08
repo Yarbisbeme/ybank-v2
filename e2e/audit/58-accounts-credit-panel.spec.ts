@@ -51,9 +51,12 @@ async function measure(page: Page, id: string) {
   await expect(page.getByTestId('accounts-movements')).toBeVisible()
   return panel(page).evaluate((el) => {
     const moves = document.querySelector('[data-testid="accounts-movements"]')!
+    const box = el.getBoundingClientRect()
     return {
-      height: Math.round(el.getBoundingClientRect().height),
+      height: Math.round(box.height),
       movesTop: Math.round(moves.getBoundingClientRect().top + window.scrollY),
+      /** Space between the panel's end and Movimientos. */
+      gap: Math.round(moves.getBoundingClientRect().top - box.bottom),
       clipped: el.scrollHeight - el.clientHeight,
     }
   })
@@ -89,12 +92,36 @@ test.describe.serial('Cuentas: panel de crédito (componente 1)', () => {
     await snap(page, '170-accounts-credit-panel-desktop', errors)
   })
 
-  test('móvil: el panel y Movimientos tampoco se mueven', async ({ page }) => {
+  test('móvil: el panel mide lo que su contenido, sin hueco antes de Movimientos', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     const errors = watch(page)
     await signIn(page)
-    await expectStable(page)
+    const due = await measure(page, ids.due)
+    const savings = await measure(page, ids.savings)
+    const rows = JSON.stringify({ due, savings })
+    // The same small gap after a tall and a short panel: no empty space is reserved.
+    expect(savings.gap, rows).toBe(due.gap)
+    expect(savings.gap, rows).toBeLessThanOrEqual(32)
+    expect(savings.movesTop, rows).toBeLessThan(due.movesTop)
+    expect(due.clipped, 'nothing in the panel is cut').toBeLessThanOrEqual(0)
     await snap(page, '171-accounts-credit-panel-mobile', errors)
+  })
+
+  test('móvil: cambiar de cuenta anima el alto; abrir la página no', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await signIn(page)
+    // Savings (short panel) is the last of these accounts; the one before it is the card without
+    // a limit, whose panel is taller.
+    await page.goto(`/accounts?accountId=${ids.savings}`)
+    const frame = page.getByTestId('smooth-height')
+    await expect(panel(page)).toContainText('Entradas')
+    await expect(frame).not.toHaveAttribute('data-animating')
+    const short = await frame.evaluate((el) => el.getBoundingClientRect().height)
+
+    await page.getByRole('button', { name: 'Tarjeta anterior' }).click()
+    await expect(panel(page).getByTestId('credit-no-limit')).toBeVisible()
+    await expect(frame).toHaveAttribute('data-animating', '')
+    await expect.poll(() => frame.evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThan(short)
   })
 
   test('sin límite: lo dice y ofrece anotarlo, sin inventar un uso', async ({ page }) => {
