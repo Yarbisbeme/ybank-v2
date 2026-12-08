@@ -68,6 +68,29 @@ export async function readPdfTextItems(buffer: ArrayBuffer, options: ReadPdfOpti
   return items
 }
 
+type LocalTestPdfReader = (file: File, options: ReadPdfOptions) => Promise<PdfTextItem[]>
+
+function getLocalhostTestPdfReader(): LocalTestPdfReader | null {
+  if (typeof window === 'undefined') return null
+  const host = window.location.hostname
+  if (host !== 'localhost' && host !== '127.0.0.1') return null
+  const candidate = (window as unknown as { __ybankTestPdfReader?: unknown }).__ybankTestPdfReader
+  return typeof candidate === 'function' ? (candidate as LocalTestPdfReader) : null
+}
+
 export async function readPdfTextItemsFromFile(file: File, options: ReadPdfOptions = {}): Promise<PdfTextItem[]> {
+  const testReader = getLocalhostTestPdfReader()
+  if (testReader) {
+    try {
+      return await testReader(file, options)
+    } catch (err) {
+      if (err instanceof PdfReadError) throw err
+      const code = (err as { code?: unknown } | null)?.code
+      if (code === 'password_required' || code === 'wrong_password' || code === 'unreadable_file') {
+        throw new PdfReadError(code)
+      }
+      throw new PdfReadError('unreadable_file')
+    }
+  }
   return readPdfTextItems(await file.arrayBuffer(), options)
 }
