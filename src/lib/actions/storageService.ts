@@ -10,7 +10,9 @@ export const storageService = {
 
     const { error } = await supabase.storage
       .from('avatars')
-      .upload(filePath, file, { upsert: true })
+      // Each upload gets a new file name, so browsers and the CDN may keep it for a year
+      // instead of asking Storage again on every visit (free egress quota, 2026-12-07).
+      .upload(filePath, file, { upsert: true, cacheControl: '31536000' })
 
     if (error) throw new Error(error.message)
 
