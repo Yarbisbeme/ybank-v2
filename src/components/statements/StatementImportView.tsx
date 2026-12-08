@@ -51,7 +51,9 @@ function resolveReadErrorMessage(
   tErrors: ReturnType<typeof useTranslations<'statements.errors'>>,
 ): string {
   if (err instanceof PdfReadError) {
-    return err.code === 'password_required' ? tErrors('pdfPasswordRequired') : tErrors('unreadableFile')
+    if (err.code === 'password_required') return tErrors('pdfPasswordRequired')
+    if (err.code === 'wrong_password') return tErrors('pdfWrongPassword')
+    return tErrors('unreadableFile')
   }
   if (err instanceof SpreadsheetReadError) {
     if (err.code === 'pdf_not_supported_yet') return tErrors('pdfNotSupportedYet')

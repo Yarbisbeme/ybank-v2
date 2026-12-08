@@ -1467,6 +1467,7 @@
     "errors": {
       "pdfNotSupportedYet": "PDF statements arrive in the next phase; for now you can import Excel (.xlsx, .xls) or CSV spreadsheets.",
       "pdfPasswordRequired": "This PDF has a password. For now we only read statements without one (LAFISE and QIK cards).",
+      "pdfWrongPassword": "That password doesn't open this statement. Check it and try again.",
       "pdfUnknownBank": "We cannot read PDF statements from this bank yet. For now: LAFISE and QIK cards.",
       "pdfUnreadable": "We recognised the bank but could not read the statement data. Use the original PDF the bank sends.",
       "pdfNoStatementForCurrency": "This statement has no movements in {currency}. Choose the account in the other currency above.",
