@@ -16,8 +16,10 @@ import { MonthLedgerPanel } from './MonthLedgerPanel';
  * Desktop: one height whatever the account or its state, so swiping cards or a state that
  * finishes loading never moves Movimientos (owner, 2026-12-08). Mobile: the content's height, so
  * a short panel leaves no gap; the carousel animates the change (SmoothHeight). Both panels use it.
+ * A 10 px gutter inside the scroll box (−mx/px) lets a marked ledger row's background and focus
+ * ring breathe around its text instead of being clipped flush to it; the text stays aligned.
  */
-const ACCOUNT_PANEL_FRAME = 'flex flex-col pt-5 pb-2 lg:h-[380px] lg:p-0 lg:overflow-y-auto';
+const ACCOUNT_PANEL_FRAME = 'flex flex-col pt-5 pb-2 -mx-2.5 px-2.5 lg:h-[380px] lg:py-0 lg:overflow-y-auto';
 
 /** The panel beside the stack on /accounts: a credit card's panel, or the month of any other account. */
 export default function AccountInsightSection() {

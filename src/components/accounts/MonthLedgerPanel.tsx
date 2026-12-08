@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils';
 import { monthLedgerView, type MonthLedgerRow } from '@/lib/month-ledger';
 import type { Account } from '@/types';
 import type { AccountDetailMetrics } from './account-detail';
+import { LedgerLensRow } from './LedgerLensRow';
 
 const LINK_CLASSES =
   'small text-ink-2 underline underline-offset-2 decoration-line-strong hover:text-ink transition-colors cursor-pointer shrink-0 rounded-chip focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2';
@@ -23,6 +24,7 @@ const LINK_CLASSES =
 /** The first block leads; the ones after it sit under a hairline (as in the credit panel). */
 const LEAD = 'flex flex-col gap-1.5 pb-4';
 const BLOCK = 'flex flex-col gap-1.5 border-t border-line pt-3 pb-3.5';
+const FIGURE = 'body-strong tabular-nums text-right whitespace-nowrap text-ink';
 
 export interface MonthLedgerPanelProps {
   account: Account;
@@ -148,34 +150,62 @@ export function MonthLedgerPanel({ account, row, metrics, status, onRetry }: Mon
       </div>
 
       <div className={cn(BLOCK, !categorize && 'pb-0')}>
-        <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5">
-          <dt className="small text-ink-2">{t('ledger.income')}</dt>
-          <dd data-testid="month-ledger-income" className="body-strong tabular-nums text-right whitespace-nowrap text-ink">
-            <ChangedValue value={view.income}>{signed(view.income)}</ChangedValue>
-          </dd>
+        {/* Each row is a door to its movements (component 2b). @container: a narrow panel shows
+            short labels instead of cutting them or making a row taller. */}
+        <div className="@container flex flex-col gap-0.5">
+          <LedgerLensRow
+            lens="income"
+            testId="month-ledger-row-income"
+            label={t('ledger.income')}
+            valueText={signed(view.income)}
+          >
+            <span data-testid="month-ledger-income" className={FIGURE}>
+              <ChangedValue value={view.income}>{signed(view.income)}</ChangedValue>
+            </span>
+          </LedgerLensRow>
 
-          <dt className="small text-ink-2 flex flex-wrap items-center gap-1.5">
-            {t('ledger.spend')}
-            {view.spendDeltaPct !== null ? (
-              <AchievementBadge label={t('summary.vsMonth', { percent: view.spendDeltaPct, month: prevMonth })} />
-            ) : null}
-          </dt>
-          <dd data-testid="month-ledger-spend" className="body-strong tabular-nums text-right whitespace-nowrap text-ink">
-            <ChangedValue value={view.spend}>{signed(-view.spend)}</ChangedValue>
-          </dd>
+          <LedgerLensRow
+            lens="expense"
+            testId="month-ledger-row-expense"
+            label={t('ledger.spend')}
+            valueText={signed(-view.spend)}
+            extra={
+              view.spendDeltaPct !== null ? (
+                <AchievementBadge
+                  className="shrink-0"
+                  label={
+                    <>
+                      <span className="@max-[300px]:hidden">
+                        {t('summary.vsMonth', { percent: view.spendDeltaPct, month: prevMonth })}
+                      </span>
+                      <span className="hidden @max-[300px]:inline">
+                        {t('ledger.vsShort', { percent: view.spendDeltaPct })}
+                      </span>
+                    </>
+                  }
+                />
+              ) : null
+            }
+          >
+            <span data-testid="month-ledger-spend" className={FIGURE}>
+              <ChangedValue value={view.spend}>{signed(-view.spend)}</ChangedValue>
+            </span>
+          </LedgerLensRow>
 
           {view.transfers !== null ? (
-            <>
-              <dt className="small text-ink-2">{t('ledger.transfers')}</dt>
-              <dd
-                data-testid="month-ledger-transfers"
-                className="body-strong tabular-nums text-right whitespace-nowrap text-ink"
-              >
+            <LedgerLensRow
+              lens="transfer"
+              testId="month-ledger-row-transfer"
+              label={t('ledger.transfers')}
+              shortLabel={t('ledger.transfersShort')}
+              valueText={signed(view.transfers)}
+            >
+              <span data-testid="month-ledger-transfers" className={FIGURE}>
                 <ChangedValue value={view.transfers}>{signed(view.transfers)}</ChangedValue>
-              </dd>
-            </>
+              </span>
+            </LedgerLensRow>
           ) : null}
-        </dl>
+        </div>
       </div>
 
       {categorize}
