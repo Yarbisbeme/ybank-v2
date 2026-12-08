@@ -55,6 +55,22 @@ describe('forwardingStatus', () => {
       ]),
     ).toEqual({ kind: 'receiving', lastReceivedAt: '2026-11-30T12:00:00Z' })
   })
+
+  it('a new forwarding after bank emails: its confirmation is offered (prod, 2026-12-08)', () => {
+    const fresh = { ...confirmation, received_at: '2026-12-08T15:28:00Z', confirmation_url: 'https://mail-settings.google.com/mail/vf-new' }
+    expect(
+      forwardingStatus([bankEmail('2026-12-07T23:35:00Z'), bankEmail('2026-12-04T15:10:00Z'), fresh]),
+    ).toEqual({ kind: 'gmail_confirmation', at: fresh.received_at, confirmationUrl: 'https://mail-settings.google.com/mail/vf-new' })
+  })
+
+  it('an old confirmation link from before the last bank email is never offered again', () => {
+    const old = { ...confirmation, received_at: '2026-11-30T08:00:00Z', confirmation_url: 'https://mail.google.com/mail/vf-old' }
+    const fresh = { ...confirmation, received_at: '2026-12-08T15:28:00Z' }
+    expect(forwardingStatus([old, bankEmail('2026-12-01T09:00:00Z'), fresh])).toMatchObject({
+      kind: 'gmail_confirmation',
+      confirmationUrl: null,
+    })
+  })
 })
 
 describe('isGmailConfirmationUrl', () => {
