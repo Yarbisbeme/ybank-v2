@@ -864,6 +864,9 @@
       "statement_join_not_candidate": "That movement doesn't match this statement line.",
       "statement_join_twice": "That movement is already joined to another statement line.",
       "statement_own_account_invalid": "Choose another active account of yours in the same currency (not a card).",
+      "statement_taxed_needs_debit": "Only money going out can be a card payment or a transfer to someone else.",
+      "statement_card_invalid": "Choose an active card of yours in the same currency.",
+      "statement_tax_not_separable": "We couldn't separate the tax from this line: add it as an expense.",
       "statement_line_covered": "That line is already inside the account's balance: it is not added.",
       "statement_line_not_found": "Line {index} doesn't exist in this statement",
       "category_not_found": "The selected category isn't valid"

@@ -864,6 +864,9 @@
       "statement_join_not_candidate": "Ese movimiento no corresponde a esta línea del estado.",
       "statement_join_twice": "Ese movimiento ya se unió a otra línea del estado.",
       "statement_own_account_invalid": "Elige otra cuenta tuya activa, en la misma moneda (no una tarjeta).",
+      "statement_taxed_needs_debit": "Solo una salida de dinero puede ser un pago a tarjeta o a otra persona.",
+      "statement_card_invalid": "Elige una tarjeta tuya activa, en la misma moneda.",
+      "statement_tax_not_separable": "No pudimos separar el impuesto de esta línea: agrégala como gasto.",
       "statement_line_covered": "Esa línea ya está dentro del saldo de la cuenta: no se agrega.",
       "statement_line_not_found": "La línea {index} no existe en este estado de cuenta",
       "category_not_found": "La categoría elegida no es válida"
