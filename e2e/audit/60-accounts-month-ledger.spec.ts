@@ -92,6 +92,26 @@ test.describe.serial('Cuentas: libreta del mes (componente 2)', () => {
     await snap(page, '181-accounts-ledger-up', errors)
   })
 
+  test('tema oscuro: el resultado que sube usa el credit oscuro', async ({ page }) => {
+    const errors = watch(page)
+    const { email } = auditUser()
+    const where = `id = (select id from auth.users where email = '${email}')`
+    const theme = sql(`select coalesce(theme_preference, '') from profiles where ${where}`)
+    sql(`update profiles set theme_preference = 'dark' where ${where}`)
+    try {
+      await page.setViewportSize({ width: 390, height: 844 })
+      await signIn(page)
+      await open(page, ids.savings)
+      const net = panel(page).getByTestId('month-ledger-net')
+      await expect(net).toHaveText('+ DOP 37,300.00')
+      // --credit in dark is #47cd89.
+      await expect(net).toHaveCSS('color', 'rgb(71, 205, 137)')
+      await snap(page, '184-accounts-ledger-dark-mobile', errors)
+    } finally {
+      sql(`update profiles set theme_preference = ${theme ? `'${theme}'` : 'null'} where ${where}`)
+    }
+  })
+
   test('mes sin movimientos: lo dice, sin un DOP 0.00 inventado', async ({ page }) => {
     const errors = watch(page)
     await page.setViewportSize({ width: 390, height: 844 })
