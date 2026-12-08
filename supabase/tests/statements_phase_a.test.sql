@@ -19,6 +19,9 @@ INSERT INTO public.accounts (id, user_id, institution_id, name, type, currency, 
   ('e1000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-0000000000e1', (SELECT id FROM public.institutions WHERE bank_code = 'qik'), 'Tarjeta Qik', 'credit_card', 'DOP', 50000, 0, 0, '4103'),
   ('e2000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000e2', (SELECT id FROM public.institutions WHERE bank_code = 'apap'), 'Ajena', 'savings', 'DOP', NULL, 2000, 2000, '9999');
 
+-- The accounts exist since before the statements' period: lines up to the day an account was
+-- created are inside its opening balance (covered), see statement_lines_covered_by_opening.test.sql.
+UPDATE public.accounts SET created_at = '2026-10-01 12:00-04' WHERE user_id IN ('00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000e2');
 INSERT INTO public.account_digit_aliases (account_id, user_id, last4, source) VALUES
   ('e1000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000e1', '7741', 'manual');
 
