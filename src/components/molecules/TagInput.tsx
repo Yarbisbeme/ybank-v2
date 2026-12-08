@@ -267,10 +267,9 @@ export function TagInput({
               aria-selected={false}
               data-highlighted={index === safeHighlight || undefined}
               onMouseEnter={() => setHighlightedIndex(index)}
-              onPointerDown={(e) => {
-                e.preventDefault();
-                handleSelect(tag.id);
-              }}
+              // Choose on click (a tap, never a swipe), so a finger can scroll the list.
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => handleSelect(tag.id)}
               className={cn(
                 'flex items-center gap-2 px-3 py-2 cursor-pointer transition-colors duration-150',
                 index === safeHighlight && 'bg-surface-sunk',
@@ -288,10 +287,8 @@ export function TagInput({
               aria-selected={false}
               data-highlighted={safeHighlight === filteredTags.length || undefined}
               onMouseEnter={() => setHighlightedIndex(filteredTags.length)}
-              onPointerDown={(e) => {
-                e.preventDefault();
-                handleCreate();
-              }}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={handleCreate}
               className={cn(
                 'flex items-center gap-2 px-3 py-2 cursor-pointer border-t border-line text-action transition-colors duration-150',
                 safeHighlight === filteredTags.length && 'bg-surface-sunk',
