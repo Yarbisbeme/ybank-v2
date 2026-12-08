@@ -393,6 +393,10 @@ export interface ModalState {
     forceEditMode?: boolean;
     /** Bank email being confirmed from the review queue (doc 06 §3.3). */
     reviewEmailId?: string | null;
+    /** New account filled from a bank email naming an account YBank does not have (Buzón). */
+    accountPrefill?: { institutionId: string; last4: string | null; currency: string } | null;
+    /** That email: read again once the new account is saved. */
+    retryEmailId?: string | null;
   } | null;
   openModal: (type: ModalType, payload?: ModalState['payload']) => void;
   closeModal: () => void;

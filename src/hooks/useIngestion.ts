@@ -88,6 +88,34 @@ function useInvalidateAfterReview({ keepPending = false } = {}) {
   };
 }
 
+/**
+ * retry_inbound_email: after reactivating or creating the account an email names, it goes back to
+ * the queue and leaves the Buzón; the worker reads it again within a minute and records it, so the
+ * movements are refreshed once more after that.
+ */
+export function useRetryInboundEmail() {
+  const queryClient = useQueryClient();
+  const invalidate = useInvalidateAfterReview();
+  const { dbError } = useErrorText();
+  return useMutation({
+    mutationFn: async (emailId: string) => {
+      const { error } = await getSupabaseBrowserClient().rpc('retry_inbound_email', { p_email_id: emailId });
+      if (error) throw dbError(error);
+    },
+    onSettled: () => {
+      invalidate();
+      for (const delay of [15_000, 60_000]) {
+        setTimeout(() => {
+          void queryClient.invalidateQueries({ queryKey: ['transactions'] });
+          void queryClient.invalidateQueries({ queryKey: ['accounts'] });
+          void queryClient.invalidateQueries({ queryKey: metricsKeys.all });
+          void queryClient.invalidateQueries({ queryKey: ingestionKeys.all });
+        }, delay);
+      }
+    },
+  });
+}
+
 export function useConfirmInboundEmail() {
   const invalidate = useInvalidateAfterReview();
   return useMutation({
