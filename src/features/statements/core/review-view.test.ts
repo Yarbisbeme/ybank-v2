@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { StatementPreview } from './types.ts'
-import { buildApplyDecisions, buildStatementReviewView } from './review-view.ts'
+import {
+  buildApplyDecisions,
+  buildStatementReviewView,
+  classifyStatementWarnings,
+} from './review-view.ts'
 
 const basePreview: StatementPreview = {
   account: {
@@ -131,6 +135,49 @@ describe('statement review-view pure planner', () => {
           description: 'Supermercado Nacional',
         },
       ],
+    })
+  })
+})
+
+describe('classifyStatementWarnings', () => {
+  it('returns calm empty state when warnings are absent', () => {
+    expect(classifyStatementWarnings(undefined)).toEqual({
+      hasTotalsMismatch: false,
+      unreadableLineCount: 0,
+      hasNoOpeningBalance: false,
+    })
+    expect(classifyStatementWarnings([])).toEqual({
+      hasTotalsMismatch: false,
+      unreadableLineCount: 0,
+      hasNoOpeningBalance: false,
+    })
+  })
+
+  it('treats APAP no_opening_balance and no_account_number as calm note without mismatch', () => {
+    expect(classifyStatementWarnings(['no_opening_balance', 'no_account_number'])).toEqual({
+      hasTotalsMismatch: false,
+      unreadableLineCount: 0,
+      hasNoOpeningBalance: true,
+    })
+  })
+
+  it('flags totals_mismatch, summary_mismatch, and groups unreadable_line counts', () => {
+    expect(
+      classifyStatementWarnings([
+        'totals_mismatch',
+        'unreadable_line:02/11/2026 ???',
+        'unreadable_line:05/11/2026 ???',
+      ]),
+    ).toEqual({
+      hasTotalsMismatch: true,
+      unreadableLineCount: 2,
+      hasNoOpeningBalance: false,
+    })
+
+    expect(classifyStatementWarnings(['summary_mismatch'])).toEqual({
+      hasTotalsMismatch: true,
+      unreadableLineCount: 0,
+      hasNoOpeningBalance: false,
     })
   })
 })

@@ -1389,7 +1389,7 @@
     "createAccount": "Crear cuenta",
     "steps": {
       "chooseFileTitle": "1. Elige el estado en PDF o tu archivo Excel o CSV",
-      "chooseFileBody": "Acepta estados en PDF de tarjetas LAFISE y QIK, exportaciones de banca en línea y hojas propias (.xlsx, .xls, .csv).",
+      "chooseFileBody": "Acepta PDF de tarjetas LAFISE y QIK, cuentas de ahorro APAP y BHD (con clave), Scotiabank y hojas Excel o CSV (.xlsx, .xls, .csv).",
       "selectFile": "Seleccionar archivo",
       "reading": "Leyendo archivo...",
       "mapColumnsTitle": "2. Confirma las columnas",
@@ -1456,7 +1456,22 @@
       "changeFile": "Cambiar archivo",
       "applyAction": "{count, plural, one {Agregar # movimiento} other {Agregar # movimientos}}",
       "applying": "Agregando...",
-      "noChangesApply": "Volver a Cuentas"
+      "noChangesApply": "Volver a Cuentas",
+      "noteNoOpeningBalance": "Este estado no incluye saldo inicial; comparamos tus movimientos con el saldo final.",
+      "warningTotalsMismatch": "Los movimientos leídos no cuadran con los totales del PDF. Revísalos con cuidado antes de agregar.",
+      "warningUnreadableLines": "{count, plural, one {No pudimos leer 1 línea del PDF.} other {No pudimos leer # líneas del PDF.}} Revísalo con cuidado antes de agregar.",
+      "warningTotalsAndUnreadable": "Los movimientos leídos no cuadran con los totales del PDF y {count, plural, one {no pudimos leer 1 línea} other {no pudimos leer # líneas}}. Revísalos con cuidado antes de agregar."
+    },
+    "password": {
+      "protectedHint": "Este PDF pide clave para abrirse",
+      "label": "Clave del estado",
+      "placeholder": "Cédula o clave del banco",
+      "privacyNote": "Se abre solo en tu dispositivo; YBank no guarda ni envía esta clave.",
+      "openButton": "Abrir estado",
+      "opening": "Abriendo estado...",
+      "changeFile": "Cambiar archivo",
+      "showPassword": "Mostrar clave",
+      "hidePassword": "Ocultar clave"
     },
     "confirm": {
       "badge": "Importación aplicada",
@@ -1467,9 +1482,9 @@
     },
     "errors": {
       "pdfNotSupportedYet": "Los estados en PDF llegan en la siguiente fase; por ahora puedes importar hojas Excel (.xlsx, .xls) o CSV.",
-      "pdfPasswordRequired": "Este PDF tiene clave. Por ahora solo leemos estados sin clave (tarjetas de LAFISE y QIK).",
+      "pdfPasswordRequired": "Este PDF pide la clave del banco para abrirse.",
       "pdfWrongPassword": "La clave no abre este estado. Revísala e inténtalo otra vez.",
-      "pdfUnknownBank": "Todavía no sabemos leer estados en PDF de este banco. Por ahora: tarjetas de LAFISE y QIK.",
+      "pdfUnknownBank": "Todavía no sabemos leer estados en PDF de este banco. Por ahora: tarjetas LAFISE y QIK, cuentas APAP, BHD y Scotiabank.",
       "pdfUnreadable": "Reconocimos el banco, pero no pudimos leer los datos del estado. Usa el PDF original que envía el banco.",
       "pdfNoStatementForCurrency": "Este estado no trae movimientos en {currency}. Elige arriba la cuenta en la otra moneda.",
       "unsupportedFormat": "Formato no admitido. Elige un archivo .pdf, .xlsx, .xls o .csv.",
