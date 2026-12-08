@@ -64,12 +64,12 @@ test.describe.serial('Buzón → cuenta que YBank no tiene activa', () => {
     await expect(action(page)).toHaveAttribute('data-offer', 'reactivate')
     // Nothing happens on its own.
     expect(sql(`select is_active from accounts where id = '${archivedId}'`)).toBe('f')
-    await snap(page, '150-inbox-reactivate', errors)
+    await snap(page, '160-inbox-reactivate', errors)
     // 390 px: the long label fits as a full-width button, nothing overflows.
     await page.setViewportSize({ width: 390, height: 844 })
     await expect(action(page)).toBeInViewport()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
-    await snap(page, '153-inbox-reactivate-mobile', errors)
+    await snap(page, '163-inbox-reactivate-mobile', errors)
     await page.setViewportSize({ width: 1440, height: 900 })
 
     await action(page).click()
@@ -91,15 +91,16 @@ test.describe.serial('Buzón → cuenta que YBank no tiene activa', () => {
     await expect(inbox(page)).toBeVisible()
 
     await expect(action(page)).toHaveText('Crear cuenta Banreservas …4321')
-    await snap(page, '151-inbox-create-dark', errors)
+    await snap(page, '161-inbox-create-dark', errors)
     sql(`update profiles set theme_preference = ${theme ? `'${theme}'` : 'null'} where id = '${userId}'`)
     await action(page).click()
 
     const form = page.getByRole('dialog', { name: 'Nueva cuenta' })
+    await expect(inbox(page)).toBeHidden()
     await expect(form).toBeVisible()
     await expect(form.locator('#acc-institution')).toHaveValue('Banreservas')
     await expect(form.locator('#acc-last4')).toHaveValue('4321')
-    await snap(page, '152-inbox-create-form', errors)
+    await snap(page, '162-inbox-create-form', errors)
     expect(sql(`select count(*) from accounts where user_id = '${userId}' and last_4_digits = '4321'`)).toBe('0')
 
     await form.locator('#acc-name').fill('Banreservas QA')

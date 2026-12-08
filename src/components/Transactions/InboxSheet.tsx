@@ -647,9 +647,18 @@ export default function InboxSheet() {
       : null;
   const hasExplicitChoiceCard = Boolean(ownTransfer || ownAccount || unknownDestination);
   const offer = activeDraft && !hasExplicitChoiceCard ? missingAccountOffer(activeDraft, accounts) : null;
+  const markClearedIfEmpty = useCallback(
+    (resolvedCount = 1) => {
+      if (visibleRows.length <= resolvedCount) {
+        setJustCleared(true);
+      }
+    },
+    [visibleRows.length],
+  );
   const handleOffer = (emailId: string, chosen: MissingAccountOffer) => {
     if (chosen.kind === 'create') {
-      // The form opens over the Buzón, filled; saving it reads the email again (ModalProvider).
+      // Close the Buzón before opening the account form (single-layer rule).
+      handleClose();
       openModal('account', {
         accountPrefill: { institutionId: chosen.institutionId, last4: chosen.last4, currency: chosen.currency },
         retryEmailId: emailId,
@@ -674,14 +683,6 @@ export default function InboxSheet() {
       }
     })();
   };
-  const markClearedIfEmpty = useCallback(
-    (resolvedCount = 1) => {
-      if (visibleRows.length <= resolvedCount) {
-        setJustCleared(true);
-      }
-    },
-    [visibleRows.length],
-  );
   const stepDeck = (delta: number) =>
     setDeckIndex(Math.max(0, Math.min(drafts.length - 1, safeDeckIndex + delta)));
 
