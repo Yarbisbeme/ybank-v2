@@ -1450,6 +1450,7 @@
     "errors": {
       "pdfNotSupportedYet": "Los estados en PDF llegan en la siguiente fase; por ahora puedes importar hojas Excel (.xlsx, .xls) o CSV.",
       "pdfPasswordRequired": "Este PDF tiene clave. Por ahora solo leemos estados sin clave (tarjetas de LAFISE y QIK).",
+      "pdfWrongPassword": "La clave no abre este estado. Revísala e inténtalo otra vez.",
       "pdfUnknownBank": "Todavía no sabemos leer estados en PDF de este banco. Por ahora: tarjetas de LAFISE y QIK.",
       "pdfUnreadable": "Reconocimos el banco, pero no pudimos leer los datos del estado. Usa el PDF original que envía el banco.",
       "pdfNoStatementForCurrency": "Este estado no trae movimientos en {currency}. Elige arriba la cuenta en la otra moneda.",

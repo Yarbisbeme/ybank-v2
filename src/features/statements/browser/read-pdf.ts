@@ -1,6 +1,11 @@
 import type { PdfTextItem } from '@/features/statements/core/pdf/text-rows'
 
-export type PdfReadErrorCode = 'password_required' | 'unreadable_file'
+/**
+ * - password_required: the PDF has a password and none was given (APAP, BHD): ask for it.
+ * - wrong_password: the password given does not open it: say so and let the person retry.
+ * - unreadable_file: not a PDF, damaged, or the reader could not load.
+ */
+export type PdfReadErrorCode = 'password_required' | 'wrong_password' | 'unreadable_file'
 
 export class PdfReadError extends Error {
   constructor(
@@ -13,11 +18,30 @@ export class PdfReadError extends Error {
 }
 
 /**
- * The positioned text of a PDF, read in the browser: the file never leaves the device. unpdf (MIT,
- * pdf.js) loads only when a PDF is picked. A password-protected PDF (APAP, BHD) is reported, not
- * guessed: reading it is phase C.
+ * What pdf.js's error means for the person. pdf.js throws a PasswordException with code 1
+ * (NEED_PASSWORD) or 2 (INCORRECT_PASSWORD); a wrong password typed by the person can also come
+ * back as "needs a password", so a password that was given and did not open it is always wrong.
  */
-export async function readPdfTextItems(buffer: ArrayBuffer): Promise<PdfTextItem[]> {
+export function pdfErrorCode(err: unknown, passwordGiven: boolean): PdfReadErrorCode {
+  if (err instanceof Error && err.name === 'PasswordException') {
+    return passwordGiven ? 'wrong_password' : 'password_required'
+  }
+  return 'unreadable_file'
+}
+
+export interface ReadPdfOptions {
+  /**
+   * The statement's password, typed by the person. It stays in this function's memory: it is
+   * never stored, logged or sent anywhere (docs/propuestas/importar-estados-de-cuenta.md §5.1).
+   */
+  password?: string
+}
+
+/**
+ * The positioned text of a PDF, read in the browser: the file never leaves the device. unpdf (MIT,
+ * pdf.js) loads only when a PDF is picked.
+ */
+export async function readPdfTextItems(buffer: ArrayBuffer, options: ReadPdfOptions = {}): Promise<PdfTextItem[]> {
   let unpdf: typeof import('unpdf')
   try {
     unpdf = await import('unpdf')
@@ -25,14 +49,12 @@ export async function readPdfTextItems(buffer: ArrayBuffer): Promise<PdfTextItem
     throw new PdfReadError('unreadable_file')
   }
 
+  const password = options.password ? options.password : undefined
   let pdf: Awaited<ReturnType<typeof unpdf.getDocumentProxy>>
   try {
-    pdf = await unpdf.getDocumentProxy(new Uint8Array(buffer))
+    pdf = await unpdf.getDocumentProxy(new Uint8Array(buffer), password ? { password } : undefined)
   } catch (err) {
-    if (err instanceof Error && err.name === 'PasswordException') {
-      throw new PdfReadError('password_required')
-    }
-    throw new PdfReadError('unreadable_file')
+    throw new PdfReadError(pdfErrorCode(err, Boolean(password)))
   }
 
   const items: PdfTextItem[] = []
@@ -46,6 +68,6 @@ export async function readPdfTextItems(buffer: ArrayBuffer): Promise<PdfTextItem
   return items
 }
 
-export async function readPdfTextItemsFromFile(file: File): Promise<PdfTextItem[]> {
-  return readPdfTextItems(await file.arrayBuffer())
+export async function readPdfTextItemsFromFile(file: File, options: ReadPdfOptions = {}): Promise<PdfTextItem[]> {
+  return readPdfTextItems(await file.arrayBuffer(), options)
 }
