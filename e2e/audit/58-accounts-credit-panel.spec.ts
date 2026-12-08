@@ -99,10 +99,12 @@ test.describe.serial('Cuentas: panel de crédito (componente 1)', () => {
     const due = await measure(page, ids.due)
     const savings = await measure(page, ids.savings)
     const rows = JSON.stringify({ due, savings })
-    // The same small gap after a tall and a short panel: no empty space is reserved.
+    // No empty space is reserved: the gap after a tall and a short panel is the same, and
+    // Movimientos rises exactly by the height the panel lost. (The gap itself depends on what
+    // sits between, e.g. the archived accounts other specs leave, so it is not pinned.)
     expect(savings.gap, rows).toBe(due.gap)
-    expect(savings.gap, rows).toBeLessThanOrEqual(32)
     expect(savings.movesTop, rows).toBeLessThan(due.movesTop)
+    expect(due.movesTop - savings.movesTop, rows).toBe(due.height - savings.height)
     expect(due.clipped, 'nothing in the panel is cut').toBeLessThanOrEqual(0)
     await snap(page, '171-accounts-credit-panel-mobile', errors)
   })
