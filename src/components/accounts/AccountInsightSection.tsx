@@ -19,10 +19,11 @@ import { buildAccountDetailMetrics } from './account-detail';
 import { CreditCardPanel } from './CreditCardPanel';
 
 /**
- * The panel keeps one height whatever the account or its state, so swiping cards or a state
- * that finishes loading never moves Movimientos below (owner, 2026-12-08). Component 2 reuses it.
+ * Desktop: one height whatever the account or its state, so swiping cards or a state that
+ * finishes loading never moves Movimientos (owner, 2026-12-08). Mobile: the content's height, so
+ * a short panel leaves no gap; the carousel animates the change (SmoothHeight). Component 2 reuses it.
  */
-const ACCOUNT_PANEL_FRAME = 'flex flex-col overflow-y-auto h-[408px] pt-5 pb-2 lg:h-[380px] lg:p-0';
+const ACCOUNT_PANEL_FRAME = 'flex flex-col pt-5 pb-2 lg:h-[380px] lg:p-0 lg:overflow-y-auto';
 
 /** The panel beside the stack on /accounts: a credit card's panel, or the month of any other account. */
 export default function AccountInsightSection() {
