@@ -148,6 +148,9 @@ test.describe.serial('Cuentas: libreta viva (componente 2b)', () => {
     await signIn(page)
     await open(page, ids.checking)
     const transfer = panel(page).getByTestId('month-ledger-row-transfer')
+    // Before: the list's title is at the fold, under the bottom nav.
+    const titleTop = () => movements(page).locator('h2').first().evaluate((el) => el.getBoundingClientRect().top)
+    expect(await titleTop()).toBeGreaterThan(720 - 120)
     await transfer.click()
     await expect(transfer).toHaveAttribute('aria-pressed', 'true')
     for (const kind of ['income', 'expense', 'transfer']) {
@@ -157,9 +160,10 @@ test.describe.serial('Cuentas: libreta viva (componente 2b)', () => {
     await expect(movements(page).getByTestId('accounts-movements-title')).toBeVisible()
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
     expect(overflow).toBe(0)
-    // The list header is on screen after the tap (scrolled to it only if it was not).
-    const top = await movements(page).evaluate((el) => el.getBoundingClientRect().top)
-    expect(top).toBeLessThan(720)
+    // The list was below the fold: the tap brought its title on screen (the app scrolls in its shell).
+    await expect(movements(page).getByTestId('accounts-movements-title')).toBeInViewport({ ratio: 1 })
+    await expect.poll(titleTop).toBeLessThan(720 - 120)
+    await expect(movements(page).getByTestId('move-row').first()).toBeInViewport()
     await snap(page, '187-accounts-lens-narrow', errors)
   })
 })

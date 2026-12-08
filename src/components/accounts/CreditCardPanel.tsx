@@ -122,7 +122,9 @@ export function CreditCardPanel({ card, secondary, summary, metrics, secondarySp
   );
 
   const spend = metrics ? (
-    <div className={cn(BLOCK, '@container')} data-testid="credit-month-spend">
+    // The row's own 4 px padding replaces 4 px of the block's, so the text stays where it was and
+    // the tallest panel (a dual card) still fits the 380 px frame.
+    <div className={cn(BLOCK, 'pt-2 pb-2.5 @container')} data-testid="credit-month-spend">
       {/* A door to the month's purchases, like the ledger rows (component 2b). */}
       <LedgerLensRow
         lens="expense"

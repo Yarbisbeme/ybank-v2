@@ -32,8 +32,11 @@ export function useLedgerLens() {
 export function revealMovements() {
   const section = document.querySelector<HTMLElement>('[data-testid="accounts-movements"]');
   if (!section) return;
+  // Its title (and a row under it) must clear the bottom nav: 120 px of margin.
   const { top } = section.getBoundingClientRect();
-  if (top < window.innerHeight - 120) return;
+  if (top >= 0 && top < window.innerHeight - 120) return;
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  window.scrollTo({ top: window.scrollY + top - 16, behavior: reduce ? 'auto' : 'smooth' });
+  // The app scrolls inside its shell, not the window: scrollIntoView moves whichever box holds it.
+  section.style.scrollMarginTop = '16px';
+  section.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
 }
