@@ -645,7 +645,7 @@
       "categorize": "{count, plural, one {Categorizar # movimiento} other {Categorizar # movimientos}}",
       "review": "Revisar",
       "limitUse": "Uso del límite",
-      "usedOf": "Usado {approx}<strong>{used}</strong> de {limit}",
+      "usedOf": "Debes {approx}<strong>{used}</strong> de {limit} de límite",
       "limit": "Límite",
       "noteLimit": "Anotar límite",
       "noLimit": "Sin límite anotado: no podemos decir cuánto te queda.",
