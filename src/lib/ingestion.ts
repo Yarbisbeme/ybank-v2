@@ -43,11 +43,16 @@ interface ArrivalRow {
 /** What the forwarding has shown so far, from the emails that arrived (any order). */
 export function forwardingStatus(rows: ArrivalRow[]): ForwardingStatus {
   const newestFirst = [...rows].sort((a, b) => (a.received_at < b.received_at ? 1 : -1))
-  const lastBank = newestFirst.find((r) => r.reason !== GMAIL_CONFIRMATION_REASON)
-  if (lastBank) return { kind: 'receiving', lastReceivedAt: lastBank.received_at }
-  const lastConfirmation = newestFirst[0]
-  if (!lastConfirmation) return { kind: 'waiting' }
-  const withLink = newestFirst.find((r) => isGmailConfirmationUrl(r.confirmation_url))
+  const newest = newestFirst[0]
+  if (!newest) return { kind: 'waiting' }
+  // A Gmail confirmation newer than every bank email means a forwarding was (re)set up and waits
+  // for the person: someone who already received bank emails and adds a new address (prod,
+  // 2026-12-08: the owner's copied emails hid the button) must still see "Confirmar en Gmail".
+  if (newest.reason !== GMAIL_CONFIRMATION_REASON) return { kind: 'receiving', lastReceivedAt: newest.received_at }
+  const lastBankIndex = newestFirst.findIndex((r) => r.reason !== GMAIL_CONFIRMATION_REASON)
+  const pending = lastBankIndex === -1 ? newestFirst : newestFirst.slice(0, lastBankIndex)
+  const lastConfirmation = newest
+  const withLink = pending.find((r) => isGmailConfirmationUrl(r.confirmation_url))
   return {
     kind: 'gmail_confirmation',
     at: lastConfirmation.received_at,

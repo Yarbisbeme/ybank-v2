@@ -37,8 +37,10 @@ function setup() {
   return { userId, dop, usd, source, cash, noDays }
 }
 
-const block = (page: Page) => page.getByRole('region', { name: 'Próximo pago' }).filter({ visible: true }).first()
-const pending = (page: Page, currency: string) => block(page).locator(`[data-pending="${currency}"]`)
+const block = (page: Page) => page.getByTestId('next-payment').filter({ visible: true }).first()
+const pending = (page: Page, currency: string) => block(page).getByTestId(`next-payment-pending-${currency}`)
+const minimum = (page: Page, currency: string) => block(page).getByTestId(`next-payment-minimum-${currency}`)
+const payButton = (page: Page) => block(page).getByTestId('next-payment-pay')
 const balance = (id: string) => Number(sql(`select current_balance from accounts where id = '${id}'`))
 
 async function openCard(page: Page, id: string) {
@@ -91,8 +93,9 @@ test.describe.serial('Próximo pago de una tarjeta', () => {
     await snap(page, '71-register-statement', errors)
     await sheet.getByRole('button', { name: 'Guardar' }).click()
     await expect(sheet).toBeHidden()
-    await expect(block(page).locator('[data-minimum="DOP"]')).toHaveText('DOP 600.00')
-    await expect(block(page).locator('[data-minimum="USD"]')).toHaveText('USD 15.00')
+    // Dual card: the currency heads the column, the cell carries the figure.
+    await expect(minimum(page, 'DOP')).toHaveText('600.00')
+    await expect(minimum(page, 'USD')).toHaveText('15.00')
     expect(sql(`select minimum_payment_primary || ' ' || minimum_payment_secondary || ' ' || source from card_statements where card_id = '${ids.dop}'`))
       .toBe('600 15 manual')
   })
@@ -100,7 +103,7 @@ test.describe.serial('Próximo pago de una tarjeta', () => {
   test('Pagar abre en "Al corte"; cambiar de opción cambia el monto', async ({ page }) => {
     await signIn(page)
     await openCard(page, ids.dop)
-    await block(page).getByRole('button', { name: 'Pagar', exact: true }).click()
+    await payButton(page).click()
     const sheet = page.getByRole('dialog', { name: 'Pagar tarjeta' })
     await expect(sheet.getByRole('radio', { name: 'Al corte' })).toHaveAttribute('aria-checked', 'true')
     await expect(sheet.getByLabel('Monto a pagar')).toHaveValue(/^12,?000/)
@@ -116,7 +119,7 @@ test.describe.serial('Próximo pago de una tarjeta', () => {
     await page.route('**/accounts**', (route) =>
       route.request().method() === 'POST' && route.request().headers()['next-action'] ? route.abort() : route.continue(),
     )
-    await block(page).getByRole('button', { name: 'Pagar', exact: true }).click()
+    await payButton(page).click()
     const sheet = page.getByRole('dialog', { name: 'Pagar tarjeta' })
     await chooseSource(page, SOURCE)
     await sheet.getByRole('button', { name: /^Pagar DOP/ }).click()
@@ -130,7 +133,7 @@ test.describe.serial('Próximo pago de una tarjeta', () => {
     const errors = watch(page)
     await signIn(page)
     await openCard(page, ids.dop)
-    await block(page).getByRole('button', { name: 'Pagar', exact: true }).click()
+    await payButton(page).click()
     const sheet = page.getByRole('dialog', { name: 'Pagar tarjeta' })
     await chooseSource(page, SOURCE)
     await expect(sheet.getByText(/Más la comisión DGII \(0\.\d+ %\)/)).toBeVisible()
@@ -151,7 +154,7 @@ test.describe.serial('Próximo pago de una tarjeta', () => {
   test('pagar en efectivo no lleva comisión DGII', async ({ page }) => {
     await signIn(page)
     await openCard(page, ids.dop)
-    await block(page).getByRole('button', { name: 'Pagar', exact: true }).click()
+    await payButton(page).click()
     const sheet = page.getByRole('dialog', { name: 'Pagar tarjeta' })
     await chooseSource(page, CASH)
     await expect(sheet.getByText('Sin comisión DGII')).toBeVisible()
@@ -162,7 +165,7 @@ test.describe.serial('Próximo pago de una tarjeta', () => {
     const errors = watch(page)
     await signIn(page)
     await openCard(page, ids.dop)
-    await block(page).getByRole('button', { name: 'Pagar', exact: true }).click()
+    await payButton(page).click()
     const sheet = page.getByRole('dialog', { name: 'Pagar tarjeta' })
     // Only the dollar side has something left: Pagar opens on it.
     await expect(sheet.getByRole('radio', { name: 'Saldo en USD' })).toHaveAttribute('aria-checked', 'true')
@@ -182,15 +185,15 @@ test.describe.serial('Próximo pago de una tarjeta', () => {
   test('con todo el corte pagado, el bloque dice "Al día" sin botón Pagar', async ({ page }) => {
     await signIn(page)
     await openCard(page, ids.dop)
-    await expect(block(page).getByText('Al día')).toBeVisible()
-    await expect(block(page).getByRole('button', { name: 'Pagar', exact: true })).toHaveCount(0)
+    await expect(block(page).getByTestId('next-payment-settled')).toHaveText('Al día')
+    await expect(payButton(page)).toHaveCount(0)
   })
 
   test('sin días de corte y pago, invita a configurarlos y luego muestra el próximo pago', async ({ page }) => {
     await signIn(page)
     await openCard(page, ids.noDays)
-    await expect(block(page).getByText('Configura tus días de corte y pago')).toBeVisible()
-    await block(page).getByRole('button', { name: 'Configurar' }).click()
+    await expect(block(page).getByText('¿Qué día corta esta tarjeta?')).toBeVisible()
+    await block(page).getByTestId('next-payment-setup').click()
     const editor = page.getByRole('dialog', { name: /editar cuenta/i })
     await editor.locator('#acc-cutoff-day').fill(sql(`select ${CUTOFF_DAY}`))
     await editor.locator('#acc-payoff-day').fill(sql(`select ${PAYOFF_DAY}`))

@@ -2,15 +2,14 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useTheme } from '@teispace/next-themes';
 import { AlertCircle } from 'lucide-react';
 import { Button, Skeleton } from '@/components/atoms';
 import { publicEnv } from '@/shared/config/env';
 import { getSupabaseBrowserClient } from '@/shared/supabase/browser';
-import { googleSignInDestination, signInWithGoogle } from '@/lib/actions/auth';
-import { googleButtonWidth, hashNonce, randomNonce } from '@/features/auth/google-sign-in';
+import { signInWithGoogle } from '@/lib/actions/auth';
+import { destinationAfterSignIn, googleButtonWidth, hashNonce, randomNonce } from '@/features/auth/google-sign-in';
 
 /** The part of Google Identity Services this button uses. */
 interface GoogleIdentity {
@@ -101,7 +100,6 @@ type Status = 'loading' | 'ready' | 'fallback' | 'busy';
  */
 export function GoogleSignInButton({ mode }: { mode: 'signIn' | 'signUp' }) {
   const t = useTranslations('auth');
-  const router = useRouter();
   const locale = useLocale();
   const { resolvedTheme } = useTheme();
   const clientId = publicEnv.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
@@ -135,19 +133,34 @@ export function GoogleSignInButton({ mode }: { mode: 'signIn' | 'signUp' }) {
             if (!credential) return;
             setStatus('busy');
             setFailed(false);
-            const { error } = await getSupabaseBrowserClient().auth.signInWithIdToken({
+            const supabase = getSupabaseBrowserClient();
+            const { data, error } = await supabase.auth.signInWithIdToken({
               provider: 'google',
               token: credential,
               nonce,
             });
-            if (error) {
+            if (error || !data.user) {
               setFailed(true);
               setStatus('loading');
               setAttempt((n) => n + 1);
               return;
             }
-            router.replace(await googleSignInDestination());
-            router.refresh();
+            // The session exists now: whatever happens next, the person gets in. The destination
+            // is read here (own profile, RLS) instead of through a Server Action, which the proxy
+            // redirected and left this button spinning (prod, 2026-12-08). A full page load
+            // brings the new session cookies to the server.
+            let destination = '/dashboard';
+            try {
+              const { data: profile } = await supabase
+                .from('profiles')
+                .select('onboarding_completed')
+                .eq('id', data.user.id)
+                .single();
+              destination = destinationAfterSignIn(profile?.onboarding_completed);
+            } catch {
+              // keep /dashboard
+            }
+            window.location.assign(destination);
           },
         });
         slot.current.replaceChildren();
@@ -176,7 +189,7 @@ export function GoogleSignInButton({ mode }: { mode: 'signIn' | 'signUp' }) {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [clientId, resolvedTheme, locale, mode, router, attempt]);
+  }, [clientId, resolvedTheme, locale, mode, attempt]);
 
   const error = failed ? (
     <p role="alert" className="flex items-start gap-2 small text-debit">

@@ -29,8 +29,22 @@ export type GateDecision =
   | { action: 'next'; clearCookies: string[] }
   | { action: 'redirect'; to: string; clearCookies: string[] }
 
-export function decideRoute(input: { path: string; search: URLSearchParams; cookieNames: string[] }): GateDecision {
+export function decideRoute(input: {
+  path: string
+  search: URLSearchParams
+  cookieNames: string[]
+  /** HTTP method; only page loads (GET/HEAD) are redirected. */
+  method?: string
+}): GateDecision {
   const { path, search, cookieNames } = input
+
+  // Server Actions are POSTs to the page's own path. Right after Google sign-in the session
+  // cookie already exists, so the action posted from /sign-in was redirected to /dashboard and
+  // never got its answer: the button spun until a reload (prod, 2026-12-08). Only navigations
+  // are gated; anything else reaches its handler, which checks the session itself.
+  if (input.method && input.method !== 'GET' && input.method !== 'HEAD') {
+    return { action: 'next', clearCookies: [] }
+  }
   const hasSession = cookieNames.some(isSessionCookie)
   const isProtected = matches(path, PROTECTED_PREFIXES)
   const isAuthRoute = matches(path, AUTH_PREFIXES)

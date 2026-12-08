@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
+  daysBetween,
   defaultPaySide,
   dueStatus,
+  dueTone,
+  favorAmounts,
+  usageIsApprox,
   nextPaymentView,
   payOptions,
   type CardCycleRow,
@@ -56,8 +60,8 @@ describe('nextPaymentView', () => {
       daysToDue: 6,
       urgent: false,
       sides: [
-        { side: 'primary', currency: 'DOP', statement: 12000, pending: 12000, minimumPending: 600 },
-        { side: 'secondary', currency: 'USD', statement: 140, pending: 140, minimumPending: 15 },
+        { side: 'primary', currency: 'DOP', statement: 12000, pending: 12000, minimum: { kind: 'amount', amount: 600 } },
+        { side: 'secondary', currency: 'USD', statement: 140, pending: 140, minimum: { kind: 'amount', amount: 15 } },
       ],
     })
   })
@@ -74,13 +78,28 @@ describe('nextPaymentView', () => {
       currencies,
     )
     expect(view).toMatchObject({ kind: 'due' })
-    if (view.kind === 'due') expect(view.sides[0].minimumPending).toBeNull()
+    if (view.kind === 'due') expect(view.sides[0].minimum).toEqual({ kind: 'note' })
+  })
+
+  it('a recorded minimum that was already paid is "covered", never DOP 0.00', () => {
+    const view = nextPaymentView(
+      cycle({ pending_primary: 7450, minimum_payment_primary: 1250, minimum_pending_primary: 0 }),
+      currencies,
+    )
+    expect(view.kind === 'due' && view.sides[0].minimum).toEqual({ kind: 'covered' })
+  })
+
+  it('a minimum recorded as 0 shows 0: the bank asked for nothing', () => {
+    const view = nextPaymentView(cycle({ minimum_payment_primary: 0, minimum_pending_primary: 0 }), currencies)
+    expect(view.kind === 'due' && view.sides[0].minimum).toEqual({ kind: 'amount', amount: 0 })
   })
 
   it('nothing left of the statement in any currency: up to date', () => {
     expect(nextPaymentView(cycle({ pending_primary: 0, pending_secondary: 0 }), currencies)).toEqual({
       kind: 'settled',
       dueDate: '2026-12-25',
+      lastCutoff: '2026-12-05',
+      nextCutoff: '2027-01-05',
     })
   })
 
@@ -103,6 +122,44 @@ describe('dueStatus (worded by each client: accounts.due.*)', () => {
     expect(dueStatus(0)).toEqual({ key: 'today', days: 0 })
     expect(dueStatus(-1)).toEqual({ key: 'yesterday', days: 1 })
     expect(dueStatus(-3)).toEqual({ key: 'overdue', days: 3 })
+  })
+})
+
+describe('dueTone: the colour of the due line', () => {
+  it('secondary ink with time, pending within 5 days, debit once it passed', () => {
+    expect(dueTone(6)).toBe('muted')
+    expect(dueTone(5)).toBe('pending')
+    expect(dueTone(0)).toBe('pending')
+    expect(dueTone(-1)).toBe('debit')
+  })
+})
+
+describe('daysBetween (calendar days, for "el próximo corte es el 15 dic, en 7 días")', () => {
+  it('counts whole days across months and years', () => {
+    expect(daysBetween('2026-12-08', '2026-12-15')).toBe(7)
+    expect(daysBetween('2026-12-28', '2027-01-05')).toBe(8)
+    expect(daysBetween('2026-12-08', '2026-12-08')).toBe(0)
+  })
+})
+
+describe('limit use and money in favour', () => {
+  it('the use is approximate only when dollars are owed (converted with the app rate)', () => {
+    expect(usageIsApprox(summary())).toBe(true)
+    expect(usageIsApprox(summary({ debt_secondary: 0 }))).toBe(false)
+    expect(usageIsApprox(summary({ secondary_id: null, debt_secondary: 0 }))).toBe(false)
+    expect(usageIsApprox(null)).toBe(false)
+  })
+
+  it('lists what is in favour per currency, pesos first, and nothing when there is none', () => {
+    expect(favorAmounts(summary({ favor_primary: 0, favor_secondary: 25 }), currencies)).toEqual([
+      { currency: 'USD', amount: 25 },
+    ])
+    expect(favorAmounts(summary({ favor_primary: 300, favor_secondary: 25 }), currencies)).toEqual([
+      { currency: 'DOP', amount: 300 },
+      { currency: 'USD', amount: 25 },
+    ])
+    expect(favorAmounts(summary(), currencies)).toEqual([])
+    expect(favorAmounts(null, currencies)).toEqual([])
   })
 })
 

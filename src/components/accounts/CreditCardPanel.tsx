@@ -1,0 +1,181 @@
+'use client';
+
+import { useLocale, useTranslations } from 'next-intl';
+import { monthName } from '@/shared/i18n/format';
+import type { Locale } from '@/shared/i18n/locales';
+import { AchievementBadge, Skeleton, formatMoney, type CurrencyCode } from '@/components/atoms';
+import { useModalStore } from '@/store/useModalStore';
+import { cn } from '@/lib/utils';
+import { favorAmounts, usageIsApprox } from '@/lib/card-payment';
+import type { CardSummaryRow } from '@/lib/credit-card';
+import type { Account } from '@/types';
+import type { CreditUsageTone } from './account-carousel';
+import type { AccountDetailMetrics } from './account-detail';
+import { NextPaymentBlock } from './NextPaymentBlock';
+
+const BAR_CLASSES: Record<CreditUsageTone, string> = {
+  credit: 'bg-credit',
+  pending: 'bg-pending',
+  debit: 'bg-debit',
+};
+
+const TEXT_CLASSES: Record<CreditUsageTone, string> = {
+  credit: 'text-credit',
+  pending: 'text-pending',
+  debit: 'text-debit',
+};
+
+const LINK_CLASSES =
+  'small text-ink-2 underline underline-offset-2 decoration-line-strong hover:text-ink transition-colors cursor-pointer shrink-0 rounded-chip focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2';
+
+/** Blocks after the first one sit under a hairline. */
+const BLOCK = 'flex flex-col gap-1.5 border-t border-line pt-3 pb-3.5';
+
+export interface CreditCardPanelProps {
+  card: Account;
+  /** The dollar side of a dual card, or null. */
+  secondary: Account | null;
+  summary: CardSummaryRow | null;
+  /** Null while the month's metrics load. */
+  metrics: AccountDetailMetrics | null;
+  /** The dollar side's spending this month (dual cards), or null. */
+  secondarySpend: number | null;
+}
+
+/**
+ * Cuentas, component 1: the panel of a credit card. What to pay and by when leads; the limit
+ * use and the month's spending follow and never compete. Mounted per card (keyed by its id), so
+ * switching cards shows the new figures at once: only a change on the same card animates.
+ */
+export function CreditCardPanel({ card, secondary, summary, metrics, secondarySpend }: CreditCardPanelProps) {
+  const t = useTranslations('accounts');
+  const locale = useLocale() as Locale;
+  const openModal = useModalStore((s) => s.openModal);
+  const currencies = { primary: card.currency, secondary: secondary?.currency ?? null };
+  const money = (value: number, currency: string) => formatMoney(value, { currency: currency as CurrencyCode });
+  const favor = favorAmounts(summary, currencies);
+  const approx = usageIsApprox(summary) ? '≈ ' : '';
+
+  const favorLines = favor.map((f) => (
+    <div key={f.currency} className="flex items-baseline justify-between gap-3">
+      <span className="small text-ink-2">{t('summary.favor')}</span>
+      <span className="amount tabular-nums text-credit" data-testid={`credit-favor-${f.currency}`}>
+        {money(f.amount, f.currency)}
+      </span>
+    </div>
+  ));
+
+  const usage = !metrics ? (
+    <div className={BLOCK}>
+      <Skeleton variant="line" className="w-full" />
+      <Skeleton variant="line" className="w-3/5" />
+    </div>
+  ) : metrics.isCreditCard ? (
+    <div className={BLOCK} data-testid="credit-usage">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="small text-ink-2">{t('summary.limitUse')}</span>
+        <span className={cn('small font-semibold tabular-nums', TEXT_CLASSES[metrics.creditTone])}>
+          {approx}
+          {metrics.creditPercent}%
+        </span>
+      </div>
+      <div
+        role="meter"
+        aria-label={t('summary.limitUse')}
+        aria-valuenow={metrics.creditPercent}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        className="h-1.5 w-full overflow-hidden rounded-chip y2-track"
+      >
+        {/* Animates only a change on this card: the panel remounts when the card changes. */}
+        <div
+          className={cn('h-full rounded-chip transition-[width] duration-250', BAR_CLASSES[metrics.creditTone])}
+          style={{ width: `${metrics.creditPercent}%` }}
+        />
+      </div>
+      <span className="small text-ink-2 tabular-nums">
+        {t.rich('summary.usedOf', {
+          approx,
+          used: money(metrics.creditUsed, card.currency),
+          limit: money(metrics.creditLimit, card.currency),
+          strong: (chunks) => <strong className="font-semibold text-ink">{chunks}</strong>,
+        })}
+      </span>
+      {favorLines}
+    </div>
+  ) : (
+    <div className={BLOCK} data-testid="credit-no-limit">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="small text-ink-2">{t('summary.limit')}</span>
+        <button
+          type="button"
+          className={LINK_CLASSES}
+          onClick={() => openModal('account', { accountId: card.id })}
+        >
+          {t('summary.noteLimit')}
+        </button>
+      </div>
+      <span className="small text-ink">{t('summary.noLimit')}</span>
+      {favorLines}
+    </div>
+  );
+
+  const spend = metrics ? (
+    <div className={BLOCK} data-testid="credit-month-spend">
+      <div className="flex items-start justify-between gap-3">
+        <span className="small text-ink-2 flex flex-wrap items-center gap-1.5">
+          {t('summary.spend', { month: monthName(metrics.monthIndex, locale) })}
+          {metrics.savingsDeltaPct !== null && metrics.savingsDeltaPct > 0 ? (
+            <AchievementBadge
+              label={t('summary.vsMonth', {
+                percent: metrics.savingsDeltaPct,
+                month: monthName(metrics.prevMonthIndex, locale),
+              })}
+            />
+          ) : null}
+          {card.include_in_net_worth === false ? (
+            <span className="rounded-chip border border-line bg-surface-sunk px-2 py-0.5 nav text-ink-2">
+              {t('outsideCapital')}
+            </span>
+          ) : null}
+        </span>
+        <span className="flex flex-col items-end">
+          <span className="amount tabular-nums text-ink whitespace-nowrap">{money(metrics.monthSpend, card.currency)}</span>
+          {secondary && secondarySpend !== null ? (
+            <span className="amount tabular-nums text-ink whitespace-nowrap">
+              {money(secondarySpend, secondary.currency)}
+            </span>
+          ) : null}
+        </span>
+      </div>
+    </div>
+  ) : null;
+
+  const categorize =
+    metrics && metrics.uncategorizedCount > 0 && metrics.firstUncategorizedId ? (
+      <div className="mt-auto flex min-h-9 items-center justify-between gap-3 border-t border-line pt-2">
+        <span className="body-strong text-ink">
+          {t('summary.categorize', { count: metrics.uncategorizedCount })}
+        </span>
+        <button
+          type="button"
+          className={LINK_CLASSES}
+          onClick={() => {
+            const id = metrics.firstUncategorizedId;
+            if (id) openModal('transaction', { transactionId: id, accountId: card.id });
+          }}
+        >
+          {t('summary.review')}
+        </button>
+      </div>
+    ) : null;
+
+  return (
+    <>
+      <NextPaymentBlock card={card} summary={summary} secondaryCurrency={secondary?.currency ?? null} />
+      {usage}
+      {spend}
+      {categorize}
+    </>
+  );
+}

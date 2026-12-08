@@ -56,6 +56,6 @@ test('credit card: limit is required and the balance is edited as "available"', 
   expect(sql(`select type || ' ' || amount || ' ' || is_balance_adjustment from transactions where account_id = '${accountId}'`)).toBe('expense 50 true')
   await expect(page.getByText('DOP 135.00').filter({ visible: true }).first()).toBeVisible()
   await expect(page.getByText('DOP 65.00').filter({ visible: true }).first()).toBeVisible()
-  await expect(page.getByText(/Límite DOP 200\.00/).filter({ visible: true }).first()).toBeVisible()
+  await expect(page.getByTestId('credit-usage').filter({ visible: true }).first()).toContainText('Debes DOP 65.00 de DOP 200.00 de límite')
   await snap(page, '51-card-face-available', errors)
 })

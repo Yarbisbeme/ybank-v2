@@ -10,7 +10,6 @@ import { PROFILE_COLUMNS } from '@/lib/profile-columns';
 import { headers } from 'next/headers';
 import { resolveOrigin } from '@/shared/config/origin';
 import { getLocale } from 'next-intl/server';
-import { destinationAfterSignIn } from '@/features/auth/google-sign-in';
 
 /** Auth redirects must return to the site the user is on (prod, preview or local). */
 async function authCallbackUrl(): Promise<string> {
@@ -75,15 +74,6 @@ export async function signInWithGoogle() {
 
   if (error) return redirect('/sign-in?error=oauth_start_error');
   if (data.url) return redirect(data.url);
-}
-
-/** Where to go after signing in with Google's button (the session is already in the cookies). */
-export async function googleSignInDestination(): Promise<string> {
-  const supabase = await createSupabaseClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return '/sign-in';
-  const { data: profile } = await supabase.from('profiles').select('onboarding_completed').eq('id', user.id).single();
-  return destinationAfterSignIn(profile?.onboarding_completed);
 }
 
 // Onboarding without half-saved states (audit A4: a failed attempt left its account behind and
