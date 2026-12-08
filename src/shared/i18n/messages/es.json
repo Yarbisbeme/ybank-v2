@@ -1359,8 +1359,8 @@
     "noAccountsBody": "Necesitas al menos una cuenta o tarjeta activa para comparar un archivo.",
     "createAccount": "Crear cuenta",
     "steps": {
-      "chooseFileTitle": "1. Elige tu archivo Excel o CSV",
-      "chooseFileBody": "Acepta exportaciones de banca en línea u hojas propias (.xlsx, .xls, .csv).",
+      "chooseFileTitle": "1. Elige el estado en PDF o tu archivo Excel o CSV",
+      "chooseFileBody": "Acepta estados en PDF de tarjetas LAFISE y QIK, exportaciones de banca en línea y hojas propias (.xlsx, .xls, .csv).",
       "selectFile": "Seleccionar archivo",
       "reading": "Leyendo archivo...",
       "mapColumnsTitle": "2. Confirma las columnas",
@@ -1438,7 +1438,11 @@
     },
     "errors": {
       "pdfNotSupportedYet": "Los estados en PDF llegan en la siguiente fase; por ahora puedes importar hojas Excel (.xlsx, .xls) o CSV.",
-      "unsupportedFormat": "Formato no admitido. Elige un archivo .xlsx, .xls o .csv.",
+      "pdfPasswordRequired": "Este PDF tiene clave. Por ahora solo leemos estados sin clave (tarjetas de LAFISE y QIK).",
+      "pdfUnknownBank": "Todavía no sabemos leer estados en PDF de este banco. Por ahora: tarjetas de LAFISE y QIK.",
+      "pdfUnreadable": "Reconocimos el banco, pero no pudimos leer los datos del estado. Usa el PDF original que envía el banco.",
+      "pdfNoStatementForCurrency": "Este estado no trae movimientos en {currency}. Elige arriba la cuenta en la otra moneda.",
+      "unsupportedFormat": "Formato no admitido. Elige un archivo .pdf, .xlsx, .xls o .csv.",
       "unreadableFile": "No pudimos abrir ese archivo. Comprueba que no esté dañado ni protegido con clave.",
       "emptyFile": "La hoja está vacía o no contiene filas con datos.",
       "accountNotFound": "No encontramos esa cuenta activa en YBank. Elige la cuenta arriba para comparar."

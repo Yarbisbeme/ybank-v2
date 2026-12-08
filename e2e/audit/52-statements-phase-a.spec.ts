@@ -126,7 +126,7 @@ test.describe.serial('Estados de cuenta Fase A (navegador Excel/CSV y revisión)
       page.getByText('El archivo se lee en tu navegador y nunca se sube al servidor.'),
     ).toBeVisible()
 
-    // Honest Phase A rejection of PDF without RPC call
+    // A damaged PDF is refused in the browser, without calling the database
     let previewCalled = false
     await page.route('**/rest/v1/rpc/statement_preview', async (route) => {
       previewCalled = true
@@ -137,7 +137,7 @@ test.describe.serial('Estados de cuenta Fase A (navegador Excel/CSV y revisión)
       mimeType: 'application/pdf',
       buffer: Buffer.from('%PDF-1.4\n%fake\n', 'utf8'),
     })
-    await expect(page.getByRole('main').getByRole('alert')).toContainText(/PDF llegan en la siguiente fase/i)
+    await expect(page.getByRole('main').getByRole('alert')).toContainText(/No pudimos abrir ese archivo/i)
     expect(previewCalled).toBe(false)
     await page.unroute('**/rest/v1/rpc/statement_preview')
 
