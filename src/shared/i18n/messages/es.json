@@ -599,7 +599,9 @@
     "design": "Diseñar tarjeta",
     "designNew": "Diseñar nueva tarjeta",
     "new": "Nueva",
-    "importStatement": "Importar estado"
+    "importStatement": "Importar estado",
+    "importStatementLong": "Importar estado de cuenta",
+    "newCard": "Nueva tarjeta"
   },
   "accounts": {
     "archived": {
@@ -638,11 +640,10 @@
     "summary": {
       "loading": "Cargando resumen",
       "region": "Resumen de la tarjeta",
-      "spend": "Consumos · {month}",
+      "spend": "Consumos de {month}",
       "inflow": "Entradas · {month}",
       "outflow": "Salidas · {month}",
       "vsMonth": "−{percent}% vs {month}",
-      "usedOfLimit": "Usado <strong>{used}</strong> · Límite {limit}",
       "lastMovement": "Último movimiento: {description} · {date}",
       "movementFallback": "Movimiento",
       "noMovements": "Sin movimientos en esta cuenta",
@@ -654,25 +655,34 @@
       "cutoffToday": "corta hoy",
       "cutoffIn": "{days, plural, one {falta # día} other {faltan # días}}",
       "status": "Estado",
-      "allCategorized": "Al día · todos tus movimientos tienen categoría"
+      "allCategorized": "Al día · todos tus movimientos tienen categoría",
+      "limitUse": "Uso del límite",
+      "usedOf": "Usado {approx}<strong>{used}</strong> de {limit}",
+      "limit": "Límite",
+      "noteLimit": "Anotar límite",
+      "noLimit": "Sin límite anotado: no podemos decir cuánto te queda.",
+      "favor": "A favor"
     },
     "next": {
       "loading": "Cargando próximo pago",
       "loadError": "No pudimos cargar tu próximo pago.",
       "retry": "Reintentar",
       "title": "Próximo pago",
-      "setupTitle": "Configura tus días de corte y pago",
-      "setup": "Configurar",
+      "setupTitle": "¿Qué día corta esta tarjeta?",
+      "setup": "Anotar días",
       "recordStatement": "Registrar corte",
       "upToDate": "Al día",
-      "nothingPending": "Nada pendiente del corte del {date}.",
+      "nothingPending": "Pagaste todo el corte del {date}.",
       "pay": "Pagar",
       "concept": "Concepto",
       "pending": "Pendiente",
       "statement": "Al corte",
       "minimum": "Mínimo",
       "noteMinimumIn": "Anotar pago mínimo en {currency}",
-      "note": "Anotar"
+      "note": "Anotar",
+      "setupBody": "Anota el día de corte y el de pago, y te decimos cuándo y cuánto pagar.",
+      "nextCutoff": "{days, plural, =0 {El próximo corte es hoy.} one {El próximo corte es el {date}, en # día.} other {El próximo corte es el {date}, en # días.}}",
+      "covered": "Cubierto"
     },
     "due": {
       "overdue": "{days, plural, one {Venció hace # día} other {Venció hace # días}}",

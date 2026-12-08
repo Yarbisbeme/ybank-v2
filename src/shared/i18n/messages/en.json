@@ -599,7 +599,9 @@
     "design": "Design card",
     "designNew": "Design new card",
     "new": "New",
-    "importStatement": "Import statement"
+    "importStatement": "Import statement",
+    "importStatementLong": "Import account statement",
+    "newCard": "New card"
   },
   "accounts": {
     "archived": {
@@ -638,11 +640,10 @@
     "summary": {
       "loading": "Loading summary",
       "region": "Card summary",
-      "spend": "Spending · {month}",
+      "spend": "Spending in {month}",
       "inflow": "Money in · {month}",
       "outflow": "Money out · {month}",
       "vsMonth": "−{percent}% vs {month}",
-      "usedOfLimit": "Used <strong>{used}</strong> · Limit {limit}",
       "lastMovement": "Last transaction: {description} · {date}",
       "movementFallback": "Transaction",
       "noMovements": "No transactions in this account",
@@ -654,25 +655,34 @@
       "cutoffToday": "closes today",
       "cutoffIn": "{days, plural, one {# day left} other {# days left}}",
       "status": "Status",
-      "allCategorized": "Up to date · all your transactions have a category"
+      "allCategorized": "Up to date · all your transactions have a category",
+      "limitUse": "Limit used",
+      "usedOf": "Used {approx}<strong>{used}</strong> of {limit}",
+      "limit": "Limit",
+      "noteLimit": "Add limit",
+      "noLimit": "No limit added: we can't tell how much you have left.",
+      "favor": "In your favor"
     },
     "next": {
       "loading": "Loading next payment",
       "loadError": "We couldn't load your next payment.",
       "retry": "Try again",
       "title": "Next payment",
-      "setupTitle": "Set your statement and due days",
-      "setup": "Set up",
+      "setupTitle": "What day does this card close?",
+      "setup": "Add days",
       "recordStatement": "Record statement",
       "upToDate": "Up to date",
-      "nothingPending": "Nothing left from the {date} statement.",
+      "nothingPending": "You paid the whole {date} statement.",
       "pay": "Pay",
       "concept": "Item",
       "pending": "Left to pay",
       "statement": "Statement",
       "minimum": "Minimum",
       "noteMinimumIn": "Add minimum payment in {currency}",
-      "note": "Add"
+      "note": "Add",
+      "setupBody": "Add the statement day and the due day, and we'll tell you when and how much to pay.",
+      "nextCutoff": "{days, plural, =0 {The next statement closes today.} one {The next statement closes on {date}, in # day.} other {The next statement closes on {date}, in # days.}}",
+      "covered": "Covered"
     },
     "due": {
       "overdue": "{days, plural, one {Was due # day ago} other {Was due # days ago}}",

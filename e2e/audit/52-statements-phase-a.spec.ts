@@ -115,7 +115,7 @@ test.describe.serial('Estados de cuenta Fase A (navegador Excel/CSV y revisión)
 
     // S1: Entry from /accounts with target account selected
     await page.goto(`/accounts?accountId=${accountId}`)
-    const importBtn = page.getByRole('button', { name: 'Importar estado' })
+    const importBtn = page.getByTestId('accounts-import-statement')
     await expect(importBtn).toBeVisible()
     await snap(page, '124-statements-entry-desktop-light', errors)
 

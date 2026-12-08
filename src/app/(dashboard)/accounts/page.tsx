@@ -19,7 +19,7 @@ export default function AccountsPage() {
         <ArchivedAccounts />
       </div>
 
-      <section aria-label={t('title')} className="flex flex-col gap-3">
+      <section aria-label={t('title')} data-testid="accounts-movements" className="flex flex-col gap-3">
         <TransactionFilterBar bare title={t('title')} />
 
         <ClientTransactionTable bare />

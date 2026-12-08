@@ -79,7 +79,8 @@ const failActions = (page: Page) =>
   )
 
 async function createAccount(page: Page, name: string) {
-  await page.getByRole('button', { name: 'Diseñar nueva tarjeta' }).first().click()
+  // Called from /accounts, whose "+" is an icon action.
+  await page.getByTestId('accounts-new').click()
   const editor = page.getByRole('dialog')
   await editor.locator('#acc-name').fill(name)
   const bank = editor.getByRole('combobox', { name: 'Buscar banco...' })
