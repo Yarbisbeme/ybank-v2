@@ -68,10 +68,12 @@ test.describe.serial('Idioma de la app', () => {
     await page.goto('/accounts')
     await expect(page.getByRole('heading', { name: 'Your cards' }).filter({ visible: true }).first()).toBeVisible()
     const month = new Intl.DateTimeFormat('en-US', { month: 'long', timeZone: 'America/Santo_Domingo' }).format(new Date())
-    await expect(page.getByText(new RegExp(`^(Money in|Spending) · ${month}$`)).filter({ visible: true }).first()).toBeVisible()
+    // The month in English names the panel, whichever kind of account comes first (ledger or card).
+    await expect(page.getByTestId('account-panel').filter({ visible: true }).first()).toContainText(month, { ignoreCase: false })
     await expect(
-      page.getByText(/Tus tarjetas|Entradas ·|Salidas ·|Consumos ·|Requiere tu atención|Próximo pago|Sin movimientos en esta cuenta/),
+      page.getByText(/Tus tarjetas|Tu saldo|Sin movimientos todavía|Consumos de|Próximo pago/),
     ).toHaveCount(0)
+    await expect(page.getByTestId('account-panel').filter({ visible: true }).first()).not.toContainText(/Ingresos|Gastos|Traspasos/)
   })
 
   test('editor de cuentas en inglés: pestañas, campos y acabados', async ({ page }) => {

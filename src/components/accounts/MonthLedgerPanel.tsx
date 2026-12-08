@@ -1,0 +1,184 @@
+'use client';
+
+import { useLocale, useTranslations } from 'next-intl';
+import { monthName, shortDate } from '@/shared/i18n/format';
+import type { Locale } from '@/shared/i18n/locales';
+import {
+  AchievementBadge,
+  Button,
+  ChangedValue,
+  Skeleton,
+  formatMoney,
+  type CurrencyCode,
+} from '@/components/atoms';
+import { useModalStore } from '@/store/useModalStore';
+import { cn } from '@/lib/utils';
+import { monthLedgerView, type MonthLedgerRow } from '@/lib/month-ledger';
+import type { Account } from '@/types';
+import type { AccountDetailMetrics } from './account-detail';
+
+const LINK_CLASSES =
+  'small text-ink-2 underline underline-offset-2 decoration-line-strong hover:text-ink transition-colors cursor-pointer shrink-0 rounded-chip focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2';
+
+/** The first block leads; the ones after it sit under a hairline (as in the credit panel). */
+const LEAD = 'flex flex-col gap-1.5 pb-4';
+const BLOCK = 'flex flex-col gap-1.5 border-t border-line pt-3 pb-3.5';
+
+export interface MonthLedgerPanelProps {
+  account: Account;
+  /** account_month_metrics for this month, or null when there is no row. */
+  row: MonthLedgerRow | null;
+  metrics: AccountDetailMetrics | null;
+  status: 'loading' | 'error' | 'ready';
+  onRetry: () => void;
+}
+
+/**
+ * Cuentas, component 2: the month of a savings, checking or cash account, as a ledger. How much the
+ * balance went up or down leads; income, spending and transfers between your own accounts follow,
+ * so a transfer into savings never reads as income. Mounted per account (keyed by its id): only a
+ * change on the same account animates a figure.
+ */
+export function MonthLedgerPanel({ account, row, metrics, status, onRetry }: MonthLedgerPanelProps) {
+  const t = useTranslations('accounts');
+  const locale = useLocale() as Locale;
+  const openModal = useModalStore((s) => s.openModal);
+  const currency = account.currency as CurrencyCode;
+  const money = (value: number) => formatMoney(Math.abs(value), { currency });
+  const signed = (value: number) =>
+    value > 0 ? `+ ${money(value)}` : value < 0 ? `− ${money(value)}` : money(0);
+
+  if (status === 'loading' || (status === 'ready' && !metrics)) {
+    return (
+      <div aria-busy="true" className="flex flex-col">
+        <div className={LEAD}>
+          <Skeleton variant="line" className="w-20" label={t('summary.loading')} />
+          <Skeleton variant="tile" className="h-8 w-52" />
+          <Skeleton variant="line" className="w-40" />
+        </div>
+        <div className={BLOCK}>
+          <Skeleton variant="line" className="w-full" />
+          <Skeleton variant="line" className="w-full" />
+          <Skeleton variant="line" className="w-3/5" />
+        </div>
+      </div>
+    );
+  }
+
+  const monthIndex = metrics?.monthIndex ?? new Date().getMonth();
+  const month = monthName(monthIndex, locale);
+  const monthLabel = month.charAt(0).toUpperCase() + month.slice(1);
+  const outsideCapital =
+    account.include_in_net_worth === false ? (
+      <span className="rounded-chip border border-line bg-surface-sunk px-2 py-0.5 nav text-ink-2">
+        {t('outsideCapital')}
+      </span>
+    ) : null;
+  const head = (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <span className="label text-ink-2">{monthLabel}</span>
+      {outsideCapital}
+    </div>
+  );
+
+  if (status === 'error') {
+    return (
+      <div className={LEAD} data-testid="month-ledger-error">
+        {head}
+        <div className="flex items-center justify-between gap-3">
+          <span className="body text-ink">{t('ledger.loadError')}</span>
+          <Button variant="ghost" size="sm" onClick={onRetry}>
+            {t('ledger.retry')}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const view = monthLedgerView(row);
+
+  if (view.kind === 'empty') {
+    const last = metrics?.lastTransaction?.date;
+    return (
+      <div className={LEAD} data-testid="month-ledger-empty">
+        {head}
+        <p className="title text-ink mt-1">{t('ledger.emptyTitle')}</p>
+        <p className="small text-ink-2">
+          {last ? t('ledger.emptyBodyLast', { date: shortDate(last, locale) }) : t('ledger.emptyBody')}
+        </p>
+      </div>
+    );
+  }
+
+  const prevMonth = metrics ? monthName(metrics.prevMonthIndex, locale) : '';
+  const categorize =
+    metrics && metrics.uncategorizedCount > 0 && metrics.firstUncategorizedId ? (
+      <div className="mt-auto flex min-h-9 items-center justify-between gap-3 border-t border-line pt-2">
+        <span className="body-strong text-ink">
+          {t('summary.categorize', { count: metrics.uncategorizedCount })}
+        </span>
+        <button
+          type="button"
+          className={LINK_CLASSES}
+          onClick={() => {
+            const id = metrics.firstUncategorizedId;
+            if (id) openModal('transaction', { transactionId: id, accountId: account.id });
+          }}
+        >
+          {t('summary.review')}
+        </button>
+      </div>
+    ) : null;
+
+  return (
+    <>
+      <div className={LEAD} data-testid="month-ledger">
+        {head}
+        <span
+          data-testid="month-ledger-net"
+          data-direction={view.direction}
+          className={cn(
+            'money-card tabular-nums whitespace-nowrap mt-1',
+            view.direction === 'up' ? 'text-credit' : 'text-ink',
+          )}
+        >
+          <ChangedValue value={view.net}>{signed(view.net)}</ChangedValue>
+        </span>
+        <p className="small text-ink-2">{t(`ledger.${view.direction}`)}</p>
+      </div>
+
+      <div className={cn(BLOCK, !categorize && 'pb-0')}>
+        <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5">
+          <dt className="small text-ink-2">{t('ledger.income')}</dt>
+          <dd data-testid="month-ledger-income" className="body-strong tabular-nums text-right whitespace-nowrap text-ink">
+            <ChangedValue value={view.income}>{signed(view.income)}</ChangedValue>
+          </dd>
+
+          <dt className="small text-ink-2 flex flex-wrap items-center gap-1.5">
+            {t('ledger.spend')}
+            {view.spendDeltaPct !== null ? (
+              <AchievementBadge label={t('summary.vsMonth', { percent: view.spendDeltaPct, month: prevMonth })} />
+            ) : null}
+          </dt>
+          <dd data-testid="month-ledger-spend" className="body-strong tabular-nums text-right whitespace-nowrap text-ink">
+            <ChangedValue value={view.spend}>{signed(-view.spend)}</ChangedValue>
+          </dd>
+
+          {view.transfers !== null ? (
+            <>
+              <dt className="small text-ink-2">{t('ledger.transfers')}</dt>
+              <dd
+                data-testid="month-ledger-transfers"
+                className="body-strong tabular-nums text-right whitespace-nowrap text-ink"
+              >
+                <ChangedValue value={view.transfers}>{signed(view.transfers)}</ChangedValue>
+              </dd>
+            </>
+          ) : null}
+        </dl>
+      </div>
+
+      {categorize}
+    </>
+  );
+}
