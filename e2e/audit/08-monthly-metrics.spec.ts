@@ -22,15 +22,15 @@ test('account summary counts every movement of the month, not one page', async (
   const movements = Number(sql(`select count(*) from transactions where account_id = '${accountId}'`))
   expect(movements, 'more movements than one table page').toBeGreaterThan(10)
 
-  // Expected outflow, computed independently of the new functions.
-  const expectedOutflow = Number(sql(`
+  // Expected spending (expenses only: transfers have their own row), computed independently.
+  const expectedSpend = Number(sql(`
     select coalesce(sum(amount), 0) from transactions
-    where account_id = '${accountId}' and type in ('expense', 'transfer', 'payment') and not is_balance_adjustment
+    where account_id = '${accountId}' and type = 'expense' and not is_balance_adjustment
       and date >= date_trunc('month', (now() at time zone 'America/Santo_Domingo'))::date`))
 
   await signIn(page)
   await page.goto(`/accounts?accountId=${accountId}`)
-  // The summary is rendered twice (mobile / desktop layouts); check the visible one.
-  await expect(page.getByText(`DOP ${money(expectedOutflow)}`).filter({ visible: true }).first()).toBeVisible()
+  const ledger = page.getByTestId('account-panel').filter({ visible: true }).first()
+  await expect(ledger.getByTestId('month-ledger-spend')).toHaveText(`− DOP ${money(expectedSpend)}`)
   await snap(page, '40-monthly-metrics', errors)
 })
