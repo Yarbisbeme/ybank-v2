@@ -202,6 +202,23 @@
       "counterpartyName": "PERSONA DEMO"
     }
   },
+  "bhd/03.eml": {
+    "status": "parsed",
+    "templateId": "transfer-out",
+    "event": {
+      "bankId": "bhd",
+      "templateId": "transfer-out",
+      "eventType": "transfer_out",
+      "amount": "2500.00",
+      "currency": "DOP",
+      "occurredOn": "2026-12-08",
+      "occurredAt": "16:05",
+      "accountLast4": "0025",
+      "counterpartyLast4": "4444",
+      "counterpartyName": "CLIENTE DEMO",
+      "reference": "M10-0000-0000-0000-0"
+    }
+  },
   "lafise/01.eml": {
     "status": "parsed",
     "templateId": "card-purchase",
@@ -267,6 +284,11 @@
     "status": "ignored",
     "templateId": "schedule-notice",
     "reason": "schedule_notice"
+  },
+  "lafise/06.eml": {
+    "status": "ignored",
+    "templateId": "security-notice",
+    "reason": "security_notice"
   },
   "popular/01.eml": {
     "status": "parsed",
