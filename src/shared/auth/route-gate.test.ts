@@ -69,3 +69,23 @@ describe('decideRoute', () => {
     expect(decide('/dashboarding')).toMatchObject({ action: 'next' })
   })
 })
+
+describe('decideRoute: only page loads are gated', () => {
+  const session = ['sb-cizbokgdcvvapncempdu-auth-token']
+  const withMethod = (method: string, path: string, cookieNames: string[]) =>
+    decideRoute({ path, search: new URLSearchParams(), cookieNames, method })
+
+  it('a Server Action posted from /sign-in right after Google sign-in reaches its handler (prod, 2026-12-08)', () => {
+    expect(withMethod('POST', '/sign-in', session)).toEqual({ action: 'next', clearCookies: [] })
+  })
+
+  it('opening /sign-in with a session still goes to Inicio', () => {
+    expect(withMethod('GET', '/sign-in', session)).toEqual({ action: 'redirect', to: '/dashboard', clearCookies: [] })
+    expect(withMethod('HEAD', '/sign-in', session)).toEqual({ action: 'redirect', to: '/dashboard', clearCookies: [] })
+  })
+
+  it('protected pages without a session still go to sign-in; a POST is left to the handler', () => {
+    expect(withMethod('GET', '/dashboard', [])).toEqual({ action: 'redirect', to: '/sign-in', clearCookies: [] })
+    expect(withMethod('POST', '/dashboard', [])).toEqual({ action: 'next', clearCookies: [] })
+  })
+})
