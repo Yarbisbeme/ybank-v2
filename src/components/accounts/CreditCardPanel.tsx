@@ -12,6 +12,7 @@ import type { Account } from '@/types';
 import type { CreditUsageTone } from './account-carousel';
 import type { AccountDetailMetrics } from './account-detail';
 import { NextPaymentBlock } from './NextPaymentBlock';
+import { LedgerLensRow } from './LedgerLensRow';
 
 const BAR_CLASSES: Record<CreditUsageTone, string> = {
   credit: 'bg-credit',
@@ -121,24 +122,44 @@ export function CreditCardPanel({ card, secondary, summary, metrics, secondarySp
   );
 
   const spend = metrics ? (
-    <div className={BLOCK} data-testid="credit-month-spend">
-      <div className="flex items-start justify-between gap-3">
-        <span className="small text-ink-2 flex flex-wrap items-center gap-1.5">
-          {t('summary.spend', { month: monthName(metrics.monthIndex, locale) })}
-          {metrics.savingsDeltaPct !== null && metrics.savingsDeltaPct > 0 ? (
-            <AchievementBadge
-              label={t('summary.vsMonth', {
-                percent: metrics.savingsDeltaPct,
-                month: monthName(metrics.prevMonthIndex, locale),
-              })}
-            />
-          ) : null}
-          {card.include_in_net_worth === false ? (
-            <span className="rounded-chip border border-line bg-surface-sunk px-2 py-0.5 nav text-ink-2">
-              {t('outsideCapital')}
-            </span>
-          ) : null}
-        </span>
+    // The row's own 4 px padding replaces 4 px of the block's, so the text stays where it was and
+    // the tallest panel (a dual card) still fits the 380 px frame.
+    <div className={cn(BLOCK, 'pt-2 pb-2.5 @container')} data-testid="credit-month-spend">
+      {/* A door to the month's purchases, like the ledger rows (component 2b). */}
+      <LedgerLensRow
+        lens="expense"
+        testId="credit-month-spend-row"
+        label={t('summary.spend', { month: monthName(metrics.monthIndex, locale) })}
+        shortLabel={t('ledger.spendShort')}
+        valueText={money(metrics.monthSpend, card.currency)}
+        extra={
+          <>
+            {metrics.savingsDeltaPct !== null && metrics.savingsDeltaPct > 0 ? (
+              <AchievementBadge
+                className="shrink-0"
+                label={
+                  <>
+                    <span className="@max-[300px]:hidden">
+                      {t('summary.vsMonth', {
+                        percent: metrics.savingsDeltaPct,
+                        month: monthName(metrics.prevMonthIndex, locale),
+                      })}
+                    </span>
+                    <span className="hidden @max-[300px]:inline">
+                      {t('ledger.vsShort', { percent: metrics.savingsDeltaPct })}
+                    </span>
+                  </>
+                }
+              />
+            ) : null}
+            {card.include_in_net_worth === false ? (
+              <span className="shrink-0 rounded-chip border border-line bg-surface-sunk px-2 py-0.5 nav text-ink-2">
+                {t('outsideCapital')}
+              </span>
+            ) : null}
+          </>
+        }
+      >
         <span className="flex flex-col items-end">
           <span className="amount tabular-nums text-ink whitespace-nowrap">{money(metrics.monthSpend, card.currency)}</span>
           {secondary && secondarySpend !== null ? (
@@ -147,7 +168,7 @@ export function CreditCardPanel({ card, secondary, summary, metrics, secondarySp
             </span>
           ) : null}
         </span>
-      </div>
+      </LedgerLensRow>
     </div>
   ) : null;
 

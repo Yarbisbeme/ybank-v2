@@ -1,7 +1,8 @@
 import { cn } from '@/lib/utils';
 
 export interface AchievementBadgeProps {
-  label: string;
+  /** Text, or text with a short form for narrow spaces. */
+  label: React.ReactNode;
   icon?: React.ReactNode;
   className?: string;
 }

@@ -662,7 +662,24 @@
       "emptyBodyLast": "El último fue el {date}. Cuando registres un ingreso, un gasto o un traspaso, aquí verás cómo va el mes.",
       "emptyBody": "Cuando registres un ingreso, un gasto o un traspaso, aquí verás cómo va el mes.",
       "loadError": "No pudimos cargar tu mes.",
-      "retry": "Reintentar"
+      "retry": "Reintentar",
+      "lensOn": "{label}: {value}. Ver solo estos movimientos abajo",
+      "lensOff": "{label}: {value}. Quitar el filtro de Movimientos",
+      "vsShort": "−{percent}%",
+      "transfersShort": "Traspasos",
+      "spendShort": "Consumos",
+      "lensTitle": {
+        "income": "Ingresos de {month}",
+        "expense": "Gastos de {month}",
+        "transfer": "Traspasos de {month}",
+        "cardExpense": "Consumos de {month}"
+      },
+      "lensTitleShort": {
+        "income": "Ingresos",
+        "expense": "Gastos",
+        "transfer": "Traspasos",
+        "cardExpense": "Consumos"
+      }
     },
     "next": {
       "loading": "Cargando próximo pago",

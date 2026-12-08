@@ -662,7 +662,24 @@
       "emptyBodyLast": "The last one was on {date}. When you record income, an expense or a transfer, you will see how the month is going here.",
       "emptyBody": "When you record income, an expense or a transfer, you will see how the month is going here.",
       "loadError": "We could not load your month.",
-      "retry": "Retry"
+      "retry": "Retry",
+      "lensOn": "{label}: {value}. Show only these movements below",
+      "lensOff": "{label}: {value}. Remove the Movements filter",
+      "vsShort": "−{percent}%",
+      "transfersShort": "Transfers",
+      "spendShort": "Spending",
+      "lensTitle": {
+        "income": "Income in {month}",
+        "expense": "Spending in {month}",
+        "transfer": "Transfers in {month}",
+        "cardExpense": "Purchases in {month}"
+      },
+      "lensTitleShort": {
+        "income": "Income",
+        "expense": "Spending",
+        "transfer": "Transfers",
+        "cardExpense": "Purchases"
+      }
     },
     "next": {
       "loading": "Loading next payment",
