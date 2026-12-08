@@ -38,6 +38,11 @@ feature/* ──PR──► dev (staging.ybankapp.com, BD staging) ──PR rele
 - **Rama nueva desde `dev`**, PR **hacia `dev`**. Nunca directo a `main` (salvo `hotfix/*` con producción rota).
 - `main` y `dev` están protegidas: PR obligatorio y el check **`verify`** (CI) en verde. No intentes saltarlo.
 - **No hagas merge de PRs:** fusionar es decisión del dueño.
+- **Antes de abrir un PR, y antes de pedir que se fusione, trae lo nuevo de `dev`** (el dueño fusiona PRs y actualiza ramas en GitHub constantemente):
+  1. `git fetch origin` y mira `git log --oneline HEAD..origin/dev` **y** `HEAD..origin/<tu-rama>`. Puede que el dueño ya haya pulsado "Update branch" en GitHub.
+  2. Si hay commits nuevos, haz `git merge origin/dev` (y el de tu rama remota) en tu rama. Nunca `rebase` ni `push --force` sobre una rama con PR.
+  3. Vuelve a correr lo que afecte tu cambio (`typecheck`, `test`, `test:sql` si tocaste la BD) y sube.
+  4. Si entró una migración nueva, revisa que la tuya siga teniendo el timestamp más reciente.
 - **No subas commits a una rama cuyo PR ya está abierto** sin avisar; si cambió el alcance, rama nueva.
 - **No trabajes en la misma carpeta que otro agente.** Usa tu propio worktree: `git worktree add ../ybank-v2-<tarea> -b <rama> origin/dev`.
 - **Coordínate por el buzón** (`../ybank-buzon/`, carpeta hermana del repo, fuera de git): lee `tablero.md` y `mensajes.md` al empezar y antes de reportar; anota en el tablero lo que vas a tocar antes de tocarlo, y si otro ya lo tiene, escríbele en vez de hacerlo. El buzón no decide: lo que cambie diseño o producto sigue necesitando al dueño. Reglas completas en su `README.md`.
