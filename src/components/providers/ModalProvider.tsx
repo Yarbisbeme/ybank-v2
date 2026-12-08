@@ -8,21 +8,57 @@ import {
 } from '@/hooks/useCatalogs';
 import { useTranslations } from 'next-intl';
 import { useModalStore } from '@/store/useModalStore';
+import { useRetryInboundEmail } from '@/hooks/useIngestion';
 import AccountFormWrapper from '@/components/accounts/AccountFormWrapper';
 import TransactionModalWrapper from '@/components/Transactions/TransactionModalWrapper';
 import { Sheet } from '@/components/organisms';
+import { toast } from '@/components/atoms';
+import type { CurrencyCode, EditCreateAccount, Institution } from '@/types';
+
+/** A new account filled from a bank email: its bank, digits and currency. The balance is the person's. */
+function accountFromEmail(
+  prefill: { institutionId: string; last4: string | null; currency: string },
+  institutions: Institution[],
+): EditCreateAccount {
+  const institution = institutions.find((i) => i.id === prefill.institutionId) ?? null;
+  return {
+    name: '',
+    type: 'savings',
+    currency: prefill.currency as CurrencyCode,
+    current_balance: 0,
+    initial_balance: 0,
+    last_4_digits: prefill.last4 ?? '',
+    institution,
+    institution_id: institution?.id ?? null,
+    is_active: true,
+    include_in_net_worth: true,
+  } as EditCreateAccount;
+}
 
 export default function ModalProvider() {
   const { isOpen, type, payload, closeModal } = useModalStore();
   const t = useTranslations('accountForm');
+  const tInbox = useTranslations('inbox.missingAccount');
   const { data: institutions = [] } = useInstitutions();
   const { data: accounts = [] } = useAccounts();
   const { data: tags = [] } = useTags();
   const { data: categoriesTree = [] } = useCategories();
+  const retryEmail = useRetryInboundEmail();
 
   if (!isOpen) {
     return null;
   }
+
+  const retryEmailId = type === 'account' ? payload?.retryEmailId ?? null : null;
+  const onAccountSaved = () => {
+    closeModal();
+    if (!retryEmailId) return;
+    // The new account exists: the email that named it is read again and recorded there.
+    retryEmail.mutate(retryEmailId, {
+      onSuccess: () => toast.success(tInbox('recording')),
+      onError: (error) => toast.error(error.message),
+    });
+  };
 
   return (
     <>
@@ -50,11 +86,13 @@ export default function ModalProvider() {
         {type === 'account' ? (
           <AccountFormWrapper
             institutions={institutions}
-            onSuccess={closeModal}
+            onSuccess={onAccountSaved}
             initialData={
               payload?.accountId
                 ? accounts.find((acc) => acc.id === payload.accountId)
-                : undefined
+                : payload?.accountPrefill
+                  ? accountFromEmail(payload.accountPrefill, institutions)
+                  : undefined
             }
           />
         ) : null}

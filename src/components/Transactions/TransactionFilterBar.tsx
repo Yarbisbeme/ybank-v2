@@ -15,7 +15,7 @@ import { buildActiveFilterChips, countLedgerFilters, type FilterChipKind } from 
 export interface TransactionFilterBarProps {
   bare?: boolean;
   variant?: 'default' | 'ledger';
-  title?: string;
+  title?: React.ReactNode;
 }
 
 /** Connects FilterBar organism to Zustand filter store and category tree. */

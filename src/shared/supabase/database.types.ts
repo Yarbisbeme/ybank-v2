@@ -868,6 +868,7 @@ export type Database = {
       archive_account: { Args: { p_account_id: string }; Returns: undefined }
       delete_account: { Args: { p_account_id: string }; Returns: undefined }
       reactivate_account: { Args: { p_account_id: string }; Returns: undefined }
+      retry_inbound_email: { Args: { p_email_id: string }; Returns: boolean }
       account_balance_at: {
         Args: { p_account_id: string; p_date: string }
         Returns: number

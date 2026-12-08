@@ -8,7 +8,9 @@ import { AchievementBadge, Button, Money, YMark, toast, type CurrencyCode } from
 import { Sheet } from '@/components/organisms';
 import { useAccounts } from '@/hooks/useCatalogs';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
-import { useDigitAliases, useDismissInboundEmail, usePendingReviews } from '@/hooks/useIngestion';
+import { useDigitAliases, useDismissInboundEmail, usePendingReviews, useRetryInboundEmail } from '@/hooks/useIngestion';
+import { useReactivateAccount } from '@/hooks/useArchivedAccounts';
+import { missingAccountOffer, type MissingAccountOffer } from '@/lib/missing-account-offer';
 import { ingestionKeys } from '@/lib/ingestion-keys';
 import {
   canAnnotateNotice,
@@ -88,6 +90,10 @@ interface ReceiptCardProps {
   onStep: (delta: number) => void;
   onReview: () => void;
   onDismiss: () => void;
+  /** The account the email names is not active: reactivate or create it, then record (Buzón). */
+  offer?: MissingAccountOffer | null;
+  offerBusy?: boolean;
+  onOffer?: () => void;
 }
 
 function ReceiptCard({
@@ -99,6 +105,9 @@ function ReceiptCard({
   onStep,
   onReview,
   onDismiss,
+  offer = null,
+  offerBusy = false,
+  onOffer,
 }: ReceiptCardProps) {
   const t = useTranslations('inbox');
   const reasonText = useReasonText();
@@ -263,8 +272,29 @@ function ReceiptCard({
           <div className="flex flex-col gap-3 border-t border-dashed border-line-strong pt-3">
             <p className="small text-ink-2">{reasonText(item.reason)}</p>
 
+            {offer ? (
+              <Button
+                variant="primary"
+                size="sm"
+                data-testid="inbox-missing-account-action"
+                data-offer={offer.kind}
+                loading={offerBusy}
+                loadingLabel={t('missingAccount.busy')}
+                onClick={onOffer}
+                className="w-full sm:w-auto sm:self-start"
+              >
+                {offer.kind === 'create'
+                  ? offer.last4
+                    ? t('missingAccount.create', { bank: offer.bankName, last4: offer.last4 })
+                    : t('missingAccount.createNoDigits', { bank: offer.bankName })
+                  : offer.kind === 'reactivate'
+                    ? t('missingAccount.reactivate', { name: offer.accountName })
+                    : t('missingAccount.retry', { name: offer.accountName })}
+              </Button>
+            ) : null}
+
             <div className="flex items-center justify-between gap-2">
-              <Button variant="primary" size="sm" onClick={onReview}>
+              <Button variant={offer ? 'ghost' : 'primary'} size="sm" onClick={onReview}>
                 {t('receipt.review')}
               </Button>
               <button
@@ -465,6 +495,9 @@ export default function InboxSheet() {
   const isOpen = useInboxStore((s) => s.isOpen);
   const closeInbox = useInboxStore((s) => s.closeInbox);
   const openModal = useModalStore((s) => s.openModal);
+  const reactivateAccount = useReactivateAccount();
+  const retryEmail = useRetryInboundEmail();
+  const [offerBusyId, setOfferBusyId] = useState<string | null>(null);
   const viewEmail = useViewEmailState();
   const closeEmail = viewEmail.close;
 
@@ -613,6 +646,7 @@ export default function InboxSheet() {
       ? transferDestinationConfirmation(activeDraft, accounts, aliases)
       : null;
   const hasExplicitChoiceCard = Boolean(ownTransfer || ownAccount || unknownDestination);
+  const offer = activeDraft && !hasExplicitChoiceCard ? missingAccountOffer(activeDraft, accounts) : null;
   const markClearedIfEmpty = useCallback(
     (resolvedCount = 1) => {
       if (visibleRows.length <= resolvedCount) {
@@ -621,6 +655,34 @@ export default function InboxSheet() {
     },
     [visibleRows.length],
   );
+  const handleOffer = (emailId: string, chosen: MissingAccountOffer) => {
+    if (chosen.kind === 'create') {
+      // Close the Buzón before opening the account form (single-layer rule).
+      handleClose();
+      openModal('account', {
+        accountPrefill: { institutionId: chosen.institutionId, last4: chosen.last4, currency: chosen.currency },
+        retryEmailId: emailId,
+      });
+      return;
+    }
+    setOfferBusyId(emailId);
+    void (async () => {
+      try {
+        if (chosen.kind === 'reactivate') await reactivateAccount.mutateAsync(chosen.accountId);
+        await retryEmail.mutateAsync(emailId);
+        toast.success(
+          chosen.kind === 'reactivate'
+            ? t('missingAccount.reactivated', { name: chosen.accountName })
+            : t('missingAccount.recording'),
+        );
+        markClearedIfEmpty(1);
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : String(error));
+      } finally {
+        setOfferBusyId(null);
+      }
+    })();
+  };
   const stepDeck = (delta: number) =>
     setDeckIndex(Math.max(0, Math.min(drafts.length - 1, safeDeckIndex + delta)));
 
@@ -705,6 +767,9 @@ export default function InboxSheet() {
               onStep={stepDeck}
               onReview={() => openMovementFromRow(activeDraft)}
               onDismiss={() => scheduleDismiss(activeDraft.id, 'draft')}
+              offer={offer}
+              offerBusy={offerBusyId === activeDraft.id}
+              onOffer={offer ? () => handleOffer(activeDraft.id, offer) : undefined}
             />
           ) : null}
 

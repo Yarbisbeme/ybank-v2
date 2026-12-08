@@ -51,9 +51,40 @@ export interface NormalizedStatement {
   warnings?: string[]
 }
 
-export type StatementLineMatchStatus = 'matched' | 'matched_tax' | 'missing'
+/**
+ * covered: not in YBank but dated up to the account's balance anchor (when it was created or its
+ * latest balance adjustment): already inside that balance, so it is never added.
+ */
+export type StatementLineMatchStatus = 'matched' | 'matched_tax' | 'missing' | 'covered'
+
+/** The other side of a transfer, already in YBank in another of the person's accounts. */
+export interface StatementJoinCandidate {
+  transactionId: string
+  accountId: string
+  accountName: string
+  date: string
+  description: string | null
+}
 
 export interface StatementPreviewLine {
+  /** Missing lines: the other side already in YBank (an income for money out, an expense for money in). */
+  joinCandidates?: StatementJoinCandidate[]
+  /** The only candidate, when no other line wants it: offered already selected. */
+  suggestedJoinId?: string | null
+  /** The text says transfer / payment to / the person's first name: ask "¿A dónde fue?". */
+  looksLikeTransfer?: boolean
+  /** Where the person usually sends from this account (money out only). */
+  suggestedOwnAccountId?: string | null
+  suggestedOwnAccountName?: string | null
+  /** The text says it is a card payment: offer "Pago a mi tarjeta". */
+  looksLikeCardPayment?: boolean
+  /** This payment's DGII tax is the statement line with this index: it is included, never added apart. */
+  taxLineIndex?: number
+  /** This line is the DGII tax of the payment with this index. */
+  taxOfIndex?: number
+  /** Money out on one line holding payment + tax: the payment, when it adds up to the cent (to a third party / to a card). */
+  netAmount?: string | null
+  netAmountCard?: string | null
   index: number
   date: string
   amount: string
@@ -96,12 +127,16 @@ export interface StatementPreviewSummary {
   matchedCount: number
   matchedTaxCount: number
   missingCount: number
+  /** Lines already inside the account's opening balance or latest adjustment. */
+  coveredCount?: number
   extraCount: number
 }
 
 export interface StatementPreview {
   account: StatementPreviewAccount | null
   accountStatus: 'matched' | 'not_found'
+  /** The day up to which the account's balance already holds everything (opening or latest adjustment). */
+  coveredUntil?: string | null
   alreadyImported: boolean
   balance: StatementPreviewBalance | null
   lines: StatementPreviewLine[]
@@ -111,6 +146,14 @@ export interface StatementPreview {
 
 export interface StatementAcceptLine {
   index: number
+  /** One of the line's joinCandidates: it becomes this transfer, nothing is added. */
+  joinTransactionId?: string | null
+  /** "It went to (came from) an account of mine" (not a card): a transfer instead of spending or income. */
+  ownAccountId?: string | null
+  /** A payment to one of the person's cards: a taxed transfer whose tax line is included. */
+  cardAccountId?: string | null
+  /** A transfer to someone else: a taxed transfer whose tax line is included. */
+  thirdParty?: boolean
   categoryId?: string | null
   description?: string | null
 }

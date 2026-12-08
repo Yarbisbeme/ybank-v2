@@ -87,6 +87,8 @@ export function MoveRow({
 
   return (
       <div
+        data-testid="move-row"
+        data-amount={presentation.displayAmount}
         className={cn(
           'border-b border-line transition-colors duration-150',
           !bare && 'last:border-b-0',

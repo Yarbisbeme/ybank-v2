@@ -6,6 +6,7 @@ import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persi
 import { del, get, set } from 'idb-keyval'
 import { useState } from 'react'
 import { publicEnv } from '@/shared/config/env'
+import { cacheBuster, currentCacheOwner } from '@/lib/cache-owner'
 
 const STORAGE_PREFIX = 'ybank-offline-'
 const MAX_AGE = 1000 * 60 * 60 * 24 * 7
@@ -25,7 +26,15 @@ function RestoreGatekeeper({ children }: { children: React.ReactNode }) {
   return useIsRestoring() ? null : <>{children}</>
 }
 
-export default function QueryProvider({ children }: { children: React.ReactNode }) {
+export default function QueryProvider({
+  children,
+  userId = null,
+}: {
+  children: React.ReactNode
+  /** The signed-in user (null offline): the cache restores only for its owner. */
+  userId?: string | null
+}) {
+  const [owner] = useState(() => currentCacheOwner(userId))
   const [queryClient] = useState(() => new QueryClient({
     defaultOptions: {
       queries: {
@@ -53,7 +62,9 @@ export default function QueryProvider({ children }: { children: React.ReactNode 
         persister,
         // A cache written by another release is thrown away instead of restored: its queries may
         // have another shape (archived accounts without `account` broke Cuentas, 2026-12-02).
-        buster: publicEnv.NEXT_PUBLIC_BUILD_ID,
+        // The owner too: another user's cache is never restored (a new user got the previous
+        // user's profile and never saw the tour, QA 2026-12-08).
+        buster: cacheBuster(publicEnv.NEXT_PUBLIC_BUILD_ID, owner),
         maxAge: MAX_AGE,
         dehydrateOptions: { shouldDehydrateQuery: shouldPersist },
       }}

@@ -38,7 +38,8 @@ export interface FilterBarProps {
   filterCountOverride?: number;
   activeChips?: ActiveFilterChipItem[];
   extraActions?: React.ReactNode;
-  title?: string;
+  /** Text, or text with a short form for narrow screens (Cuentas' lens titles). */
+  title?: React.ReactNode;
   hideControls?: boolean;
   bare?: boolean;
   ledger?: boolean;
@@ -223,14 +224,16 @@ export function FilterBar({
 
   if (bare) {
     if (hideControls) {
-      return title ? <h2 className="title text-ink">{title}</h2> : null;
+      return title ? <h2 className="title text-ink truncate">{title}</h2> : null;
     }
 
     return (
       <div className={cn('flex flex-col gap-3', className)}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-3">
-            {title ? <h2 className="title text-ink">{title}</h2> : null}
+        {/* One line, one height, with or without filters (SKILL §8): nothing wraps or pushes the
+            list down; a long title truncates and "Limpiar" is icon-only on a phone. */}
+        <div className="flex min-h-9 flex-nowrap items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            {title ? <h2 className="title min-w-0 truncate text-ink">{title}</h2> : null}
             <div className="hidden md:block">{typeSegmented}</div>
           </div>
 
@@ -241,8 +244,9 @@ export function FilterBar({
                 size="sm"
                 leftIcon={<RotateCcw size={14} strokeWidth={2} />}
                 onClick={onClearFilters}
+                aria-label={t('clear')}
               >
-                {t('clear')}
+                <span className="max-sm:hidden">{t('clear')}</span>
               </Button>
             ) : null}
 

@@ -187,29 +187,46 @@
     "start": "Empezar",
     "steps": {
       "home-balance": {
-        "title": "Tu pulso en Inicio",
-        "description": "Aquí ves tu patrimonio total unificado en tu moneda principal, aunque tengas cuentas en DOP y USD."
+        "title": "Tu cifra",
+        "description": "Todo lo que tienes, sumado en tu moneda principal, aunque tengas cuentas en DOP y USD."
       },
-      "new-move": {
-        "title": "Registra tu primer movimiento",
-        "description": "Todo empieza aquí: anota ingresos, gastos o traspasos en segundos y tus saldos se actualizan solos."
+      "home-cards": {
+        "title": "Tus tarjetas",
+        "description": "Desliza entre ellas: lo que ves abajo sigue a la tarjeta que tienes al frente."
       },
-      "accounts-stage": {
-        "title": "Tus tarjetas y cuentas",
-        "description": "Desliza entre tarjetas, tócala para editarla o agrega nuevas. En el móvil, mantén presionada una tarjeta para inspeccionarla."
+      "getting-started": {
+        "title": "Tus primeros pasos",
+        "description": "Cinco cosas que hacen que YBank se llene solo. Se marcan cuando las haces; toca una y te llevo."
       },
-      "transactions-ledger": {
-        "title": "Historial y suma rápida",
-        "description": "Busca por comercio, filtra por categoría o fechas, y toca el icono de varios movimientos para sumarlos sin calculadora."
+      "focus-accounts": {
+        "title": "Agrega tus cuentas y tarjetas",
+        "description": "Toca + para crear una. Elige el banco y el tipo, y listo."
       },
-      "settings-studio": {
-        "title": "Hazlo tuyo",
-        "description": "Elige tu tarjeta favorita para darle color a tu espacio, cambia entre tema claro u oscuro y fija tu meta mensual."
+      "focus-import-accounts": {
+        "title": "Importa varias cuentas a la vez",
+        "description": "Descarga la plantilla, llénala con tus cuentas y súbela aquí mismo."
       },
-      "bank-emails": {
-        "title": "Que tus movimientos se anoten solos",
-        "description": "Si tu banco te avisa por correo, reenvíalos a tu dirección de YBank y tus movimientos se anotan solos. Se configura una vez, aquí en Correos del banco."
+      "focus-emails": {
+        "title": "Tu dirección de YBank",
+        "description": "Copia esta dirección y reenvía a ella los correos de tu banco. Se hace una vez."
+      },
+      "focus-statement": {
+        "title": "Importa tu estado de cuenta",
+        "description": "Sube el PDF de tu banco y sus movimientos se anotan en esta tarjeta."
+      },
+      "focus-move": {
+        "title": "Registra un movimiento",
+        "description": "Un gasto en efectivo o un ingreso, en segundos. Tus saldos se actualizan solos."
+      },
+      "focus-style": {
+        "title": "Hazla tuya",
+        "description": "Toca una tarjeta para editarla y en Base, Color, Forma y Acabado dale tu estilo."
       }
+    },
+    "close": "Cerrar",
+    "gotIt": "Entendido",
+    "secondary": {
+      "import-accounts": "¿Tienes varias? Impórtalas con un Excel"
     }
   },
   "actions": {
@@ -662,7 +679,24 @@
       "emptyBodyLast": "El último fue el {date}. Cuando registres un ingreso, un gasto o un traspaso, aquí verás cómo va el mes.",
       "emptyBody": "Cuando registres un ingreso, un gasto o un traspaso, aquí verás cómo va el mes.",
       "loadError": "No pudimos cargar tu mes.",
-      "retry": "Reintentar"
+      "retry": "Reintentar",
+      "lensOn": "{label}: {value}. Ver solo estos movimientos abajo",
+      "lensOff": "{label}: {value}. Quitar el filtro de Movimientos",
+      "vsShort": "−{percent}%",
+      "transfersShort": "Traspasos",
+      "spendShort": "Consumos",
+      "lensTitle": {
+        "income": "Ingresos de {month}",
+        "expense": "Gastos de {month}",
+        "transfer": "Traspasos de {month}",
+        "cardExpense": "Consumos de {month}"
+      },
+      "lensTitleShort": {
+        "income": "Ingresos",
+        "expense": "Gastos",
+        "transfer": "Traspasos",
+        "cardExpense": "Consumos"
+      }
     },
     "next": {
       "loading": "Cargando próximo pago",
@@ -804,6 +838,7 @@
       "secondary_card_not_found": "Tarjeta secundaria no encontrada",
       "card_not_found": "Tarjeta no encontrada",
       "card_cutoff_missing": "La tarjeta no tiene día de corte",
+      "inbound_email_raw_gone": "Este correo ya no se puede volver a leer: anótalo a mano.",
       "requeue_not_allowed": "Los correos registrados o descartados no se reprocesan",
       "invalid_resolution": "Resolución no válida",
       "email_already_resolved": "Este correo ya fue resuelto o no existe",
@@ -827,6 +862,13 @@
       "exchange_rate_unavailable": "No hay tasa de cambio: escribe la del comprobante",
       "statement_invalid": "Los datos del archivo o estado de cuenta no son válidos",
       "statement_currency_mismatch": "El archivo está en {statementCurrency} pero la cuenta seleccionada está en {accountCurrency}",
+      "statement_join_not_candidate": "Ese movimiento no corresponde a esta línea del estado.",
+      "statement_join_twice": "Ese movimiento ya se unió a otra línea del estado.",
+      "statement_own_account_invalid": "Elige otra cuenta tuya activa, en la misma moneda (no una tarjeta).",
+      "statement_taxed_needs_debit": "Solo una salida de dinero puede ser un pago a tarjeta o a otra persona.",
+      "statement_card_invalid": "Elige una tarjeta tuya activa, en la misma moneda.",
+      "statement_tax_not_separable": "No pudimos separar el impuesto de esta línea: agrégala como gasto.",
+      "statement_line_covered": "Esa línea ya está dentro del saldo de la cuenta: no se agrega.",
       "statement_line_not_found": "La línea {index} no existe en este estado de cuenta",
       "category_not_found": "La categoría elegida no es válida"
     },
@@ -1258,6 +1300,15 @@
       "card_payment_without_card": "El pago de tarjeta no tiene una tarjeta de destino",
       "counterparty_not_found": "No encontramos la otra cuenta del pago (terminada en {last4})",
       "event_not_recordable": "Este tipo de aviso no se registra solo ({eventType})"
+    },
+    "missingAccount": {
+      "reactivate": "Reactivar {name} y registrar",
+      "retry": "Registrar en {name}",
+      "create": "Crear cuenta {bank} …{last4}",
+      "createNoDigits": "Crear cuenta {bank}",
+      "busy": "Registrando…",
+      "reactivated": "Reactivamos {name}. En un momento el movimiento aparece en tus movimientos.",
+      "recording": "Lo estamos registrando: en un momento aparece en tus movimientos."
     }
   },
   "movementForm": {
@@ -1371,7 +1422,7 @@
     "createAccount": "Crear cuenta",
     "steps": {
       "chooseFileTitle": "1. Elige el estado en PDF o tu archivo Excel o CSV",
-      "chooseFileBody": "Acepta estados en PDF de tarjetas LAFISE y QIK, exportaciones de banca en línea y hojas propias (.xlsx, .xls, .csv).",
+      "chooseFileBody": "Acepta PDF de tarjetas LAFISE y QIK, cuentas de ahorro APAP y BHD (con clave), Scotiabank y hojas Excel o CSV (.xlsx, .xls, .csv).",
       "selectFile": "Seleccionar archivo",
       "reading": "Leyendo archivo...",
       "mapColumnsTitle": "2. Confirma las columnas",
@@ -1411,16 +1462,49 @@
       "autoMapped": "Columnas aplicadas automáticamente por coincidencia previa.",
       "adjustColumns": "Ajustar columnas",
       "alreadyImported": "Este periodo ({period}) ya se había importado. Los movimientos ya registrados no se duplicarán.",
-      "headlineReconciles": "Cuadra",
+      "headlineReconciles": "Cuadra con el banco",
+      "headlineAllCovered": "Todo ya está en tu saldo inicial",
       "headlineMissing": "{count, plural, one {Falta # movimiento} other {Faltan # movimientos}}",
       "headlineUpToDateNoBalance": "Todo lo de esta hoja ya está en YBank",
       "headlineMismatchNoMissing": "Sin movimientos faltantes",
       "subtitleReconciles": "Tu saldo al cierre coincide con el estado ({balance}).",
+      "subtitleAllCovered": "Los {count, plural, one {# movimiento} other {# movimientos}} de este estado son hasta el {date}, cuando abriste o ajustaste tu cuenta. No hace falta agregar ninguno.",
+      "subtitleAllCoveredNoDate": "Todos los movimientos de este estado ya están dentro de tu saldo inicial. No hace falta agregar ninguno.",
       "subtitleNoBalance": "Esta hoja no incluye saldo final; solo comparamos movimientos.",
-      "subtitleDifferenceReconciles": "Diferencia al cierre de {difference}. Al agregar los que faltan queda cuadrado.",
-      "subtitleDifferenceRemains": "Diferencia al cierre de {difference}. Tras agregar los marcados quedaría en {projected}.",
-      "statementClosing": "Estado:",
-      "ybankClosing": "YBank:",
+      "subtitleDifferenceReconciles": "Con los {count, plural, one {seleccionado} other {# seleccionados}}, tu saldo quedará exacto en {balance}.",
+      "subtitleDifferenceRemains": "Al aplicar tu selección actual quedará una diferencia de {projected} frente al cierre del banco.",
+      "statementClosing": "Cierre del banco",
+      "ybankClosing": "Quedará en YBank",
+      "currentYbankLabel": "Saldo en YBank",
+      "reconcilesExact": "Cuadra exacto",
+      "gapLabel": "Diferencia {amount}",
+      "transfersSection": "Transferencias por confirmar ({count})",
+      "transferToAccount": "Transferencia a {account}",
+      "transferFromAccount": "Transferencia desde {account}",
+      "cardPaymentTo": "Pago a {account}",
+      "transferToOther": "Transferencia a otra persona",
+      "savedAsExpense": "Se guardará como gasto",
+      "savedAsIncome": "Se guardará como ingreso",
+      "askWhereOut": "¿A dónde fue?",
+      "askWhereIn": "¿De dónde vino?",
+      "optionOwnAccount": "Una cuenta mía",
+      "optionMyCard": "Mi tarjeta",
+      "optionThirdParty": "Otra persona",
+      "optionExpense": "Un gasto",
+      "optionIncome": "Un ingreso",
+      "changeTransferAction": "Cambiar",
+      "doneAction": "Listo",
+      "editHint": "Editar",
+      "closeEditHint": "Cerrar",
+      "chooseDestinationAccount": "Elige tu cuenta destino",
+      "chooseSourceAccount": "Elige tu cuenta origen",
+      "chooseCardAccount": "Elige la tarjeta",
+      "chooseTransferKind": "Cómo registrar esta transferencia",
+      "suggestedTag": "sugerida",
+      "recommendedTag": "Recomendado",
+      "joinOptionLabel": "Unir con movimiento en {account} ({date})",
+      "taxNotSeparableNote": "No pudimos separar el impuesto de esta línea; se guardará como gasto.",
+      "taxIncludedInPayment": "Impuesto DGII incluido en el pago",
       "missingSection": "Faltan en YBank ({count})",
       "selectAll": "Seleccionar todos",
       "clearSelection": "Quitar selección",
@@ -1429,16 +1513,41 @@
       "editLineLabel": "Editar {description}",
       "lineDescription": "Descripción",
       "lineCategory": "Categoría",
+      "coveredSection": "Cubierto por tu saldo inicial ({count})",
+      "coveredNote": "Ya incluido en el saldo con que abriste o ajustaste tu cuenta (hasta el {date}). Nunca se agrega dos veces.",
+      "coveredNoteNoDate": "Ya incluido en el saldo inicial de tu cuenta. Nunca se agrega dos veces.",
       "extraSection": "En YBank pero no en este archivo ({count})",
       "extraHint": "Solo aviso, nunca se borran",
-      "matchedSection": "Ya registrados en YBank ({count})",
-      "showMatched": "Mostrar detalle",
-      "hideMatched": "Ocultar detalle",
+      "extraNote": "Los anotaste en YBank y no salen en este estado. YBank no los borra.",
+      "matchedSection": "Ya en YBank ({count})",
+      "showMatched": "Ver",
+      "hideMatched": "Ocultar",
       "dgiiIncluded": "Impuesto DGII incluido en transferencia",
       "changeFile": "Cambiar archivo",
+      "chooseAnotherFile": "Elegir otro archivo",
       "applyAction": "{count, plural, one {Agregar # movimiento} other {Agregar # movimientos}}",
       "applying": "Agregando...",
-      "noChangesApply": "Volver a Cuentas"
+      "footerToApply": "{count, plural, one {# por aplicar} other {# por aplicar}}",
+      "footerReconciles": "Cuadra con el banco",
+      "footerNothingToAdd": "Nada que agregar",
+      "footerAllCovered": "Ya dentro del saldo inicial",
+      "footerUpToDate": "Estado al día",
+      "noChangesApply": "Elegir otro archivo",
+      "noteNoOpeningBalance": "Este estado no incluye saldo inicial; comparamos tus movimientos con el saldo final.",
+      "warningTotalsMismatch": "Los movimientos leídos no cuadran con los totales del PDF. Revísalos con cuidado antes de agregar.",
+      "warningUnreadableLines": "{count, plural, one {No pudimos leer 1 línea del PDF.} other {No pudimos leer # líneas del PDF.}} Revísalo con cuidado antes de agregar.",
+      "warningTotalsAndUnreadable": "Los movimientos leídos no cuadran con los totales del PDF y {count, plural, one {no pudimos leer 1 línea} other {no pudimos leer # líneas}}. Revísalos con cuidado antes de agregar."
+    },
+    "password": {
+      "protectedHint": "Este PDF pide clave para abrirse",
+      "label": "Clave del estado",
+      "placeholder": "Cédula o clave del banco",
+      "privacyNote": "Se abre solo en tu dispositivo; YBank no guarda ni envía esta clave.",
+      "openButton": "Abrir estado",
+      "opening": "Abriendo estado...",
+      "changeFile": "Cambiar archivo",
+      "showPassword": "Mostrar clave",
+      "hidePassword": "Ocultar clave"
     },
     "confirm": {
       "badge": "Importación aplicada",
@@ -1449,14 +1558,51 @@
     },
     "errors": {
       "pdfNotSupportedYet": "Los estados en PDF llegan en la siguiente fase; por ahora puedes importar hojas Excel (.xlsx, .xls) o CSV.",
-      "pdfPasswordRequired": "Este PDF tiene clave. Por ahora solo leemos estados sin clave (tarjetas de LAFISE y QIK).",
-      "pdfUnknownBank": "Todavía no sabemos leer estados en PDF de este banco. Por ahora: tarjetas de LAFISE y QIK.",
+      "pdfPasswordRequired": "Este PDF pide la clave del banco para abrirse.",
+      "pdfWrongPassword": "La clave no abre este estado. Revísala e inténtalo otra vez.",
+      "pdfUnknownBank": "Todavía no sabemos leer estados en PDF de este banco. Por ahora: tarjetas LAFISE y QIK, cuentas APAP, BHD y Scotiabank.",
       "pdfUnreadable": "Reconocimos el banco, pero no pudimos leer los datos del estado. Usa el PDF original que envía el banco.",
       "pdfNoStatementForCurrency": "Este estado no trae movimientos en {currency}. Elige arriba la cuenta en la otra moneda.",
       "unsupportedFormat": "Formato no admitido. Elige un archivo .pdf, .xlsx, .xls o .csv.",
       "unreadableFile": "No pudimos abrir ese archivo. Comprueba que no esté dañado ni protegido con clave.",
       "emptyFile": "La hoja está vacía o no contiene filas con datos.",
       "accountNotFound": "No encontramos esa cuenta activa en YBank. Elige la cuenta arriba para comparar."
+    }
+  },
+  "gettingStarted": {
+    "title": "Primeros pasos",
+    "body": "Lo que hace que YBank se llene solo. Se marcan cuando los haces.",
+    "progress": "{done} de {total}",
+    "hide": "Ocultar",
+    "hiddenToast": "Ocultaste los primeros pasos",
+    "undo": "Deshacer",
+    "start": "Empezar",
+    "showMe": "Muéstrame",
+    "done": "Hecho",
+    "doneBadge": "Listo",
+    "allDone": "YBank ya se llena solo. Si quieres repasar, la guía está en Ajustes › Perfil.",
+    "close": "Cerrar",
+    "steps": {
+      "accounts": {
+        "title": "Agrega tus cuentas y tarjetas",
+        "body": "Una por una, o varias a la vez con un Excel."
+      },
+      "emails": {
+        "title": "Que tus movimientos se anoten solos",
+        "body": "Reenvía los correos de tu banco a tu dirección de YBank. Se hace una vez."
+      },
+      "statement": {
+        "title": "Trae tu historial",
+        "body": "Importa el estado de cuenta en PDF y se anotan sus movimientos."
+      },
+      "move": {
+        "title": "Registra un movimiento",
+        "body": "Un gasto en efectivo o un ingreso, en segundos."
+      },
+      "style": {
+        "title": "Hazla tuya",
+        "body": "Elige el color y el acabado de tu tarjeta."
+      }
     }
   }
 }

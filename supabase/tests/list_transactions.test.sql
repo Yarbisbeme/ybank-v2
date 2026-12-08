@@ -78,7 +78,7 @@ BEGIN
 
   -- LT4. Type, with and without an account.
   PERFORM pg_temp.eq(pg_temp.brief(public.list_transactions(p_type => 'income')), 'Regalo|income|5', 'LT4 income');
-  PERFORM pg_temp.eq(pg_temp.brief(public.list_transactions(p_account_id => c_usd, p_type => 'income')), 'Regalo|income|5; Cambio|income|10', 'LT4 income of an account includes what it received');
+  PERFORM pg_temp.eq(pg_temp.brief(public.list_transactions(p_account_id => c_usd, p_type => 'income')), 'Regalo|income|5', 'LT4 income of an account: only income booked on it (its ledger)');
   PERFORM pg_temp.eq(public.list_transactions(p_account_id => c_usd, p_type => 'expense')->>'total', '0', 'LT4 expense of the receiving account: none');
   PERFORM pg_temp.eq(public.list_transactions(p_account_id => c_usd, p_type => 'transfer')->>'total', '1', 'LT4 transfers of an account, either way');
 

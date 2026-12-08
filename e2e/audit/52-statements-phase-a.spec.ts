@@ -43,6 +43,9 @@ function setup() {
   accountId = sql(`insert into accounts (user_id, institution_id, name, type, currency, initial_balance, current_balance, last_4_digits)
     values ('${userId}', (select id from institutions where name = 'Banco BHD' limit 1), '${IMPORT_ACCOUNT}', 'savings', 'DOP', 50000, 50000, '4821')
     returning id`).split('\n')[0]
+  // Opened a month ago: statement lines up to the day an account was opened are inside its opening
+  // balance (covered), so the statement's days must come after it.
+  sql(`update accounts set created_at = now() - interval '30 days' where id = '${accountId}'`)
 
   // Seed dates relative to today_rd() so the test stays evergreen.
   d1Iso = sql(`select (public.today_rd() - interval '3 days')::date::text`)
@@ -164,11 +167,12 @@ test.describe.serial('Estados de cuenta Fase A (navegador Excel/CSV y revisión)
     await expect(page.getByRole('main')).not.toContainText(/\bCuadra\b/)
     expect(await page.locator('[data-changed]').count()).toBe(0)
 
-    await expect(page.getByText('En YBank pero no en este archivo (1)')).toBeVisible()
+    await expect(page.getByTestId('statement-extra-section')).toBeVisible()
+    await page.getByTestId('statement-extra-section').getByRole('button').click()
     await expect(page.getByText('Pago parqueo efectivo QA')).toBeVisible()
 
-    // Expand Ya registrados -> verify DGII matched_tax has NO checkbox
-    await page.getByRole('button', { name: /Ya registrados en YBank/i }).click()
+    // Expand Ya en YBank -> verify DGII matched_tax has NO checkbox
+    await page.getByTestId('statement-matched-section').getByRole('button').click()
     await expect(page.getByText('Impuesto DGII incluido en transferencia')).toBeVisible()
     await expect(page.locator('main input[type="checkbox"]')).toHaveCount(2)
     await snap(page, '126-statements-review-desktop-light', errors)
@@ -178,7 +182,7 @@ test.describe.serial('Estados de cuenta Fase A (navegador Excel/CSV y revisión)
       name: /REEMBOLSO VIATICOS OFICINA/i,
     })
     await secondCheckbox.uncheck()
-    await expect(page.getByRole('button', { name: 'Agregar 1 movimiento' })).toBeVisible()
+    await expect(page.getByTestId('statement-apply-btn')).toHaveText('Agregar 1 movimiento')
 
     await page
       .getByRole('button', { name: /Editar SUPERMERCADO NACIONAL LOPEZ DE VEGA/i })
@@ -196,7 +200,7 @@ test.describe.serial('Estados de cuenta Fase A (navegador Excel/CSV y revisión)
       await route.continue()
     })
 
-    await page.getByRole('button', { name: 'Agregar 1 movimiento' }).click()
+    await page.getByTestId('statement-apply-btn').click()
     await expect(page.getByRole('main').getByRole('alert')).toBeVisible()
     // The request aborted above logs one "Failed to load resource" in the console: that one is expected.
     const aborted = errors.findIndex((e) => e.includes('net::ERR_FAILED'))
@@ -207,7 +211,7 @@ test.describe.serial('Estados de cuenta Fase A (navegador Excel/CSV y revisión)
     ).toContainText('Alimentación')
 
     // Retry succeeds cleanly and verifies Postgres state
-    await page.getByRole('button', { name: 'Agregar 1 movimiento' }).click()
+    await page.getByTestId('statement-apply-btn').click()
     await expect(
       page.getByText(new RegExp(`Se agregó 1 movimiento a ${IMPORT_ACCOUNT}`)),
     ).toBeVisible()

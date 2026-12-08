@@ -187,29 +187,46 @@
     "start": "Let's go",
     "steps": {
       "home-balance": {
-        "title": "Your pulse on Home",
-        "description": "Here you see your total net worth in your main currency, even with accounts in DOP and USD."
+        "title": "Your number",
+        "description": "Everything you have, added up in your main currency, even with accounts in DOP and USD."
       },
-      "new-move": {
-        "title": "Add your first transaction",
-        "description": "Everything starts here: record income, expenses or transfers in seconds and your balances update themselves."
+      "home-cards": {
+        "title": "Your cards",
+        "description": "Swipe between them: what you see below follows the card in front."
       },
-      "accounts-stage": {
-        "title": "Your cards and accounts",
-        "description": "Swipe between cards, tap one to edit it or add new ones. On a phone, press and hold a card to inspect it."
+      "getting-started": {
+        "title": "Your first steps",
+        "description": "Five things that make YBank fill itself. They tick off when you do them; tap one and I take you there."
       },
-      "transactions-ledger": {
-        "title": "History and quick sums",
-        "description": "Search by merchant, filter by category or dates, and tap the multi-select icon to add transactions up without a calculator."
+      "focus-accounts": {
+        "title": "Add your accounts and cards",
+        "description": "Tap + to create one. Pick the bank and the type, and you are set."
       },
-      "settings-studio": {
+      "focus-import-accounts": {
+        "title": "Import several accounts at once",
+        "description": "Download the template, fill it with your accounts and upload it right here."
+      },
+      "focus-emails": {
+        "title": "Your YBank address",
+        "description": "Copy this address and forward your bank emails to it. You do it once."
+      },
+      "focus-statement": {
+        "title": "Import your statement",
+        "description": "Upload your bank PDF and its movements are recorded on this card."
+      },
+      "focus-move": {
+        "title": "Record a movement",
+        "description": "A cash expense or an income, in seconds. Your balances update themselves."
+      },
+      "focus-style": {
         "title": "Make it yours",
-        "description": "Pick your favorite card to color your space, switch between light and dark, and set your monthly goal."
-      },
-      "bank-emails": {
-        "title": "Let your transactions record themselves",
-        "description": "If your bank emails you about them, forward those emails to your YBank address and your transactions record themselves. You set it up once, here in Bank emails."
+        "description": "Tap a card to edit it and give it your style in Base, Color, Shape and Finish."
       }
+    },
+    "close": "Close",
+    "gotIt": "Got it",
+    "secondary": {
+      "import-accounts": "Have several? Import them with Excel"
     }
   },
   "actions": {
@@ -662,7 +679,24 @@
       "emptyBodyLast": "The last one was on {date}. When you record income, an expense or a transfer, you will see how the month is going here.",
       "emptyBody": "When you record income, an expense or a transfer, you will see how the month is going here.",
       "loadError": "We could not load your month.",
-      "retry": "Retry"
+      "retry": "Retry",
+      "lensOn": "{label}: {value}. Show only these movements below",
+      "lensOff": "{label}: {value}. Remove the Movements filter",
+      "vsShort": "−{percent}%",
+      "transfersShort": "Transfers",
+      "spendShort": "Spending",
+      "lensTitle": {
+        "income": "Income in {month}",
+        "expense": "Spending in {month}",
+        "transfer": "Transfers in {month}",
+        "cardExpense": "Purchases in {month}"
+      },
+      "lensTitleShort": {
+        "income": "Income",
+        "expense": "Spending",
+        "transfer": "Transfers",
+        "cardExpense": "Purchases"
+      }
     },
     "next": {
       "loading": "Loading next payment",
@@ -804,6 +838,7 @@
       "secondary_card_not_found": "Secondary card not found",
       "card_not_found": "Card not found",
       "card_cutoff_missing": "The card has no statement day",
+      "inbound_email_raw_gone": "This email can no longer be read again: add it by hand.",
       "requeue_not_allowed": "Recorded or dismissed emails aren't processed again",
       "invalid_resolution": "Invalid resolution",
       "email_already_resolved": "This email was already resolved or doesn't exist",
@@ -827,6 +862,13 @@
       "exchange_rate_unavailable": "There's no exchange rate: enter the one on the receipt",
       "statement_invalid": "The statement or spreadsheet data isn't valid",
       "statement_currency_mismatch": "The file is in {statementCurrency} but the chosen account is in {accountCurrency}",
+      "statement_join_not_candidate": "That movement doesn't match this statement line.",
+      "statement_join_twice": "That movement is already joined to another statement line.",
+      "statement_own_account_invalid": "Choose another active account of yours in the same currency (not a card).",
+      "statement_taxed_needs_debit": "Only money going out can be a card payment or a transfer to someone else.",
+      "statement_card_invalid": "Choose an active card of yours in the same currency.",
+      "statement_tax_not_separable": "We couldn't separate the tax from this line: add it as an expense.",
+      "statement_line_covered": "That line is already inside the account's balance: it is not added.",
       "statement_line_not_found": "Line {index} doesn't exist in this statement",
       "category_not_found": "The selected category isn't valid"
     },
@@ -1258,6 +1300,15 @@
       "card_payment_without_card": "The card payment has no destination card",
       "counterparty_not_found": "We didn't find the payment's other account (ending in {last4})",
       "event_not_recordable": "This kind of notice isn't recorded automatically ({eventType})"
+    },
+    "missingAccount": {
+      "reactivate": "Reactivate {name} and record",
+      "retry": "Record in {name}",
+      "create": "Create {bank} account …{last4}",
+      "createNoDigits": "Create {bank} account",
+      "busy": "Recording…",
+      "reactivated": "{name} is active again. The movement shows up in your movements in a moment.",
+      "recording": "We're recording it: it shows up in your movements in a moment."
     }
   },
   "movementForm": {
@@ -1371,7 +1422,7 @@
     "createAccount": "Create account",
     "steps": {
       "chooseFileTitle": "1. Choose the PDF statement or your Excel or CSV file",
-      "chooseFileBody": "Supports PDF statements of LAFISE and QIK cards, bank exports and your own spreadsheets (.xlsx, .xls, .csv).",
+      "chooseFileBody": "Supports PDF statements from LAFISE and QIK cards, APAP and BHD savings (with password), Scotiabank, and Excel or CSV sheets (.xlsx, .xls, .csv).",
       "selectFile": "Select file",
       "reading": "Reading file...",
       "mapColumnsTitle": "2. Confirm the columns",
@@ -1412,15 +1463,48 @@
       "adjustColumns": "Adjust columns",
       "alreadyImported": "This period ({period}) was already imported. Previously recorded movements won't be duplicated.",
       "headlineReconciles": "Balances match",
+      "headlineAllCovered": "Already in your opening balance",
       "headlineMissing": "{count, plural, one {# movement missing} other {# movements missing}}",
       "headlineUpToDateNoBalance": "Everything in this sheet is already in YBank",
       "headlineMismatchNoMissing": "No missing movements",
       "subtitleReconciles": "Your closing balance matches the statement ({balance}).",
+      "subtitleAllCovered": "The {count, plural, one {# movement} other {# movements}} in this statement are on or before {date}, when you set up or adjusted this account. Nothing to add.",
+      "subtitleAllCoveredNoDate": "All movements in this statement are already inside your opening balance. Nothing to add.",
       "subtitleNoBalance": "This sheet doesn't include a closing balance; only movements are compared.",
-      "subtitleDifferenceReconciles": "Closing difference of {difference}. Adding the missing ones balances it.",
-      "subtitleDifferenceRemains": "Closing difference of {difference}. After adding selected lines it would be {projected}.",
-      "statementClosing": "Statement:",
-      "ybankClosing": "YBank:",
+      "subtitleDifferenceReconciles": "With {count, plural, one {this one selected} other {these # selected}}, your balance will match {balance} exactly.",
+      "subtitleDifferenceRemains": "Applying your selection leaves a difference of {projected} compared to the bank closing balance.",
+      "statementClosing": "Bank closing",
+      "ybankClosing": "After applying",
+      "currentYbankLabel": "YBank balance",
+      "reconcilesExact": "Matches exactly",
+      "gapLabel": "Difference {amount}",
+      "transfersSection": "Transfers to confirm ({count})",
+      "transferToAccount": "Transfer to {account}",
+      "transferFromAccount": "Transfer from {account}",
+      "cardPaymentTo": "Payment to {account}",
+      "transferToOther": "Transfer to someone else",
+      "savedAsExpense": "Will be saved as an expense",
+      "savedAsIncome": "Will be saved as income",
+      "askWhereOut": "Where did it go?",
+      "askWhereIn": "Where did it come from?",
+      "optionOwnAccount": "My account",
+      "optionMyCard": "My card",
+      "optionThirdParty": "Someone else",
+      "optionExpense": "An expense",
+      "optionIncome": "Income",
+      "changeTransferAction": "Change",
+      "doneAction": "Done",
+      "editHint": "Edit",
+      "closeEditHint": "Close",
+      "chooseDestinationAccount": "Choose destination account",
+      "chooseSourceAccount": "Choose source account",
+      "chooseCardAccount": "Choose your card",
+      "chooseTransferKind": "How to record this transfer",
+      "suggestedTag": "suggested",
+      "recommendedTag": "Recommended",
+      "joinOptionLabel": "Match with movement in {account} ({date})",
+      "taxNotSeparableNote": "We could not split the tax from this line; it will be saved as an expense.",
+      "taxIncludedInPayment": "DGII tax included with payment",
       "missingSection": "Missing in YBank ({count})",
       "selectAll": "Select all",
       "clearSelection": "Clear selection",
@@ -1429,16 +1513,41 @@
       "editLineLabel": "Edit {description}",
       "lineDescription": "Description",
       "lineCategory": "Category",
+      "coveredSection": "Covered by opening balance ({count})",
+      "coveredNote": "Already included in the balance when you set up or adjusted this account (up to {date}). Never added twice.",
+      "coveredNoteNoDate": "Already included in your account's opening balance. Never added twice.",
       "extraSection": "In YBank but not in this file ({count})",
       "extraHint": "Notice only, never deleted",
-      "matchedSection": "Already recorded in YBank ({count})",
-      "showMatched": "Show details",
-      "hideMatched": "Hide details",
+      "extraNote": "You recorded these in YBank and they are not in this statement. YBank keeps them.",
+      "matchedSection": "Already in YBank ({count})",
+      "showMatched": "View",
+      "hideMatched": "Hide",
       "dgiiIncluded": "DGII tax included in transfer",
       "changeFile": "Change file",
+      "chooseAnotherFile": "Choose another file",
       "applyAction": "{count, plural, one {Add # movement} other {Add # movements}}",
       "applying": "Adding...",
-      "noChangesApply": "Back to Accounts"
+      "footerToApply": "{count, plural, one {# to apply} other {# to apply}}",
+      "footerReconciles": "Matches bank",
+      "footerNothingToAdd": "Nothing to add",
+      "footerAllCovered": "Inside opening balance",
+      "footerUpToDate": "Up to date",
+      "noChangesApply": "Choose another file",
+      "noteNoOpeningBalance": "This statement does not print an opening balance; we compare your transactions against the closing balance.",
+      "warningTotalsMismatch": "The extracted transactions do not match the PDF totals. Review them carefully before adding.",
+      "warningUnreadableLines": "{count, plural, one {We could not read 1 line from the PDF.} other {We could not read # lines from the PDF.}} Review carefully before adding.",
+      "warningTotalsAndUnreadable": "The extracted transactions do not match the PDF totals and {count, plural, one {we could not read 1 line} other {we could not read # lines}}. Review carefully before adding."
+    },
+    "password": {
+      "protectedHint": "This PDF needs a password to open",
+      "label": "Statement password",
+      "placeholder": "ID number or bank password",
+      "privacyNote": "Opened only on your device; YBank never saves or sends this password.",
+      "openButton": "Open statement",
+      "opening": "Opening statement...",
+      "changeFile": "Change file",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password"
     },
     "confirm": {
       "badge": "Import applied",
@@ -1449,14 +1558,51 @@
     },
     "errors": {
       "pdfNotSupportedYet": "PDF statements arrive in the next phase; for now you can import Excel (.xlsx, .xls) or CSV spreadsheets.",
-      "pdfPasswordRequired": "This PDF has a password. For now we only read statements without one (LAFISE and QIK cards).",
-      "pdfUnknownBank": "We cannot read PDF statements from this bank yet. For now: LAFISE and QIK cards.",
+      "pdfPasswordRequired": "This PDF requires the bank password to open.",
+      "pdfWrongPassword": "That password doesn't open this statement. Check it and try again.",
+      "pdfUnknownBank": "We cannot read PDF statements from this bank yet. Supported today: LAFISE and QIK cards, APAP, BHD, and Scotiabank.",
       "pdfUnreadable": "We recognised the bank but could not read the statement data. Use the original PDF the bank sends.",
       "pdfNoStatementForCurrency": "This statement has no movements in {currency}. Choose the account in the other currency above.",
       "unsupportedFormat": "Unsupported format. Pick a .pdf, .xlsx, .xls, or .csv file.",
       "unreadableFile": "We couldn't open that file. Make sure it isn't corrupted or password-protected.",
       "emptyFile": "The sheet is empty or has no data rows.",
       "accountNotFound": "We couldn't find that active account in YBank. Choose the account above to compare."
+    }
+  },
+  "gettingStarted": {
+    "title": "First steps",
+    "body": "What makes YBank fill itself. They tick off when you do them.",
+    "progress": "{done} of {total}",
+    "hide": "Hide",
+    "hiddenToast": "You hid the first steps",
+    "undo": "Undo",
+    "start": "Start",
+    "showMe": "Show me",
+    "done": "Done",
+    "doneBadge": "Done",
+    "allDone": "YBank now fills itself. To review, the guide is in Settings › Profile.",
+    "close": "Close",
+    "steps": {
+      "accounts": {
+        "title": "Add your accounts and cards",
+        "body": "One by one, or several at once with Excel."
+      },
+      "emails": {
+        "title": "Let your movements record themselves",
+        "body": "Forward your bank emails to your YBank address. You do it once."
+      },
+      "statement": {
+        "title": "Bring your history",
+        "body": "Import your PDF statement and its movements are recorded."
+      },
+      "move": {
+        "title": "Record a movement",
+        "body": "A cash expense or an income, in seconds."
+      },
+      "style": {
+        "title": "Make it yours",
+        "body": "Pick your card color and finish."
+      }
     }
   }
 }

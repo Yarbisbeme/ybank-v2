@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { LAFISE_DUAL, LAFISE_PESOS_ONLY, QIK_CARD } from './__fixtures__/statements.ts'
+import {
+  APAP_SAVINGS,
+  BHD_SAVINGS,
+  BHD_SAVINGS_EMPTY,
+  LAFISE_DUAL,
+  LAFISE_PESOS_ONLY,
+  QIK_CARD,
+  SCOTIABANK_ACCOUNT,
+  SCOTIABANK_NEW_YEAR,
+} from './__fixtures__/statements.ts'
 import { readPdfStatement } from './read-pdf-statement.ts'
 import type { PdfTextItem } from './text-rows.ts'
 
@@ -129,5 +138,83 @@ describe('readPdfStatement', () => {
   it('says when the bank is known but its data cannot be read', () => {
     const noCutoffDate = LAFISE_DUAL.filter((i) => !(i.y === 640 && i.x === 443))
     expect(readPdfStatement(noCutoffDate)).toEqual({ ok: false, reason: 'unreadable' })
+  })
+})
+
+describe('Scotiabank account statement', () => {
+  it('reads period, balances and every movement with its sign; detail lines only when readable', () => {
+    const result = readPdfStatement(SCOTIABANK_ACCOUNT)
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    const [s] = result.statements
+    expect(s).toMatchObject({
+      bankId: 'scotiabank', product: 'account', last4: '3344', currency: 'DOP',
+      periodStart: '2026-10-31', periodEnd: '2026-11-30', openingBalance: '1000.00', closingBalance: '2630.00', warnings: [],
+    })
+    expect(s.lines.map((l) => `${l.date} ${l.direction} ${l.amount} ${l.description}`)).toEqual([
+      '2026-11-02 debit 3000.00 Deb Transf / Pago',
+      '2026-11-13 credit 5000.00 CREDITO NOMINA · EMPRESA DEMO SRL',
+      '2026-11-16 debit 70.00 CARGO POR SERVICIO',
+      '2026-11-30 credit 1200.00 CREDITO SCOTIADIRECT',
+      '2026-11-30 debit 1500.00 Deb Retiro',
+    ])
+    expect(s.confidence).toBeGreaterThan(0.9)
+  })
+
+  it('a statement across the new year starting below zero', () => {
+    const result = readPdfStatement(SCOTIABANK_NEW_YEAR)
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    const [s] = result.statements
+    expect(s.openingBalance).toBe('-25.59')
+    expect(s.lines.map((l) => l.date)).toEqual(['2025-11-30', '2025-12-15'])
+    expect(s.warnings).toEqual([])
+  })
+
+  it('a line read with the wrong sign is flagged against the printed totals', () => {
+    const flipped = SCOTIABANK_ACCOUNT.map((i) => (i.text === 'RD$ 70.00 -' ? { ...i, text: 'RD$ 70.00 +' } : i))
+    const result = readPdfStatement(flipped)
+    expect(result.ok && result.statements[0].warnings).toEqual(expect.arrayContaining(['totals_mismatch', 'summary_mismatch']))
+  })
+})
+
+describe('APAP savings statement', () => {
+  it('reads the header and the movements by their Débito / Crédito column', () => {
+    const result = readPdfStatement(APAP_SAVINGS)
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    const [s] = result.statements
+    expect(s).toMatchObject({ bankId: 'apap', product: 'account', last4: '9876', currency: 'DOP', closingBalance: '2350.25', openingBalance: null, periodEnd: '2026-11-30' })
+    expect(s.lines.map((l) => `${l.date} ${l.direction} ${l.amount} ${l.description} ${l.reference}`)).toEqual([
+      '2026-11-02 credit 1500.00 Credito Acuerdo REFDEMO0001',
+      '2026-11-10 debit 400.00 Retiro Cajero REFDEMO0002',
+      '2026-10-30 credit 0.25 INTERES CREDITO 9876-20261031',
+    ])
+    expect(s.periodStart).toBe('2026-10-30')
+    expect(s.warnings).toContain('no_opening_balance')
+  })
+})
+
+describe('BHD savings statement', () => {
+  it('reads the right column and the movements, checked against the printed totals', () => {
+    const result = readPdfStatement(BHD_SAVINGS)
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    const [s] = result.statements
+    expect(s).toMatchObject({
+      bankId: 'bhd', product: 'account', last4: '0025', currency: 'DOP',
+      periodStart: '2026-11-01', periodEnd: '2026-11-30', openingBalance: '1000.00', closingBalance: '1300.00', warnings: [],
+    })
+    expect(s.lines.map((l) => `${l.date} ${l.direction} ${l.amount} ${l.description} ${l.reference}`)).toEqual([
+      '2026-11-05 credit 500.00 DEPOSITO DEMO R0001',
+      '2026-11-20 debit 200.00 PAGO DEMO R0002',
+    ])
+  })
+
+  it('a month with nothing moved (the only real layout seen so far)', () => {
+    const result = readPdfStatement(BHD_SAVINGS_EMPTY)
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.statements[0]).toMatchObject({ openingBalance: '1000.00', closingBalance: '1000.00', lines: [], warnings: [] })
   })
 })

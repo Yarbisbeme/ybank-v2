@@ -22,7 +22,11 @@ import {
 } from '@/features/statements/browser/read-spreadsheet'
 import { PdfReadError, readPdfTextItemsFromFile } from '@/features/statements/browser/read-pdf'
 import { readPdfStatement } from '@/features/statements/core/pdf/read-pdf-statement'
-import { buildApplyDecisions } from '@/features/statements/core/review-view'
+import {
+  buildApplyDecisions,
+  buildInitialLineDecisions,
+  type StatementLineDecision,
+} from '@/features/statements/core/review-view'
 import {
   buildNormalizedStatementFromGrid,
   getHeaderColumns,
@@ -51,7 +55,9 @@ function resolveReadErrorMessage(
   tErrors: ReturnType<typeof useTranslations<'statements.errors'>>,
 ): string {
   if (err instanceof PdfReadError) {
-    return err.code === 'password_required' ? tErrors('pdfPasswordRequired') : tErrors('unreadableFile')
+    if (err.code === 'password_required') return tErrors('pdfPasswordRequired')
+    if (err.code === 'wrong_password') return tErrors('pdfWrongPassword')
+    return tErrors('unreadableFile')
   }
   if (err instanceof SpreadsheetReadError) {
     if (err.code === 'pdf_not_supported_yet') return tErrors('pdfNotSupportedYet')
@@ -94,6 +100,9 @@ export default function StatementImportView() {
   const [step, setStep] = useState<ImportStep>('file')
   const [isReadingFile, setIsReadingFile] = useState(false)
   const [fileError, setFileError] = useState<string | null>(null)
+  const [pendingPdfFile, setPendingPdfFile] = useState<File | null>(null)
+  const [passwordError, setPasswordError] = useState<string | null>(null)
+  const [passwordAttempt, setPasswordAttempt] = useState(0)
   const [compareError, setCompareError] = useState<string | null>(null)
   const [applyError, setApplyError] = useState<string | null>(null)
 
@@ -107,6 +116,7 @@ export default function StatementImportView() {
   const [lastStatement, setLastStatement] = useState<NormalizedStatement | null>(null)
   const [preview, setPreview] = useState<StatementPreview | null>(null)
   const [selectedIndices, setSelectedIndices] = useState<Set<number>>(new Set())
+  const [lineDecisions, setLineDecisions] = useState<Record<number, StatementLineDecision>>({})
   const [categoryOverrides, setCategoryOverrides] = useState<Record<number, string | null>>({})
   const [descriptionOverrides, setDescriptionOverrides] = useState<Record<number, string>>({})
   const [applyResult, setApplyResult] = useState<StatementApplyResult | null>(null)
@@ -153,6 +163,7 @@ export default function StatementImportView() {
       setLastStatement(statement)
       setPreview(result)
       setSelectedIndices(missingIndices)
+      setLineDecisions(buildInitialLineDecisions(result))
       setCategoryOverrides({})
       setDescriptionOverrides({})
       setAutoMapped(wasAutoMapped)
@@ -176,9 +187,34 @@ export default function StatementImportView() {
     return null
   }
 
-  const handlePickPdf = async (file: File) => {
+  const handlePickPdf = async (file: File, password?: string) => {
     if (!activeAccount) return
-    const result = readPdfStatement(await readPdfTextItemsFromFile(file))
+
+    let items
+    try {
+      items = await readPdfTextItemsFromFile(file, password ? { password } : undefined)
+    } catch (err) {
+      if (err instanceof PdfReadError) {
+        if (err.code === 'password_required') {
+          setPendingPdfFile(file)
+          setPasswordError(null)
+          setFileError(null)
+          return
+        }
+        if (err.code === 'wrong_password') {
+          setPendingPdfFile(file)
+          setPasswordError(tErrors('pdfWrongPassword'))
+          setPasswordAttempt((prev) => prev + 1)
+          setFileError(null)
+          return
+        }
+      }
+      throw err
+    }
+
+    setPendingPdfFile(null)
+    setPasswordError(null)
+    const result = readPdfStatement(items)
     if (!result.ok) {
       setFileError(tErrors(result.reason === 'unknown_bank' ? 'pdfUnknownBank' : 'pdfUnreadable'))
       return
@@ -189,9 +225,33 @@ export default function StatementImportView() {
     if (error) setFileError(error)
   }
 
+  const handleSubmitPdfPassword = async (password: string) => {
+    if (!pendingPdfFile) return
+    setIsReadingFile(true)
+    setFileError(null)
+    setCompareError(null)
+    setApplyError(null)
+    try {
+      await handlePickPdf(pendingPdfFile, password)
+    } catch (err) {
+      setPendingPdfFile(null)
+      setPasswordError(null)
+      setFileError(resolveReadErrorMessage(err, tErrors))
+    } finally {
+      setIsReadingFile(false)
+    }
+  }
+
+  const handleCancelPdfPassword = () => {
+    setPendingPdfFile(null)
+    setPasswordError(null)
+    setFileError(null)
+  }
+
   const handlePickFile = async (file: File) => {
     setIsReadingFile(true)
     setFileError(null)
+    setPasswordError(null)
     setCompareError(null)
     setApplyError(null)
 
@@ -200,6 +260,7 @@ export default function StatementImportView() {
         await handlePickPdf(file)
         return
       }
+      setPendingPdfFile(null)
       setPdf(null)
       const parsed = await readSpreadsheetFile(file)
       const firstSheet = parsed.sheets[0]
@@ -299,6 +360,7 @@ export default function StatementImportView() {
       accountId: activeAccount.id,
       missingLines,
       selectedIndices,
+      lineDecisions,
       categoryOverrides,
       descriptionOverrides,
     })
@@ -319,8 +381,11 @@ export default function StatementImportView() {
     setStep('file')
     setWorkbook(null)
     setPdf(null)
+    setPendingPdfFile(null)
+    setPasswordError(null)
     setColumnMap(null)
     setPreview(null)
+    setLineDecisions({})
     setLastStatement(null)
     setApplyResult(null)
     setFileError(null)
@@ -373,7 +438,12 @@ export default function StatementImportView() {
         <StatementFileStep
           isReading={isReadingFile}
           errorMessage={fileError ?? compareError}
+          pendingPdfFile={pendingPdfFile}
+          passwordError={passwordError}
+          passwordAttempt={passwordAttempt}
           onPickFile={(file) => void handlePickFile(file)}
+          onSubmitPassword={(password) => void handleSubmitPdfPassword(password)}
+          onCancelPassword={handleCancelPdfPassword}
         />
       ) : null}
 
@@ -404,10 +474,14 @@ export default function StatementImportView() {
           periodStart={lastStatement.periodStart}
           periodEnd={lastStatement.periodEnd}
           currency={activeCurrency}
+          accounts={accounts}
+          activeAccountId={activeAccount.id}
           preview={preview}
+          warnings={lastStatement.warnings}
           autoMapped={autoMapped}
           categories={categories}
           selectedIndices={selectedIndices}
+          lineDecisions={lineDecisions}
           categoryOverrides={categoryOverrides}
           descriptionOverrides={descriptionOverrides}
           onToggleIndex={(idx) =>
@@ -418,14 +492,24 @@ export default function StatementImportView() {
               return next
             })
           }
-          onSelectAll={() =>
-            setSelectedIndices(
-              new Set(
-                preview.lines.filter((l) => l.status === 'missing').map((l) => l.index),
-              ),
-            )
+          onToggleBatch={(indices, selected) =>
+            setSelectedIndices((prev) => {
+              const next = new Set(prev)
+              for (const idx of indices) {
+                if (selected) next.add(idx)
+                else next.delete(idx)
+              }
+              return next
+            })
           }
-          onClearAll={() => setSelectedIndices(new Set())}
+          onChangeLineDecision={(idx, decision) =>
+            setLineDecisions((prev) => {
+              const next = { ...prev }
+              if (decision) next[idx] = decision
+              else delete next[idx]
+              return next
+            })
+          }
           onChangeCategory={(idx, catId) =>
             setCategoryOverrides((prev) => ({ ...prev, [idx]: catId }))
           }
@@ -437,7 +521,6 @@ export default function StatementImportView() {
             setStep('mapping')
           }}
           onChangeFile={handleResetFlow}
-          onBackToAccounts={() => router.push(`/accounts?accountId=${activeAccount.id}`)}
           onApply={() => void handleApply()}
           isApplying={applyMutation.isPending}
           applyError={applyError}
