@@ -1,31 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import {
   APP_TOUR_STEPS,
+  FOCUS_STEPS,
   computeTourCardPlacement,
   padTourTargetRect,
+  routePath,
 } from './app-tour';
 import { CATALOGS } from '@/shared/i18n/catalogs';
 import { LOCALES } from '@/shared/i18n/locales';
 
 describe('APP_TOUR_STEPS', () => {
-  it('covers all four main screens across 6 steps ending at /settings', () => {
-    expect(APP_TOUR_STEPS).toHaveLength(6);
-    expect(APP_TOUR_STEPS.map((step) => step.route)).toEqual([
-      '/dashboard',
-      '/dashboard',
-      '/accounts',
-      '/transactions',
-      '/settings',
-      '/settings',
-    ]);
-  });
-
-  it('ends at the bank emails tab, so people learn their movements can record themselves', () => {
-    expect(APP_TOUR_STEPS.at(-1)).toEqual({ id: 'bank-emails', route: '/settings', target: '#settings-emails' });
+  // Owner approved 2026-12-08: three stops, all on Inicio, ending at the "Primeros pasos" list.
+  it('is three stops on Inicio: your total, your cards, your first steps', () => {
+    expect(APP_TOUR_STEPS.map((step) => step.id)).toEqual(['home-balance', 'home-cards', 'getting-started']);
+    expect(APP_TOUR_STEPS.every((step) => step.route === '/dashboard')).toBe(true);
   });
 
   it('has no text of its own: each step is worded by the catalog in every language', () => {
-    for (const step of APP_TOUR_STEPS) {
+    for (const step of [...APP_TOUR_STEPS, ...Object.values(FOCUS_STEPS)]) {
       expect(step).not.toHaveProperty('title');
       for (const locale of LOCALES) {
         const words = (CATALOGS[locale].tour.steps as Record<string, { title: string; description: string }>)[step.id];
@@ -33,6 +25,31 @@ describe('APP_TOUR_STEPS', () => {
         expect(words?.description, `${locale} ${step.id}`).toBeTruthy();
       }
     }
+  });
+});
+
+describe('FOCUS_STEPS ("Muéstrame")', () => {
+  it('takes each first step to the exact control', () => {
+    expect(FOCUS_STEPS.accounts).toMatchObject({ route: '/accounts', target: '[data-testid="accounts-new"]' });
+    expect(FOCUS_STEPS.emails).toMatchObject({ route: '/settings?tab=emails', target: '[data-tour="bank-email-address"]' });
+    expect(FOCUS_STEPS.statement).toMatchObject({ route: '/accounts', target: '[data-testid="accounts-import-statement"]' });
+    expect(FOCUS_STEPS.move).toMatchObject({ route: null, target: '[data-tour="new-transaction"]' });
+    expect(FOCUS_STEPS.style).toMatchObject({ route: '/accounts', target: '[data-tour="accounts-stage"]' });
+  });
+
+  it('adding accounts offers the Excel import as the secondary way', () => {
+    expect(FOCUS_STEPS.accounts.secondary).toBe('import-accounts');
+    expect(FOCUS_STEPS['import-accounts']).toMatchObject({
+      route: '/settings?tab=import',
+      target: '[data-tour="import-accounts-template"]',
+    });
+  });
+});
+
+describe('routePath', () => {
+  it('drops the query, so the tour compares it with the pathname', () => {
+    expect(routePath('/settings?tab=emails')).toBe('/settings');
+    expect(routePath('/accounts')).toBe('/accounts');
   });
 });
 

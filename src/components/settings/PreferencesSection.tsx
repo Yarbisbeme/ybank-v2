@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useTheme } from '@teispace/next-themes';
@@ -95,7 +95,16 @@ export default function PreferencesSection() {
 
   const profileData = rawProfile as ProfileRecord | undefined;
 
-  const [activeTab, setActiveTab] = useState<SettingsTabId>('currency');
+  // ?tab= opens a tab directly: the guide's focus ("Muéstrame") lands on bank emails or import.
+  const searchParams = useSearchParams();
+  const tabParam = searchParams.get('tab');
+  const requestedTab = SETTINGS_TAB_IDS.find((id) => id === tabParam) ?? null;
+  const [activeTab, setActiveTab] = useState<SettingsTabId>(requestedTab ?? 'currency');
+  const [lastRequestedTab, setLastRequestedTab] = useState(requestedTab);
+  if (requestedTab !== lastRequestedTab) {
+    setLastRequestedTab(requestedTab);
+    if (requestedTab) setActiveTab(requestedTab);
+  }
   const [isUploading, setIsUploading] = useState(false);
   const [draft, setDraft] = useState<ProfileDraftState>({});
 
