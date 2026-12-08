@@ -6,6 +6,7 @@ export async function proxy(request: NextRequest) {
     path: request.nextUrl.pathname,
     search: request.nextUrl.searchParams,
     cookieNames: request.cookies.getAll().map((c) => c.name),
+    method: request.method,
   });
 
   const response = decision.action === 'redirect'
