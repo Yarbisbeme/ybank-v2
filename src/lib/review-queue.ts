@@ -272,11 +272,42 @@ export interface ReviewPrefill {
   description: string
 }
 
+/**
+ * A card payment names the card in accountLast4 and the account the money left in
+ * counterpartyLast4 (every bank parser, and the DB when it records one by itself). The form
+ * needs them the other way round: the money leaves the account and arrives at the card. Read
+ * as a plain transfer, a dollar payment from pesos went from the card to the savings account:
+ * it raised the card's debt and added the payment to the savings (staging, 2026-12-07).
+ *
+ * The amount is what reached the card, in the card's currency. When the money left an account
+ * in the other currency, what left it (at the bank's rate) is not in the email: the amount
+ * stays empty for the person to enter, instead of taking dollars for pesos.
+ */
+function cardPaymentPrefill(
+  event: ReviewEvent,
+  accounts: AccountLike[],
+  aliases: { account_id: string; last4: string }[],
+): ReviewPrefill {
+  const card = accountFor(event.accountLast4, event.currency, accounts, aliases)
+  const source = accountFor(event.counterpartyLast4, undefined, accounts, aliases)
+  const sourceCurrency = accounts.find((a) => a.id === source)?.currency
+  const crossCurrency = Boolean(sourceCurrency && event.currency && sourceCurrency !== event.currency)
+  return {
+    type: 'transfer',
+    amount: crossCurrency ? 0 : Number(event.amount) || 0,
+    date: event.occurredOn ?? '',
+    account_id: source,
+    transfer_to_account_id: card || null,
+    description: event.merchant || event.counterpartyName || '',
+  }
+}
+
 export function prefillFromEvent(
   event: ReviewEvent,
   accounts: AccountLike[],
   aliases: { account_id: string; last4: string }[],
 ): ReviewPrefill {
+  if (event.eventType === 'card_payment') return cardPaymentPrefill(event, accounts, aliases)
   const type = TYPE_BY_EVENT[event.eventType ?? ''] ?? 'expense'
   return {
     type,
