@@ -657,7 +657,7 @@
       "status": "Status",
       "allCategorized": "Up to date · all your transactions have a category",
       "limitUse": "Limit used",
-      "usedOf": "Used {approx}<strong>{used}</strong> of {limit}",
+      "usedOf": "You owe {approx}<strong>{used}</strong> of a {limit} limit",
       "limit": "Limit",
       "noteLimit": "Add limit",
       "noLimit": "No limit added: we can't tell how much you have left.",
