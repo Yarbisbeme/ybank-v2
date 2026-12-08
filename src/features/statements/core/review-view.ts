@@ -29,7 +29,8 @@ export function buildStatementReviewView(
 ): StatementReviewView {
   const missingLines = preview.lines.filter((line) => line.status === 'missing')
   const matchedLines = preview.lines.filter(
-    (line) => line.status === 'matched' || line.status === 'matched_tax',
+    // A covered line is already counted in the account's balance: shown with what is already there.
+    (line) => line.status === 'matched' || line.status === 'matched_tax' || line.status === 'covered',
   )
 
   const selectableIndices = missingLines.map((line) => line.index)

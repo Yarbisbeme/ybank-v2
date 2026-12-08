@@ -43,6 +43,9 @@ function setup() {
   accountId = sql(`insert into accounts (user_id, institution_id, name, type, currency, initial_balance, current_balance, last_4_digits)
     values ('${userId}', (select id from institutions where name = 'Banco BHD' limit 1), '${IMPORT_ACCOUNT}', 'savings', 'DOP', 50000, 50000, '4821')
     returning id`).split('\n')[0]
+  // Opened a month ago: statement lines up to the day an account was opened are inside its opening
+  // balance (covered), so the statement's days must come after it.
+  sql(`update accounts set created_at = now() - interval '30 days' where id = '${accountId}'`)
 
   // Seed dates relative to today_rd() so the test stays evergreen.
   d1Iso = sql(`select (public.today_rd() - interval '3 days')::date::text`)
