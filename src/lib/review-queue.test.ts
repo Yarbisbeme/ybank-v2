@@ -128,6 +128,46 @@ describe('prefillFromEvent', () => {
     ).toMatchObject({ type: 'transfer', account_id: 'pop', transfer_to_account_id: 'qik' })
   })
 
+  describe('a card payment: from the account the money left, to the card', () => {
+    const withCard = [
+      ...accounts,
+      { id: 'card', currency: 'DOP', last_4_digits: '0802', is_active: true },
+      { id: 'card-usd', currency: 'USD', last_4_digits: '0802', is_active: true },
+      { id: 'savings', currency: 'DOP', last_4_digits: '9287', is_active: true },
+    ]
+
+    it('in the same currency: source is the account (counterparty), destination the card', () => {
+      expect(
+        prefillFromEvent(
+          { eventType: 'card_payment', amount: '2500.00', currency: 'DOP', occurredOn: '2026-12-04', accountLast4: '0802', counterpartyLast4: '9287' },
+          withCard,
+          [],
+        ),
+      ).toEqual({ type: 'transfer', amount: 2500, date: '2026-12-04', account_id: 'savings', transfer_to_account_id: 'card', description: '' })
+    })
+
+    it('in dollars from pesos (staging, 2026-12-07): to the dollar side, amount left for the pesos charged', () => {
+      expect(
+        prefillFromEvent(
+          { eventType: 'card_payment', amount: '35.48', currency: 'USD', occurredOn: '2026-12-07', accountLast4: '0802', counterpartyLast4: '9287' },
+          withCard,
+          [],
+        ),
+      ).toEqual({ type: 'transfer', amount: 0, date: '2026-12-07', account_id: 'savings', transfer_to_account_id: 'card-usd', description: '' })
+    })
+
+    it('never the card as the source, even when the account is unknown', () => {
+      const prefill = prefillFromEvent(
+        { eventType: 'card_payment', amount: '10.00', currency: 'USD', occurredOn: '2026-12-07', accountLast4: '0802', counterpartyLast4: '0000' },
+        withCard,
+        [],
+      )
+      expect(prefill.account_id).toBe('')
+      expect(prefill.transfer_to_account_id).toBe('card-usd')
+      expect(prefill.amount).toBe(10)
+    })
+  })
+
   it('no suggestion when the digits match none, several, or only an archived account', () => {
     expect(prefillFromEvent({ eventType: 'purchase', amount: '1.00', currency: 'DOP', occurredOn: '2026-11-29', accountLast4: '0000' }, accounts, []).account_id).toBe('')
     expect(prefillFromEvent({ eventType: 'purchase', amount: '1.00', currency: 'DOP', occurredOn: '2026-11-29', accountLast4: '9999' }, accounts, []).account_id).toBe('')
