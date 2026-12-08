@@ -13,6 +13,43 @@ export type StatementHeadlineKind =
   | 'missing_no_balance'
   | 'up_to_date_no_balance'
 
+export interface StatementWarningSummary {
+  hasTotalsMismatch: boolean
+  unreadableLineCount: number
+  hasNoOpeningBalance: boolean
+}
+
+/**
+ * Maps raw reader warnings into calm, user-facing review notices:
+ * - totals_mismatch / summary_mismatch -> amber check notice
+ * - unreadable_line:* -> grouped count in the same amber notice (never raw fragments)
+ * - no_opening_balance -> quiet ink-2 note (normal on APAP statements)
+ * - no_account_number -> silent (the person already picked an account)
+ */
+export function classifyStatementWarnings(
+  warnings?: readonly string[] | null,
+): StatementWarningSummary {
+  let hasTotalsMismatch = false
+  let unreadableLineCount = 0
+  let hasNoOpeningBalance = false
+
+  for (const raw of warnings ?? []) {
+    if (raw === 'totals_mismatch' || raw === 'summary_mismatch') {
+      hasTotalsMismatch = true
+    } else if (raw.startsWith('unreadable_line:')) {
+      unreadableLineCount += 1
+    } else if (raw === 'no_opening_balance') {
+      hasNoOpeningBalance = true
+    }
+  }
+
+  return {
+    hasTotalsMismatch,
+    unreadableLineCount,
+    hasNoOpeningBalance,
+  }
+}
+
 export interface StatementReviewView {
   headlineKind: StatementHeadlineKind
   missingLines: StatementPreviewLine[]

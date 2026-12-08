@@ -96,6 +96,9 @@ export default function StatementImportView() {
   const [step, setStep] = useState<ImportStep>('file')
   const [isReadingFile, setIsReadingFile] = useState(false)
   const [fileError, setFileError] = useState<string | null>(null)
+  const [pendingPdfFile, setPendingPdfFile] = useState<File | null>(null)
+  const [passwordError, setPasswordError] = useState<string | null>(null)
+  const [passwordAttempt, setPasswordAttempt] = useState(0)
   const [compareError, setCompareError] = useState<string | null>(null)
   const [applyError, setApplyError] = useState<string | null>(null)
 
@@ -178,9 +181,34 @@ export default function StatementImportView() {
     return null
   }
 
-  const handlePickPdf = async (file: File) => {
+  const handlePickPdf = async (file: File, password?: string) => {
     if (!activeAccount) return
-    const result = readPdfStatement(await readPdfTextItemsFromFile(file))
+
+    let items
+    try {
+      items = await readPdfTextItemsFromFile(file, password ? { password } : undefined)
+    } catch (err) {
+      if (err instanceof PdfReadError) {
+        if (err.code === 'password_required') {
+          setPendingPdfFile(file)
+          setPasswordError(null)
+          setFileError(null)
+          return
+        }
+        if (err.code === 'wrong_password') {
+          setPendingPdfFile(file)
+          setPasswordError(tErrors('pdfWrongPassword'))
+          setPasswordAttempt((prev) => prev + 1)
+          setFileError(null)
+          return
+        }
+      }
+      throw err
+    }
+
+    setPendingPdfFile(null)
+    setPasswordError(null)
+    const result = readPdfStatement(items)
     if (!result.ok) {
       setFileError(tErrors(result.reason === 'unknown_bank' ? 'pdfUnknownBank' : 'pdfUnreadable'))
       return
@@ -191,9 +219,33 @@ export default function StatementImportView() {
     if (error) setFileError(error)
   }
 
+  const handleSubmitPdfPassword = async (password: string) => {
+    if (!pendingPdfFile) return
+    setIsReadingFile(true)
+    setFileError(null)
+    setCompareError(null)
+    setApplyError(null)
+    try {
+      await handlePickPdf(pendingPdfFile, password)
+    } catch (err) {
+      setPendingPdfFile(null)
+      setPasswordError(null)
+      setFileError(resolveReadErrorMessage(err, tErrors))
+    } finally {
+      setIsReadingFile(false)
+    }
+  }
+
+  const handleCancelPdfPassword = () => {
+    setPendingPdfFile(null)
+    setPasswordError(null)
+    setFileError(null)
+  }
+
   const handlePickFile = async (file: File) => {
     setIsReadingFile(true)
     setFileError(null)
+    setPasswordError(null)
     setCompareError(null)
     setApplyError(null)
 
@@ -202,6 +254,7 @@ export default function StatementImportView() {
         await handlePickPdf(file)
         return
       }
+      setPendingPdfFile(null)
       setPdf(null)
       const parsed = await readSpreadsheetFile(file)
       const firstSheet = parsed.sheets[0]
@@ -321,6 +374,8 @@ export default function StatementImportView() {
     setStep('file')
     setWorkbook(null)
     setPdf(null)
+    setPendingPdfFile(null)
+    setPasswordError(null)
     setColumnMap(null)
     setPreview(null)
     setLastStatement(null)
@@ -375,7 +430,12 @@ export default function StatementImportView() {
         <StatementFileStep
           isReading={isReadingFile}
           errorMessage={fileError ?? compareError}
+          pendingPdfFile={pendingPdfFile}
+          passwordError={passwordError}
+          passwordAttempt={passwordAttempt}
           onPickFile={(file) => void handlePickFile(file)}
+          onSubmitPassword={(password) => void handleSubmitPdfPassword(password)}
+          onCancelPassword={handleCancelPdfPassword}
         />
       ) : null}
 
@@ -407,6 +467,7 @@ export default function StatementImportView() {
           periodEnd={lastStatement.periodEnd}
           currency={activeCurrency}
           preview={preview}
+          warnings={lastStatement.warnings}
           autoMapped={autoMapped}
           categories={categories}
           selectedIndices={selectedIndices}
