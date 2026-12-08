@@ -23,6 +23,27 @@ export const bhd = defineBank('bhd', domainsOf('bhd'), [
     },
   },
   {
+    // Money sent to another BHD product or another bank ("Transacciones entre productos BHD y a
+    // otros Bancos"): source and destination masked, the beneficiary, a confirmation number.
+    id: 'transfer-out',
+    matches: (c) =>
+      subject(c, /transacciones\s+entre\s+productos/i) ||
+      /tipo\s+de\s+transacci[oó]n:?\s*transacciones\s+entre\s+productos/i.test(c.text),
+    extract(c) {
+      const when = label(c, 'date', ['Fecha y hora de la transacción', 'Fecha y hora'])
+      return event(c, {
+        eventType: 'transfer_out',
+        money: money(label(c, 'amount', ['Monto']), 'DOP'),
+        occurredOn: date(when, 'DD/MM/YYYY'),
+        occurredAt: time(when),
+        accountLast4: last4(label(c, 'accountLast4', ['Producto origen'])),
+        counterpartyLast4: last4(label(c, 'counterpartyLast4', ['Producto destino'])),
+        counterpartyName: label(c, 'counterpartyName', ['Beneficiario']),
+        reference: label(c, 'reference', ['Número de confirmación']),
+      })
+    },
+  },
+  {
     id: 'instant-transfer-in',
     matches: (c) => /has\s+recibido\s+una\s+transferencia/i.test(c.text),
     extract(c) {
