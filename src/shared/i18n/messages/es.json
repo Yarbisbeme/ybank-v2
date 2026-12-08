@@ -838,6 +838,7 @@
       "secondary_card_not_found": "Tarjeta secundaria no encontrada",
       "card_not_found": "Tarjeta no encontrada",
       "card_cutoff_missing": "La tarjeta no tiene día de corte",
+      "inbound_email_raw_gone": "Este correo ya no se puede volver a leer: anótalo a mano.",
       "requeue_not_allowed": "Los correos registrados o descartados no se reprocesan",
       "invalid_resolution": "Resolución no válida",
       "email_already_resolved": "Este correo ya fue resuelto o no existe",
