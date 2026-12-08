@@ -1,16 +1,31 @@
+import type { GettingStartedStep } from '@/lib/getting-started';
+
 /** Each id has its title and description in the catalog (tour.steps.<id>). */
 export type TourStepId =
   | 'home-balance'
-  | 'new-move'
-  | 'accounts-stage'
-  | 'transactions-ledger'
-  | 'settings-studio'
-  | 'bank-emails';
+  | 'home-cards'
+  | 'getting-started'
+  | 'focus-accounts'
+  | 'focus-import-accounts'
+  | 'focus-emails'
+  | 'focus-statement'
+  | 'focus-move'
+  | 'focus-style';
+
+export type FocusId = GettingStartedStep | 'import-accounts';
 
 export interface TourStepDefinition {
   id: TourStepId;
-  route: '/dashboard' | '/accounts' | '/transactions' | '/settings';
+  /** Where the target lives (a query opens a settings tab); null = the screen the person is on. */
+  route: string | null;
   target: string;
+  /** A focus may offer a second way, as a link (adding accounts → importing them with Excel). */
+  secondary?: 'import-accounts';
+}
+
+/** The path of a route, without its query (`/settings?tab=emails` → `/settings`). */
+export function routePath(route: string): string {
+  return route.split('?')[0];
 }
 
 export interface TourRect {
@@ -28,41 +43,36 @@ export interface TourPlacement {
 }
 
 export const START_APP_TOUR_EVENT = 'ybank:start-tour';
+export const START_FOCUS_EVENT = 'ybank:start-focus';
 
+/**
+ * Three stops, all on Inicio (owner approved 2026-12-08): the total, the cards, and the
+ * "Primeros pasos" list, which then teaches by doing instead of by reading.
+ */
 export const APP_TOUR_STEPS: TourStepDefinition[] = [
-  {
-    id: 'home-balance',
-    route: '/dashboard',
-    target: '[data-tour="hero-balance"]',
-  },
-  {
-    id: 'new-move',
-    route: '/dashboard',
-    target: '[data-tour="new-transaction"]',
-  },
-  {
-    id: 'accounts-stage',
-    route: '/accounts',
-    target: '[data-tour="accounts-stage"]',
-  },
-  {
-    id: 'transactions-ledger',
-    route: '/transactions',
-    target: '[data-tour="transactions-ledger"]',
-  },
-  {
-    id: 'settings-studio',
-    route: '/settings',
-    target: '[data-tour="settings-hero"]',
-  },
-  {
-    // YBank's most useful feature lives in the 4th settings tab: point at it, without opening it
-    // (owner-approved 2026-12-02). Tabs ids are `${idPrefix}-${value}` (PreferencesSection: "settings").
-    id: 'bank-emails',
-    route: '/settings',
-    target: '#settings-emails',
-  },
+  { id: 'home-balance', route: '/dashboard', target: '[data-tour="hero-balance"]' },
+  { id: 'home-cards', route: '/dashboard', target: '[data-tour="accounts-stage"]' },
+  { id: 'getting-started', route: '/dashboard', target: '[data-tour="getting-started"]' },
 ];
+
+/** "Muéstrame": a first step takes the person to the exact control, with one focus card. */
+export const FOCUS_STEPS: Record<FocusId, TourStepDefinition> = {
+  accounts: {
+    id: 'focus-accounts',
+    route: '/accounts',
+    target: '[data-testid="accounts-new"]',
+    secondary: 'import-accounts',
+  },
+  'import-accounts': {
+    id: 'focus-import-accounts',
+    route: '/settings?tab=import',
+    target: '[data-tour="import-accounts-template"]',
+  },
+  emails: { id: 'focus-emails', route: '/settings?tab=emails', target: '[data-tour="bank-email-address"]' },
+  statement: { id: 'focus-statement', route: '/accounts', target: '[data-testid="accounts-import-statement"]' },
+  move: { id: 'focus-move', route: null, target: '[data-tour="new-transaction"]' },
+  style: { id: 'focus-style', route: '/accounts', target: '[data-tour="accounts-stage"]' },
+};
 
 const VIEWPORT_MARGIN_PX = 16;
 const TARGET_GAP_PX = 14;
@@ -178,9 +188,16 @@ export function computeTourCardPlacement(
   };
 }
 
-/** Triggers the interactive multi-screen tour from anywhere in the shell. */
+/** Triggers the interactive tour from anywhere in the shell. */
 export function startAppTour(): void {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(START_APP_TOUR_EVENT));
+  }
+}
+
+/** Takes the person to a first step's control and puts the focus on it ("Muéstrame"). */
+export function startFocus(id: FocusId): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent<FocusId>(START_FOCUS_EVENT, { detail: id }));
   }
 }

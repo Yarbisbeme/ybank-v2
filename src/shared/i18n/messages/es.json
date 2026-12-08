@@ -187,29 +187,46 @@
     "start": "Empezar",
     "steps": {
       "home-balance": {
-        "title": "Tu pulso en Inicio",
-        "description": "Aquí ves tu patrimonio total unificado en tu moneda principal, aunque tengas cuentas en DOP y USD."
+        "title": "Tu cifra",
+        "description": "Todo lo que tienes, sumado en tu moneda principal, aunque tengas cuentas en DOP y USD."
       },
-      "new-move": {
-        "title": "Registra tu primer movimiento",
-        "description": "Todo empieza aquí: anota ingresos, gastos o traspasos en segundos y tus saldos se actualizan solos."
+      "home-cards": {
+        "title": "Tus tarjetas",
+        "description": "Desliza entre ellas: lo que ves abajo sigue a la tarjeta que tienes al frente."
       },
-      "accounts-stage": {
-        "title": "Tus tarjetas y cuentas",
-        "description": "Desliza entre tarjetas, tócala para editarla o agrega nuevas. En el móvil, mantén presionada una tarjeta para inspeccionarla."
+      "getting-started": {
+        "title": "Tus primeros pasos",
+        "description": "Cinco cosas que hacen que YBank se llene solo. Se marcan cuando las haces; toca una y te llevo."
       },
-      "transactions-ledger": {
-        "title": "Historial y suma rápida",
-        "description": "Busca por comercio, filtra por categoría o fechas, y toca el icono de varios movimientos para sumarlos sin calculadora."
+      "focus-accounts": {
+        "title": "Agrega tus cuentas y tarjetas",
+        "description": "Toca + para crear una. Elige el banco y el tipo, y listo."
       },
-      "settings-studio": {
-        "title": "Hazlo tuyo",
-        "description": "Elige tu tarjeta favorita para darle color a tu espacio, cambia entre tema claro u oscuro y fija tu meta mensual."
+      "focus-import-accounts": {
+        "title": "Importa varias cuentas a la vez",
+        "description": "Descarga la plantilla, llénala con tus cuentas y súbela aquí mismo."
       },
-      "bank-emails": {
-        "title": "Que tus movimientos se anoten solos",
-        "description": "Si tu banco te avisa por correo, reenvíalos a tu dirección de YBank y tus movimientos se anotan solos. Se configura una vez, aquí en Correos del banco."
+      "focus-emails": {
+        "title": "Tu dirección de YBank",
+        "description": "Copia esta dirección y reenvía a ella los correos de tu banco. Se hace una vez."
+      },
+      "focus-statement": {
+        "title": "Importa tu estado de cuenta",
+        "description": "Sube el PDF de tu banco y sus movimientos se anotan en esta tarjeta."
+      },
+      "focus-move": {
+        "title": "Registra un movimiento",
+        "description": "Un gasto en efectivo o un ingreso, en segundos. Tus saldos se actualizan solos."
+      },
+      "focus-style": {
+        "title": "Hazla tuya",
+        "description": "Toca una tarjeta para editarla y en Base, Color, Forma y Acabado dale tu estilo."
       }
+    },
+    "close": "Cerrar",
+    "gotIt": "Entendido",
+    "secondary": {
+      "import-accounts": "¿Tienes varias? Impórtalas con un Excel"
     }
   },
   "actions": {
@@ -1491,6 +1508,42 @@
       "unreadableFile": "No pudimos abrir ese archivo. Comprueba que no esté dañado ni protegido con clave.",
       "emptyFile": "La hoja está vacía o no contiene filas con datos.",
       "accountNotFound": "No encontramos esa cuenta activa en YBank. Elige la cuenta arriba para comparar."
+    }
+  },
+  "gettingStarted": {
+    "title": "Primeros pasos",
+    "body": "Lo que hace que YBank se llene solo. Se marcan cuando los haces.",
+    "progress": "{done} de {total}",
+    "hide": "Ocultar",
+    "hiddenToast": "Ocultaste los primeros pasos",
+    "undo": "Deshacer",
+    "start": "Empezar",
+    "showMe": "Muéstrame",
+    "done": "Hecho",
+    "doneBadge": "Listo",
+    "allDone": "YBank ya se llena solo. Si quieres repasar, la guía está en Ajustes › Perfil.",
+    "close": "Cerrar",
+    "steps": {
+      "accounts": {
+        "title": "Agrega tus cuentas y tarjetas",
+        "body": "Una por una, o varias a la vez con un Excel."
+      },
+      "emails": {
+        "title": "Que tus movimientos se anoten solos",
+        "body": "Reenvía los correos de tu banco a tu dirección de YBank. Se hace una vez."
+      },
+      "statement": {
+        "title": "Trae tu historial",
+        "body": "Importa el estado de cuenta en PDF y se anotan sus movimientos."
+      },
+      "move": {
+        "title": "Registra un movimiento",
+        "body": "Un gasto en efectivo o un ingreso, en segundos."
+      },
+      "style": {
+        "title": "Hazla tuya",
+        "body": "Elige el color y el acabado de tu tarjeta."
+      }
     }
   }
 }

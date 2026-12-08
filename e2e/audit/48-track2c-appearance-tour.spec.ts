@@ -92,9 +92,9 @@ test.describe.serial('Track 2C: Apariencia y Tour guiado', () => {
     await page.getByRole('tab', { name: 'Perfil' }).click()
     await page.getByRole('button', { name: 'Ver guía rápida' }).click()
 
-    const dialog = page.getByRole('dialog', { name: 'Tu pulso en Inicio' })
+    const dialog = page.getByRole('dialog', { name: 'Tu cifra' })
     await expect(dialog).toBeVisible()
-    await expect(dialog.getByText('Paso 1 de 6')).toBeVisible()
+    await expect(dialog.getByText('Paso 1 de 3')).toBeVisible()
     await expect(dialog.locator('svg.y2-ymark')).toBeVisible()
 
     // Focused spotlight frame is solid border-2 border-action without ring/halo or backdrop-blur.
@@ -185,7 +185,7 @@ test.describe.serial('Track 2C: Apariencia y Tour guiado', () => {
     // Mobile 390 px capture of the tour.
     await page.setViewportSize({ width: 390, height: 844 })
     await page.evaluate(() => window.dispatchEvent(new CustomEvent('ybank:start-tour')))
-    await expect(page.getByRole('dialog', { name: 'Tu pulso en Inicio' })).toBeVisible()
+    await expect(page.getByRole('dialog', { name: 'Tu cifra' })).toBeVisible()
     await snap(page, '112-tour-mobile', errors)
     await page.keyboard.press('Escape')
 
@@ -195,7 +195,7 @@ test.describe.serial('Track 2C: Apariencia y Tour guiado', () => {
     await page.reload()
     await expect(page.locator('html')).toHaveClass(/\bdark\b/)
     await page.evaluate(() => window.dispatchEvent(new CustomEvent('ybank:start-tour')))
-    await expect(page.getByRole('dialog', { name: 'Tu pulso en Inicio' })).toBeVisible()
+    await expect(page.getByRole('dialog', { name: 'Tu cifra' })).toBeVisible()
     await snap(page, '111-tour-desktop-dark', errors)
     await page.keyboard.press('Escape')
 

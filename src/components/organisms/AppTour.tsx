@@ -6,15 +6,21 @@ import { usePathname, useRouter } from 'next/navigation';
 import { ArrowLeft, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useProfile, useUpdateProfile } from '@/hooks/useCatalogs';
+import { unhideGettingStarted } from '@/hooks/useGettingStarted';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useCardContinuityStore } from '@/store/useCardContinuityStore';
 import { Button, YMark } from '@/components/atoms';
 import {
   APP_TOUR_STEPS,
+  FOCUS_STEPS,
   START_APP_TOUR_EVENT,
+  START_FOCUS_EVENT,
   computeTourCardPlacement,
   padTourTargetRect,
+  routePath,
+  type FocusId,
   type TourRect,
+  type TourStepDefinition,
 } from './app-tour';
 
 interface TourProfileShape {
@@ -37,7 +43,18 @@ function findVisibleTarget(selector: string): HTMLElement | null {
   return null;
 }
 
-/** Interactive 6-step multi-screen spotlight tour persisted via profiles.tour_completed. */
+/** A run the person started: the tour again (from Ajustes), or one focus ("Muéstrame"). */
+interface ManualRun {
+  steps: TourStepDefinition[];
+  index: number;
+  focus: boolean;
+}
+
+/**
+ * Spotlight guide. The tour: three stops on Inicio, persisted via profiles.tour_completed. A focus:
+ * one card on the exact control of a first step, possibly on another screen, with an optional
+ * second way as a link (adding accounts → import them with Excel).
+ */
 export function AppTour() {
   const t = useTranslations('tour');
   const pathname = usePathname();
@@ -49,7 +66,7 @@ export function AppTour() {
   const { mutate: updateProfile } = useUpdateProfile();
   const profile = rawProfile as TourProfileShape | undefined;
 
-  const [manualStep, setManualStep] = useState<number | null>(null);
+  const [manual, setManual] = useState<ManualRun | null>(null);
   const [autoStep, setAutoStep] = useState(0);
   const [dismissedInSession, setDismissedInSession] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
@@ -63,71 +80,88 @@ export function AppTour() {
   const wasOpenRef = useRef(false);
 
   const isAutoActive =
-    manualStep === null &&
+    manual === null &&
     !dismissedInSession &&
     profile?.onboarding_completed === true &&
     profile?.tour_completed === false;
 
-  const isOpen = manualStep !== null || isAutoActive;
+  const isOpen = manual !== null || isAutoActive;
   const overlayVisible = isOpen && isVisible;
-  const stepIndex = manualStep !== null ? manualStep : autoStep;
-  const step = APP_TOUR_STEPS[stepIndex] ?? APP_TOUR_STEPS[0];
-  const isLast = stepIndex === APP_TOUR_STEPS.length - 1;
+  const steps = manual?.steps ?? APP_TOUR_STEPS;
+  const isFocus = manual?.focus === true;
+  const stepIndex = manual !== null ? manual.index : autoStep;
+  const step = steps[stepIndex] ?? steps[0];
+  const isLast = stepIndex === steps.length - 1;
+  const stepPath = step.route ? routePath(step.route) : pathname;
 
   const finishTour = useCallback(
-    (returnHome: boolean) => {
+    () => {
       setIsVisible(false);
       setIsRouteSettling(false);
       setDismissedInSession(true);
-      setManualStep(null);
+      setManual(null);
       setAutoStep(0);
       setTargetRect(null);
       if (profile?.tour_completed === false) {
         updateProfile({ tour_completed: true });
       }
-      if (returnHome && pathname === '/settings') {
-        router.push('/dashboard');
-      }
     },
-    [pathname, profile?.tour_completed, router, updateProfile],
+    [profile?.tour_completed, updateProfile],
+  );
+
+  /** Goes to a step's screen (a query opens a settings tab) before measuring its target. */
+  const visit = useCallback(
+    (target: TourStepDefinition) => {
+      if (!target.route) return;
+      if (routePath(target.route) === pathname && !target.route.includes('?')) return;
+      useCardContinuityStore.getState().clearOpening();
+      useCardContinuityStore.getState().setFocused(null);
+      setIsRouteSettling(true);
+      router.push(target.route);
+    },
+    [pathname, router],
+  );
+
+  const openFocus = useCallback(
+    (id: FocusId) => {
+      const target = FOCUS_STEPS[id];
+      visit(target);
+      setTargetRect(null);
+      setManual({ steps: [target], index: 0, focus: true });
+    },
+    [visit],
   );
 
   const goToStep = useCallback(
     (nextIndex: number) => {
-      if (nextIndex < 0 || nextIndex >= APP_TOUR_STEPS.length) {
+      if (nextIndex < 0 || nextIndex >= steps.length) {
         return;
       }
-      const nextStep = APP_TOUR_STEPS[nextIndex];
-      if (nextStep.route !== pathname) {
-        useCardContinuityStore.getState().clearOpening();
-        useCardContinuityStore.getState().setFocused(null);
-        setIsRouteSettling(true);
-        router.push(nextStep.route);
-      }
-      if (manualStep !== null) {
-        setManualStep(nextIndex);
+      visit(steps[nextIndex]);
+      if (manual !== null) {
+        setManual({ ...manual, index: nextIndex });
       } else {
         setAutoStep(nextIndex);
       }
     },
-    [manualStep, pathname, router],
+    [manual, steps, visit],
   );
 
   useEffect(() => {
     const handleStart = () => {
-      const firstRoute = APP_TOUR_STEPS[0].route;
-      if (pathname !== firstRoute) {
-        useCardContinuityStore.getState().clearOpening();
-        useCardContinuityStore.getState().setFocused(null);
-        setIsRouteSettling(true);
-        router.push(firstRoute);
-      }
-      setManualStep(0);
+      unhideGettingStarted();
+      visit(APP_TOUR_STEPS[0]);
+      setManual({ steps: APP_TOUR_STEPS, index: 0, focus: false });
     };
+    const handleFocus = (event: Event) => openFocus((event as CustomEvent<FocusId>).detail);
 
     window.addEventListener(START_APP_TOUR_EVENT, handleStart);
-    return () => window.removeEventListener(START_APP_TOUR_EVENT, handleStart);
-  }, [pathname, router]);
+    window.addEventListener(START_FOCUS_EVENT, handleFocus);
+    return () => {
+      window.removeEventListener(START_APP_TOUR_EVENT, handleStart);
+      window.removeEventListener(START_FOCUS_EVENT, handleFocus);
+    };
+  }, [openFocus, visit]);
 
   useEffect(() => {
     if (isOpen && !wasOpenRef.current) {
@@ -186,11 +220,11 @@ export function AppTour() {
         }
       } else if (event.key === 'Escape') {
         event.preventDefault();
-        finishTour(false);
+        finishTour();
       } else if (event.key === 'ArrowRight') {
         event.preventDefault();
         if (isLast) {
-          finishTour(true);
+          finishTour();
         } else {
           goToStep(stepIndex + 1);
         }
@@ -229,7 +263,7 @@ export function AppTour() {
         }
       }
 
-      if (pathname !== step.route) {
+      if (pathname !== stepPath) {
         return;
       }
 
@@ -296,7 +330,7 @@ export function AppTour() {
       window.removeEventListener('scroll', measure, true);
       resizeObserver?.disconnect();
     };
-  }, [isOpen, isRouteSettling, pathname, reduceMotion, step.route, step.target]);
+  }, [isOpen, isRouteSettling, pathname, reduceMotion, stepPath, step.target]);
 
   if (!isOpen) {
     return null;
@@ -390,11 +424,13 @@ export function AppTour() {
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <YMark size={16} tone="action" />
+            {isFocus ? null : (
+            <>
             <span className="label text-ink-2 tabular-nums">
-              {t('step', { step: stepIndex + 1, total: APP_TOUR_STEPS.length })}
+              {t('step', { step: stepIndex + 1, total: steps.length })}
             </span>
             <div className="flex items-center gap-1" aria-hidden="true">
-              {APP_TOUR_STEPS.map((item, idx) => (
+              {steps.map((item, idx) => (
                 <span
                   key={item.id}
                   className={cn(
@@ -408,20 +444,32 @@ export function AppTour() {
                 />
               ))}
             </div>
+            </>
+            )}
           </div>
 
           <button
             type="button"
-            onClick={() => finishTour(false)}
+            onClick={() => finishTour()}
             className="label text-ink-2 hover:text-ink transition-colors cursor-pointer rounded-chip px-1 py-0.5 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
           >
-            {t('skip')}
+            {isFocus ? t('close') : t('skip')}
           </button>
         </div>
 
         <div>
           <h2 className="title-s text-ink">{t(`steps.${step.id}.title`)}</h2>
           <p className="small text-ink-2 mt-1">{t(`steps.${step.id}.description`)}</p>
+          {step.secondary ? (
+            <button
+              type="button"
+              data-testid="tour-secondary"
+              onClick={() => openFocus(step.secondary!)}
+              className="small mt-2 text-ink-2 underline underline-offset-2 decoration-line-strong hover:text-ink transition-colors cursor-pointer rounded-chip text-left focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+            >
+              {t(`secondary.${step.secondary}`)}
+            </button>
+          ) : null}
         </div>
 
         <div className="flex items-center justify-between gap-2 pt-1">
@@ -441,17 +489,17 @@ export function AppTour() {
           <Button
             variant="primary"
             size="sm"
-            leftIcon={isLast ? <CheckCircle2 size={14} strokeWidth={2} /> : undefined}
+            leftIcon={isLast && !isFocus ? <CheckCircle2 size={14} strokeWidth={2} /> : undefined}
             rightIcon={isLast ? undefined : <ArrowRight size={14} strokeWidth={2} />}
             onClick={() => {
               if (isLast) {
-                finishTour(true);
+                finishTour();
               } else {
                 goToStep(stepIndex + 1);
               }
             }}
           >
-            {isLast ? t('start') : t('next')}
+            {isFocus ? t('gotIt') : isLast ? t('start') : t('next')}
           </Button>
         </div>
       </div>
