@@ -11,6 +11,8 @@ const buttonVariants = cva(
         primary: 'bg-action text-action-ink hover:bg-action-press',
         secondary: 'bg-surface text-ink border border-line-strong hover:bg-surface-sunk',
         ghost: 'bg-transparent text-ink-2 hover:bg-surface-sunk hover:text-ink',
+        // Filled with ink: an urgent action that must not compete with the one blue action.
+        strong: 'bg-ink text-canvas hover:opacity-90',
         danger: 'bg-debit text-debit-ink hover:opacity-90',
       },
       size: {

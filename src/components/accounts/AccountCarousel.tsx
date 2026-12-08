@@ -4,7 +4,8 @@ import { useEffect, useEffectEvent, useMemo, useState, useSyncExternalStore } fr
 import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from '@teispace/next-themes';
 import { useTranslations } from 'next-intl';
-import { CreditCard, FileSpreadsheet, Plus } from 'lucide-react';
+import { CreditCard, FileDown, Plus } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import type { Account } from '@/types';
 import {
   useAccounts,
@@ -16,7 +17,7 @@ import { visibleCards } from '@/lib/credit-card';
 import { useMediaQuery, LG_UP, MD_UP } from '@/hooks/useMediaQuery';
 import { useModalStore } from '@/store/useModalStore';
 import { useCardContinuityStore } from '@/store/useCardContinuityStore';
-import { Button, Skeleton, formatMoney } from '@/components/atoms';
+import { Button, IconButton, Skeleton, formatMoney } from '@/components/atoms';
 import { EmptyState } from '@/components/molecules';
 import {
   CardStack,
@@ -67,6 +68,36 @@ export interface AccountCarouselProps {
 }
 
 /** Tinted wash accounts showcase matching YBank 2.0 desktop rail and mobile/stack CardStack. */
+/**
+ * A stage action as an icon (saves room over the stack). Its name is its aria-label, and the
+ * same text shows as a tooltip on hover or keyboard focus.
+ */
+function StageIconAction({
+  label,
+  testId,
+  onClick,
+  children,
+}: {
+  label: string;
+  testId: string;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <span className="group relative inline-flex">
+      <IconButton variant="surface" size="sm" aria-label={label} data-testid={testId} onClick={onClick}>
+        {children}
+      </IconButton>
+      <span
+        aria-hidden
+        className="pointer-events-none absolute right-0 top-[calc(100%+6px)] z-20 hidden whitespace-nowrap rounded-chip bg-ink px-2 py-1 small text-canvas group-hover:block group-focus-within:block"
+      >
+        {label}
+      </span>
+    </span>
+  );
+}
+
 export default function AccountCarousel({
   activeAccountId,
   onActiveAccountChange,
@@ -380,25 +411,6 @@ export default function AccountCarousel({
         style={{ backgroundColor: hexToWash(activeColor ?? '', getCardWashAlpha(isDark)) }}
         className="-mx-5 md:-mx-6 lg:mx-0 overflow-hidden rounded-none lg:rounded-panel px-5 pt-7 pb-5 md:px-6 md:py-5 flex flex-col gap-3 md:gap-4 transition-colors duration-250"
       >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="title text-ink">{title ?? t('yourCards')}</h2>
-
-        <div className="flex items-center gap-2">
-          {activeAccount ? (
-            <Button
-              size="sm"
-              variant="secondary"
-              leftIcon={<FileSpreadsheet size={15} strokeWidth={2} />}
-              onClick={() => router.push(`/accounts/import?accountId=${activeAccount.id}`)}
-            >
-              {t('importStatement')}
-            </Button>
-          ) : null}
-
-          {addButton}
-        </div>
-      </div>
-
       <div
         className={
           sideContent
@@ -406,8 +418,32 @@ export default function AccountCarousel({
             : 'w-full'
         }
       >
-        <div className={sideContent ? 'lg:col-span-7' : 'w-full'}>
-          <div className="-mx-5 md:mx-0">
+        {/* Title and actions sit over the stack, so the panel beside it starts at the top. */}
+        <div className={cn('flex flex-col gap-3 md:gap-4 lg:gap-5', sideContent ? 'lg:col-span-7' : 'w-full')}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="title text-ink">{title ?? t('yourCards')}</h2>
+
+            <div className="flex items-center gap-2">
+              {activeAccount ? (
+                <StageIconAction
+                  label={t('importStatementLong')}
+                  testId="accounts-import-statement"
+                  onClick={() => router.push(`/accounts/import?accountId=${activeAccount.id}`)}
+                >
+                  <FileDown size={16} strokeWidth={2} aria-hidden />
+                </StageIconAction>
+              ) : null}
+              <StageIconAction
+                label={t('newCard')}
+                testId="accounts-new"
+                onClick={() => openModal('account')}
+              >
+                <Plus size={16} strokeWidth={2} aria-hidden />
+              </StageIconAction>
+            </div>
+          </div>
+
+          <div className="-mx-5 md:mx-0 lg:flex-1">
             <CardStack
               {...sharedStackProps}
               cardWidth={isDesktop ? 310 : 290}
