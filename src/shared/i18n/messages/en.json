@@ -187,29 +187,46 @@
     "start": "Let's go",
     "steps": {
       "home-balance": {
-        "title": "Your pulse on Home",
-        "description": "Here you see your total net worth in your main currency, even with accounts in DOP and USD."
+        "title": "Your number",
+        "description": "Everything you have, added up in your main currency, even with accounts in DOP and USD."
       },
-      "new-move": {
-        "title": "Add your first transaction",
-        "description": "Everything starts here: record income, expenses or transfers in seconds and your balances update themselves."
+      "home-cards": {
+        "title": "Your cards",
+        "description": "Swipe between them: what you see below follows the card in front."
       },
-      "accounts-stage": {
-        "title": "Your cards and accounts",
-        "description": "Swipe between cards, tap one to edit it or add new ones. On a phone, press and hold a card to inspect it."
+      "getting-started": {
+        "title": "Your first steps",
+        "description": "Five things that make YBank fill itself. They tick off when you do them; tap one and I take you there."
       },
-      "transactions-ledger": {
-        "title": "History and quick sums",
-        "description": "Search by merchant, filter by category or dates, and tap the multi-select icon to add transactions up without a calculator."
+      "focus-accounts": {
+        "title": "Add your accounts and cards",
+        "description": "Tap + to create one. Pick the bank and the type, and you are set."
       },
-      "settings-studio": {
+      "focus-import-accounts": {
+        "title": "Import several accounts at once",
+        "description": "Download the template, fill it with your accounts and upload it right here."
+      },
+      "focus-emails": {
+        "title": "Your YBank address",
+        "description": "Copy this address and forward your bank emails to it. You do it once."
+      },
+      "focus-statement": {
+        "title": "Import your statement",
+        "description": "Upload your bank PDF and its movements are recorded on this card."
+      },
+      "focus-move": {
+        "title": "Record a movement",
+        "description": "A cash expense or an income, in seconds. Your balances update themselves."
+      },
+      "focus-style": {
         "title": "Make it yours",
-        "description": "Pick your favorite card to color your space, switch between light and dark, and set your monthly goal."
-      },
-      "bank-emails": {
-        "title": "Let your transactions record themselves",
-        "description": "If your bank emails you about them, forward those emails to your YBank address and your transactions record themselves. You set it up once, here in Bank emails."
+        "description": "Tap a card to edit it and give it your style in Base, Color, Shape and Finish."
       }
+    },
+    "close": "Close",
+    "gotIt": "Got it",
+    "secondary": {
+      "import-accounts": "Have several? Import them with Excel"
     }
   },
   "actions": {
@@ -1476,6 +1493,42 @@
       "unreadableFile": "We couldn't open that file. Make sure it isn't corrupted or password-protected.",
       "emptyFile": "The sheet is empty or has no data rows.",
       "accountNotFound": "We couldn't find that active account in YBank. Choose the account above to compare."
+    }
+  },
+  "gettingStarted": {
+    "title": "First steps",
+    "body": "What makes YBank fill itself. They tick off when you do them.",
+    "progress": "{done} of {total}",
+    "hide": "Hide",
+    "hiddenToast": "You hid the first steps",
+    "undo": "Undo",
+    "start": "Start",
+    "showMe": "Show me",
+    "done": "Done",
+    "doneBadge": "Done",
+    "allDone": "YBank now fills itself. To review, the guide is in Settings › Profile.",
+    "close": "Close",
+    "steps": {
+      "accounts": {
+        "title": "Add your accounts and cards",
+        "body": "One by one, or several at once with Excel."
+      },
+      "emails": {
+        "title": "Let your movements record themselves",
+        "body": "Forward your bank emails to your YBank address. You do it once."
+      },
+      "statement": {
+        "title": "Bring your history",
+        "body": "Import your PDF statement and its movements are recorded."
+      },
+      "move": {
+        "title": "Record a movement",
+        "body": "A cash expense or an income, in seconds."
+      },
+      "style": {
+        "title": "Make it yours",
+        "body": "Pick your card color and finish."
+      }
     }
   }
 }
