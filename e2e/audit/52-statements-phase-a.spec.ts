@@ -167,11 +167,12 @@ test.describe.serial('Estados de cuenta Fase A (navegador Excel/CSV y revisión)
     await expect(page.getByRole('main')).not.toContainText(/\bCuadra\b/)
     expect(await page.locator('[data-changed]').count()).toBe(0)
 
-    await expect(page.getByText('En YBank pero no en este archivo (1)')).toBeVisible()
+    await expect(page.getByTestId('statement-extra-section')).toBeVisible()
+    await page.getByTestId('statement-extra-section').getByRole('button').click()
     await expect(page.getByText('Pago parqueo efectivo QA')).toBeVisible()
 
-    // Expand Ya registrados -> verify DGII matched_tax has NO checkbox
-    await page.getByRole('button', { name: /Ya registrados en YBank/i }).click()
+    // Expand Ya en YBank -> verify DGII matched_tax has NO checkbox
+    await page.getByTestId('statement-matched-section').getByRole('button').click()
     await expect(page.getByText('Impuesto DGII incluido en transferencia')).toBeVisible()
     await expect(page.locator('main input[type="checkbox"]')).toHaveCount(2)
     await snap(page, '126-statements-review-desktop-light', errors)
@@ -181,7 +182,7 @@ test.describe.serial('Estados de cuenta Fase A (navegador Excel/CSV y revisión)
       name: /REEMBOLSO VIATICOS OFICINA/i,
     })
     await secondCheckbox.uncheck()
-    await expect(page.getByRole('button', { name: 'Agregar 1 movimiento' })).toBeVisible()
+    await expect(page.getByTestId('statement-apply-btn')).toHaveText('Agregar 1 movimiento')
 
     await page
       .getByRole('button', { name: /Editar SUPERMERCADO NACIONAL LOPEZ DE VEGA/i })
@@ -199,7 +200,7 @@ test.describe.serial('Estados de cuenta Fase A (navegador Excel/CSV y revisión)
       await route.continue()
     })
 
-    await page.getByRole('button', { name: 'Agregar 1 movimiento' }).click()
+    await page.getByTestId('statement-apply-btn').click()
     await expect(page.getByRole('main').getByRole('alert')).toBeVisible()
     // The request aborted above logs one "Failed to load resource" in the console: that one is expected.
     const aborted = errors.findIndex((e) => e.includes('net::ERR_FAILED'))
@@ -210,7 +211,7 @@ test.describe.serial('Estados de cuenta Fase A (navegador Excel/CSV y revisión)
     ).toContainText('Alimentación')
 
     // Retry succeeds cleanly and verifies Postgres state
-    await page.getByRole('button', { name: 'Agregar 1 movimiento' }).click()
+    await page.getByTestId('statement-apply-btn').click()
     await expect(
       page.getByText(new RegExp(`Se agregó 1 movimiento a ${IMPORT_ACCOUNT}`)),
     ).toBeVisible()

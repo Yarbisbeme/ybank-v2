@@ -85,13 +85,6 @@ export function StatementAccountHeader({
             style={{ ...bgStyle, color: inkHex }}
             className="relative flex h-12 w-20 sm:h-14 sm:w-22 shrink-0 flex-col justify-between overflow-hidden rounded-tile px-2 py-1.5 shadow-card-flat"
           >
-            <svg
-              viewBox="0 0 86 54"
-              className="pointer-events-none absolute inset-0 h-full w-full opacity-20"
-            >
-              <circle cx="82" cy="56" r="28" fill="none" stroke="currentColor" strokeWidth="1.5" />
-              <circle cx="82" cy="56" r="42" fill="none" stroke="currentColor" strokeWidth="1.5" />
-            </svg>
             <span className="relative truncate nav font-semibold tracking-tight opacity-90">
               {bankLabel}
             </span>
