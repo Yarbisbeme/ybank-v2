@@ -382,6 +382,57 @@ export type Database = {
         }
         Relationships: []
       }
+      merchant_catalog: {
+        Row: {
+          category_key: string
+          label: string | null
+          pattern: string
+        }
+        Insert: {
+          category_key: string
+          label?: string | null
+          pattern: string
+        }
+        Update: {
+          category_key?: string
+          label?: string | null
+          pattern?: string
+        }
+        Relationships: []
+      }
+      merchant_rules: {
+        Row: {
+          category_id: string | null
+          label: string | null
+          last_applied_count: number
+          match_key: string
+          tag_ids: string[]
+          tx_type: Database["public"]["Enums"]["transaction_type"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          category_id?: string | null
+          label?: string | null
+          last_applied_count?: number
+          match_key: string
+          tag_ids?: string[]
+          tx_type: Database["public"]["Enums"]["transaction_type"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          category_id?: string | null
+          label?: string | null
+          last_applied_count?: number
+          match_key?: string
+          tag_ids?: string[]
+          tx_type?: Database["public"]["Enums"]["transaction_type"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -518,16 +569,19 @@ export type Database = {
       }
       tags: {
         Row: {
+          auto_key: string | null
           id: string
           name: string
           user_id: string
         }
         Insert: {
+          auto_key?: string | null
           id?: string
           name: string
           user_id: string
         }
         Update: {
+          auto_key?: string | null
           id?: string
           name?: string
           user_id?: string

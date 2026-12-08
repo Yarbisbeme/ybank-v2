@@ -51,7 +51,7 @@ BEGIN
   PERFORM pg_temp.eq(pg_temp.balance('4e000000-0000-0000-0000-000000000001'), 48000::numeric, 'bank account pays exactly the amount (no tax)');
   PERFORM pg_temp.eq(pg_temp.balance(v_cash), 3000::numeric, 'cash account receives it');
   PERFORM pg_temp.eq((SELECT t.transfer_kind || ' ' || t.description FROM public.transactions t JOIN public.inbound_emails e ON e.transaction_id = t.id WHERE e.dedupe_key = 'w1'),
-                     'own_accounts Retiro de cajero · Cajero Demo', 'classified as own transfer');
+                     'own_accounts Retiro en cajero · Cajero Demo', 'classified as own transfer');
 
   -- USD withdrawal with no USD cash account: review.
   PERFORM pg_temp.eq(pg_temp.ingest('w2', '{"eventType":"cash_withdrawal","amount":"20.00","currency":"USD","occurredOn":"2026-11-28","accountLast4":"3333"}'),
