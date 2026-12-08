@@ -1,4 +1,5 @@
 import { rdDateOf } from './rd-date'
+import { sourceAmountForDestination } from './transfer-amount'
 
 /**
  * Review queue for bank emails (doc 06 §3.3). The DB decides what is pending
@@ -270,6 +271,8 @@ export interface ReviewPrefill {
   account_id: string
   transfer_to_account_id: string | null
   description: string
+  /** DOP per USD, only for a transfer between currencies: the form shows it and saves it. */
+  exchange_rate?: number
 }
 
 /**
@@ -279,26 +282,35 @@ export interface ReviewPrefill {
  * as a plain transfer, a dollar payment from pesos went from the card to the savings account:
  * it raised the card's debt and added the payment to the savings (staging, 2026-12-07).
  *
- * The amount is what reached the card, in the card's currency. When the money left an account
- * in the other currency, what left it (at the bank's rate) is not in the email: the amount
- * stays empty for the person to enter, instead of taking dollars for pesos.
+ * The email gives what reached the card, in the card's currency, but the form takes what left
+ * the account. Between currencies the bank's rate is not in the email, so the pesos are
+ * computed at the app's rate and the rate goes with them: the form then reads "Llegan US$ …"
+ * and the person corrects the rate if the bank used another. Without a rate the amount stays
+ * empty: typing the dollars into a peso field recorded US$ 35 as RD$ 35 (staging, 2026-12-07).
  */
 function cardPaymentPrefill(
   event: ReviewEvent,
   accounts: AccountLike[],
   aliases: { account_id: string; last4: string }[],
+  rate: number | null,
 ): ReviewPrefill {
   const card = accountFor(event.accountLast4, event.currency, accounts, aliases)
   const source = accountFor(event.counterpartyLast4, undefined, accounts, aliases)
   const sourceCurrency = accounts.find((a) => a.id === source)?.currency
-  const crossCurrency = Boolean(sourceCurrency && event.currency && sourceCurrency !== event.currency)
-  return {
-    type: 'transfer',
-    amount: crossCurrency ? 0 : Number(event.amount) || 0,
+  const paid = Number(event.amount) || 0
+  const base = {
+    type: 'transfer' as const,
     date: event.occurredOn ?? '',
     account_id: source,
     transfer_to_account_id: card || null,
     description: event.merchant || event.counterpartyName || '',
+  }
+  if (!sourceCurrency || !event.currency || sourceCurrency === event.currency) return { ...base, amount: paid }
+  if (!rate || rate <= 0) return { ...base, amount: 0 }
+  return {
+    ...base,
+    amount: sourceAmountForDestination(paid, rate, sourceCurrency, event.currency),
+    exchange_rate: rate,
   }
 }
 
@@ -306,8 +318,9 @@ export function prefillFromEvent(
   event: ReviewEvent,
   accounts: AccountLike[],
   aliases: { account_id: string; last4: string }[],
+  rate: number | null = null,
 ): ReviewPrefill {
-  if (event.eventType === 'card_payment') return cardPaymentPrefill(event, accounts, aliases)
+  if (event.eventType === 'card_payment') return cardPaymentPrefill(event, accounts, aliases, rate)
   const type = TYPE_BY_EVENT[event.eventType ?? ''] ?? 'expense'
   return {
     type,

@@ -146,14 +146,25 @@ describe('prefillFromEvent', () => {
       ).toEqual({ type: 'transfer', amount: 2500, date: '2026-12-04', account_id: 'savings', transfer_to_account_id: 'card', description: '' })
     })
 
-    it('in dollars from pesos (staging, 2026-12-07): to the dollar side, amount left for the pesos charged', () => {
-      expect(
-        prefillFromEvent(
-          { eventType: 'card_payment', amount: '35.48', currency: 'USD', occurredOn: '2026-12-07', accountLast4: '0802', counterpartyLast4: '9287' },
-          withCard,
-          [],
-        ),
-      ).toEqual({ type: 'transfer', amount: 0, date: '2026-12-07', account_id: 'savings', transfer_to_account_id: 'card-usd', description: '' })
+    const dollarPayment = { eventType: 'card_payment', amount: '35.48', currency: 'USD', occurredOn: '2026-12-07', accountLast4: '0802', counterpartyLast4: '9287' }
+
+    it('in dollars from pesos (staging, 2026-12-07): the pesos that leave at the app rate, never the dollars as pesos', () => {
+      expect(prefillFromEvent(dollarPayment, withCard, [], 62.9)).toEqual({
+        type: 'transfer',
+        amount: 2231.69,
+        exchange_rate: 62.9,
+        date: '2026-12-07',
+        account_id: 'savings',
+        transfer_to_account_id: 'card-usd',
+        description: '',
+      })
+    })
+
+    it('in dollars from pesos with no rate known: the amount is left for the person', () => {
+      const prefill = prefillFromEvent(dollarPayment, withCard, [])
+      expect(prefill.amount).toBe(0)
+      expect(prefill.exchange_rate).toBeUndefined()
+      expect(prefill.transfer_to_account_id).toBe('card-usd')
     })
 
     it('never the card as the source, even when the account is unknown', () => {
