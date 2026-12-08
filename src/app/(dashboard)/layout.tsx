@@ -118,6 +118,7 @@ export default async function DashboardLayout({
   return (
     <DashboardProviders
       initialData={initialData}
+      userId={user?.id ?? null}
       primaryAccountId={profile.primary_account_id}
       currencyPreference={profile.currency_preference ?? null}
       institutionId={null}
