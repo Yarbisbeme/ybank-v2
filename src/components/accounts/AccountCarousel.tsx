@@ -1,6 +1,13 @@
 'use client';
 
-import { useEffect, useEffectEvent, useMemo, useState, useSyncExternalStore } from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from '@teispace/next-themes';
 import { useTranslations } from 'next-intl';
@@ -161,11 +168,16 @@ export default function AccountCarousel({
     createCarouselSelection(activeAccountId, returningAccountId),
   );
 
-  // Adjusting state during render (not in an effect) so a URL change made
-  // outside the carousel is reflected without painting the stale card first.
-  if ((activeAccountId ?? null) !== selection.syncedPropId) {
-    setSelection(syncCarouselSelectionFromProp(selection, activeAccountId));
-  }
+  // Reconciled with the URL once it is committed, never during render. The URL
+  // arrives through a router transition: a render-phase update made while
+  // rendering it leaked into the next swipe's urgent render, which still saw the
+  // old URL and took it for an outside navigation, pulling the stack back to a
+  // card already left. A layout effect still runs before paint, so an outside
+  // navigation never shows the stale card.
+  useLayoutEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- syncing from the router's committed URL, see above
+    setSelection((prev) => syncCarouselSelectionFromProp(prev, activeAccountId));
+  }, [activeAccountId]);
 
   // The account just created comes to the front and fills with its colour. Only while this
   // carousel is on screen: one created before it was mounted is shown like any other.
