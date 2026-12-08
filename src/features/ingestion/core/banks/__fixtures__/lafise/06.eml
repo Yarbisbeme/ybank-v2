@@ -1,0 +1,21 @@
+From: <bancanet@notificaciones.lafise.com>
+To: Cliente Demo <cliente@example.com>
+Subject: =?UTF-8?B?QmllbnZlbmlkbyBCYW5jYU5ldA==?=
+Date: 8 Dec 2026 15:35:10 -0400
+Message-ID: <anon-lafise-login-06@example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="ybank-anon-fix"
+
+--ybank-anon-fix
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: base64
+
+PHRhYmxlIHdpZHRoPSI2MDAiPjx0Ym9keT48dHI+PHRkPjxwPnd3dy5sYWZpc2UuY29tPC9wPjxo
+Mj4maWV4Y2w7QmllbnZlbmlkbyBhIEJhbmNhbmV0ITwvaDI+PHA+RXN0aW1hZG8gQ2xpZW50ZSw8
+L3A+PHA+U2UgaGEgaW5pY2lhZG8gdW5hIG51ZXZhIHNlc2kmb2FjdXRlO24gZW4gQmFuY2FuZXQg
+YSB0cmF2JmVhY3V0ZTtzIGRlIE1vYmlsZUFwcGxpY2F0aW9ucyBjb24gc3UgY2xpZW50ZSBkZSBC
+YW5jbyBMQUZJU0UgYSBub21icmUgZGVsIHVzdWFyaW8gQ0xJRU5URSBERU1PLCBlbCBkJmlhY3V0
+ZTthIDEyLzA4LzIwMjYgYSBsYXMgMTM6MzUgUE0uPC9wPjxwPlNpIHVzdGVkIG5vIGluaWNpJm9h
+Y3V0ZTsgZXN0YSBzZXNpJm9hY3V0ZTtuLCBwb3IgZmF2b3IgcCZvYWN1dGU7bmdhc2UgZW4gY29u
+dGFjdG8gY29uIG5vc290cm9zLjwvcD48L3RkPjwvdHI+PC90Ym9keT48L3RhYmxlPg==
+--ybank-anon-fix--

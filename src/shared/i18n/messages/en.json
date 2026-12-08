@@ -838,6 +838,7 @@
       "secondary_card_not_found": "Secondary card not found",
       "card_not_found": "Card not found",
       "card_cutoff_missing": "The card has no statement day",
+      "inbound_email_raw_gone": "This email can no longer be read again: add it by hand.",
       "requeue_not_allowed": "Recorded or dismissed emails aren't processed again",
       "invalid_resolution": "Invalid resolution",
       "email_already_resolved": "This email was already resolved or doesn't exist",

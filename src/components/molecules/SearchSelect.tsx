@@ -48,6 +48,14 @@ export function SearchSelect({
 
   const wrapperRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+
+  // In a phone's sheet the field often sits near the bottom: bring the open list into view.
+  useEffect(() => {
+    if (isOpen) {
+      listRef.current?.scrollIntoView({ block: 'nearest' });
+    }
+  }, [isOpen]);
 
   const selectedOption = options.find((opt) => opt.id === value);
   const filteredOptions = filterSelectOptions(options, query);
@@ -204,6 +212,12 @@ export function SearchSelect({
           placeholder={isOpen && selectedOption ? selectedOption.label : placeholder}
           value={isOpen ? query : selectedOption?.label ?? ''}
           onFocus={openMenu}
+          // Choosing keeps the field focused: a second press on it must reopen the list.
+          onClick={() => {
+            if (!isOpen) {
+              openMenu();
+            }
+          }}
           onChange={(e) => {
             if (!isOpen) {
               setIsOpen(true);
@@ -251,6 +265,7 @@ export function SearchSelect({
 
       {isOpen ? (
         <ul
+          ref={listRef}
           id={listboxId}
           role="listbox"
           aria-label={ariaLabel ?? placeholder}
@@ -276,8 +291,10 @@ export function SearchSelect({
                       setHighlightedIndex(index);
                     }
                   }}
-                  onPointerDown={(e) => {
-                    e.preventDefault();
+                  // Keep the input focused on a mouse press; choose on click, which a touch
+                  // screen sends only for a tap, so a finger can swipe the list (QA 2026-12-08).
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
                     if (!isDisabled) {
                       selectOption(opt.id);
                     }
