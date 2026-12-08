@@ -1,12 +1,18 @@
 import type { NormalizedStatement } from '../types.ts'
+import { isApapSavings, readApapSavings } from './apap-savings.ts'
+import { isBhdSavings, readBhdSavings } from './bhd-savings.ts'
 import { isLafiseCard, readLafiseCard } from './lafise-card.ts'
 import { isQikCard, readQikCard } from './qik-card.ts'
+import { isScotiabankAccount, readScotiabankAccount } from './scotiabank-account.ts'
 import { groupRows, type PdfTextItem } from './text-rows.ts'
 
 /** One reader per bank and product (docs/propuestas/importar-estados-de-cuenta.md §5.1). */
 const READERS = [
   { bankId: 'lafise', matches: isLafiseCard, read: readLafiseCard },
   { bankId: 'qik', matches: isQikCard, read: readQikCard },
+  { bankId: 'scotiabank', matches: isScotiabankAccount, read: readScotiabankAccount },
+  { bankId: 'apap', matches: isApapSavings, read: readApapSavings },
+  { bankId: 'bhd', matches: isBhdSavings, read: readBhdSavings },
 ] as const
 
 export type PdfStatementResult =

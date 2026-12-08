@@ -92,3 +92,100 @@ export const QIK_CARD: PdfTextItem[] = [
     ...QIK_FOOTER(2, 2),
   ]),
 ]
+
+// Scotiabank checking account: margins carry vertical text (x < 40 and x > 555) and later pages
+// repeat the header. Movements: 5,000.00 + 1,200.00 in, 3,000.00 + 70.00 + 1,500.00 out.
+export const SCOTIABANK_ACCOUNT: PdfTextItem[] = [
+  ...page(1, [
+    [743, [[465, 'Page 1'], [497, 'of'], [510, '2']]],
+    [712, [[165, 'Su CUENTA CORRIENTE Resumen de la cuenta']]],
+    [653, [[13, 'CU'], [465, '20261130'], [562, '7']]],
+    [646, [[65, 'CLIENTE'], [117, 'DEMO']]],
+    [614, [[371, 'Número de cuenta:'], [492, '11122233344']]],
+    [591, [[371, 'Periodo de Estado:'], [461, '31OCT26 a 30NOV26']]],
+    [549, [[49, '11122233344 - CUENTA CORRIENTE - DOP']]],
+    [512, [[49, 'Número de Depósitos'], [260, '2'], [277, 'Cargos por Servicio'], [498, 'RD$ 70.00']]],
+    [496, [[49, 'Depósitos'], [206, 'RD$ 6,200.00'], [277, 'Cargo por Estado de'], [507, 'RD$ 0.00']]],
+    [469, [[49, 'Número de Retiros'], [260, '3'], [277, 'Interés Pagado Total'], [507, 'RD$ 0.00']]],
+    [453, [[49, 'Retiros'], [206, 'RD$ 4,570.00'], [277, 'Tasa de Interés'], [518, '0.00%']]],
+    [40, [[49, '®Marca registrada de The Bank of Nova Scotia']]],
+  ]),
+  ...page(2, [
+    [743, [[465, 'Page 2'], [497, 'of'], [510, '2']]],
+    [692, [[48, 'CLIENTE'], [87, 'DEMO'], [439, 'Telescotia 809-000-0000']]],
+    [681, [[48, '11122233344']]],
+    [666, [[440, 'www.scotiabank.com/do']]],
+    [621, [[49, 'Fecha de la'], [113, 'Descripción'], [373, 'Cantidad'], [522, 'Balance']]],
+    [594, [[13, 'RRI'], [346, 'CRÉDITO'], [428, 'DÉBITO'], [562, '0']]],
+    [580, [[113, 'Balance Inicial'], [490, 'RD$ 1,000.00']]],
+    [567, [[49, '02NOV'], [113, 'Deb Transf / Pago'], [411, 'RD$ 3,000.00 -']]],
+    [558, [[113, 'E000001.A00001, E000001.A00001']]],
+    [521, [[49, '13NOV'], [113, 'CREDITO NOMINA'], [335, 'RD$ 5,000.00 +']]],
+    [513, [[113, 'EMPRESA DEMO SRL']]],
+    [476, [[49, '16NOV'], [113, 'CARGO POR SERVICIO'], [426, 'RD$ 70.00 -'], [520, 'RD$ 2,930.00']]],
+    [467, [[113, 'Para 16NOV26']]],
+    [453, [[49, '30NOV'], [113, 'CREDITO SCOTIADIRECT'], [335, 'RD$ 1,200.00 +']]],
+    [430, [[49, '30NOV'], [113, 'Deb Retiro'], [411, 'RD$ 1,500.00 -'], [509, 'RD$ 2,630.00']]],
+    [421, [[113, 'BANCO DEMO OFICINA'], [204, 'CENTRO 0000001']]],
+    [413, [[113, '4000000000000000']]],
+    [398, [[113, 'Balance Final'], [496, 'RD$ 2,630.00']]],
+    [40, [[49, '®Marca registrada de The Bank of Nova Scotia']]],
+  ]),
+]
+
+// Scotiabank across a new year, starting below zero: a December statement lists November.
+export const SCOTIABANK_NEW_YEAR: PdfTextItem[] = page(1, [
+  [614, [[371, 'Número de cuenta:'], [492, '11122233344']]],
+  [591, [[371, 'Periodo de Estado:'], [462, '30NOV25 a 31DIC25']]],
+  [549, [[49, '11122233344 - CUENTA CORRIENTE - DOP']]],
+  [580, [[113, 'Balance Inicial'], [506, 'RD$ -25.59']]],
+  [567, [[49, '30NOV'], [113, 'CREDITO SCOTIADIRECT'], [335, 'RD$ 100.00 +']]],
+  [544, [[49, '15DIC'], [113, 'CARGO POR SERVICIO'], [426, 'RD$ 45.70 -']]],
+  [520, [[113, 'Balance Final'], [510, 'RD$ 28.71']]],
+  [40, [[49, '®Marca registrada de The Bank of Nova Scotia']]],
+])
+
+// APAP savings account (opened with its password): no opening balance is printed.
+export const APAP_SAVINGS: PdfTextItem[] = page(1, [
+  [749, [[210, 'ESTADO DE CUENTA DE AHORRO'], [533, 'PÁG. 1']]],
+  [728, [[49, 'Nombre'], [110, 'Número de Cuenta'], [205, 'Moneda'], [263, 'Número de Cuenta'], [367, 'TAE'], [401, 'Balance Disponible'], [493, 'Fecha de Corte']]],
+  [718, [[283, 'Regional']]],
+  [700, [[50, 'CLIENTE'], [126, '******9876'], [213, 'DOP'], [251, 'DO00********************'], [363, '0.10%'], [425, '2,350.25'], [499, '30/11/2026']]],
+  [689, [[50, 'DEMO'], [291, '9876']]],
+  [649, [[49, 'Fecha de'], [116, 'Fecha de entrada'], [217, 'Número de referencia'], [356, 'Concepto'], [447, 'Débito'], [516, 'Crédito']]],
+  [638, [[44, 'transacción']]],
+  [621, [[44, '02/11/2026'], [126, '02/11/2026'], [211, 'REFDEMO0001'], [343, 'Credito Acuerdo'], [534, '1,500.00']]],
+  [607, [[44, '10/11/2026'], [126, '10/11/2026'], [213, 'REFDEMO0002'], [338, 'Retiro Cajero'], [462, '400.00']]],
+  [593, [[44, '30/10/2026'], [126, '01/11/2026'], [213, '9876-20261031'], [338, 'INTERES CREDITO'], [543, '0.25']]],
+])
+
+// BHD savings account (opened with its password), with two movements in its table.
+export const BHD_SAVINGS: PdfTextItem[] = page(1, [
+  [744, [[285, 'Ave. Demo Esq. Demo, Sto. Dgo., Rep. Dom.']]],
+  [692, [[478, 'Número de cuenta']]],
+  [679, [[481, 'XXXXXXX-002-5']]],
+  [666, [[465, 'Número de cuenta regional']]],
+  [654, [[451, 'DO00BCBH000000000XXXXXXX0025']]],
+  [648, [[55, 'CLIENTE DEMO']]],
+  [642, [[493, 'Moneda']]],
+  [629, [[499, 'RD$']]],
+  [617, [[484, 'Fecha de corte']]],
+  [604, [[488, '2026-11-30']]],
+  [591, [[484, 'Balance inicial']]],
+  [579, [[498, '1,000.00']]],
+  [568, [[476, 'Cheques en tránsito']]],
+  [564, [[281, 'Documento Emitido por el Banco Múltiple BHD, S. A.']]],
+  [554, [[498, '0.00']]],
+  [531, [[490, '1,300.00']]],
+  [525, [[249, 'Estado de cuenta']]],
+  [489, [[83, 'Valide en https://verificador.bhd.com.do/validate/']]],
+  [470, [[62, 'Fecha'], [121, 'Ref.'], [233, 'Detalles'], [367, 'Débitos'], [441, 'Créditos'], [510, 'Balance']]],
+  [455, [[55, '2026-11-05'], [121, 'R0001'], [180, 'DEPOSITO DEMO'], [446, '500.00'], [510, '1,500.00']]],
+  [441, [[55, '2026-11-20'], [121, 'R0002'], [180, 'PAGO DEMO'], [372, '200.00'], [510, '1,300.00']]],
+  [90, [[117, '0.00 CKS'], [196, '1 DEBITOS'], [406, '200.00']]],
+  [78, [[196, '1 CREDITOS'], [476, '500.00']]],
+])
+
+// BHD with nothing moved in the month (the only real layout seen so far).
+export const BHD_SAVINGS_EMPTY: PdfTextItem[] = BHD_SAVINGS.filter((i) => !['2026-11-05', 'R0001', 'DEPOSITO DEMO', '500.00', '2026-11-20', 'R0002', 'PAGO DEMO', '200.00', '1,500.00'].includes(i.text) || i.y < 100)
+  .map((i) => (i.y === 531 ? { ...i, text: '1,000.00' } : i.y === 90 && i.x === 406 ? { ...i, text: '0.00' } : i.y === 78 && i.x === 476 ? { ...i, text: '0.00' } : i.y === 90 && i.x === 196 ? { ...i, text: '0 DEBITOS' } : i.y === 78 && i.x === 196 ? { ...i, text: '0 CREDITOS' } : i))

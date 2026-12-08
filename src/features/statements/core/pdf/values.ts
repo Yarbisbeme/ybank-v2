@@ -75,6 +75,33 @@ export function parseSpanishPeriod(raw: string): { start: string; end: string } 
   return start && end ? { start, end } : null
 }
 
+/** "2026-08-31" → "2026-08-31" (validated). */
+export function parseIsoDate(raw: string): string | null {
+  const m = raw.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/)
+  return m ? iso(Number(m[1]), Number(m[2]), Number(m[3])) : null
+}
+
+/** "31OCT26" → "2026-10-31" (Scotiabank's statement period). */
+export function parseCompactDate(raw: string): string | null {
+  const m = raw.trim().match(/^(\d{1,2})([a-záéíóú]{3})(\d{2})$/i)
+  if (!m) return null
+  const month = spanishMonth(m[2])
+  return month ? iso(2000 + Number(m[3]), month, Number(m[1])) : null
+}
+
+/**
+ * "02NOV" inside a statement that ends on `periodEnd` → its full date. A month after the end's
+ * month belongs to the year before (a statement ending in January lists December).
+ */
+export function parseDayMonthInPeriod(raw: string, periodEnd: string): string | null {
+  const m = raw.trim().match(/^(\d{1,2})([a-záéíóú]{3})$/i)
+  if (!m) return null
+  const month = spanishMonth(m[2])
+  if (!month) return null
+  const [endYear, endMonth] = periodEnd.split('-').map(Number)
+  return iso(month > endMonth ? endYear - 1 : endYear, month, Number(m[1]))
+}
+
 /** The day after the same date one month earlier: the first day of a monthly cycle ending on `end`. */
 export function cycleStart(end: string): string {
   const [y, m, d] = end.split('-').map(Number)
@@ -82,6 +109,16 @@ export function cycleStart(end: string): string {
   const prev = new Date(Date.UTC(y, m - 2, Math.min(d, lastDayOfPrevMonth)))
   prev.setUTCDate(prev.getUTCDate() + 1)
   return prev.toISOString().slice(0, 10)
+}
+
+/**
+ * The first day of the period that ends on `end`: the calendar month when the cut-off is the
+ * month's last day (bank accounts: 30 Nov -> 1 Nov), otherwise the monthly cycle (cycleStart).
+ */
+export function periodStartFor(end: string): string {
+  const [y, m, d] = end.split('-').map(Number)
+  const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate()
+  return d === lastDay ? `${end.slice(0, 8)}01` : cycleStart(end)
 }
 
 function cents(amount: string): bigint {
@@ -99,17 +136,31 @@ export function signedAmount(raw: string): string | null {
 }
 
 /**
- * Whether opening + charges - payments = closing, as the bank printed them. A reader that misses or
- * misreads a line fails this check, so the statement says so instead of being trusted.
+ * Whether the lines take the opening balance to the closing one, as the bank printed them. On a
+ * card the balance is the debt (opening + charges - payments); on a bank account it is money
+ * (opening + credits - debits). A reader that misses or misreads a line fails this check, so the
+ * statement says so instead of being trusted.
  */
 export function checkTotals(input: {
   opening: string
   closing: string
   lines: readonly { amount: string; direction: 'debit' | 'credit' }[]
+  product?: 'credit_card' | 'account'
 }): boolean {
+  const debitSign = input.product === 'account' ? -1 : 1
   let total = cents(input.opening)
   for (const line of input.lines) {
-    total += line.direction === 'debit' ? cents(line.amount) : -cents(line.amount)
+    const value = cents(line.amount)
+    total += (line.direction === 'debit' ? value : -value) * BigInt(debitSign)
   }
   return total === cents(input.closing)
+}
+
+/** Sum of the lines of one direction, in cents, to compare with a total the bank printed. */
+export function sumCents(lines: readonly { amount: string; direction: 'debit' | 'credit' }[], direction: 'debit' | 'credit'): bigint {
+  return lines.filter((l) => l.direction === direction).reduce((sum, l) => sum + cents(l.amount), BigInt(0))
+}
+
+export function amountCents(amount: string): bigint {
+  return cents(amount)
 }
