@@ -106,4 +106,51 @@ describe('resolveMovePresentation', () => {
       resolveMovePresentation({ ...base, type: 'transfer', transfer_to_account_id: 'acc-1', account_id: 'acc-2' }, 'acc-1').subtitle,
     ).toEqual({ key: 'from', name: null });
   });
+
+  it('shows neutral transfer with "between" accounts when no activeAccountId scopes the ledger', () => {
+    const transfer: MoveRowData = {
+      id: 'tx-6',
+      type: 'transfer',
+      description: 'Paso entre cuentas',
+      date: '2026-12-05',
+      amount: 12000,
+      account_id: 'acc-bhd',
+      transfer_to_account_id: 'acc-pop',
+      account: { id: 'acc-bhd', name: 'Nómina BHD', currency: 'DOP' },
+      transfer_to_account: { id: 'acc-pop', name: 'Ahorro USD Popular', currency: 'USD' },
+    };
+
+    const presentation = resolveMovePresentation(transfer, null, { showAccountName: true });
+    expect(presentation.displayType).toBe('transfer');
+    expect(presentation.sign).toBe('none');
+    expect(presentation.tone).toBe('muted');
+    expect(presentation.subtitle).toEqual({
+      key: 'between',
+      from: 'Nómina BHD',
+      to: 'Ahorro USD Popular',
+    });
+    expect(presentation.accountSuffix).toBeNull();
+  });
+
+  it('keeps transfer direction subtitles ("to"/"from") when list_transactions sets type from account perspective', () => {
+    const scopedTransfer: MoveRowData = {
+      id: 'tx-7',
+      type: 'expense',
+      original_type: 'transfer',
+      description: 'Paso entre cuentas',
+      date: '2026-12-05',
+      amount: 12000,
+      account_id: 'acc-bhd',
+      transfer_to_account_id: 'acc-pop',
+      account: { id: 'acc-bhd', name: 'Nómina BHD', currency: 'DOP' },
+      transfer_to_account: { id: 'acc-pop', name: 'Ahorro USD Popular', currency: 'USD' },
+      items: [{ id: 'dgii', name: 'Comisión DGII 0.15%', unit_price: 18 }],
+    };
+
+    const presentation = resolveMovePresentation(scopedTransfer, 'acc-bhd', { showAccountName: true });
+    expect(presentation.displayType).toBe('expense');
+    expect(presentation.sign).toBe('negative');
+    expect(presentation.subtitle).toEqual({ key: 'to', name: 'Ahorro USD Popular' });
+    expect(presentation.accountSuffix).toBeNull();
+  });
 });

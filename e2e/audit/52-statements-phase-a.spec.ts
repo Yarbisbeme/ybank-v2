@@ -19,7 +19,8 @@ let accountId = ''
 let foodCategoryId = ''
 let d1Iso = ''
 let d2Iso = ''
-let d3Iso = ''
+let taxCsv = ''
+let totalDebitCsv = ''
 let d1Csv = ''
 let d2Csv = ''
 let d3Csv = ''
@@ -46,14 +47,17 @@ function setup() {
   // Seed dates relative to today_rd() so the test stays evergreen.
   d1Iso = sql(`select (public.today_rd() - interval '3 days')::date::text`)
   d2Iso = sql(`select (public.today_rd() - interval '2 days')::date::text`)
-  d3Iso = sql(`select (public.today_rd() - interval '1 day')::date::text`)
   d1Csv = sql(`select to_char((public.today_rd() - interval '3 days')::date, 'DD/MM/YYYY')`)
   d2Csv = sql(`select to_char((public.today_rd() - interval '2 days')::date, 'DD/MM/YYYY')`)
   d3Csv = sql(`select to_char((public.today_rd() - interval '1 day')::date, 'DD/MM/YYYY')`)
 
-  // 1) Existing transfer with DGII 0.15% tax (5007.50 = 5000.00 principal + 7.50 tax)
+  // 1) Existing transfer of 5000.00: the balance trigger adds the DGII tax in force that day, as it does
+  //    for a transfer saved in the app. The bank's CSV shows that same tax on its own line.
+  taxCsv = sql(`select to_char(round(5000.00 * r.rate, 2), 'FM999990.00') from tax_rules r
+    where r.code = 'DO_CHEQUES_TRANSFERS' and (public.today_rd() - 3) between r.effective_from and coalesce(r.effective_to, 'infinity')`)
+  totalDebitCsv = (5000 + Number(taxCsv) + 650 + 2450).toFixed(2)
   sql(`insert into transactions (user_id, account_id, type, transfer_kind, amount, target_amount, description, date)
-    values ('${userId}', '${accountId}', 'transfer', 'third_party', 5007.50, 5000.00, 'Traspaso a Popular QA', '${d1Iso}')`)
+    values ('${userId}', '${accountId}', 'transfer', 'third_party', 5000.00, 5000.00, 'Traspaso a Popular QA', '${d1Iso}')`)
 
   // 2) Existing expense dated 1 day before bank posting date (tests +-2 day match)
   sql(`insert into transactions (user_id, account_id, type, amount, description, date, category_id)
@@ -83,11 +87,11 @@ function buildBankCsv(): Buffer {
     '',
     'Fecha Posteo,Descripción,Débito,Crédito',
     `${d1Csv},TRASPASO A POPULAR,5000.00,`,
-    `${d1Csv},IMP. LEY 288-04 0.15%,7.50,`,
+    `${d1Csv},IMP. DGII TRANSFERENCIA,${taxCsv},`,
     `${d2Csv},ALMUERZO QA,${'650.00'},`,
     `${d2Csv},SUPERMERCADO NACIONAL LOPEZ DE VEGA,2450.00,`,
     `${d3Csv},REEMBOLSO VIATICOS OFICINA,,3200.00`,
-    'N/A,TOTAL DEL PERIODO,7457.50,3200.00',
+    `N/A,TOTAL DEL PERIODO,${totalDebitCsv},3200.00`,
   ]
   return Buffer.from(rows.join('\n'), 'utf8')
 }
@@ -122,7 +126,7 @@ test.describe.serial('Estados de cuenta Fase A (navegador Excel/CSV y revisión)
       page.getByText('El archivo se lee en tu navegador y nunca se sube al servidor.'),
     ).toBeVisible()
 
-    // Honest Phase A rejection of PDF without RPC call
+    // A damaged PDF is refused in the browser, without calling the database
     let previewCalled = false
     await page.route('**/rest/v1/rpc/statement_preview', async (route) => {
       previewCalled = true
@@ -133,7 +137,7 @@ test.describe.serial('Estados de cuenta Fase A (navegador Excel/CSV y revisión)
       mimeType: 'application/pdf',
       buffer: Buffer.from('%PDF-1.4\n%fake\n', 'utf8'),
     })
-    await expect(page.getByRole('main').getByRole('alert')).toContainText(/PDF llegan en la siguiente fase/i)
+    await expect(page.getByRole('main').getByRole('alert')).toContainText(/No pudimos abrir ese archivo/i)
     expect(previewCalled).toBe(false)
     await page.unroute('**/rest/v1/rpc/statement_preview')
 
@@ -194,6 +198,9 @@ test.describe.serial('Estados de cuenta Fase A (navegador Excel/CSV y revisión)
 
     await page.getByRole('button', { name: 'Agregar 1 movimiento' }).click()
     await expect(page.getByRole('main').getByRole('alert')).toBeVisible()
+    // The request aborted above logs one "Failed to load resource" in the console: that one is expected.
+    const aborted = errors.findIndex((e) => e.includes('net::ERR_FAILED'))
+    if (aborted >= 0) errors.splice(aborted, 1)
     expect(await secondCheckbox.isChecked()).toBe(false)
     await expect(
       page.getByRole('button', { name: /Editar SUPERMERCADO NACIONAL LOPEZ DE VEGA/i }),
@@ -228,7 +235,7 @@ test.describe.serial('Estados de cuenta Fase A (navegador Excel/CSV y revisión)
     expect(importRows).toBe(1)
 
     const balanceMismatchCount = Number(
-      sql(`select count(*) from public.account_balance_check('${accountId}')`),
+      sql(`select count(*) from public.account_balance_check('${accountId}') where difference <> 0`),
     )
     expect(balanceMismatchCount).toBe(0)
 

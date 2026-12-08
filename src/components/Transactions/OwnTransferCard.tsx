@@ -65,7 +65,7 @@ export function OwnTransferCard({
       onStep={onStep}
     >
       <div className="flex flex-col gap-1">
-        <Money value={confirmation.amount} currency={confirmation.currency as CurrencyCode} size="l" tone="muted" />
+        <Money value={confirmation.amount} currency={confirmation.currency as CurrencyCode} size="l" tone="default" />
         <p className="title-s text-ink flex items-center gap-2 min-w-0">
           <span className="truncate">{confirmation.sourceAccountName}</span>
           <ArrowRight size={16} strokeWidth={2} className="shrink-0 text-ink-2" aria-hidden="true" />

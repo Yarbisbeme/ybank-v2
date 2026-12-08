@@ -18,6 +18,7 @@ export interface MoveRowProps {
   selected?: boolean;
   showAccountName?: boolean;
   hideDateInSubtitle?: boolean;
+  bare?: boolean;
   onToggleSelect?: () => void;
   onSelect?: () => void;
   onEdit?: () => void;
@@ -34,6 +35,7 @@ export function MoveRow({
   selected = false,
   showAccountName = false,
   hideDateInSubtitle = false,
+  bare = false,
   onToggleSelect,
   onSelect,
   onEdit,
@@ -69,25 +71,30 @@ export function MoveRow({
           : t('row.fromUnknown')
         : subtitle.key === 'to'
           ? t('row.to', { name: subtitle.name ?? '' })
-          : t(`row.${subtitle.key}`);
+          : subtitle.key === 'between'
+            ? t('row.between', { from: subtitle.from, to: subtitle.to })
+            : t(`row.${subtitle.key}`);
   const lead = accountSuffix ? `${kind} — ${accountSuffix}` : kind;
   const items = itemCount > 0 ? t('items', { count: itemCount }) : null;
-  // Grouped by day the date is in the header; the count then reads as an aside ("Súper — 2 ítems").
+  // Grouped by day the date is in the header; bare avoids middle-dot separators on Inicio.
   const subtitleText = hideDateInSubtitle
     ? [lead, items].filter(Boolean).join(' — ')
-    : [lead, shortDate(presentation.isoDate, locale), items].filter(Boolean).join(' · ');
+    : [lead, shortDate(presentation.isoDate, locale), items]
+        .filter(Boolean)
+        .join(bare ? ' — ' : ' · ');
 
   const rowInteractive = Boolean(onSelect) || Boolean(selectionActive && onToggleSelect);
 
   return (
-    <div
-      className={cn(
-        'border-b border-line last:border-b-0 transition-colors duration-150',
-        selected && 'bg-action-wash',
-        className,
-      )}
-    >
-      <div className="flex items-center gap-3 px-3 sm:px-4 py-3">
+      <div
+        className={cn(
+          'border-b border-line transition-colors duration-150',
+          !bare && 'last:border-b-0',
+          selected && 'bg-action-wash',
+          className,
+        )}
+      >
+      <div className={cn('flex items-center gap-3 py-3', bare ? 'px-0' : 'px-3 sm:px-4')}>
         {canSelect && onToggleSelect ? (
           <button
             type="button"
@@ -95,12 +102,16 @@ export function MoveRow({
             aria-checked={selected}
             aria-label={t('row.select', { name: transaction.description || t('row.selectFallback') })}
             onClick={onToggleSelect}
-            className="group/check relative h-9 w-9 shrink-0 rounded-tile cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+            className={cn(
+              'group/check relative shrink-0 rounded-tile cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
+              bare ? 'h-8 w-8' : 'h-9 w-9',
+            )}
           >
             <span
               aria-hidden="true"
               className={cn(
-                'absolute inset-0 flex items-center justify-center rounded-tile bg-surface-sunk text-ink-2 transition-opacity duration-150',
+                'absolute inset-0 flex items-center justify-center text-ink-2 transition-opacity duration-150',
+                !bare && 'rounded-tile bg-surface-sunk',
                 showCheckbox
                   ? 'opacity-0 pointer-events-none'
                   : '[@media(hover:hover)]:group-hover/check:opacity-0 group-focus-visible/check:opacity-0',
@@ -130,6 +141,13 @@ export function MoveRow({
               </span>
             </span>
           </button>
+        ) : bare ? (
+          <span
+            aria-hidden="true"
+            className="flex h-5 w-5 shrink-0 items-center justify-center text-ink-2"
+          >
+            {getCategoryIcon(transaction.category?.icon)}
+          </span>
         ) : (
           <span
             aria-hidden="true"

@@ -27,6 +27,12 @@ const face = (page: Page, name: string) =>
     .locator('visible=true')
     .first()
 
+/** Inicio shows a stack: only the card in front opens, so bring it there by its dash first. */
+async function frontOnInicio(page: Page, name: string) {
+  await page.getByRole('tab', { name, exact: true }).filter({ visible: true }).first().click()
+  return face(page, name)
+}
+
 test.describe.serial('Una tarjeta bimoneda es una sola tarjeta', () => {
   let ids: ReturnType<typeof setup>
 
@@ -36,21 +42,23 @@ test.describe.serial('Una tarjeta bimoneda es una sola tarjeta', () => {
 
   test('el Inicio la muestra una sola vez, con su parte en US$ dentro', async ({ page }) => {
     await signIn(page)
-    await expect(face(page, PRIMARY)).toBeVisible()
+    await expect(await frontOnInicio(page, PRIMARY)).toBeVisible()
     await expect(page.getByRole('button', { name: `Abrir cuenta ${SECONDARY}` })).toHaveCount(0)
+    // Its dollar side has no card (nor dash) of its own.
+    await expect(page.getByRole('tab', { name: SECONDARY, exact: true })).toHaveCount(0)
   })
 
-  test('la cara dice cuánto queda (≈) y lo que debe en cada moneda', async ({ page }) => {
+  test('la cara muestra lo disponible (≈) sin repetir "Debes" cuando hay límite', async ({ page }) => {
     await signIn(page)
-    const card = face(page, PRIMARY)
+    const card = await frontOnInicio(page, PRIMARY)
     await expect(card.getByText('Disponible ≈')).toBeVisible()
-    await expect(card.getByText(/Debes DOP 12,000\.00 · USD 140\.00/)).toBeVisible()
+    await expect(card.getByText(/Debes/)).toHaveCount(0)
   })
 
   test('el saldo a favor se muestra aparte y no suma al disponible', async ({ page }) => {
     sql(`update accounts set current_balance = 25, initial_balance = 25 where id = '${ids.usd}'`)
     await signIn(page)
-    const card = face(page, PRIMARY)
+    const card = await frontOnInicio(page, PRIMARY)
     await expect(card.getByText('A favor USD 25.00')).toBeVisible()
     // limit 100,000 - peso debt 12,000; the 25 in favour is not available credit.
     await expect(card.getByText('DOP 88,000.00')).toBeVisible()
@@ -77,7 +85,7 @@ test.describe.serial('Una tarjeta bimoneda es una sola tarjeta', () => {
     sql(`insert into accounts (user_id, institution_id, name, type, currency, credit_limit, initial_balance, current_balance)
       values ('${ids.userId}', ${ids.bank}, '${NO_LIMIT}', 'credit_card', 'DOP', null, -500, -500)`)
     await signIn(page)
-    const card = face(page, NO_LIMIT)
+    const card = await frontOnInicio(page, NO_LIMIT)
     await expect(card.getByText('Debes', { exact: true })).toBeVisible()
     await expect(card.getByText('Disponible ≈')).toHaveCount(0)
   })

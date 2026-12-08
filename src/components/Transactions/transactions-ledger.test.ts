@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildActiveFilterChips,
+  countLedgerFilters,
   dayGroup,
   inferPeriodPreset,
   resolvePeriodRange,
@@ -69,6 +71,62 @@ describe('summarizeByCurrency', () => {
     expect(summary.currencies).toEqual([
       { currency: 'DOP', net: 7200, transfer: 5000, count: 4 },
       { currency: 'USD', net: -15.99, transfer: 0, count: 1 },
+    ]);
+  });
+});
+
+describe('countLedgerFilters & buildActiveFilterChips', () => {
+  const categories = [
+    { id: 'c1', name: 'Alimentación', subcategories: [{ id: 'c1-sub', name: 'Supermercado' }] },
+  ];
+  const tags = [{ id: 't1', name: 'Hogar' }];
+  const accounts = [{ id: 'a1', name: 'Nómina BHD' }];
+
+  it('counts type, category (except transfer), date range, tagId, and accountId', () => {
+    expect(
+      countLedgerFilters({
+        type: 'expense',
+        categoryId: 'c1-sub',
+        startDate: '2026-12-01',
+        endDate: null,
+        tagId: 't1',
+        accountId: 'a1',
+      }),
+    ).toBe(5);
+
+    expect(
+      countLedgerFilters({
+        type: 'transfer',
+        categoryId: 'c1-sub',
+        startDate: null,
+        endDate: null,
+        tagId: null,
+        accountId: null,
+      }),
+    ).toBe(1);
+  });
+
+  it('builds visible chips for URL filters (?tagId, ?accountId) and resolves nested subcategories', () => {
+    const chips = buildActiveFilterChips({
+      type: 'expense',
+      categoryId: 'c1-sub',
+      startDate: '2026-12-01',
+      endDate: '2026-12-07',
+      tagId: 't1',
+      accountId: 'a1',
+      categories,
+      tags,
+      accounts,
+      typeLabels: { income: 'Ingresos', expense: 'Gastos', transfer: 'Traspasos' },
+      dateRangeLabel: (start, end) => `${start} -> ${end}`,
+    });
+
+    expect(chips).toEqual([
+      { id: 'tag', value: 'Hogar' },
+      { id: 'account', value: 'Nómina BHD' },
+      { id: 'type', value: 'Gastos' },
+      { id: 'category', value: 'Supermercado' },
+      { id: 'date', value: '2026-12-01 -> 2026-12-07' },
     ]);
   });
 });

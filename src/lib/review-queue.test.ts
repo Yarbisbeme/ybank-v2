@@ -15,7 +15,9 @@ import {
   otherIncomePrefill,
   transferDestinationConfirmation,
   transferDestinationPayload,
+  resolveTransferDestinationState,
   reviewReason,
+  reviewPreview,
 } from './review-queue'
 
 // Review queue for bank emails (doc 06 §3.3): what each pending email says and how it
@@ -124,6 +126,57 @@ describe('prefillFromEvent', () => {
         [],
       ),
     ).toMatchObject({ type: 'transfer', account_id: 'pop', transfer_to_account_id: 'qik' })
+  })
+
+  describe('a card payment: from the account the money left, to the card', () => {
+    const withCard = [
+      ...accounts,
+      { id: 'card', currency: 'DOP', last_4_digits: '0802', is_active: true },
+      { id: 'card-usd', currency: 'USD', last_4_digits: '0802', is_active: true },
+      { id: 'savings', currency: 'DOP', last_4_digits: '9287', is_active: true },
+    ]
+
+    it('in the same currency: source is the account (counterparty), destination the card', () => {
+      expect(
+        prefillFromEvent(
+          { eventType: 'card_payment', amount: '2500.00', currency: 'DOP', occurredOn: '2026-12-04', accountLast4: '0802', counterpartyLast4: '9287' },
+          withCard,
+          [],
+        ),
+      ).toEqual({ type: 'transfer', amount: 2500, date: '2026-12-04', account_id: 'savings', transfer_to_account_id: 'card', description: '' })
+    })
+
+    const dollarPayment = { eventType: 'card_payment', amount: '35.48', currency: 'USD', occurredOn: '2026-12-07', accountLast4: '0802', counterpartyLast4: '9287' }
+
+    it('in dollars from pesos (staging, 2026-12-07): the pesos that leave at the app rate, never the dollars as pesos', () => {
+      expect(prefillFromEvent(dollarPayment, withCard, [], 62.9)).toEqual({
+        type: 'transfer',
+        amount: 2231.69,
+        exchange_rate: 62.9,
+        date: '2026-12-07',
+        account_id: 'savings',
+        transfer_to_account_id: 'card-usd',
+        description: '',
+      })
+    })
+
+    it('in dollars from pesos with no rate known: the amount is left for the person', () => {
+      const prefill = prefillFromEvent(dollarPayment, withCard, [])
+      expect(prefill.amount).toBe(0)
+      expect(prefill.exchange_rate).toBeUndefined()
+      expect(prefill.transfer_to_account_id).toBe('card-usd')
+    })
+
+    it('never the card as the source, even when the account is unknown', () => {
+      const prefill = prefillFromEvent(
+        { eventType: 'card_payment', amount: '10.00', currency: 'USD', occurredOn: '2026-12-07', accountLast4: '0802', counterpartyLast4: '0000' },
+        withCard,
+        [],
+      )
+      expect(prefill.account_id).toBe('')
+      expect(prefill.transfer_to_account_id).toBe('card-usd')
+      expect(prefill.amount).toBe(10)
+    })
   })
 
   it('no suggestion when the digits match none, several, or only an archived account', () => {
@@ -466,5 +519,72 @@ describe('transferDestinationConfirmation & partitionReviewRows (doc 06 §5.9 E1
     }
     const { drafts } = partitionReviewRows([out, incoming])
     expect(drafts.map((d) => d.id)).toEqual(['email-in', 'email-out'])
+  })
+
+  it('resolveTransferDestinationState synchronizes heading, mode, and canConfirm with the chosen account', () => {
+    const conf = { suggestedAccountId: 'lafise', suggestedAccountName: 'LAFISE Ahorros' }
+    const list = [
+      { id: 'lafise', name: 'LAFISE Ahorros' },
+      { id: 'pop', name: 'Popular' },
+    ]
+    expect(resolveTransferDestinationState(conf, 'lafise', list)).toEqual({
+      headingTarget: 'LAFISE Ahorros?',
+      mode: 'suggested',
+      chosenName: 'LAFISE Ahorros',
+      canConfirm: true,
+    })
+    expect(resolveTransferDestinationState(conf, 'pop', list)).toEqual({
+      headingTarget: 'Popular?',
+      mode: 'chosen',
+      chosenName: 'Popular',
+      canConfirm: true,
+    })
+    expect(resolveTransferDestinationState(conf, '', list)).toEqual({
+      headingTarget: '?',
+      mode: 'none',
+      chosenName: null,
+      canConfirm: false,
+    })
+  })
+})
+
+// "Por revisar" on Inicio (tablet and desktop): what came from the bank but does not count yet.
+describe('reviewPreview', () => {
+  const banks = [{ bank_code: 'lafise', name: 'LAFISE' }, { bank_code: 'apap', name: 'APAP' }]
+  const email = (id: string, event: unknown, subject: string | null = null) => ({
+    id,
+    status: 'needs_review',
+    reason: null,
+    subject,
+    received_at: '2026-12-07T14:00:00Z',
+    event,
+  })
+
+  it('shows at most 3, newest first as they come, and counts them all', () => {
+    const rows = [1, 2, 3, 4].map((n) => email(String(n), { eventType: 'purchase', amount: '10', merchant: 'M' + n }))
+    const preview = reviewPreview(rows, banks)
+    expect(preview.total).toBe(4)
+    expect(preview.items.map((i) => i.id)).toEqual(['1', '2', '3'])
+  })
+
+  it('a purchase goes out, a transfer received comes in, each with its bank', () => {
+    const { items } = reviewPreview(
+      [
+        email('a', { eventType: 'purchase', amount: '1245', currency: 'DOP', merchant: 'Supermercados Bravo', bankId: 'lafise' }),
+        email('b', { eventType: 'transfer_in', amount: '5000', currency: 'DOP', bankId: 'apap' }, 'Transferencia recibida'),
+      ],
+      banks,
+    )
+    expect(items[0]).toMatchObject({ title: 'Supermercados Bravo', bankName: 'LAFISE', amount: 1245, currency: 'DOP', direction: 'out' })
+    expect(items[1]).toMatchObject({ title: 'Transferencia recibida', bankName: 'APAP', amount: 5000, direction: 'in' })
+  })
+
+  it('an email without an amount shows none (never 0) and no direction', () => {
+    const [item] = reviewPreview([email('x', null, 'Aviso')], banks).items
+    expect(item).toMatchObject({ amount: null, direction: null, bankName: null, title: 'Aviso' })
+  })
+
+  it('nothing to review: empty', () => {
+    expect(reviewPreview([], banks)).toEqual({ total: 0, items: [] })
   })
 })

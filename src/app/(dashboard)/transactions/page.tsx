@@ -7,7 +7,6 @@ import { useFilterStore } from '@/store/useFilterStore';
 import ClientTransactionTable from '@/components/Transactions/ClientTransactionTable';
 import { InboxTriggerButton } from '@/components/Transactions/InboxTriggerButton';
 import TransactionFilterBar from '@/components/Transactions/TransactionFilterBar';
-import ReviewQueue from '@/components/Transactions/ReviewQueue';
 
 export default function TransactionsLedgerPage() {
   const t = useTranslations('movements');
@@ -43,26 +42,22 @@ export default function TransactionsLedgerPage() {
   }, [searchParams, setFilter, clearFilters]);
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex flex-col gap-1 min-w-0">
-          <h1 className="title-l text-ink">{t('title')}</h1>
-          <ReviewQueue />
-        </div>
-
+    <div className="flex flex-1 flex-col gap-5">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="title-l text-ink">{t('title')}</h1>
         <InboxTriggerButton />
       </div>
 
       <section
         aria-label={t('listLabel')}
         data-tour="transactions-ledger"
-        className="flex flex-col gap-5"
+        className="flex flex-1 flex-col gap-4"
       >
         <TransactionFilterBar variant="ledger" />
         <ClientTransactionTable
+          bare
           groupByDay
           showAccountName
-          showFilterSummary
         />
       </section>
     </div>

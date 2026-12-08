@@ -30,6 +30,7 @@
     "clsx": "^2.1.1",
     "date-fns": "^4.1.0",
     "domhandler": "^6.0.1",
+    "exceljs": "^4.4.0",
     "framer-motion": "^12.38.0",
     "htmlparser2": "^12.0.0",
     "idb-keyval": "^6.2.2",
@@ -42,6 +43,7 @@
     "react-dom": "^19.2.5",
     "sonner": "^2.0.7",
     "tailwind-merge": "^3.4.0",
+    "unpdf": "^3.0.0",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
     "zod": "^4.4.3",
     "zustand": "^5.0.12"

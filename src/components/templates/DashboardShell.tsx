@@ -8,7 +8,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTheme } from '@teispace/next-themes';
 import { useLocale, useTranslations } from 'next-intl';
 import { INTL_LOCALE } from '@/shared/i18n/catalogs';
-import { Download, Menu, Moon, Search, Sun } from 'lucide-react';
+import { Menu, Moon, Plus, Search, Sun } from 'lucide-react';
 import type { Account, Category, Tag, Transaction, TransactionFormData } from '@/types';
 import { signOut } from '@/lib/actions/auth';
 import { useAccounts, useCategories, useGlobalSearch, useTags } from '@/hooks/useCatalogs';
@@ -18,8 +18,8 @@ import { useModalStore } from '@/store/useModalStore';
 import { Button, IconButton, YMark } from '@/components/atoms';
 import {
   AppTour,
-  BottomNav,
   CommandPalette,
+  BottomNav,
   MobileNavDrawer,
   Sidebar,
   type SidebarUser,
@@ -29,12 +29,6 @@ import { DataVersionSync } from '@/components/providers/DataVersionSync';
 import InboxSheet from '@/components/Transactions/InboxSheet';
 import { InboxTriggerButton } from '@/components/Transactions/InboxTriggerButton';
 import { PageTransition } from './PageTransition';
-import { LICENSE_LABEL, SOURCE_CODE_URL } from '@/shared/config/app';
-
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
-}
 
 export interface DashboardShellProps {
   user: SidebarUser;
@@ -84,7 +78,6 @@ export function DashboardShell({
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
-  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
 
   const { data: liveAccounts } = useAccounts();
   const { data: liveCategories } = useCategories();
@@ -120,24 +113,6 @@ export function DashboardShell({
 
     window.addEventListener('keydown', handleShortcut);
     return () => window.removeEventListener('keydown', handleShortcut);
-  }, []);
-
-  useEffect(() => {
-    const isStandalone =
-      window.matchMedia('(display-mode: standalone)').matches ||
-      Boolean((window.navigator as { standalone?: boolean }).standalone);
-    if (isStandalone) {
-      return;
-    }
-
-    const handleBeforeInstall = (event: Event) => {
-      event.preventDefault();
-      setInstallPrompt(event as BeforeInstallPromptEvent);
-    };
-
-    window.addEventListener('beforeinstallprompt', handleBeforeInstall);
-    return () =>
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
   }, []);
 
   const mergedTransactions = useMemo(() => {
@@ -182,17 +157,6 @@ export function DashboardShell({
 
   const handleToggleTheme = () => {
     setTheme(theme === 'dark' ? 'light' : 'dark');
-  };
-
-  const handleInstallApp = async () => {
-    if (!installPrompt) {
-      return;
-    }
-    await installPrompt.prompt();
-    const { outcome } = await installPrompt.userChoice;
-    if (outcome === 'accepted') {
-      setInstallPrompt(null);
-    }
   };
 
   const firstName = user.name.trim().split(/\s+/)[0] || user.name;
@@ -351,6 +315,21 @@ export function DashboardShell({
 
                     <InboxTriggerButton />
 
+                    {/* Tablet has neither the sidebar nor the bottom bar: Inicio's one blue
+                        action sits here. Its name keeps the visible word first. */}
+                    {isHome ? (
+                      <Button
+                        variant="primary"
+                        size="md"
+                        leftIcon={<Plus size={16} strokeWidth={2.2} />}
+                        aria-label={t('actions.newMovement')}
+                        onClick={() => openModal('transaction')}
+                        className="hidden md:inline-flex lg:hidden"
+                      >
+                        {t('actions.register')}
+                      </Button>
+                    ) : null}
+
                     <Link
                       href="/settings"
                       className="hidden lg:flex h-10 items-center gap-2.5 rounded-control px-1.5 hover:bg-surface-sunk transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
@@ -385,39 +364,9 @@ export function DashboardShell({
         </header>
               )}
 
-          {/* The footer moves with the page height, so it transitions with it. */}
           <PageTransition>
-          <div className={isSettings ? 'w-full flex-1' : 'mx-auto w-full max-w-6xl flex-1'}>
+          <div className={isSettings ? 'w-full flex-1 flex flex-col' : 'mx-auto w-full max-w-6xl flex-1 flex flex-col'}>
             {children}
-          </div>
-
-          <div className={isSettings ? 'px-5 md:px-6 lg:px-10 w-full' : 'w-full'}>
-            <footer className="mx-auto mt-10 hidden md:flex md:flex-row w-full max-w-6xl items-center justify-between gap-3 border-t border-line pt-5 small text-ink-2">
-              <div className="flex items-center gap-2">
-                <YMark size={16} tone="ink" />
-                <span>{t('footer.tagline')}</span>
-                <span aria-hidden="true">·</span>
-                <a
-                  href={SOURCE_CODE_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hover:text-ink transition-colors"
-                >
-                  {t('footer.sourceCode')} · {LICENSE_LABEL}
-                </a>
-              </div>
-
-              {installPrompt ? (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  leftIcon={<Download size={14} strokeWidth={2} />}
-                  onClick={handleInstallApp}
-                >
-                  {t('actions.installApp')}
-                </Button>
-              ) : null}
-            </footer>
           </div>
           </PageTransition>
           </div>

@@ -114,7 +114,35 @@ export function useCreditCardCycle(cardId: string | null | undefined) {
   });
 }
 
-export type CreditHealthRow = Database['public']['Functions']['credit_health']['Returns'][number];
+/**
+ * credit_card_cycle of several cards at once (Inicio's "Crédito"), sharing the cache of
+ * useCreditCardCycle. Only cards with a cutoff day are asked: without one there is no cycle.
+ * The map holds a card once its cycle has loaded (null when Postgres returned none).
+ */
+export function useCreditCardCycles(cards: { id: string; cutoff_day?: number | null }[]) {
+  const day = toIsoDate(new Date());
+  const withCutoff = cards.filter((card) => card.cutoff_day != null);
+  const results = useQueries({
+    queries: withCutoff.map((card) => ({
+      queryKey: metricsKeys.cardCycle(card.id, day),
+      queryFn: async (): Promise<CardCycleRow | null> => {
+        const { data, error } = await getSupabaseBrowserClient().rpc('credit_card_cycle', {
+          p_card_id: card.id,
+        });
+        if (error) throw new Error(dbErrorText(error));
+        return ((data as CardCycleRow[] | null) ?? [])[0] ?? null;
+      },
+    })),
+  });
+  const cycles = new Map<string, CardCycleRow | null>();
+  withCutoff.forEach((card, index) => {
+    const result = results[index];
+    if (result?.isSuccess) cycles.set(card.id, result.data ?? null);
+  });
+  return { cycles, isError: results.some((r) => r.isError) };
+}
+
+export type CreditHealthRow =Database['public']['Functions']['credit_health']['Returns'][number];
 
 /**
  * credit_health (Postgres, doc 09 H1–H6) in the currency shown: limits and debt of every active

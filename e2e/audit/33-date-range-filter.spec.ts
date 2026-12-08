@@ -67,9 +67,14 @@ async function pickDay(page: Page, iso: string) {
   const name = new Intl.DateTimeFormat('es-DO', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
     .format(new Date(`${iso}T12:00:00Z`))
   const calendar = page.getByRole('dialog', { name: /calendario|fecha/i })
-  const day = calendar.getByRole('button', { name, exact: true })
+  // disabled: false skips the neighbouring month's days the grid shows greyed out.
+  const day = calendar.getByRole('button', { name, exact: true, disabled: false })
+  // The range can cross a month (start in the previous month, end in this one): move towards the day
+  // from whatever month is showing, in either direction.
   for (let i = 0; i < 3 && !(await day.isVisible()); i++) {
-    await calendar.getByRole('button', { name: /anterior/i }).click()
+    const shown = await calendar.locator('button[data-date]:not(:disabled)').first().getAttribute('data-date')
+    const back = shown !== null && iso < shown
+    await calendar.getByRole('button', { name: back ? /anterior/i : /siguiente/i }).click()
   }
   await day.click()
 }

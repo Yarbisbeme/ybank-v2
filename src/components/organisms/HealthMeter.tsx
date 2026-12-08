@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { AlertTriangle, ArrowRight, CalendarClock, ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useMediaQuery, LG_UP } from '@/hooks/useMediaQuery';
 import { Button, Skeleton, formatMoney, type CurrencyCode } from '@/components/atoms';
 import { EmptyState } from '@/components/molecules';
 import {
@@ -22,6 +23,9 @@ export interface HealthMeterProps {
   isRateUnavailable?: boolean;
   hasCards?: boolean;
   variant?: 'surface' | 'ink';
+  /** Use 'quiet' on Home mobile: a calm row on --canvas between the total and the cards (line above). */
+  mobileVariant?: 'same' | 'quiet';
+  cardCount?: number;
   actionHref?: string;
   actionLabel?: string;
   onAction?: () => void;
@@ -87,7 +91,7 @@ function HealthInkAction({
   return null;
 }
 
-/** Displays honest credit utilization in either dark ink block or flat surface card. */
+/** Displays honest credit utilization in dark ink block, flat card, or quiet mobile strip. */
 export function HealthMeter({
   totalLimit,
   totalUsed,
@@ -98,13 +102,17 @@ export function HealthMeter({
   isRateUnavailable = false,
   hasCards = true,
   variant = 'surface',
+  mobileVariant = 'same',
+  cardCount,
   actionHref,
   actionLabel,
   onAction,
   onRetry,
   className,
 }: HealthMeterProps) {
+  const isDesktopLg = useMediaQuery(LG_UP);
   const isInk = variant === 'ink';
+  const useQuietMobile = isInk && mobileVariant === 'quiet' && !isDesktopLg;
   const t = useTranslations('health');
   const mode = resolveHealthMeterMode({
     isLoading,
@@ -114,8 +122,21 @@ export function HealthMeter({
     totalLimit,
   });
 
+  const creditTitleLabel =
+    typeof cardCount === 'number' && cardCount > 1
+      ? t('creditCount', { count: cardCount })
+      : t('creditSingle');
+
   if (mode === 'loading') {
     const skelClass = isInk ? 'health-card-ink-skeleton' : undefined;
+    if (useQuietMobile) {
+      return (
+        <div className={cn('py-4 border-t border-line flex flex-col gap-2', className)}>
+          <Skeleton variant="line" className="w-48" label={t('loading')} />
+          <Skeleton variant="line" className="w-full h-1" />
+        </div>
+      );
+    }
     return (
       <div
         className={cn(
@@ -132,6 +153,24 @@ export function HealthMeter({
   }
 
   if (mode === 'error') {
+    if (useQuietMobile) {
+      return (
+        <section
+          aria-label={t('title')}
+          className={cn('py-4 border-t border-line flex items-center justify-between gap-3', className)}
+        >
+          <div className="flex items-baseline gap-2 flex-wrap small">
+            <span className="font-semibold text-ink">{t('creditSingle')}</span>
+            <span className="font-semibold text-debit">{t('errorBadge')}</span>
+          </div>
+          {onRetry ? (
+            <Button variant="ghost" size="sm" onClick={onRetry}>
+              {t('retry')}
+            </Button>
+          ) : null}
+        </section>
+      );
+    }
     if (isInk) {
       return (
         <section
@@ -178,6 +217,25 @@ export function HealthMeter({
   }
 
   if (mode === 'rateUnavailable') {
+    if (useQuietMobile) {
+      return (
+        <section
+          aria-label={t('title')}
+          className={cn('py-4 border-t border-line flex items-center justify-between gap-3', className)}
+        >
+          <div className="flex items-baseline gap-2 flex-wrap small">
+            <span className="font-semibold text-ink">{t('partialTitle')}</span>
+            <span className="text-ink-2">{t('missingRateShort')}</span>
+          </div>
+          {actionHref ? (
+            <Link href={actionHref} className="nav text-ink-2 hover:text-ink whitespace-nowrap inline-flex items-center gap-1">
+              <span>{t('viewDetail')}</span>
+              <ArrowRight size={13} strokeWidth={2} aria-hidden="true" />
+            </Link>
+          ) : null}
+        </section>
+      );
+    }
     if (isInk) {
       return (
         <section
@@ -224,6 +282,26 @@ export function HealthMeter({
   }
 
   if (mode === 'noCards') {
+    if (useQuietMobile) {
+      return (
+        <section
+          aria-label={t('title')}
+          className={cn('py-4 border-t border-line flex items-center justify-between gap-3', className)}
+        >
+          <span className="small text-ink-2">{t('noCardsTitle')}</span>
+          {onAction ? (
+            <button
+              type="button"
+              onClick={onAction}
+              className="nav font-semibold text-ink hover:underline whitespace-nowrap cursor-pointer inline-flex items-center gap-1"
+            >
+              <span>{actionLabel ?? t('addCard')}</span>
+              <ArrowRight size={13} strokeWidth={2} aria-hidden="true" />
+            </button>
+          ) : null}
+        </section>
+      );
+    }
     if (isInk) {
       return (
         <section
@@ -264,6 +342,25 @@ export function HealthMeter({
   }
 
   if (mode === 'noLimit') {
+    if (useQuietMobile) {
+      return (
+        <section
+          aria-label={t('title')}
+          className={cn('py-4 border-t border-line flex items-center justify-between gap-3', className)}
+        >
+          <div className="flex items-baseline gap-2 flex-wrap small">
+            <span className="font-semibold text-ink">{creditTitleLabel}</span>
+            <span className="font-semibold text-pending">{t('badge.noLimit')}</span>
+          </div>
+          {actionHref ? (
+            <Link href={actionHref} className="nav text-ink-2 hover:text-ink whitespace-nowrap inline-flex items-center gap-1">
+              <span>{t('configureLimit')}</span>
+              <ArrowRight size={13} strokeWidth={2} aria-hidden="true" />
+            </Link>
+          ) : null}
+        </section>
+      );
+    }
     if (isInk) {
       return (
         <section
@@ -329,7 +426,60 @@ export function HealthMeter({
     nearestCutoffDays <= 5 &&
     totalUsed > 0;
 
+  const quietRightText =
+    typeof nearestCutoffDays === 'number'
+      ? t('cutoffDays', { days: nearestCutoffDays })
+      : t('seeCards');
+
   if (isInk) {
+    if (useQuietMobile) {
+      return (
+        <section
+          aria-label={t('title')}
+          className={cn('py-4 border-t border-line flex flex-col gap-2', className)}
+        >
+          <div className="flex items-center justify-between gap-2.5 min-w-0">
+            <div className="flex items-baseline gap-2 flex-wrap small tabular-nums">
+              <span className="font-semibold text-ink">{creditTitleLabel}</span>
+              <span className="text-ink-2 font-medium">
+                {health.utilizationPercent}% {t('usedSuffix')}
+              </span>
+              <span className={cn('nav font-semibold', STATUS_TEXT_INK[health.level])}>
+                {t(`badge.${health.badge}`)}
+              </span>
+            </div>
+
+            {actionHref ? (
+              <Link
+                href={actionHref}
+                className="nav font-medium text-ink-2 hover:text-ink whitespace-nowrap shrink-0 inline-flex items-center gap-1"
+              >
+                <span>{quietRightText}</span>
+                <ArrowRight size={13} strokeWidth={2} aria-hidden="true" />
+              </Link>
+            ) : null}
+          </div>
+
+          <div
+            role="meter"
+            aria-label={t('usedPercentLabel')}
+            aria-valuenow={health.clampedPercent}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            className="h-1 w-full overflow-hidden rounded-chip bg-surface-sunk"
+          >
+            <div
+              className={cn(
+                'h-full rounded-chip transition-all duration-250',
+                BAR_CLASSES[health.level],
+              )}
+              style={{ width: `${health.clampedPercent}%` }}
+            />
+          </div>
+        </section>
+      );
+    }
+
     return (
       <section
         aria-label={t('title')}

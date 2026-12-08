@@ -18,21 +18,30 @@ export type Database = {
         Row: {
           account_id: string
           created_at: string
+          expiry_date: string | null
+          is_current: boolean
           last4: string
+          network: string | null
           source: string
           user_id: string
         }
         Insert: {
           account_id: string
           created_at?: string
+          expiry_date?: string | null
+          is_current?: boolean
           last4: string
+          network?: string | null
           source: string
           user_id: string
         }
         Update: {
           account_id?: string
           created_at?: string
+          expiry_date?: string | null
+          is_current?: boolean
           last4?: string
+          network?: string | null
           source?: string
           user_id?: string
         }
@@ -783,7 +792,24 @@ export type Database = {
         }
         Returns: Json
       }
+      import_accounts: {
+        Args: { p_dry_run?: boolean; p_rows: Json }
+        Returns: Json
+      }
       save_account: { Args: { p: Json }; Returns: Json }
+      save_account_card: {
+        Args: {
+          p_account_id: string
+          p_expiry_date?: string
+          p_last4: string
+          p_network?: string
+        }
+        Returns: number
+      }
+      remove_account_card: {
+        Args: { p_account_id: string }
+        Returns: undefined
+      }
       account_family: { Args: { p_account_id: string }; Returns: string[] }
       archive_account: { Args: { p_account_id: string }; Returns: undefined }
       delete_account: { Args: { p_account_id: string }; Returns: undefined }

@@ -1,52 +1,67 @@
 'use client';
 
 import Link from 'next/link';
+import { ArrowRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import AccountCarousel from '@/components/accounts/AccountCarousel';
 import CreditHealthBento from '@/components/dashboard/CreditHealthBento';
+import CreditRail from '@/components/dashboard/CreditRail';
 import MonthlyCategoryBreakdown from '@/components/dashboard/MonthlyCategoryBreakdown';
 import HeroBalance from '@/components/dashboard/NetWorth/HeroBalance';
+import PendingReviewPreview from '@/components/dashboard/PendingReviewPreview';
 import ClientTransactionTable from '@/components/Transactions/ClientTransactionTable';
-import TransactionFilterBar from '@/components/Transactions/TransactionFilterBar';
 
+/**
+ * Inicio, in three bands that answer "how am I doing?":
+ * 1. What I have: the total and the cards (desktop: one block tinted by the card in focus).
+ *    Phones put the quiet credit row between the total and the cards.
+ * 2. How I'm doing: the month (left) and what asks for attention (right: credit, then to review).
+ * 3. What happened: recent activity.
+ */
 export default function DashboardPage() {
   const t = useTranslations('home');
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-stretch">
-      <div data-tour="hero-balance" className="order-1 lg:order-1 lg:col-span-8">
-        <HeroBalance />
-      </div>
+    <div className="flex flex-col md:gap-8 lg:gap-10">
+      <AccountCarousel
+        showFooterSummary={false}
+        showArrows={false}
+        quietAddAction
+        lead={
+          <div data-tour="hero-balance">
+            <HeroBalance />
+          </div>
+        }
+        between={
+          <div className="md:hidden">
+            <CreditHealthBento />
+          </div>
+        }
+      />
 
-      <div className="order-3 lg:order-2 lg:col-span-4">
-        <CreditHealthBento />
-      </div>
-
-      <div className="order-2 lg:order-3 lg:col-span-12">
-        <AccountCarousel />
+      <div className="md:grid md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:gap-8 lg:gap-10">
+        <MonthlyCategoryBreakdown />
+        <div className="hidden md:flex md:flex-col md:gap-8 md:border-l md:border-line md:pl-8 lg:pl-10">
+          <CreditRail />
+          <PendingReviewPreview />
+        </div>
       </div>
 
       <section
         aria-label={t('recentActivity')}
-        className="order-4 lg:order-4 lg:col-span-12 xl:col-span-8 flex flex-col gap-3 md:gap-4"
+        className="py-5 md:py-0 flex flex-col gap-3"
       >
         <div className="flex items-baseline justify-between gap-2">
           <h2 className="title text-ink">{t('recentActivity')}</h2>
           <Link
             href="/transactions"
-            className="small text-ink-2 underline underline-offset-2 decoration-line-strong hover:text-ink transition-colors"
+            className="small text-ink-2 hover:text-ink transition-colors inline-flex items-center gap-1 whitespace-nowrap"
           >
-            {t('seeAll')}
+            <span>{t('seeAll')}</span>
+            <ArrowRight size={13} strokeWidth={2} aria-hidden="true" />
           </Link>
         </div>
-        <div className="hidden md:block">
-          <TransactionFilterBar />
-        </div>
-        <ClientTransactionTable compactMobileLimit={5} />
+        <ClientTransactionTable fixedLimit={5} bare showAccountName />
       </section>
-
-      <div className="hidden md:block order-5 lg:order-5 lg:col-span-12 xl:col-span-4">
-        <MonthlyCategoryBreakdown />
-      </div>
     </div>
   );
 }

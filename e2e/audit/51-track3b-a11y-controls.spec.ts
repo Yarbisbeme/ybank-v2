@@ -230,12 +230,15 @@ test.describe.serial('Track 3B: accesibilidad de tarjetas, drawer tablet y contr
     expect(initialFocusedDate).toBeTruthy()
     await snap(page, '122-track3b-mobile-datepicker-light', errors)
 
+    // The picker moves focus on the next animation frame: wait for it instead of reading it at once.
     await page.keyboard.press('ArrowRight')
+    await expect
+      .poll(() => page.evaluate(() => document.activeElement?.getAttribute('data-date')))
+      .not.toBe(initialFocusedDate)
     const movedFocusedDate = await page.evaluate(() =>
       document.activeElement?.getAttribute('data-date'),
     )
     expect(movedFocusedDate).toBeTruthy()
-    expect(movedFocusedDate).not.toBe(initialFocusedDate)
 
     // Escape closes calendar and restores focus to trigger button.
     await page.keyboard.press('Escape')

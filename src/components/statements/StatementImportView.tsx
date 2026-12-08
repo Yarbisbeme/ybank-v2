@@ -15,10 +15,13 @@ import {
   saveColumnMap,
 } from '@/features/statements/browser/column-map-storage'
 import {
+  detectFileFormat,
   readSpreadsheetFile,
   SpreadsheetReadError,
   type ParsedWorkbook,
 } from '@/features/statements/browser/read-spreadsheet'
+import { PdfReadError, readPdfTextItemsFromFile } from '@/features/statements/browser/read-pdf'
+import { readPdfStatement } from '@/features/statements/core/pdf/read-pdf-statement'
 import { buildApplyDecisions } from '@/features/statements/core/review-view'
 import {
   buildNormalizedStatementFromGrid,
@@ -47,6 +50,9 @@ function resolveReadErrorMessage(
   err: unknown,
   tErrors: ReturnType<typeof useTranslations<'statements.errors'>>,
 ): string {
+  if (err instanceof PdfReadError) {
+    return err.code === 'password_required' ? tErrors('pdfPasswordRequired') : tErrors('unreadableFile')
+  }
   if (err instanceof SpreadsheetReadError) {
     if (err.code === 'pdf_not_supported_yet') return tErrors('pdfNotSupportedYet')
     if (err.code === 'unsupported_format') return tErrors('unsupportedFormat')
@@ -95,6 +101,8 @@ export default function StatementImportView() {
   const [sheetName, setSheetName] = useState<string>('')
   const [columnMap, setColumnMap] = useState<SpreadsheetColumnMap | null>(null)
   const [autoMapped, setAutoMapped] = useState(false)
+  // A bank PDF gives its statements already read, one per currency: no columns to map.
+  const [pdf, setPdf] = useState<{ fileName: string; statements: NormalizedStatement[] } | null>(null)
 
   const [lastStatement, setLastStatement] = useState<NormalizedStatement | null>(null)
   const [preview, setPreview] = useState<StatementPreview | null>(null)
@@ -156,6 +164,31 @@ export default function StatementImportView() {
     }
   }
 
+  /** Compares the PDF's statement in the account's currency, on that account. */
+  const previewPdfStatement = async (
+    statements: NormalizedStatement[],
+    accountId: string,
+    currency: StatementCurrency,
+  ): Promise<string | null> => {
+    const statement = statements.find((s) => s.currency === currency)
+    if (!statement) return tErrors('pdfNoStatementForCurrency', { currency })
+    await runPreviewWithStatement({ ...statement, accountId }, false)
+    return null
+  }
+
+  const handlePickPdf = async (file: File) => {
+    if (!activeAccount) return
+    const result = readPdfStatement(await readPdfTextItemsFromFile(file))
+    if (!result.ok) {
+      setFileError(tErrors(result.reason === 'unknown_bank' ? 'pdfUnknownBank' : 'pdfUnreadable'))
+      return
+    }
+    setWorkbook(null)
+    setPdf({ fileName: file.name, statements: result.statements })
+    const error = await previewPdfStatement(result.statements, activeAccount.id, activeCurrency)
+    if (error) setFileError(error)
+  }
+
   const handlePickFile = async (file: File) => {
     setIsReadingFile(true)
     setFileError(null)
@@ -163,6 +196,11 @@ export default function StatementImportView() {
     setApplyError(null)
 
     try {
+      if (detectFileFormat(file.name) === 'pdf') {
+        await handlePickPdf(file)
+        return
+      }
+      setPdf(null)
       const parsed = await readSpreadsheetFile(file)
       const firstSheet = parsed.sheets[0]
       const suggested = suggestColumnMap(firstSheet.rows)
@@ -229,6 +267,11 @@ export default function StatementImportView() {
     setCompareError(null)
     setApplyError(null)
     const nextAcc = accounts.find((a) => a.id === nextAccountId)
+    if (nextAcc && step === 'review' && pdf) {
+      const error = await previewPdfStatement(pdf.statements, nextAcc.id, nextAcc.currency === 'USD' ? 'USD' : 'DOP')
+      if (error) setCompareError(error)
+      return
+    }
     if (!nextAcc || step !== 'review' || !workbook || !activeSheet || !columnMap) {
       return
     }
@@ -275,6 +318,7 @@ export default function StatementImportView() {
   const handleResetFlow = () => {
     setStep('file')
     setWorkbook(null)
+    setPdf(null)
     setColumnMap(null)
     setPreview(null)
     setLastStatement(null)
@@ -328,7 +372,7 @@ export default function StatementImportView() {
       {step === 'file' ? (
         <StatementFileStep
           isReading={isReadingFile}
-          errorMessage={fileError}
+          errorMessage={fileError ?? compareError}
           onPickFile={(file) => void handlePickFile(file)}
         />
       ) : null}
@@ -354,9 +398,9 @@ export default function StatementImportView() {
         />
       ) : null}
 
-      {step === 'review' && preview && workbook && lastStatement ? (
+      {step === 'review' && preview && (workbook || pdf) && lastStatement ? (
         <StatementReviewStep
-          fileName={workbook.fileName}
+          fileName={workbook?.fileName ?? pdf?.fileName ?? ''}
           periodStart={lastStatement.periodStart}
           periodEnd={lastStatement.periodEnd}
           currency={activeCurrency}

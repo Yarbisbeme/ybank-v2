@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useEffectEvent, useMemo, useState, useSyncExternalStore } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from '@teispace/next-themes';
 import { useTranslations } from 'next-intl';
-import { ChevronLeft, ChevronRight, CreditCard, FileSpreadsheet, Plus } from 'lucide-react';
+import { CreditCard, FileSpreadsheet, Plus } from 'lucide-react';
 import type { Account } from '@/types';
 import {
   useAccounts,
@@ -13,20 +13,15 @@ import {
 } from '@/hooks/useCatalogs';
 import { useAccountMonthMetrics, useCreditCardSummaries } from '@/hooks/useMetrics';
 import { visibleCards } from '@/lib/credit-card';
-import { useMediaQuery, MD_UP } from '@/hooks/useMediaQuery';
+import { useMediaQuery, LG_UP, MD_UP } from '@/hooks/useMediaQuery';
 import { useModalStore } from '@/store/useModalStore';
 import { useCardContinuityStore } from '@/store/useCardContinuityStore';
-import { SharedCard } from '@/components/organisms/SharedCard';
-import { Button, IconButton, Skeleton, formatMoney } from '@/components/atoms';
+import { Button, Skeleton, formatMoney } from '@/components/atoms';
 import { EmptyState } from '@/components/molecules';
 import {
   CardStack,
-  LiquidCard,
-  YCard,
-  getAccountCardStyle,
   getCardWashAlpha,
   hexToWash,
-  mapDbPatternToCardShape,
 } from '@/components/organisms';
 import {
   computeAccountBarModel,
@@ -58,8 +53,17 @@ export interface AccountCarouselProps {
   onActiveCardClick?: (account: Account) => void;
   title?: string;
   showFooterSummary?: boolean;
+  showArrows?: boolean;
+  quietAddAction?: boolean;
   layoutMode?: 'responsive' | 'stack';
   sideContent?: React.ReactNode;
+  /**
+   * Inicio ('responsive'): what you have (the total). On desktop it sits left of the cards in one
+   * block tinted by the card in focus; below it, above the tinted band of cards.
+   */
+  lead?: React.ReactNode;
+  /** Inicio ('responsive'): shown between `lead` and the band (phones place credit there). */
+  between?: React.ReactNode;
 }
 
 /** Tinted wash accounts showcase matching YBank 2.0 desktop rail and mobile/stack CardStack. */
@@ -69,12 +73,15 @@ export default function AccountCarousel({
   onActiveCardClick,
   title,
   showFooterSummary = true,
+  showArrows = true,
+  quietAddAction = false,
   layoutMode = 'responsive',
   sideContent,
+  lead,
+  between,
 }: AccountCarouselProps = {}) {
   const pathname = usePathname();
   const router = useRouter();
-  const scrollRef = useRef<HTMLDivElement>(null);
   const openModal = useModalStore((state) => state.openModal);
   const { resolvedTheme } = useTheme();
   const isHydrated = useSyncExternalStore(
@@ -88,6 +95,7 @@ export default function AccountCarousel({
   // Inicio that is the card just tapped to open it, or the card coming back from
   // Cuentas; Cuentas always names the card in hand.
   const isDesktop = useMediaQuery(MD_UP);
+  const isLarge = useMediaQuery(LG_UP);
   const t = useTranslations('cards');
   const tAccounts = useTranslations('accounts');
   const openingAccountId = useCardContinuityStore((s) => s.openingAccountId);
@@ -141,7 +149,7 @@ export default function AccountCarousel({
     () => sortAccountsByPrimary(visibleCards(accounts), primaryAccountId),
     [accounts, primaryAccountId],
   );
-  const { faces: creditFaces } = useCreditCardSummaries(sortedAccounts);
+  const { summaries, faces: creditFaces } = useCreditCardSummaries(sortedAccounts);
 
   const arrivedId =
     born && sortedAccounts.some((acc) => acc.id === born.accountId) ? born.accountId : null;
@@ -197,26 +205,10 @@ export default function AccountCarousel({
     monthCount: activeMetrics?.month_count ?? 0,
   };
 
-  const scrollToCard = (index: number) => {
-    const container = scrollRef.current;
-    const child = container?.children[index] as HTMLElement | undefined;
-    if (container && child) {
-      const containerRect = container.getBoundingClientRect();
-      const childRect = child.getBoundingClientRect();
-      const targetLeft =
-        container.scrollLeft + (childRect.left - containerRect.left) - 24;
-      container.scrollTo({
-        left: Math.max(0, targetLeft),
-        behavior: 'smooth',
-      });
-    }
-  };
-
-  // Cuentas follows it in the URL; the desktop rail of Inicio scrolls to it.
+  // Cuentas follows it in the URL.
   const showNewborn = useEffectEvent((accountId: string) => {
     const index = sortedAccounts.findIndex((acc) => acc.id === accountId);
     if (index < 0) return;
-    scrollToCard(index);
     onActiveAccountChange?.(sortedAccounts[index]);
   });
   useEffect(() => {
@@ -230,15 +222,6 @@ export default function AccountCarousel({
     onActiveAccountChange?.(acc);
   };
 
-  const selectIndex = (nextIdx: number) => {
-    const clamped = Math.max(0, Math.min(sortedAccounts.length - 1, nextIdx));
-    scrollToCard(clamped);
-    const nextAcc = sortedAccounts[clamped];
-    if (nextAcc) {
-      selectAccount(nextAcc);
-    }
-  };
-
   const handleActiveCardTrigger = (acc: Account) => {
     if (onActiveCardClick) {
       onActiveCardClick(acc);
@@ -249,27 +232,26 @@ export default function AccountCarousel({
     router.push(`/accounts?accountId=${acc.id}`);
   };
 
-  const stepActive = (delta: -1 | 1) => {
-    if (sortedAccounts.length === 0) {
-      return;
-    }
-    const nextIdx = Math.max(
-      0,
-      Math.min(sortedAccounts.length - 1, safeIndex + delta),
-    );
-    if (nextIdx === safeIndex) {
-      return;
-    }
-    selectIndex(nextIdx);
-  };
-
   const handleToggleFavorite = (accountId: string) => {
     const nextPrimaryId =
       profile?.primary_account_id === accountId ? null : accountId;
     updateProfileMutation.mutate({ primary_account_id: nextPrimaryId });
   };
 
+  const isStackOnly = layoutMode === 'stack';
+  // Inicio keeps the total on screen while the cards load, and when there are none yet.
+  const homeShell = (cards: React.ReactNode) => (
+    <div className="flex flex-col lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-10">
+      {lead ? <div className="lg:pr-10">{lead}</div> : null}
+      {between}
+      <div className="py-4 lg:py-0">{cards}</div>
+    </div>
+  );
+
   if (isLoadingAccounts || isLoadingProfile) {
+    if (!isStackOnly) {
+      return homeShell(<Skeleton variant="card" label={t('loading')} />);
+    }
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         <Skeleton variant="card" label={t('loading')} />
@@ -279,7 +261,7 @@ export default function AccountCarousel({
   }
 
   if (!activeAccount) {
-    return (
+    const empty = (
       <div className="rounded-panel border border-line bg-surface p-4">
         <EmptyState
           icon={<CreditCard size={24} strokeWidth={2} />}
@@ -297,11 +279,16 @@ export default function AccountCarousel({
         />
       </div>
     );
+    return isStackOnly ? empty : homeShell(empty);
   }
 
   const activeColor =
     activeAccount.color || activeAccount.institution?.brand_color_primary;
-  const barModel = computeAccountBarModel(activeAccount, activeMonthSummary);
+  const barModel = computeAccountBarModel(
+    activeAccount,
+    activeMonthSummary,
+    summaries.get(activeAccount.id),
+  );
 
   const handleStackSelect = (acc: Account) => {
     if (sortedAccounts.some((a) => a.id === acc.id)) {
@@ -319,10 +306,10 @@ export default function AccountCarousel({
     onToggleFavorite: handleToggleFavorite,
     onAddAccount: () => openModal('account'),
     creditFaces,
+    showArrows,
     born,
   };
 
-  const isStackOnly = layoutMode === 'stack';
   // Cuentas always names its active card (any arrival may pair with it); Inicio
   // names only the tapped card, the one returning from Cuentas/Settings, or
   // the focused favorite card when navigating directly to /settings.
@@ -335,34 +322,69 @@ export default function AccountCarousel({
       : pathname === '/dashboard'
         ? (openingAccountId ?? focusedAccountId)
         : null;
-  const desktopSharedId = isDesktop ? sharedId : null;
-  const mobileSharedId = isDesktop ? null : sharedId;
+  const addButton = (
+    <Button
+      size="sm"
+      variant={quietAddAction ? 'ghost' : 'secondary'}
+      leftIcon={<Plus size={15} strokeWidth={2} />}
+      aria-label={t('designNew')}
+      onClick={() => openModal('account')}
+    >
+      {t('new')}
+    </Button>
+  );
+
+  if (!isStackOnly) {
+    // Inicio. Desktop: one block tinted by the card in focus, the total left and the stack right.
+    // Phone and tablet: the total sits flat above a full-bleed tinted band of cards. The tint is a
+    // variable so both shapes share it; only a change of card animates it, never its arrival.
+    const wash = hexToWash(activeColor ?? '', getCardWashAlpha(isDark) * 0.72);
+    return (
+      <div
+        data-home-wallet
+        style={{ '--wallet-wash': wash } as React.CSSProperties}
+        className="flex flex-col lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-10 lg:overflow-hidden lg:rounded-panel lg:bg-(--wallet-wash) lg:px-8 lg:py-7 transition-colors duration-250"
+      >
+        {lead ? (
+          <div className="lg:flex lg:flex-col lg:justify-center lg:border-r lg:border-line-strong lg:pr-10">
+            {lead}
+          </div>
+        ) : null}
+        {between}
+        {/* Not a region of its own: the stack inside is the "Tus tarjetas" region. */}
+        <div
+          data-home-cards
+          className="-mx-5 md:-mx-6 lg:mx-0 bg-(--wallet-wash) lg:bg-transparent border-y border-line lg:border-0 px-5 md:px-6 lg:px-0 py-4 md:py-5 lg:py-0 flex flex-col gap-3 md:gap-4 transition-colors duration-250"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="title text-ink">{title ?? t('yourCards')}</h2>
+            {addButton}
+          </div>
+          <div className="-mx-5 md:-mx-6 lg:mx-0 lg:-mr-8">
+            <CardStack
+              {...sharedStackProps}
+              cardWidth={isLarge ? 280 : 290}
+              sharedAccountId={sharedId}
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>
       <section
         aria-label={t('yourCards')}
-        data-tour={isStackOnly ? 'accounts-stage' : undefined}
-      style={{
-        backgroundColor: hexToWash(activeColor ?? '', getCardWashAlpha(isDark)),
-      }}
-      className={
-        isStackOnly
-          ? '-mx-5 md:-mx-6 lg:mx-0 overflow-hidden rounded-none lg:rounded-panel px-5 pt-7 pb-5 md:px-6 md:py-5 flex flex-col gap-3 md:gap-4 transition-colors duration-250'
-          : '-mx-5 md:-mx-6 lg:mx-0 overflow-hidden rounded-none lg:rounded-panel px-5 py-4 md:px-0 md:py-5 flex flex-col gap-3 md:gap-4 transition-colors duration-250'
-      }
-    >
-      <div
-        className={
-          isStackOnly
-            ? 'flex flex-wrap items-center justify-between gap-3'
-            : 'flex flex-wrap items-center justify-between gap-3 md:px-6'
-        }
+        data-tour="accounts-stage"
+        style={{ backgroundColor: hexToWash(activeColor ?? '', getCardWashAlpha(isDark)) }}
+        className="-mx-5 md:-mx-6 lg:mx-0 overflow-hidden rounded-none lg:rounded-panel px-5 pt-7 pb-5 md:px-6 md:py-5 flex flex-col gap-3 md:gap-4 transition-colors duration-250"
       >
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="title text-ink">{title ?? t('yourCards')}</h2>
 
         <div className="flex items-center gap-2">
-          {isStackOnly && activeAccount ? (
+          {activeAccount ? (
             <Button
               size="sm"
               variant="secondary"
@@ -373,124 +395,33 @@ export default function AccountCarousel({
             </Button>
           ) : null}
 
-          <Button
-            size="sm"
-            variant="secondary"
-            leftIcon={<Plus size={15} strokeWidth={2} />}
-            aria-label={t('designNew')}
-            onClick={() => openModal('account')}
-          >
-            {t('new')}
-          </Button>
-
-          {!isStackOnly ? (
-            <div className="hidden md:flex items-center gap-1.5">
-              <IconButton
-                size="sm"
-                variant="surface"
-                aria-label={t('previous')}
-                disabled={safeIndex === 0}
-                onClick={() => stepActive(-1)}
-              >
-                <ChevronLeft size={16} strokeWidth={2} />
-              </IconButton>
-              <IconButton
-                size="sm"
-                variant="surface"
-                aria-label={t('next')}
-                disabled={safeIndex === sortedAccounts.length - 1}
-                onClick={() => stepActive(1)}
-              >
-                <ChevronRight size={16} strokeWidth={2} />
-              </IconButton>
-            </div>
-          ) : null}
+          {addButton}
         </div>
       </div>
 
-      {!isStackOnly ? (
-        <>
-          <div
-            ref={scrollRef}
-            className="relative hidden md:flex items-stretch gap-4 w-full overflow-x-auto y2-rail-hidden scroll-px-6 pt-2 pb-8 -mb-6 px-6"
-          >
-            {sortedAccounts.map((acc, index) => {
-              const isSelected = index === safeIndex;
-              const card = (
-                <YCard
-                  name={acc.name}
-                  balance={acc.current_balance}
-                  creditLimit={acc.credit_limit}
-                  creditFace={creditFaces.get(acc.id) ?? null}
-                  currency={acc.currency}
-                  accountType={acc.type}
-                  bankName={acc.institution?.name}
-                  bankLogoUrl={acc.institution?.logo_url}
-                  last4={acc.last_4_digits}
-                  color={acc.color || acc.institution?.brand_color_primary}
-                  {...getAccountCardStyle(acc)}
-                  shape={mapDbPatternToCardShape(
-                    acc.custom_pattern || acc.institution?.card_pattern,
-                  )}
-                  active={isSelected}
-                  isFavorite={profile?.primary_account_id === acc.id}
-                  onToggleFavorite={() => handleToggleFavorite(acc.id)}
-                  onClick={() => {
-                    if (isSelected) {
-                      handleActiveCardTrigger(acc);
-                    } else {
-                      selectIndex(index);
-                    }
-                  }}
-                />
-              );
-              return (
-                <div key={acc.id} className="w-85 shrink-0">
-                  <SharedCard
-                    accountId={desktopSharedId === acc.id ? acc.id : null}
-                  >
-                    {born?.accountId === acc.id ? (
-                      <LiquidCard awake fillOnMount material={born.material}>
-                        {card}
-                      </LiquidCard>
-                    ) : (
-                      card
-                    )}
-                  </SharedCard>
-                </div>
-              );
-            })}
+      <div
+        className={
+          sideContent
+            ? 'grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-stretch'
+            : 'w-full'
+        }
+      >
+        <div className={sideContent ? 'lg:col-span-7' : 'w-full'}>
+          <div className="-mx-5 md:mx-0">
+            <CardStack
+              {...sharedStackProps}
+              cardWidth={isDesktop ? 310 : 290}
+              sharedAccountId={sharedId}
+            />
           </div>
-
-          <div className="md:hidden -mx-5">
-            <CardStack {...sharedStackProps} sharedAccountId={mobileSharedId} />
-          </div>
-        </>
-      ) : (
-        <div
-          className={
-            sideContent
-              ? 'grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-stretch'
-              : 'w-full'
-          }
-        >
-          <div className={sideContent ? 'lg:col-span-7' : 'w-full'}>
-            <div className="-mx-5 md:mx-0">
-              <CardStack
-                {...sharedStackProps}
-                cardWidth={isDesktop ? 310 : 290}
-                sharedAccountId={sharedId}
-              />
-            </div>
-          </div>
-
-          {sideContent ? (
-            <div className="hidden lg:flex lg:col-span-5 lg:flex-col lg:border-l lg:border-line lg:pl-8">
-              {sideContent}
-            </div>
-          ) : null}
         </div>
-      )}
+
+        {sideContent ? (
+          <div className="hidden lg:flex lg:col-span-5 lg:flex-col lg:border-l lg:border-line lg:pl-8">
+            {sideContent}
+          </div>
+        ) : null}
+      </div>
 
       {showFooterSummary ? (
         <div className="w-full md:px-6">

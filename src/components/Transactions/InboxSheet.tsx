@@ -33,6 +33,7 @@ import type { Locale } from '@/shared/i18n/locales';
 import { cn } from '@/lib/utils';
 import { useInboxStore } from '@/store/useInboxStore';
 import { useModalStore } from '@/store/useModalStore';
+import { useYBankStore } from '@/store/useYBankStore';
 import type { TransactionFormData } from '@/types';
 import { OwnAccountCard } from './OwnAccountCard';
 import { OwnTransferCard } from './OwnTransferCard';
@@ -225,9 +226,9 @@ function ReceiptCard({
                   disabled={index === 0}
                   onClick={() => onStep(-1)}
                   aria-label={t('receipt.previous')}
-                  className="inline-flex h-6 w-6 items-center justify-center rounded-chip text-ink-2 hover:bg-surface-sunk hover:text-ink disabled:opacity-35 cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-control text-ink-2 hover:bg-surface-sunk hover:text-ink disabled:opacity-35 cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
                 >
-                  <ChevronLeft size={14} strokeWidth={2} />
+                  <ChevronLeft size={16} strokeWidth={2} />
                 </button>
                 <span>
                   {t('receipt.position', { current: index + 1, total })}
@@ -237,9 +238,9 @@ function ReceiptCard({
                   disabled={index === total - 1}
                   onClick={() => onStep(1)}
                   aria-label={t('receipt.next')}
-                  className="inline-flex h-6 w-6 items-center justify-center rounded-chip text-ink-2 hover:bg-surface-sunk hover:text-ink disabled:opacity-35 cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-control text-ink-2 hover:bg-surface-sunk hover:text-ink disabled:opacity-35 cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
                 >
-                  <ChevronRight size={14} strokeWidth={2} />
+                  <ChevronRight size={16} strokeWidth={2} />
                 </button>
               </div>
             ) : (
@@ -253,7 +254,7 @@ function ReceiptCard({
                 value={item.amount}
                 currency={item.currency as CurrencyCode}
                 size="l"
-                tone="muted"
+                tone="default"
               />
             ) : null}
             <h3 className="title-s text-ink">{itemTitle(item, t('fallbackTitle'))}</h3>
@@ -470,6 +471,8 @@ export default function InboxSheet() {
   const { data: rows = [] } = usePendingReviews();
   const { data: accounts = [] } = useAccounts();
   const { data: aliases = [] } = useDigitAliases();
+  // Dollar card payments made from pesos are filled in at this rate (see prefillFromEvent).
+  const appRate = useYBankStore((s) => s.preferredRate?.rate ?? null);
   const dismiss = useDismissInboundEmail();
 
   const [hiddenIds, setHiddenIds] = useState<Set<string>>(() => new Set());
@@ -507,15 +510,6 @@ export default function InboxSheet() {
     },
     [dismiss, refreshQueue],
   );
-
-  const flushPendingDismissals = useCallback(() => {
-    const entries = Array.from(timersRef.current.entries());
-    for (const [id, timer] of entries) {
-      clearTimeout(timer);
-      timersRef.current.delete(id);
-      commitDismiss(id);
-    }
-  }, [commitDismiss]);
 
   useEffect(() => {
     const timers = timersRef.current;
@@ -583,10 +577,9 @@ export default function InboxSheet() {
 
   const openMovementFromRow = useCallback(
     (row: ReviewRow) => {
-      flushPendingDismissals();
       const prefill =
         row.event && typeof row.event === 'object'
-          ? prefillFromEvent(row.event as ReviewEvent, accounts, aliases)
+          ? prefillFromEvent(row.event as ReviewEvent, accounts, aliases, appRate)
           : null;
       handleClose();
       openModal('transaction', {
@@ -594,12 +587,11 @@ export default function InboxSheet() {
         initialData: prefill ? (prefill as unknown as TransactionFormData) : null,
       });
     },
-    [accounts, aliases, flushPendingDismissals, handleClose, openModal],
+    [accounts, aliases, appRate, handleClose, openModal],
   );
 
   const openOtherIncomeFromTransfer = useCallback(
     (row: ReviewRow, confirmation: OwnTransferConfirmation) => {
-      flushPendingDismissals();
       const prefill = otherIncomePrefill(row, confirmation);
       handleClose();
       openModal('transaction', {
@@ -607,7 +599,7 @@ export default function InboxSheet() {
         initialData: prefill as unknown as TransactionFormData,
       });
     },
-    [flushPendingDismissals, handleClose, openModal],
+    [handleClose, openModal],
   );
 
   const safeDeckIndex = Math.min(deckIndex, Math.max(0, drafts.length - 1));

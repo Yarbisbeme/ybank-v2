@@ -7,6 +7,7 @@ import { Button, Money, toast, type CurrencyCode } from '@/components/atoms';
 import { Field, SearchSelect } from '@/components/molecules';
 import { useConfirmInboundEmail } from '@/hooks/useIngestion';
 import {
+  resolveTransferDestinationState,
   transferDestinationPayload,
   type TransferDestinationConfirmation,
 } from '@/lib/review-queue';
@@ -50,9 +51,7 @@ export function TransferDestinationCard({
   const askSource = confirmation.sourceAccountId === '';
   const selectedSourceName =
     accounts.find((a) => a.id === sourceId)?.name || confirmation.sourceAccountName;
-  const chosenDestinationName = accounts.find((a) => a.id === destinationId)?.name ?? '';
-  const showingSuggestion =
-    Boolean(confirmation.suggestedAccountId) && destinationId === confirmation.suggestedAccountId;
+  const destState = resolveTransferDestinationState(confirmation, destinationId, accounts);
 
   const record = (destination: string | null) => {
     setChoice(destination ? 'own' : 'other');
@@ -83,14 +82,14 @@ export function TransferDestinationCard({
       onStep={onStep}
     >
       <div className="flex flex-col gap-1">
-        <Money value={confirmation.amount} currency={confirmation.currency as CurrencyCode} size="l" tone="muted" />
+        <Money value={confirmation.amount} currency={confirmation.currency as CurrencyCode} size="l" tone="default" />
         {selectedSourceName ? (
           <p className="title-s text-ink flex items-center gap-2 min-w-0">
             <span className="truncate">{selectedSourceName}</span>
             <ArrowRight size={16} strokeWidth={2} className="shrink-0 text-ink-2" aria-hidden="true" />
             {/* The account being asked about, still a question (ink-2) until the person confirms. */}
             <span data-testid="destination-heading" className="truncate text-ink-2">
-              {chosenDestinationName ? `${chosenDestinationName}?` : '?'}
+              {destState.headingTarget}
             </span>
           </p>
         ) : null}
@@ -99,16 +98,22 @@ export function TransferDestinationCard({
       <div className="flex flex-col gap-3 border-t border-dashed border-line-strong pt-3">
         <div className="flex flex-col gap-1">
           <p className="body-strong text-ink">
-            {showingSuggestion
-              ? t('destination.questionSuggested', { account: confirmation.suggestedAccountName })
-              : selectedSourceName
-                ? t('destination.question', { source: selectedSourceName })
-                : t('destination.questionNoSource')}
+            {destState.mode === 'suggested' && destState.chosenName
+              ? t('destination.questionSuggested', { account: destState.chosenName })
+              : destState.mode === 'chosen' && destState.chosenName
+                ? t('destination.questionChosen', { account: destState.chosenName })
+                : selectedSourceName
+                  ? t('destination.question', { source: selectedSourceName })
+                  : t('destination.questionNoSource')}
           </p>
           <p className="small text-ink-2">
-            {showingSuggestion && selectedSourceName
+            {destState.mode === 'suggested' && selectedSourceName
               ? t('destination.hintSuggested', { source: selectedSourceName })
-              : t('destination.hint')}
+              : destState.mode === 'chosen' && destState.chosenName
+                ? selectedSourceName
+                  ? t('destination.hintChosen', { source: selectedSourceName, account: destState.chosenName })
+                  : t('destination.hintChosenNoSource', { account: destState.chosenName })
+                : t('destination.hint')}
           </p>
         </div>
 

@@ -7,7 +7,7 @@ import type { Locale } from '@/shared/i18n/locales';
 import { ViewEmailButton } from './InboundEmailView';
 
 const stepButton =
-  'inline-flex h-6 w-6 items-center justify-center rounded-chip text-ink-2 hover:bg-surface-sunk hover:text-ink disabled:opacity-35 cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2';
+  'inline-flex h-9 w-9 items-center justify-center rounded-control text-ink-2 hover:bg-surface-sunk hover:text-ink disabled:opacity-35 cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2';
 
 export interface TransferReceiptFrameProps {
   emailId: string;
@@ -62,7 +62,7 @@ export function TransferReceiptFrame({
                 aria-label={t('receipt.previous')}
                 className={stepButton}
               >
-                <ChevronLeft size={14} strokeWidth={2} />
+                <ChevronLeft size={16} strokeWidth={2} />
               </button>
               <span>{t('receipt.position', { current: index + 1, total })}</span>
               <button
@@ -72,7 +72,7 @@ export function TransferReceiptFrame({
                 aria-label={t('receipt.next')}
                 className={stepButton}
               >
-                <ChevronRight size={14} strokeWidth={2} />
+                <ChevronRight size={16} strokeWidth={2} />
               </button>
             </div>
           ) : (

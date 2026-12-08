@@ -46,6 +46,16 @@ const nextConfig: NextConfig = {
   experimental: {
     viewTransition: true,
   },
+  // Bank logos live in public/logos (no longer in Supabase Storage, whose free egress they used
+  // up). A changed logo gets a new file name, so a long immutable cache is safe.
+  async headers() {
+    return [
+      {
+        source: "/logos/:file*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+    ];
+  },
   images: {
     remotePatterns: [
       {
