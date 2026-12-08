@@ -844,6 +844,9 @@
       "exchange_rate_unavailable": "There's no exchange rate: enter the one on the receipt",
       "statement_invalid": "The statement or spreadsheet data isn't valid",
       "statement_currency_mismatch": "The file is in {statementCurrency} but the chosen account is in {accountCurrency}",
+      "statement_join_not_candidate": "That movement doesn't match this statement line.",
+      "statement_join_twice": "That movement is already joined to another statement line.",
+      "statement_own_account_invalid": "Choose another active account of yours in the same currency (not a card).",
       "statement_line_covered": "That line is already inside the account's balance: it is not added.",
       "statement_line_not_found": "Line {index} doesn't exist in this statement",
       "category_not_found": "The selected category isn't valid"
