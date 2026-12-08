@@ -13,6 +13,13 @@ export const lafise = defineBank('lafise', domainsOf('lafise'), [
     extract: (c) => ignored(c, 'schedule_notice'),
   },
   {
+    // "¡Bienvenido a Bancanet!": a new online banking session. No money; like any access notice,
+    // the pipeline does not keep its text (security_notice).
+    id: 'security-notice',
+    matches: (c) => subject(c, /bienvenido\s+(a\s+)?bancanet/i) || /se\s+ha\s+iniciado\s+una\s+nueva\s+sesi[oó]n\s+en\s+bancanet/i.test(c.text),
+    extract: (c) => ignored(c, 'security_notice'),
+  },
+  {
     // "consumo realizado con tu tarjeta … Terminal 1234"
     id: 'card-purchase',
     matches: (c) => /consumo\s+realizado\s+con\s+tu\s+tarjeta/i.test(c.text),
