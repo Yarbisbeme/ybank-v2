@@ -861,6 +861,9 @@
       "exchange_rate_unavailable": "No hay tasa de cambio: escribe la del comprobante",
       "statement_invalid": "Los datos del archivo o estado de cuenta no son válidos",
       "statement_currency_mismatch": "El archivo está en {statementCurrency} pero la cuenta seleccionada está en {accountCurrency}",
+      "statement_join_not_candidate": "Ese movimiento no corresponde a esta línea del estado.",
+      "statement_join_twice": "Ese movimiento ya se unió a otra línea del estado.",
+      "statement_own_account_invalid": "Elige otra cuenta tuya activa, en la misma moneda (no una tarjeta).",
       "statement_line_covered": "Esa línea ya está dentro del saldo de la cuenta: no se agrega.",
       "statement_line_not_found": "La línea {index} no existe en este estado de cuenta",
       "category_not_found": "La categoría elegida no es válida"
