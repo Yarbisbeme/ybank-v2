@@ -185,3 +185,80 @@ describe('forward headers', () => {
     expect(inner).toMatchObject({ fromDomain: 'banco-demo.test', subject: 'Consumo', text: 'Monto: RD$ 100.00', sentAt: '2026-11-29T21:28:00.000Z' })
   })
 })
+
+/** The date line Outlook writes, in the forwarder's time (RD, UTC-4). */
+function outlookDate(iso: string, lang: Lang): string {
+  const rd = new Date(new Date(iso).getTime() - 4 * 3600 * 1000)
+  const [d, m, y, h, min] = [rd.getUTCDate(), rd.getUTCMonth(), rd.getUTCFullYear(), rd.getUTCHours(), rd.getUTCMinutes()]
+  const mm = String(min).padStart(2, '0')
+  const ES_LONG = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+  const EN_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+  if (lang === 'es') return `lunes, ${d} de ${ES_LONG[m]} de ${y} ${h}:${mm}`
+  return `Monday, ${EN_LONG[m]} ${d}, ${y} ${h % 12 || 12}:${mm} ${h < 12 ? 'AM' : 'PM'}`
+}
+
+/**
+ * A raw .eml as Outlook (desktop or web) sends a hand-made forward: an <hr> and div#divRplyFwdMsg in
+ * the HTML, a rule of underscores in the plain text, no marker line. `withText` false: HTML only.
+ */
+function outlookForward(original: DecodedEmail, lang: Lang, withText: boolean): string {
+  const L = lang === 'es'
+    ? { from: 'De', date: 'Enviado', to: 'Para', subject: 'Asunto', prefix: 'RV' }
+    : { from: 'From', date: 'Sent', to: 'To', subject: 'Subject', prefix: 'FW' }
+  const date = outlookDate(original.sentAt ?? '2026-11-30T16:00:00Z', lang)
+  const sender = original.fromAddress ?? 'banco@example.com'
+  const body = (original.html ?? '').match(/<body[^>]*>([\s\S]*)<\/body>/i)?.[1] ?? original.html ?? ''
+  const html =
+    `<html><body><div dir="ltr"><br></div>` +
+    `<hr style="display:inline-block;width:98%" tabindex="-1">` +
+    `<div id="divRplyFwdMsg" dir="ltr"><font face="Calibri, sans-serif" style="font-size:11pt" color="#000000">` +
+    `<b>${L.from}:</b> Banco &lt;${sender}&gt;<br><b>${L.date}:</b> ${date}<br><b>${L.to}:</b> Cliente Demo &lt;cliente@example.com&gt;<br>` +
+    `<b>${L.subject}:</b> ${escape(original.subject)}</font><div>&nbsp;</div></div>` +
+    `${body}</body></html>`
+  const text = withText && original.text
+    ? `\n________________________________\n${L.from}: Banco <${sender}>\n${L.date}: ${date}\n${L.to}: Cliente Demo <cliente@example.com>\n${L.subject}: ${original.subject}\n\n${original.text}`
+    : null
+  const parts = [
+    ...(text ? [`Content-Type: text/plain; charset="UTF-8"\r\nContent-Transfer-Encoding: base64\r\n\r\n${b64(text)}`] : []),
+    `Content-Type: text/html; charset="UTF-8"\r\nContent-Transfer-Encoding: base64\r\n\r\n${b64(html)}`,
+  ]
+  return [
+    'From: Cliente Demo <cliente@example.com>',
+    'To: <alias@ybankapp.com>',
+    `Subject: =?UTF-8?B?${Buffer.from(`${L.prefix}: ${original.subject}`, 'utf8').toString('base64')}?=`,
+    'Date: Tue, 1 Dec 2026 15:00:00 +0000',
+    'Message-ID: <outlook-forward-test@example.com>',
+    'MIME-Version: 1.0',
+    'Content-Type: multipart/alternative; boundary="ol-boundary"',
+    '',
+    ...parts.map((p) => `--ol-boundary\r\n${p}`),
+    '--ol-boundary--',
+    '',
+  ].join('\r\n')
+}
+
+describe('hand-forwarded bank emails from Outlook (QA, 2026-12-08)', () => {
+  for (const lang of ['es', 'en'] as const) {
+    for (const withText of [true, false]) {
+      it.each(fixtures)(`%s forwarded from Outlook (${lang}, ${withText ? 'with text' : 'HTML only'})`, async (name) => {
+        const original = await decodeEmail(readFileSync(join(DIR, name)))
+        const { result } = await parseEmail(outlookForward(original, lang, withText), ADAPTERS)
+        const want = expected[name]
+        expect(result.templateId).toBe(want.templateId)
+        expect(result.trace[0]).toEqual({ field: 'forwardedFrom', rule: 'forward:headers', value: original.fromAddress })
+        if (want.status === 'parsed') {
+          expect(result.status).toBe('needs_review')
+          expect(result.reason).toBe('forwarded_email')
+          expect(result.event).toEqual(want.event)
+        } else {
+          expect(result.status).toBe(want.status)
+          expect(result.reason).toBe(want.reason)
+        }
+      })
+    }
+  }
+
+  it('a line of underscores without a sender after it is not a forward', () => {
+    expect(readForwardHeaders(['Gracias', '________________________________', 'Firma de la persona'])).toBeNull()
+  })
+})
