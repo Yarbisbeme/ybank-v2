@@ -164,3 +164,25 @@ Escenarios (pruebas: `supabase/tests/credit_health.test.sql`):
 - **H5** Sin tasa no se inventan totales mezclando monedas (`rate_missing`, totales NULL); el corte sí se conoce.
 - **H6** Cada persona ve solo sus tarjetas; sin día de corte no se inventa uno (NULL).
 - **H7** El próximo corte es el de una tarjeta **con deuda**: una tarjeta que no debe nada no anuncia su corte (escenario aprobado por el dueño; `20261201300000_credit_health_cutoff_with_debt.sql`).
+
+## Lo pendiente del corte: sin inventar y con devoluciones (`20261209700000_card_cycle_unknown_and_credits.sql`)
+
+Aprobado por el dueño el 2026-12-09. `credit_card_cycle` ya calculaba el corte, la fecha límite, el balance al corte y lo pendiente (la propuesta `docs/propuestas/pago-tarjeta-por-corte.md` quedó reemplazada por ella). Dos huecos, medidos el mismo día:
+
+1. **Corte inventado en tarjetas nuevas.** Una tarjeta agregada **después** de su último corte tomaba como balance al corte la deuda con que se creó, aunque parte de ella fueran compras posteriores al corte. En producción le pasaba a las 2 tarjetas activas.
+2. **Las devoluciones no bajaban lo pendiente.** Solo contaban los pagos (transferencias a la tarjeta); una devolución del comercio o un cashback después del corte dejaban "te faltan" por encima de lo necesario.
+
+Reglas:
+- Si la historia de la tarjeta (`history_from`, o el día en que se creó) empieza **después** del último corte y el banco no dio el balance de ese corte (`card_statements`), el balance al corte y lo pendiente son **desconocidos**: `statement_source = 'unknown'` y esos campos en NULL. Lo pagado sí se cuenta. La pantalla pide el dato del estado (anotarlo o importarlo); nunca muestra "al día" ni un monto inventado. Desde el corte siguiente se calcula del historial.
+- Cuenta como **pagado** todo lo que entra a la tarjeta después del corte: pagos (transferencias) y abonos (`income` en la tarjeta: devoluciones, cashback). Un **ajuste de saldo** no es un pago.
+
+Escenarios (pruebas: `supabase/tests/card_cycle_unknown_and_credits.test.sql`):
+- **K1** *Dado* una tarjeta que corta el 5 y se agrega el 9 debiendo 3,000, *cuando* se pide su ciclo, *entonces* el balance al corte y lo pendiente son desconocidos (`unknown`), y la fecha límite sí se conoce.
+- **K2** *Dado* K1, *cuando* se paga 1,000 el día 10, *entonces* lo pagado es 1,000 y lo pendiente sigue desconocido.
+- **K3** *Dado* K1, *cuando* se anota el balance del estado del banco (2,500), *entonces* manda el banco: pendiente 1,500 tras el pago de K2.
+- **K4** *Dado* K1, *cuando* llega el corte siguiente, *entonces* el ciclo se calcula del historial (`computed`).
+- **K5** *Dado* una tarjeta bimoneda nueva en la que el banco solo dio el balance en pesos, *entonces* los pesos se conocen y los dólares son desconocidos.
+- **K6** *Dado* una tarjeta con historia desde antes del corte que cortó con 4,000, *cuando* el comercio devuelve 1,000 después del corte, *entonces* lo pagado es 1,000 y lo pendiente 3,000.
+- **K7** *Dado* K6, *cuando* se ajusta el saldo después del corte, *entonces* lo pagado no cambia.
+- **K8** *Dado* K6, una devolución **antes** del corte ya está dentro del balance al corte: no cuenta como pagada.
+- **K9** Una tarjeta creada desde su estado de cuenta (historia desde antes del corte) se calcula normal, no queda desconocida.

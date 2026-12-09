@@ -1,6 +1,6 @@
 # Propuesta: Cálculo de pago al corte de tarjetas de crédito
 
-> **Estado:** Especificación lista para implementar en una rama dedicada (`feat/credit-card-statement`).  
+> **Estado:** **Reemplazada** (2026-12-09). Lo que pide ya existe como `credit_card_cycle` (doc 09, fase T2) y lo usan «Pagar», el bloque del próximo pago y el carril de crédito. Los dos huecos que quedaban (corte inventado en tarjetas nuevas y devoluciones) están en doc 09, sección "Lo pendiente del corte". Se conserva como historia.  
 > **Motivo:** En la UI actual de `/accounts` («Requiere tu atención»), la alerta temporal de tarjeta de crédito mostraba la deuda total acumulada (`creditUsed`) en lugar del monto real exigible según el ciclo de corte y pago.
 
 ---

@@ -32,6 +32,11 @@ SET LOCAL ROLE authenticated;
 CREATE TEMP TABLE card AS SELECT public.create_credit_card(
   '{"name":"Visa","currency":"DOP","credit_limit":50000,"available":46200,"dual":true,"debt_secondary":30,"usd_rate":60,"cutoff_day":5,"payoff_day":25}') AS id;
 CREATE TEMP TABLE usd AS SELECT id FROM public.accounts WHERE linked_card_id = (SELECT id FROM card);
+-- The card already existed before these cutoffs (20261209700000: a card added after a cutoff has an
+-- unknown statement for it). Fixed so the test does not depend on the day it runs.
+RESET ROLE;
+UPDATE public.accounts SET history_from = '2026-09-01' WHERE id = (SELECT id FROM card);
+SET LOCAL ROLE authenticated;
 
 -- Before the November cutoff (Nov 5): a purchase of 1,000 and US$ 20.
 SELECT public.save_transaction(jsonb_build_object('type','expense','account_id',(SELECT id FROM card),'amount',1000,'date','2026-11-03')) IS NOT NULL;
