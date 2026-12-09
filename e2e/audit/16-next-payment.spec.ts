@@ -31,6 +31,9 @@ function setup() {
   const dop = insert(`${bank}, '${CARD}', 'credit_card', 'DOP', 100000, -12000, -12000, ${CUTOFF_DAY}, ${PAYOFF_DAY}`)
   const usd = insert(`${bank}, '${CARD_USD}', 'credit_card', 'USD', null, -140, -140, null, null`)
   sql(`update accounts set linked_card_id = '${dop}' where id = '${usd}'`)
+  // A card that already existed before its last cutoff: its statement is computed from the history
+  // (a card added after its cutoff has an unknown statement, doc 09 K1).
+  sql(`update accounts set history_from = public.today_rd() - 90 where id = '${dop}'`)
   const source = insert(`${bank}, '${SOURCE}', 'savings', 'DOP', null, 50000, 50000, null, null`)
   const cash = insert(`null, '${CASH}', 'cash', 'DOP', null, 20000, 20000, null, null`)
   const noDays = insert(`${bank}, '${NO_DAYS}', 'credit_card', 'DOP', 30000, -500, -500, null, null`)
