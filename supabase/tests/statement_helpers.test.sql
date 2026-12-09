@@ -31,9 +31,17 @@ INSERT INTO public.accounts (id, user_id, name, type, currency, initial_balance,
     (SELECT id FROM public.institutions WHERE bank_code = 'apap'), true),
   ('c0000000-0000-0000-0000-000000000006', '00000000-0000-0000-0000-0000000000c1', 'APAP dos', 'savings', 'DOP', 0, 0, '7006',
     (SELECT id FROM public.institutions WHERE bank_code = 'apap'), true),
+  -- user A: a Banreservas savings with no digits at all, and a LAFISE savings whose only digits are an alias
+  ('c0000000-0000-0000-0000-000000000007', '00000000-0000-0000-0000-0000000000c1', 'Banreservas sin dígitos', 'savings', 'DOP', 0, 0, NULL,
+    (SELECT id FROM public.institutions WHERE bank_code = 'banreservas'), true),
+  ('c0000000-0000-0000-0000-000000000008', '00000000-0000-0000-0000-0000000000c1', 'LAFISE con alias', 'savings', 'DOP', 0, 0, NULL,
+    (SELECT id FROM public.institutions WHERE bank_code = 'lafise'), true),
   -- user B: shares last 4 7001 and the Scotiabank institution
   ('c0000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000c2', 'B Scotia', 'savings', 'DOP', 0, 0, '7001',
     (SELECT id FROM public.institutions WHERE bank_code = 'scotiabank'), true);
+
+INSERT INTO public.account_digit_aliases (account_id, user_id, last4, source) VALUES
+  ('c0000000-0000-0000-0000-000000000008', '00000000-0000-0000-0000-0000000000c1', '7008', 'manual');
 
 -- ============ statement_line_client_id (pure function, no auth needed) ============
 SELECT pg_temp.eq(
@@ -85,8 +93,19 @@ SELECT pg_temp.eq((SELECT count(*) FROM public.statement_resolve_account(NULL, '
   'resolve: unknown digits and no bank -> no match');
 SELECT pg_temp.eq((SELECT id FROM public.statement_resolve_account(NULL, NULL, 'scotiabank', 'DOP')), 'c0000000-0000-0000-0000-000000000001'::uuid,
   'resolve: no digits, a single savings/checking of that bank -> that account');
-SELECT pg_temp.eq((SELECT id FROM public.statement_resolve_account(NULL, '9999', 'popular', 'DOP')), 'c0000000-0000-0000-0000-000000000002'::uuid,
-  'resolve: unknown digits fall back to the bank''s only checking (the card is not a candidate)');
+-- 20261209500000: a statement with digits never lands on an account that has other digits.
+SELECT pg_temp.eq((SELECT count(*) FROM public.statement_resolve_account(NULL, '9999', 'popular', 'DOP')), 0::bigint,
+  'resolve: unknown digits do not fall back to the bank''s only checking when it has other digits (·9999 is not ·7002)');
+SELECT pg_temp.eq((SELECT count(*) FROM public.statement_resolve_account(NULL, '9999', 'lafise', 'DOP')), 0::bigint,
+  'resolve: an account whose only digits are an alias (·7008) has other digits too');
+SELECT pg_temp.eq((SELECT id FROM public.statement_resolve_account(NULL, '7008', 'lafise', 'DOP')), 'c0000000-0000-0000-0000-000000000008'::uuid,
+  'resolve: the alias digits still find that account');
+SELECT pg_temp.eq((SELECT id FROM public.statement_resolve_account(NULL, '2222', 'banreservas', 'DOP')), 'c0000000-0000-0000-0000-000000000007'::uuid,
+  'resolve: unknown digits fall back to the bank''s only savings when it has no digits at all');
+SELECT pg_temp.eq((SELECT id FROM public.statement_resolve_account(NULL, NULL, 'banreservas', 'DOP')), 'c0000000-0000-0000-0000-000000000007'::uuid,
+  'resolve: no digits on the statement, the bank''s only savings is found');
+SELECT pg_temp.eq((SELECT id FROM public.statement_resolve_account(NULL, NULL, 'popular', 'DOP')), 'c0000000-0000-0000-0000-000000000002'::uuid,
+  'resolve: no digits on the statement still fall back to the bank''s only checking, digits or not');
 SELECT pg_temp.eq((SELECT count(*) FROM public.statement_resolve_account(NULL, NULL, 'apap', 'DOP')), 0::bigint,
   'resolve: two accounts of the bank is ambiguous -> no match');
 SELECT pg_temp.eq((SELECT count(*) FROM public.statement_resolve_account(NULL, '7004', 'bhd', 'DOP')), 0::bigint,
