@@ -37,6 +37,8 @@ function setup() {
   const source = insert(`${bank}, '${SOURCE}', 'savings', 'DOP', null, 50000, 50000, null, null`)
   const cash = insert(`null, '${CASH}', 'cash', 'DOP', null, 20000, 20000, null, null`)
   const noDays = insert(`${bank}, '${NO_DAYS}', 'credit_card', 'DOP', 30000, -500, -500, null, null`)
+  // Also an older card (it only lacked its days): with them set, its cycle is computed, not unknown.
+  sql(`update accounts set history_from = public.today_rd() - 90 where id = '${noDays}'`)
   return { userId, dop, usd, source, cash, noDays }
 }
 
