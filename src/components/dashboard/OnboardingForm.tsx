@@ -258,6 +258,7 @@ export default function OnboardingForm({
               size="lg"
               fullWidth
               disabled={!isValidStep3}
+              data-testid="onboarding-account-save"
               rightIcon={<ArrowRight size={16} strokeWidth={2} />}
               onClick={handleNext}
             >
@@ -309,6 +310,7 @@ export default function OnboardingForm({
               variant="primary"
               size="lg"
               fullWidth
+              data-testid="onboarding-enter"
               loading={loading}
               loadingLabel={t('currency.saving')}
               leftIcon={<CheckCircle2 size={16} strokeWidth={2} />}

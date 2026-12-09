@@ -196,15 +196,7 @@
       },
       "getting-started": {
         "title": "Your first steps",
-        "description": "Five things that make YBank fill itself. They tick off when you do them; tap one and I take you there."
-      },
-      "focus-accounts": {
-        "title": "Add your accounts and cards",
-        "description": "Tap + to create one. Pick the bank and the type, and you are set."
-      },
-      "focus-import-accounts": {
-        "title": "Import several accounts at once",
-        "description": "Download the template, fill it with your accounts and upload it right here."
+        "description": "Four things that make YBank fill itself. They tick off when you do them, or tap their circle if you already did. Tap one and I will take you there."
       },
       "focus-emails": {
         "title": "Your YBank address",
@@ -224,10 +216,7 @@
       }
     },
     "close": "Close",
-    "gotIt": "Got it",
-    "secondary": {
-      "import-accounts": "Have several? Import them with Excel"
-    }
+    "gotIt": "Got it"
   },
   "actions": {
     "newMovement": "Add transaction",
@@ -1667,7 +1656,7 @@
   },
   "gettingStarted": {
     "title": "First steps",
-    "body": "What makes YBank fill itself. They tick off when you do them.",
+    "body": "What makes YBank fill itself. They tick off when you do them; if you already did one, tap its circle.",
     "progress": "{done} of {total}",
     "hide": "Hide",
     "hiddenToast": "You hid the first steps",
@@ -1678,26 +1667,30 @@
     "doneBadge": "Done",
     "allDone": "YBank now fills itself. To review, the guide is in Settings › Profile.",
     "close": "Close",
+    "markAs": "Mark “{title}” as done",
+    "markedByYou": "You marked it",
+    "markFailed": "Could not mark “{title}”. Try again.",
+    "unmarkFailed": "Could not unmark “{title}”. Try again.",
     "steps": {
-      "accounts": {
-        "title": "Add your accounts and cards",
-        "body": "One by one, or several at once with Excel."
+      "move": {
+        "title": "Record a movement",
+        "body": "A cash expense or an income, in seconds.",
+        "doneReal": "You already recorded movements."
       },
       "emails": {
         "title": "Let your movements record themselves",
-        "body": "Forward your bank emails to your YBank address. You do it once."
+        "body": "Forward your bank emails to your YBank address. You do it once.",
+        "doneReal": "Your bank emails are arriving."
       },
       "statement": {
-        "title": "Bring your history",
-        "body": "Import your PDF statement and its movements are recorded."
-      },
-      "move": {
-        "title": "Record a movement",
-        "body": "A cash expense or an income, in seconds."
+        "title": "Bring your other accounts",
+        "body": "Upload the PDF statement: if the account is not there, it is created with its history.",
+        "doneReal": "You already imported a statement."
       },
       "style": {
         "title": "Make it yours",
-        "body": "Pick your card color and finish."
+        "body": "Choose the color and finish of your card.",
+        "doneReal": "Your card already has your color."
       }
     }
   }

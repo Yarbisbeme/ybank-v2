@@ -196,15 +196,7 @@
       },
       "getting-started": {
         "title": "Tus primeros pasos",
-        "description": "Cinco cosas que hacen que YBank se llene solo. Se marcan cuando las haces; toca una y te llevo."
-      },
-      "focus-accounts": {
-        "title": "Agrega tus cuentas y tarjetas",
-        "description": "Toca + para crear una. Elige el banco y el tipo, y listo."
-      },
-      "focus-import-accounts": {
-        "title": "Importa varias cuentas a la vez",
-        "description": "Descarga la plantilla, llénala con tus cuentas y súbela aquí mismo."
+        "description": "Cuatro cosas que hacen que YBank se llene solo. Se marcan cuando las haces, o tocas su círculo si ya las hiciste. Toca una y te llevo."
       },
       "focus-emails": {
         "title": "Tu dirección de YBank",
@@ -224,10 +216,7 @@
       }
     },
     "close": "Cerrar",
-    "gotIt": "Entendido",
-    "secondary": {
-      "import-accounts": "¿Tienes varias? Impórtalas con un Excel"
-    }
+    "gotIt": "Entendido"
   },
   "actions": {
     "newMovement": "Registrar movimiento",
@@ -1667,7 +1656,7 @@
   },
   "gettingStarted": {
     "title": "Primeros pasos",
-    "body": "Lo que hace que YBank se llene solo. Se marcan cuando los haces.",
+    "body": "Lo que hace que YBank se llene solo. Se marcan cuando los haces; si ya lo hiciste, toca su círculo.",
     "progress": "{done} de {total}",
     "hide": "Ocultar",
     "hiddenToast": "Ocultaste los primeros pasos",
@@ -1678,26 +1667,30 @@
     "doneBadge": "Listo",
     "allDone": "YBank ya se llena solo. Si quieres repasar, la guía está en Ajustes › Perfil.",
     "close": "Cerrar",
+    "markAs": "Marcar «{title}» como hecho",
+    "markedByYou": "Lo marcaste tú",
+    "markFailed": "No se pudo marcar «{title}». Inténtalo otra vez.",
+    "unmarkFailed": "No se pudo desmarcar «{title}». Inténtalo otra vez.",
     "steps": {
-      "accounts": {
-        "title": "Agrega tus cuentas y tarjetas",
-        "body": "Una por una, o varias a la vez con un Excel."
+      "move": {
+        "title": "Registra un movimiento",
+        "body": "Un gasto en efectivo o un ingreso, en segundos.",
+        "doneReal": "Ya registraste movimientos."
       },
       "emails": {
         "title": "Que tus movimientos se anoten solos",
-        "body": "Reenvía los correos de tu banco a tu dirección de YBank. Se hace una vez."
+        "body": "Reenvía los correos de tu banco a tu dirección de YBank. Se hace una vez.",
+        "doneReal": "Ya llegan los correos de tu banco."
       },
       "statement": {
-        "title": "Trae tu historial",
-        "body": "Importa el estado de cuenta en PDF y se anotan sus movimientos."
-      },
-      "move": {
-        "title": "Registra un movimiento",
-        "body": "Un gasto en efectivo o un ingreso, en segundos."
+        "title": "Trae tus otras cuentas",
+        "body": "Sube el estado de cuenta en PDF: si la cuenta no está, se crea con su historial.",
+        "doneReal": "Ya importaste un estado de cuenta."
       },
       "style": {
         "title": "Hazla tuya",
-        "body": "Elige el color y el acabado de tu tarjeta."
+        "body": "Elige el color y el acabado de tu tarjeta.",
+        "doneReal": "Tu tarjeta ya tiene tu color."
       }
     }
   }
