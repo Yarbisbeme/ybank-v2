@@ -30,15 +30,22 @@ async function signUp(page: Page, email: string) {
   await page.waitForURL(/dashboard/, { timeout: 30_000 })
 }
 
-/** The spotlight drawn around the step's target covers the whole of it. */
+/**
+ * The spotlight drawn around the step's target covers the whole of it. A full-bleed target (the
+ * cards band on a phone) is framed up to the tour's 3 px edge margin, so it is compared clipped.
+ */
 async function expectSpotlightOn(page: Page, target: Locator) {
   const spotlight = page.getByTestId('tour-spotlight')
+  const EDGE = 3
   await expect(spotlight).toHaveCSS('opacity', '1')
   await expect
     .poll(async () => {
       const [s, t] = [await spotlight.boundingBox(), await target.boundingBox()]
+      const width = page.viewportSize()!.width
       if (!s || !t) return false
-      return s.x <= t.x + 1 && s.y <= t.y + 1 && s.x + s.width >= t.x + t.width - 1 && s.y + s.height >= t.y + t.height - 1
+      const left = Math.max(t.x, EDGE)
+      const right = Math.min(t.x + t.width, width - EDGE)
+      return s.x <= left + 1 && s.y <= t.y + 1 && s.x + s.width >= right - 1 && s.y + s.height >= t.y + t.height - 1
     })
     .toBe(true)
 }
@@ -67,6 +74,10 @@ test('primeros pasos: guía corta, Muéstrame, se marcan solos o a mano y se pue
     await expect(tour(page).getByTestId('tour-progress')).toHaveText('Paso 1 de 3')
     await tour(page).getByTestId('tour-next').click()
     await expect(tour(page, 'home-cards')).toBeVisible()
+    // Regression (owner 2026-12-09): the Inicio 4A redesign lost the stop's target, so the frame
+    // around the cards was never drawn.
+    await expectSpotlightOn(page, page.getByTestId('home-cards'))
+    await snap(page, '136-tour-cards', errors)
     await tour(page).getByTestId('tour-next').click()
     await expect(tour(page, 'getting-started')).toBeVisible()
     await expect(tour(page).getByTestId('tour-progress')).toHaveText('Paso 3 de 3')
@@ -203,6 +214,18 @@ test('primeros pasos: guía corta, Muéstrame, se marcan solos o a mano y se pue
     await expect(page.locator('html')).toHaveClass(/\bdark\b/)
     await list.scrollIntoViewIfNeeded()
     await snap(page, '134-first-steps-dark', errors)
+  })
+
+  await test.step('390 px y oscuro: la parada "Tus tarjetas" también enmarca las tarjetas', async () => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/settings?tab=profile')
+    await page.getByTestId('tour-start').click()
+    await expect(tour(page, 'home-balance')).toBeVisible()
+    await tour(page).getByTestId('tour-next').click()
+    await expect(tour(page, 'home-cards')).toBeVisible()
+    await expectSpotlightOn(page, page.getByTestId('home-cards'))
+    await snap(page, '137-tour-cards-mobile-dark', errors)
+    await page.keyboard.press('Escape')
   })
 
   expect(errors).toEqual([])
