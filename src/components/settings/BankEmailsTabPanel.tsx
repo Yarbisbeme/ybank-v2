@@ -323,6 +323,7 @@ export function BankEmailsTabPanel() {
                   <p className="small text-ink-2">{t('confirmationBody')}</p>
                   {/* Gmail's own page; nothing of the app goes with it (noopener noreferrer). */}
                   <a
+                    data-testid="gmail-confirm-link"
                     href={visibleStatus.confirmationUrl}
                     target="_blank"
                     rel="noopener noreferrer"

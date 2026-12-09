@@ -32,6 +32,8 @@ export function useIngestionArrivals() {
         .from('inbound_emails')
         // confirmation_url: Gmail's link to confirm the forwarding (doc 06 §3.3, backend #96).
         .select('received_at, reason, confirmation_url')
+        // Not read yet: a queued Gmail confirmation has no reason and would read as a bank email.
+        .neq('status', 'queued')
         .order('received_at', { ascending: false })
         .limit(20);
       if (error) throw new Error(dbErrorText(error));
