@@ -29,20 +29,15 @@ describe('APP_TOUR_STEPS', () => {
 });
 
 describe('FOCUS_STEPS ("Muéstrame")', () => {
+  it('has no "accounts" step: the onboarding already creates the main account', () => {
+    expect(Object.keys(FOCUS_STEPS)).toEqual(['emails', 'statement', 'move', 'style']);
+  });
+
   it('takes each first step to the exact control', () => {
-    expect(FOCUS_STEPS.accounts).toMatchObject({ route: '/accounts', target: '[data-testid="accounts-new"]' });
     expect(FOCUS_STEPS.emails).toMatchObject({ route: '/settings?tab=emails', target: '[data-tour="bank-email-address"]' });
     expect(FOCUS_STEPS.statement).toMatchObject({ route: '/accounts', target: '[data-testid="accounts-import-statement"]' });
     expect(FOCUS_STEPS.move).toMatchObject({ route: null, target: '[data-tour="new-transaction"]' });
     expect(FOCUS_STEPS.style).toMatchObject({ route: '/accounts', target: '[data-tour="accounts-stage"]' });
-  });
-
-  it('adding accounts offers the Excel import as the secondary way', () => {
-    expect(FOCUS_STEPS.accounts.secondary).toBe('import-accounts');
-    expect(FOCUS_STEPS['import-accounts']).toMatchObject({
-      route: '/settings?tab=import',
-      target: '[data-tour="import-accounts-template"]',
-    });
   });
 });
 

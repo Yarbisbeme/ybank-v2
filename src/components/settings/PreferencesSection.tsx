@@ -703,6 +703,7 @@ export default function PreferencesSection() {
               <Button
                 variant="secondary"
                 size="sm"
+                data-testid="tour-start"
                 onClick={() => startAppTour()}
               >
                 {tp('profile.tourStart')}
