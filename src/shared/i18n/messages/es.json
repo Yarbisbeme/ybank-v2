@@ -340,33 +340,108 @@
       "design": "Diseñar tarjeta"
     },
     "emails": {
-      "title": "Tu correo de YBank",
-      "body": "Reenvía aquí los correos de tu banco y tus movimientos se registran solos.",
+      "title": "Tu buzón en YBank",
+      "subtitle": "Dirección privada para tus bancos",
+      "body": "Reenvía aquí los avisos de tus bancos desde Gmail, Outlook o cualquier correo y tus movimientos se registran solos.",
+      "addressAria": "Copiar dirección {email}",
       "loading": "Cargando tu dirección",
       "loadError": "No pudimos cargar tu dirección.",
       "retry": "Reintentar",
       "copied": "Copiada",
       "copy": "Copiar",
+      "waitingHeading": "Esperando primer correo",
       "waiting": "Aún no hemos recibido correos.",
       "gmailCheck": "El correo de Gmail no trae un enlace que podamos ofrecerte. Revisa la confirmación en tu Gmail.",
+      "receivingBadge": "Recibiendo correos",
+      "connectedHeading": "Buzón conectado",
       "receiving": "Recibiendo correos. El último llegó {when}.",
       "confirmInGmail": "Confirmar en Gmail",
-      "stepsTitle": "Cómo configurarlo en Gmail",
-      "steps": {
-        "forward": "En Gmail, abre Configuración → Reenvío y POP/IMAP → Añadir una dirección de reenvío, y pega tu dirección:",
-        "confirm": "Gmail te manda un correo para confirmar el reenvío. Cuando llegue, confírmalo con su enlace.",
-        "filter": "Crea un filtro: en “De” pega este texto y elige “Reenviarlo a” tu dirección de YBank.",
-        "onlyNew": "No marques “Aplicar también a las conversaciones que coinciden”: solo los correos nuevos."
-      },
       "statusError": "No pudimos comprobar si llegan tus correos.",
-      "confirmationArrived": "Llegó la confirmación de Gmail: falta confirmarla.",
+      "confirmationArrived": "Llegó la confirmación de Gmail",
+      "confirmationBody": "Falta abrir el enlace para activar el reenvío en tu cuenta.",
+      "receivingCollapsedNote": "Tu buzón ya está recibiendo correos. Puedes consultar o ajustar los pasos cuando agregues otro banco.",
+      "receivingExpandedNote": "Mostrando pasos de configuración.",
+      "showSteps": "Ver pasos de configuración",
+      "hideSteps": "Ocultar pasos",
+      "workspaceTitle": "Cómo conectar tu correo",
+      "providerSelectorLabel": "Proveedor de correo",
+      "providers": {
+        "gmail": "Gmail",
+        "outlook": "Outlook",
+        "other": "Otro correo"
+      },
+      "providerSubtitles": {
+        "gmail": "Arma el filtro con tus bancos y conéctalo una sola vez.",
+        "outlook": "En Outlook las reglas quedan activas al guardar, sin confirmación.",
+        "other": "Usa una regla de reenvío o prueba enviando un aviso a mano."
+      },
+      "banksFilterTitle": "Bancos en tu filtro",
+      "presetAll": "Todos ({count})",
+      "presetYours": "Solo mis bancos ({count})",
+      "gmailFilterLabel": "Texto para el campo “De” en Gmail",
+      "gmailFilterEmpty": "Elige al menos un banco para armar el filtro.",
       "copyFilter": "Copiar filtro",
       "filterCopied": "Copiado",
       "copyFailed": "No se pudo copiar. Selecciona el texto y cópialo a mano.",
-      "banksRead": "YBank lee los correos de <list></list>.",
+      "domainsTitle": "Dominios para pegar en tu regla",
+      "domainsTapHint": "Toca uno para copiarlo",
+      "domainsCopiedCount": "{copied} de {total} copiados",
+      "domainsReset": "Reiniciar",
+      "domainCopied": "Copiado",
+      "otherBanksShow": "Otros bancos que lee YBank ({count})",
+      "otherBanksHide": "Ocultar otros bancos",
       "notRead": "Los correos de <list></list> todavía no se leen.",
-      "phone": "En el teléfono, la app de Gmail no permite el reenvío automático: configúralo en Gmail desde una computadora. Mientras, puedes reenviar un correo a mano a tu dirección.",
-      "stepDone": "Hecho"
+      "stepsHeadings": {
+        "gmail": "Pasos en Gmail",
+        "outlook": "Pasos en Outlook",
+        "other": "Pasos en tu correo"
+      },
+      "manualTestTip": "¿Quieres probar en 10 segundos? Reenvía a mano un correo de tu banco a tu dirección de arriba.",
+      "phoneByProvider": {
+        "gmail": "En el teléfono, la app de Gmail no permite el reenvío automático: configúralo en Gmail desde una computadora.",
+        "outlook": "En el teléfono, la app de Outlook no muestra reglas de reenvío: créalas en Outlook Web desde una computadora.",
+        "other": "Si la app de correo de tu teléfono no ofrece reglas automáticas, configúralo desde una computadora."
+      },
+      "stepDone": "Hecho",
+      "stepDetails": {
+        "forward": {
+          "title": "Agrega tu dirección en Gmail",
+          "desc": "Abre Configuración → Reenvío y POP/IMAP → Añadir una dirección de reenvío y pega tu dirección de arriba."
+        },
+        "confirm": {
+          "title": "Confirma el enlace que envía Gmail",
+          "desc": "Gmail manda un correo de verificación a YBank; cuando llegue aparecerá arriba para confirmarlo.",
+          "descArrived": "Ya llegó la confirmación arriba. Ábrela con el botón “Confirmar en Gmail”."
+        },
+        "filter": {
+          "title": "Crea el filtro con tus bancos",
+          "desc": "Crea un filtro en Gmail, pega en “De” el texto del filtro armado y elige “Reenviarlo a” tu dirección de YBank."
+        },
+        "onlyNew": {
+          "title": "Solo correos nuevos",
+          "desc": "No marques “Aplicar también a las conversaciones que coinciden” al guardar el filtro."
+        },
+        "openRules": {
+          "title": "Abre Reglas en Outlook Web",
+          "desc": "Ve a Configuración → Correo → Reglas → Agregar nueva regla (por ejemplo, llámala YBank)."
+        },
+        "conditionAction": {
+          "title": "Agrega los dominios y la acción",
+          "desc": "En condición elige “La dirección del remitente incluye” y pega uno a uno los dominios tocando sus fichas (pulsa Enter tras cada uno). En acción elige “Reenviar a” tu dirección de arriba."
+        },
+        "saveNew": {
+          "title": "Guarda sin correos viejos",
+          "desc": "Outlook activa la regla sin pedir confirmación. Guarda sin marcar “Ejecutar regla ahora” para que entren solo los nuevos."
+        },
+        "otherRule": {
+          "title": "Crea una regla de reenvío",
+          "desc": "En tu correo (iCloud, Yahoo, Proton o el del trabajo), crea una regla para reenviar los avisos nuevos de tu banco a tu dirección de arriba."
+        },
+        "otherDomains": {
+          "title": "Filtra por remitente si te lo piden",
+          "desc": "Toca los dominios de tus bancos en las fichas para copiarlos uno a uno sin equivocarte."
+        }
+      }
     },
     "appearance": {
       "selectorLabel": "Tema de la aplicación",

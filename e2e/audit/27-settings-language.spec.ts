@@ -36,7 +36,7 @@ test.describe.serial('Ajustes y buscador en inglés', () => {
     await expect(page.getByText('Monthly savings goal')).toBeVisible()
 
     await page.getByRole('tab', { name: 'Bank emails' }).click()
-    await expect(page.getByRole('heading', { name: 'How to set it up in Gmail' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Steps in Gmail' })).toBeVisible()
 
     await page.getByRole('tab', { name: 'Import accounts' }).click()
     await expect(page.getByRole('heading', { name: 'Import accounts' })).toBeVisible()
