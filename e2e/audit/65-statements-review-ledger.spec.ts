@@ -250,6 +250,8 @@ test.describe.serial('Componente 1 — Libreta viva de estados de cuenta', () =>
 
     const footerBar = page.getByTestId('review-footer-bar')
     await expect(footerBar.getByTestId('statement-change-file-btn')).toHaveText('Elegir otro archivo')
+    await expect(page.getByTestId('review-file-name')).toHaveText('estado-covered.pdf')
+    await expect(page.getByRole('button', { name: 'Cambiar archivo' })).toHaveCount(0)
     await expect(footerBar).not.toContainText('Volver a Cuentas')
 
     await snap(page, '130-statements-comp1-all-covered', errors)
@@ -315,7 +317,7 @@ test.describe.serial('Componente 1 — Libreta viva de estados de cuenta', () =>
 
     await snap(page, '131-statements-comp1-desktop-light', errors)
 
-    // Check mobile 390px light & dark with zero horizontal overflow
+    // Check mobile 390px light & persisted dark mode with zero horizontal overflow
     await page.setViewportSize({ width: 390, height: 844 })
     const overflowLight = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -323,13 +325,36 @@ test.describe.serial('Componente 1 — Libreta viva de estados de cuenta', () =>
     expect(overflowLight).toBeLessThanOrEqual(0)
     await snap(page, '132-statements-comp1-mobile-light', errors)
 
-    await page.evaluate(() => document.documentElement.classList.add('dark'))
+    sql(`update profiles set theme_preference = 'dark' where id = '${userId}'`)
+    await page.reload()
+    await expect(page.locator('html')).toHaveClass(/\bdark\b/)
+    await page.getByTestId('statement-file-input').setInputFiles({
+      name: 'estado-nomina-comp1.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF-1.4 ledger', 'utf8'),
+    })
+    await expect(page.getByTestId('statement-review-step')).toBeVisible({ timeout: 15_000 })
+    const darkOwnRow = page.getByTestId('statement-transfer-row').filter({ hasText: 'DEB TRANSF / PAGO QA' })
+    await darkOwnRow.getByRole('button', { name: 'Una cuenta mía' }).click()
+    await darkOwnRow.getByRole('option', { name: new RegExp(APAP_ACC) }).click()
+    const darkCardRow = page.getByTestId('statement-transfer-row').filter({ hasText: 'PAGO TARJETA DE CREDITO' })
+    const darkCardBtn = darkCardRow.getByRole('button', { name: 'Mi tarjeta' })
+    await darkCardBtn.click()
+    const darkCardOpt = darkCardRow.getByRole('option', { name: new RegExp(CARD_ACC) })
+    await darkCardOpt.click()
+
+    await expect
+      .poll(async () => darkCardBtn.evaluate((el) => getComputedStyle(el).backgroundColor))
+      .toBe('rgb(244, 243, 239)')
+    await expect
+      .poll(async () => darkCardOpt.evaluate((el) => getComputedStyle(el).backgroundColor))
+      .toBe('rgb(26, 33, 64)')
+
     const overflowDark = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     )
     expect(overflowDark).toBeLessThanOrEqual(0)
     await snap(page, '133-statements-comp1-mobile-dark', errors)
-    await page.evaluate(() => document.documentElement.classList.remove('dark'))
     await page.setViewportSize({ width: 1280, height: 860 })
 
     // Apply & verify atomic Postgres ledger state

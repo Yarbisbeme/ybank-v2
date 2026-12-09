@@ -322,16 +322,18 @@ export function StatementReviewStep({
       className="flex flex-col gap-5 pb-24 md:pb-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="label">
-          {fileName} · {periodLabel}
+        <span data-testid="review-file-name" className="label">
+          {fileName}
         </span>
-        <button
-          type="button"
-          onClick={onChangeFile}
-          className="py-1 small font-medium text-ink-2 hover:text-ink hover:underline underline-offset-4 cursor-pointer rounded-chip focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
-        >
-          {t('changeFile')}
-        </button>
+        {actionableTotal > 0 ? (
+          <button
+            type="button"
+            onClick={onChangeFile}
+            className="py-1 small font-medium text-ink-2 hover:text-ink underline underline-offset-4 decoration-line-strong hover:decoration-current cursor-pointer rounded-chip focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+          >
+            {t('changeFile')}
+          </button>
+        ) : null}
       </div>
 
       <div className="flex flex-col gap-1.5">
@@ -481,6 +483,8 @@ export function StatementReviewStep({
                 canSelectCardPayment(line)
               const thirdPartyAllowed = isDebit && canSelectThirdParty(line)
               const activeMode = decision?.mode ?? null
+              const optionCount =
+                Number(showOwnOption) + Number(showCardOption) + Number(thirdPartyAllowed) + 1
 
               return (
                 <div
@@ -553,7 +557,12 @@ export function StatementReviewStep({
                         data-testid="transfer-choice-group"
                         role="group"
                         aria-label={isDebit ? t('askWhereOut') : t('askWhereIn')}
-                        className="mt-1 inline-flex w-fit flex-wrap overflow-hidden rounded-control border border-line-strong bg-surface"
+                        className={cn(
+                          'mt-1 gap-1.5',
+                          optionCount >= 4
+                            ? 'grid grid-cols-2 sm:inline-flex sm:flex-wrap w-full sm:w-fit'
+                            : 'inline-flex flex-wrap w-fit',
+                        )}
                       >
                         {showOwnOption ? (
                           <button
@@ -570,10 +579,10 @@ export function StatementReviewStep({
                               })
                             }
                             className={cn(
-                              'px-2.5 py-1.5 nav font-medium border-r border-line cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-action focus-visible:-outline-offset-2',
+                              'px-2.5 py-1.5 nav font-medium rounded-control border text-center cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
                               activeMode === 'own'
-                                ? 'bg-ink text-canvas font-semibold'
-                                : 'text-ink-2 hover:text-ink',
+                                ? 'border-ink bg-ink text-canvas font-semibold'
+                                : 'border-line-strong bg-surface text-ink-2 hover:text-ink hover:border-ink/40',
                             )}
                           >
                             {t('optionOwnAccount')}
@@ -595,10 +604,10 @@ export function StatementReviewStep({
                               })
                             }
                             className={cn(
-                              'px-2.5 py-1.5 nav font-medium border-r border-line cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-action focus-visible:-outline-offset-2',
+                              'px-2.5 py-1.5 nav font-medium rounded-control border text-center cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
                               activeMode === 'card'
-                                ? 'bg-ink text-canvas font-semibold'
-                                : 'text-ink-2 hover:text-ink',
+                                ? 'border-ink bg-ink text-canvas font-semibold'
+                                : 'border-line-strong bg-surface text-ink-2 hover:text-ink hover:border-ink/40',
                             )}
                           >
                             {t('optionMyCard')}
@@ -613,10 +622,10 @@ export function StatementReviewStep({
                               handleDecisionChange(line.index, { mode: 'third_party' })
                             }
                             className={cn(
-                              'px-2.5 py-1.5 nav font-medium border-r border-line cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-action focus-visible:-outline-offset-2',
+                              'px-2.5 py-1.5 nav font-medium rounded-control border text-center cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
                               activeMode === 'third_party'
-                                ? 'bg-ink text-canvas font-semibold'
-                                : 'text-ink-2 hover:text-ink',
+                                ? 'border-ink bg-ink text-canvas font-semibold'
+                                : 'border-line-strong bg-surface text-ink-2 hover:text-ink hover:border-ink/40',
                             )}
                           >
                             {t('optionThirdParty')}
@@ -630,10 +639,10 @@ export function StatementReviewStep({
                             handleDecisionChange(line.index, { mode: 'expense' })
                           }
                           className={cn(
-                            'px-2.5 py-1.5 nav font-medium cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-action focus-visible:-outline-offset-2',
+                            'px-2.5 py-1.5 nav font-medium rounded-control border text-center cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
                             activeMode === 'expense'
-                              ? 'bg-ink text-canvas font-semibold'
-                              : 'text-ink-2 hover:text-ink',
+                              ? 'border-ink bg-ink text-canvas font-semibold'
+                              : 'border-line-strong bg-surface text-ink-2 hover:text-ink hover:border-ink/40',
                           )}
                         >
                           {isDebit ? t('optionExpense') : t('optionIncome')}
