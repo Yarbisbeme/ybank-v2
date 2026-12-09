@@ -186,3 +186,12 @@ Escenarios (pruebas: `supabase/tests/card_cycle_unknown_and_credits.test.sql`):
 - **K7** *Dado* K6, *cuando* se ajusta el saldo después del corte, *entonces* lo pagado no cambia.
 - **K8** *Dado* K6, una devolución **antes** del corte ya está dentro del balance al corte: no cuenta como pagada.
 - **K9** Una tarjeta creada desde su estado de cuenta (historia desde antes del corte) se calcula normal, no queda desconocida.
+
+**Tope: lo que se debe hoy** (`20261209800000_card_cycle_pending_capped_by_debt.sql`, aprobado por el dueño el 2026-12-09). En staging, una LAFISE bimoneda saldada (debe 0 en pesos y en dólares) decía "venció hace 2 días": se agregó después de su corte y solo se anotó el balance en pesos, así que el lado en dólares quedaba desconocido y la fecha límite ya había pasado. Regla: lo pendiente de un corte, y el mínimo pendiente, **nunca pasan de lo que la tarjeta debe hoy** en esa moneda; **sin deuda hoy, lo pendiente es 0**, aunque el balance del corte sea desconocido.
+
+Escenarios (pruebas: `supabase/tests/card_cycle_pending_capped_by_debt.test.sql`):
+- **L1** *Dado* una bimoneda agregada después de su corte, con el balance del banco solo en pesos, *cuando* se salda en las dos monedas, *entonces* no queda nada pendiente en ningún lado (no "vencido").
+- **L2** *Dado* un corte desconocido y una deuda hoy, *entonces* lo pendiente sigue desconocido.
+- **L3** *Dado* un corte de 4,000 y un ajuste que deja 2,500 de deuda hoy, *entonces* quedan 2,500.
+- **L4** *Dado* L3, *cuando* se compra después del corte, *entonces* lo pendiente es el del corte (4,000), no la deuda nueva.
+- **L5** Un estado anotado y sin pagar, dentro de la deuda de hoy, se debe completo (también el mínimo).
