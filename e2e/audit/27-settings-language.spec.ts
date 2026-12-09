@@ -11,6 +11,9 @@ test.describe.serial('Ajustes y buscador en inglés', () => {
     const { email } = auditUser()
     userId = sql(`select id from auth.users where email = '${email}'`)
     sql(`update profiles set language = 'en' where id = '${userId}'`)
+    // Bank emails left by earlier specs (22 leaves one pending) put the tab in its receiving state,
+    // which folds the setup steps away; this spec checks the steps' heading, so start with none.
+    sql(`delete from inbound_emails where user_id = '${userId}'`)
   })
 
   test.afterAll(() => {
