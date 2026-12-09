@@ -169,6 +169,7 @@ export function Tabs<T extends string>({
               }}
               type="button"
               role="tab"
+              data-testid={`tab-${opt.value}`}
               aria-selected={isActive}
               aria-controls={`${idPrefix}-panel-${opt.value}`}
               disabled={isDisabled}

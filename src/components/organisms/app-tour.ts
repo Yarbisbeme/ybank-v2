@@ -5,22 +5,18 @@ export type TourStepId =
   | 'home-balance'
   | 'home-cards'
   | 'getting-started'
-  | 'focus-accounts'
-  | 'focus-import-accounts'
   | 'focus-emails'
   | 'focus-statement'
   | 'focus-move'
   | 'focus-style';
 
-export type FocusId = GettingStartedStep | 'import-accounts';
+export type FocusId = GettingStartedStep;
 
 export interface TourStepDefinition {
   id: TourStepId;
   /** Where the target lives (a query opens a settings tab); null = the screen the person is on. */
   route: string | null;
   target: string;
-  /** A focus may offer a second way, as a link (adding accounts → importing them with Excel). */
-  secondary?: 'import-accounts';
 }
 
 /** The path of a route, without its query (`/settings?tab=emails` → `/settings`). */
@@ -57,17 +53,6 @@ export const APP_TOUR_STEPS: TourStepDefinition[] = [
 
 /** "Muéstrame": a first step takes the person to the exact control, with one focus card. */
 export const FOCUS_STEPS: Record<FocusId, TourStepDefinition> = {
-  accounts: {
-    id: 'focus-accounts',
-    route: '/accounts',
-    target: '[data-testid="accounts-new"]',
-    secondary: 'import-accounts',
-  },
-  'import-accounts': {
-    id: 'focus-import-accounts',
-    route: '/settings?tab=import',
-    target: '[data-tour="import-accounts-template"]',
-  },
   emails: { id: 'focus-emails', route: '/settings?tab=emails', target: '[data-tour="bank-email-address"]' },
   statement: { id: 'focus-statement', route: '/accounts', target: '[data-testid="accounts-import-statement"]' },
   move: { id: 'focus-move', route: null, target: '[data-tour="new-transaction"]' },
