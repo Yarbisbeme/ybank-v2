@@ -4,6 +4,7 @@
   "private": true,
   "license": "AGPL-3.0-or-later",
   "scripts": {
+    "prepare": "git config core.hooksPath .githooks || true",
     "dev": "next dev --webpack",
     "build": "next build --webpack",
     "start": "next start",
