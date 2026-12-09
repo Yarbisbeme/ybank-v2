@@ -61,13 +61,18 @@ const numOrNull = (value: number | string | null | undefined): number | null =>
 /**
  * The card was added after its last cutoff and nobody recorded the bank's balance of that cutoff:
  * what it owed that day cannot be computed (doc 09 K1). Postgres sends that side's balance NULL;
- * from the next cutoff on it is computed from the history.
+ * from the next cutoff on it is computed from the history. What is left never exceeds what the
+ * card owes today (#278), so a side that owes nothing comes with pending 0: that side is paid off,
+ * not unknown, even if its cutoff balance stays NULL.
  */
 export function sideStatementUnknown(cycle: CardCycleRow, side: CardSide): boolean {
   if (!cycle.last_cutoff) return false
   if (side === 'secondary' && !cycle.secondary_id) return false
-  const balance = side === 'primary' ? cycle.statement_balance_primary : cycle.statement_balance_secondary
-  return balance === null || balance === undefined
+  const primary = side === 'primary'
+  const balance = primary ? cycle.statement_balance_primary : cycle.statement_balance_secondary
+  const pending = primary ? cycle.pending_primary : cycle.pending_secondary
+  const missing = (value: number | string | null | undefined) => value === null || value === undefined
+  return missing(balance) && missing(pending)
 }
 
 function minimumCell(recorded: number | string | null, pending: number | string | null): MinimumCell {

@@ -80,8 +80,10 @@ function CardStatementSheetBody({ onClose, cardName, cycle, currencies }: CardSt
 
   const primary = currencies.primary as CurrencyCode;
   const secondary = (currencies.secondary ?? 'USD') as CurrencyCode;
+  // No balance at the cutoff means nothing was computed: never "calculado: DOP 0.00" (even when
+  // the side is paid off and so not "unknown" for the block, #278).
   const balanceHint = (s: CardSide, value: number | null, currency: CurrencyCode) =>
-    unknown[s]
+    unknown[s] || value === null || value === undefined
       ? t('unknownHint')
       : fromBank(s)
         ? undefined

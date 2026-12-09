@@ -167,6 +167,24 @@ describe('the cutoff nobody recorded (statement_source = unknown)', () => {
     }
   })
 
+  // #278 (owner saw it on staging, 2026-12-09): what is left never exceeds what the card owes today,
+  // so a side with no debt comes with pending 0 even when its cutoff is unknown. It is paid off:
+  // never «Falta el corte» on a card that owes nothing.
+  it('an unknown side that owes nothing (pending 0) is up to date, not «falta el corte»', () => {
+    expect(nextPaymentView(unknownCycle({ pending_primary: 0, pending_secondary: 0 }), currencies)).toMatchObject({
+      kind: 'settled',
+    })
+    const half = nextPaymentView(
+      unknownCycle({ statement_balance_primary: 12000, pending_primary: 12000, pending_secondary: 0 }),
+      currencies,
+    )
+    expect(half.kind === 'due' && half.sides.map((s) => [s.currency, s.pending])).toEqual([
+      ['DOP', 12000],
+      ['USD', 0],
+    ])
+    expect(sideStatementUnknown(unknownCycle({ pending_secondary: 0 }), 'secondary')).toBe(false)
+  })
+
   it('tells which side is unknown', () => {
     const c = unknownCycle({ statement_balance_primary: 12000, pending_primary: 12000 })
     expect(sideStatementUnknown(c, 'primary')).toBe(false)
