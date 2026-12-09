@@ -1,0 +1,20 @@
+From: <estados@scotiabank.com>
+To: Cliente Demo <cliente@example.com>
+Subject: =?UTF-8?B?RXN0YWRvIGRlIHN1IGN1ZW50YSBTY290aWFiYW5rOiBDVUVOVEEgQ09SUklFTlRFIC0gRE9Q?=
+Date: 1 Dec 2026 09:00:00 -0400
+Message-ID: <anon-statement-scotiabank@example.com>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="ybank-anon-mixed"
+
+--ybank-anon-mixed
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: base64
+
+PHA+QWRqdW50byBlbmNvbnRyYXLDoSBlbCBlc3RhZG8gZGUgc3UgY3VlbnRhLjwvcD4=
+--ybank-anon-mixed
+Content-Type: application/pdf; name="estado.pdf"
+Content-Disposition: attachment; filename="estado.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjQKJSBmaWN0aXRpb3VzIHN0YXRlbWVudAolJUVPRgo=
+--ybank-anon-mixed--

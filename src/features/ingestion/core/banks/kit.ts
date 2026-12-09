@@ -154,3 +154,14 @@ export function event(ctx: Ctx, draft: Draft, confidence = 0.95): ExtractResult 
 export function ignored(ctx: Ctx, reason: string): ExtractResult {
   return { kind: 'ignored', reason, trace: ctx.trace }
 }
+
+/** The email goes to the inbox for the person, with a reason code (no movement to record). */
+export function review(ctx: Ctx, reason: string): ExtractResult {
+  return { kind: 'review', reason, trace: ctx.trace }
+}
+
+/**
+ * A monthly statement arrived (doc 06; statements phase F, owner 2026-12-08): the inbox offers it,
+ * and its PDF is read in the browser when the person opens it (with its password if it has one).
+ */
+export const statementReceived = (ctx: Ctx) => review(ctx, 'statement_received')

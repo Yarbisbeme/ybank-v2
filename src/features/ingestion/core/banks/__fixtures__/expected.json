@@ -60,9 +60,9 @@
     }
   },
   "apap/05.eml": {
-    "status": "ignored",
+    "status": "needs_review",
     "templateId": "account-statement",
-    "reason": "account_statement"
+    "reason": "statement_received"
   },
   "apap/06.eml": {
     "status": "parsed",
@@ -219,6 +219,11 @@
       "reference": "M10-0000-0000-0000-0"
     }
   },
+  "bhd/04.eml": {
+    "status": "needs_review",
+    "templateId": "account-statement",
+    "reason": "statement_received"
+  },
   "lafise/01.eml": {
     "status": "parsed",
     "templateId": "card-purchase",
@@ -290,6 +295,11 @@
     "templateId": "security-notice",
     "reason": "security_notice"
   },
+  "lafise/07.eml": {
+    "status": "needs_review",
+    "templateId": "account-statement",
+    "reason": "statement_received"
+  },
   "popular/01.eml": {
     "status": "parsed",
     "templateId": "card-purchase",
@@ -330,6 +340,11 @@
       "accountLast4": "9707",
       "merchant": "Depósito en sucursal · OFICINA CENTRO DEMO"
     }
+  },
+  "popular/04.eml": {
+    "status": "needs_review",
+    "templateId": "account-statement",
+    "reason": "statement_received"
   },
   "qik/01.eml": {
     "status": "parsed",
@@ -396,6 +411,11 @@
       "merchant": "BANCO POPULAR OFICINA JUM"
     }
   },
+  "qik/06.eml": {
+    "status": "needs_review",
+    "templateId": "account-statement",
+    "reason": "statement_received"
+  },
   "scotiabank/01.eml": {
     "status": "parsed",
     "templateId": "atm-withdrawal",
@@ -454,5 +474,10 @@
       "accountLast4": "7485",
       "merchant": "Nómina"
     }
+  },
+  "scotiabank/05.eml": {
+    "status": "needs_review",
+    "templateId": "account-statement",
+    "reason": "statement_received"
   }
 }

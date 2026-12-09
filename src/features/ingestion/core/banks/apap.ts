@@ -1,4 +1,4 @@
-import { date, defineBank, event, grab, ignored, label, last4, money, sentInRd, subject, time } from './kit.ts'
+import { date, defineBank, event, grab, ignored, label, last4, money, sentInRd, statementReceived, subject, time } from './kit.ts'
 import { domainsOf } from './catalog.ts'
 
 // Asociación Popular de Ahorros y Préstamos. Fixtures: __fixtures__/apap.
@@ -10,7 +10,7 @@ export const apap = defineBank('apap', domainsOf('apap'), [
     // Monthly statement (statements.apap.com.do, PDF attached): no single movement to record.
     id: 'account-statement',
     matches: (c) => subject(c, /estado\s+de\s+cuenta/i),
-    extract: (c) => ignored(c, 'account_statement'),
+    extract: (c) => statementReceived(c),
   },
   {
     // Access and security notices: a temporary password ("Tu clave temporal es: …"), a new token.

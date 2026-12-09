@@ -17,6 +17,7 @@ const REASON_CODES: Record<string, string> = {
   gmail_forwarding_confirmation: 'Es la confirmación de reenvío de Gmail.',
   forwarded_email: 'Lo reenviaste tú: revisa los datos antes de registrarlo.',
   account_statement: 'Es un estado de cuenta, no un movimiento.',
+  statement_received: 'Llegó tu estado de cuenta: ábrelo para revisarlo.',
   paired_with_existing_movement: 'Emparejado con un movimiento que ya existía.',
 }
 

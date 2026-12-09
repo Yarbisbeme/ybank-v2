@@ -1,4 +1,4 @@
-import { date, defineBank, event, grab, ignored, label, last4, money, sentInRd, subject, time } from './kit.ts'
+import { date, defineBank, event, grab, ignored, label, last4, money, sentInRd, statementReceived, subject, time } from './kit.ts'
 import { domainsOf } from './catalog.ts'
 
 // Banco LAFISE. Fixtures: __fixtures__/lafise. Three senders: card alerts (lafise.com.do),
@@ -6,6 +6,12 @@ import { domainsOf } from './catalog.ts'
 const AMOUNT = String.raw`((?:USD|DOP|US\$|RD\$|\$)\s?[\d.,]+)`
 
 export const lafise = defineBank('lafise', domainsOf('lafise'), [
+  {
+    // Card statement with the PDF attached ("Estado de Cuenta de Tarjeta …, Fecha de Corte …").
+    id: 'account-statement',
+    matches: (c) => subject(c, /estado\s+de\s+cuenta\s+de\s+tarjeta/i),
+    extract: (c) => statementReceived(c),
+  },
   {
     // Sent with every instant payment: the LBTR schedule, no movement data.
     id: 'schedule-notice',
