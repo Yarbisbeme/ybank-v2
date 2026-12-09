@@ -6,11 +6,11 @@ import { INTL_LOCALE } from '@/shared/i18n/catalogs';
 import type { Locale } from '@/shared/i18n/locales';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button, formatMoney, toast, type CurrencyCode } from '@/components/atoms';
-import { AmountInput, Field } from '@/components/molecules';
+import { AmountInput, Field, Segmented } from '@/components/molecules';
 import { Sheet } from '@/components/organisms';
 import { recordCardStatement } from '@/lib/actions/cards';
 import { metricsKeys } from '@/lib/metrics-keys';
-import type { CardCycleRow } from '@/lib/card-payment';
+import { sideStatementUnknown, type CardCycleRow, type CardSide } from '@/lib/card-payment';
 
 export interface CardStatementSheetProps {
   open: boolean;
@@ -26,9 +26,10 @@ const dateLabel = (iso: string, locale: Locale) => {
 };
 
 /**
- * "Registrar corte" (doc 09 §4.2): the minimum payment, which only the bank knows, and the
- * statement balance when the bank's differs from the one computed from the history. Both
- * optional; what is left empty keeps its value.
+ * "Registrar corte" (doc 09 §4.2): the statement balance and the minimum payment, which only the
+ * bank knows. A dual card shows one currency at a time (owner, 2026-12-09) and saves the four
+ * values. What is left empty keeps its value. When the cutoff is unknown (doc 09 K1) the balance
+ * is what is missing, so it leads and says so; there is no computed figure to offer.
  */
 export function CardStatementSheet(props: CardStatementSheetProps) {
   if (!props.open) return null;
@@ -44,10 +45,17 @@ function CardStatementSheetBody({ onClose, cardName, cycle, currencies }: CardSt
 
   const [minPrimary, setMinPrimary] = useState(() => initial(cycle.minimum_payment_primary));
   const [minSecondary, setMinSecondary] = useState(() => initial(cycle.minimum_payment_secondary));
+  const unknown = { primary: sideStatementUnknown(cycle, 'primary'), secondary: sideStatementUnknown(cycle, 'secondary') };
   // A balance already taken from the bank is shown to correct; a computed one is only a hint.
-  const fromBank = cycle.statement_source === 'bank';
-  const [stPrimary, setStPrimary] = useState(() => (fromBank ? initial(cycle.statement_balance_primary) : ''));
-  const [stSecondary, setStSecondary] = useState(() => (fromBank ? initial(cycle.statement_balance_secondary) : ''));
+  // With an unknown cutoff, a side that has a balance can only have it from the bank.
+  const fromBank = (side: CardSide) =>
+    cycle.statement_source === 'bank' || (cycle.statement_source === 'unknown' && !unknown[side]);
+  const [stPrimary, setStPrimary] = useState(() => (fromBank('primary') ? initial(cycle.statement_balance_primary) : ''));
+  const [stSecondary, setStSecondary] = useState(() =>
+    fromBank('secondary') ? initial(cycle.statement_balance_secondary) : '',
+  );
+  // Opens on the currency whose cutoff is missing, pesos first.
+  const [side, setSide] = useState<CardSide>(() => (!unknown.primary && hasSecondary && unknown.secondary ? 'secondary' : 'primary'));
   const [error, setError] = useState<string | null>(null);
 
   const save = useMutation({
@@ -72,10 +80,43 @@ function CardStatementSheetBody({ onClose, cardName, cycle, currencies }: CardSt
 
   const primary = currencies.primary as CurrencyCode;
   const secondary = (currencies.secondary ?? 'USD') as CurrencyCode;
-  const computedHint = (value: number | null, currency: CurrencyCode) =>
-    fromBank
-      ? undefined
-      : t('computedHint', { amount: formatMoney(Number(value) || 0, { currency }) });
+  const balanceHint = (s: CardSide, value: number | null, currency: CurrencyCode) =>
+    unknown[s]
+      ? t('unknownHint')
+      : fromBank(s)
+        ? undefined
+        : t('computedHint', { amount: formatMoney(Number(value), { currency }) });
+
+  // One currency's two fields: the balance first, then the minimum.
+  const fields = (s: CardSide) => {
+    const primarySide = s === 'primary';
+    const currency = primarySide ? primary : secondary;
+    const suffix = primarySide ? 'primary' : 'secondary';
+    return (
+      <>
+        <Field
+          label={hasSecondary ? t('balance') : t('balanceIn', { currency })}
+          htmlFor={`st-balance-${suffix}`}
+          hint={balanceHint(s, primarySide ? cycle.statement_balance_primary : cycle.statement_balance_secondary, currency)}
+        >
+          <AmountInput
+            id={`st-balance-${suffix}`}
+            currency={currency}
+            value={primarySide ? stPrimary : stSecondary}
+            onChange={primarySide ? setStPrimary : setStSecondary}
+          />
+        </Field>
+        <Field label={hasSecondary ? t('minimum') : t('minimumIn', { currency })} htmlFor={`st-min-${suffix}`}>
+          <AmountInput
+            id={`st-min-${suffix}`}
+            currency={currency}
+            value={primarySide ? minPrimary : minSecondary}
+            onChange={primarySide ? setMinPrimary : setMinSecondary}
+          />
+        </Field>
+      </>
+    );
+  };
 
   return (
     <Sheet
@@ -98,31 +139,21 @@ function CardStatementSheetBody({ onClose, cardName, cycle, currencies }: CardSt
       <div className="flex flex-col gap-4">
         <p className="small text-ink-2">{t('intro')}</p>
 
-        <Field label={t('minimumIn', { currency: primary })} htmlFor="st-min-primary">
-          <AmountInput id="st-min-primary" currency={primary} value={minPrimary} onChange={setMinPrimary} />
-        </Field>
         {hasSecondary ? (
-          <Field label={t('minimumIn', { currency: secondary })} htmlFor="st-min-secondary">
-            <AmountInput id="st-min-secondary" currency={secondary} value={minSecondary} onChange={setMinSecondary} />
-          </Field>
+          <Segmented<CardSide>
+            aria-label={t('currency')}
+            data-testid="statement-currency"
+            fullWidth
+            value={side}
+            onChange={setSide}
+            options={[
+              { value: 'primary', label: t('currencyIn', { currency: primary }) },
+              { value: 'secondary', label: t('currencyIn', { currency: secondary }) },
+            ]}
+          />
         ) : null}
 
-        <Field
-          label={t('balanceIn', { currency: primary })}
-          htmlFor="st-balance-primary"
-          hint={computedHint(cycle.statement_balance_primary, primary)}
-        >
-          <AmountInput id="st-balance-primary" currency={primary} value={stPrimary} onChange={setStPrimary} />
-        </Field>
-        {hasSecondary ? (
-          <Field
-            label={t('balanceIn', { currency: secondary })}
-            htmlFor="st-balance-secondary"
-            hint={computedHint(cycle.statement_balance_secondary, secondary)}
-          >
-            <AmountInput id="st-balance-secondary" currency={secondary} value={stSecondary} onChange={setStSecondary} />
-          </Field>
-        ) : null}
+        {fields(hasSecondary ? side : 'primary')}
 
         {error ? (
           <p role="alert" className="small text-debit">

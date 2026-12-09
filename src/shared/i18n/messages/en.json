@@ -784,7 +784,14 @@
       "note": "Add",
       "setupBody": "Add the statement day and the due day, and we'll tell you when and how much to pay.",
       "nextCutoff": "{days, plural, =0 {The next statement closes today.} one {The next statement closes on {date}, in # day.} other {The next statement closes on {date}, in # days.}}",
-      "covered": "Covered"
+      "covered": "Covered",
+      "dueWithDate": "{due}, on {date}",
+      "unknownTitle": "The {date} statement is missing",
+      "unknownBody": "You added this card after that statement closed, so we don't know what you owed that day. Add it once: from the next statement on we work it out ourselves.",
+      "noteStatement": "Add statement",
+      "importStatement": "Import statement",
+      "sideUnknown": "{currency}: statement missing",
+      "noteStatementIn": "Add the {currency} statement"
     },
     "due": {
       "overdue": "{days, plural, one {Was due # day ago} other {Was due # days ago}}",
@@ -818,7 +825,9 @@
     "taxRate": "Plus the DGII fee ({rate} %)",
     "noTax": "No DGII fee",
     "note": "Card payment {name}",
-    "error": "The payment couldn't be recorded."
+    "error": "The payment couldn't be recorded.",
+    "statementUnknown": "Add the statement to know how much to pay without interest.",
+    "noteStatement": "Add"
   },
   "errors": {
     "generic": "Something unexpected went wrong.",
@@ -984,7 +993,7 @@
   },
   "statement": {
     "title": "Record statement",
-    "subtitle": "{name} · statement of {date}",
+    "subtitle": "{name}, statement of {date}",
     "intro": "Copy them from your statement.",
     "cancel": "Cancel",
     "save": "Save",
@@ -992,7 +1001,12 @@
     "error": "Couldn't save.",
     "minimumIn": "Minimum payment {currency}",
     "balanceIn": "Statement balance {currency}",
-    "computedHint": "Optional. If left empty we use {amount}, computed from your transactions."
+    "computedHint": "Optional. If left empty we use {amount}, computed from your transactions.",
+    "currency": "Statement currency",
+    "currencyIn": "{currency} statement",
+    "balance": "Statement balance",
+    "minimum": "Minimum payment",
+    "unknownHint": "Without this balance we don't know what the statement closed at."
   },
   "accountForm": {
     "titleNew": "New account",

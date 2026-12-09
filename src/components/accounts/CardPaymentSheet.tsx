@@ -30,11 +30,14 @@ export interface CardPaymentSheetProps {
   cycle: CardCycleRow;
   summary: CardSummaryRow | null;
   currencies: { primary: string; secondary: string | null };
+  /** «Anotar» when the cutoff is unknown: the caller swaps this sheet for «Registrar corte». */
+  onNoteStatement?: () => void;
 }
 
 /**
  * "Pagar" (doc 09 P1–P6, T4b): one sheet instead of three buttons. It opens on "Al corte"
  * (what avoids interest) with the amount filled in; people see the amount before confirming.
+ * With the cutoff unknown nothing is chosen and the amount is empty (owner, 2026-12-09).
  * The payment is a transfer saved by save_transaction(): the DB computes the DGII tax, and
  * for a different currency the server derives what leaves at the rate shown here.
  */
@@ -44,7 +47,7 @@ export function CardPaymentSheet(props: CardPaymentSheetProps) {
   return <CardPaymentSheetBody {...props} />;
 }
 
-function CardPaymentSheetBody({ onClose, card, cycle, summary, currencies }: CardPaymentSheetProps) {
+function CardPaymentSheetBody({ onClose, card, cycle, summary, currencies, onNoteStatement }: CardPaymentSheetProps) {
   const { data: accounts = [] } = useAccounts();
   const { data: profile } = useProfile();
   const appRate = useYBankStore((s) => s.preferredRate?.rate ?? null);
@@ -164,7 +167,7 @@ function CardPaymentSheetBody({ onClose, card, cycle, summary, currencies }: Car
         ) : null}
 
         <div className="flex flex-col gap-3">
-          <PayOptions options={options} value={choice} onChange={chooseOption} />
+          <PayOptions options={options} value={choice} onChange={chooseOption} onNoteStatement={onNoteStatement} />
           <AmountInput
             id="pay-amount"
             aria-label={t('amount')}

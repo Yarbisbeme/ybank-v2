@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { INTL_LOCALE } from '@/shared/i18n/catalogs';
 import type { Locale } from '@/shared/i18n/locales';
@@ -48,7 +49,8 @@ const LINK_CLASSES =
 /**
  * "Próximo pago" (Cuentas, component 1): how much to pay and by when leads the panel. Figures
  * from credit_card_cycle (Postgres). Nothing is invented: a minimum nobody recorded asks to be
- * noted, a paid one reads "Cubierto", and a card without days asks for them.
+ * noted, a paid one reads "Cubierto", a card without days asks for them, and a cutoff whose
+ * balance is unknown (card added after it, doc 09 K1) says so instead of "Al día".
  */
 export function NextPaymentBlock({ card, summary, secondaryCurrency }: NextPaymentBlockProps) {
   const openModal = useModalStore((s) => s.openModal);
@@ -125,6 +127,8 @@ export function NextPaymentBlock({ card, summary, secondaryCurrency }: NextPayme
         cycle={cycle}
         summary={summary}
         currencies={currencies}
+        // One layer: «Anotar» swaps «Pagar» for «Registrar corte», never a sheet over a sheet.
+        onNoteStatement={() => setSheet('statement')}
       />
       <CardStatementSheet
         open={sheet === 'statement'}
@@ -159,9 +163,69 @@ export function NextPaymentBlock({ card, summary, secondaryCurrency }: NextPayme
     );
   }
 
-  const dual = view.sides.length > 1;
   const due = dueStatus(view.daysToDue);
   const tone = dueTone(view.daysToDue);
+  const payButton = (
+    <div className="flex items-center justify-between gap-3">
+      {heading}
+      <Button
+        size="sm"
+        variant={view.urgent ? 'strong' : 'secondary'}
+        className="h-9 px-4"
+        data-testid="next-payment-pay"
+        onClick={() => setSheet('pay')}
+      >
+        {t('next.pay')}
+      </Button>
+    </div>
+  );
+  // A phrase, never "·" (owner, 2026-12-09): "Vence en 6 días, el 15 dic".
+  const dueLine = (
+    <p
+      data-urgent={view.urgent ? '' : undefined}
+      data-testid="next-payment-due"
+      className={cn('small flex items-center gap-1.5', DUE_TONE_CLASSES[tone])}
+    >
+      {view.urgent ? <span aria-hidden className="size-1.5 rounded-full bg-current" /> : null}
+      {t('next.dueWithDate', { due: t(`due.${due.key}`, { days: due.days }), date: shortDate(view.dueDate, locale) })}
+    </p>
+  );
+
+  if (view.kind === 'unknown') {
+    // Nothing of the cutoff is known: no figure at all, what is missing and how to bring it. The
+    // minimums are asked for by «Anotar corte» too, so their row of «Anotar» would say it twice.
+    return (
+      <section aria-label={t('next.title')} data-testid="next-payment" className="flex flex-col gap-1.5 pb-3.5">
+        {payButton}
+        <div className="mt-1 flex flex-col gap-1" data-testid="next-payment-unknown">
+          <p className="title text-ink">{t('next.unknownTitle', { date: shortDate(view.lastCutoff, locale) })}</p>
+          <p className="small text-ink-2">{t('next.unknownBody')}</p>
+          <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
+            <button
+              type="button"
+              data-testid="next-payment-note-statement"
+              onClick={() => setSheet('statement')}
+              className={LINK_CLASSES}
+            >
+              {t('next.noteStatement')}
+            </button>
+            <Link
+              href={`/accounts/import?accountId=${card.id}`}
+              data-testid="next-payment-import-statement"
+              className={LINK_CLASSES}
+            >
+              {t('next.importStatement')}
+            </Link>
+          </div>
+        </div>
+        {dueLine}
+        {sheets}
+      </section>
+    );
+  }
+
+  const dual = view.sides.length > 1;
+  const anyUnknown = view.sides.some((s) => s.pending === null);
   const showStatement = view.sides.some((s) => s.statement !== s.pending);
   // Dual cards put the currency in a column head, so the cells carry only the figure.
   const figure = (s: NextPaymentSide, value: number) => {
@@ -173,44 +237,47 @@ export function NextPaymentBlock({ card, summary, secondaryCurrency }: NextPayme
 
   return (
     <section aria-label={t('next.title')} data-testid="next-payment" className="flex flex-col gap-1.5 pb-3.5">
-      <div className="flex items-center justify-between gap-3">
-        {heading}
-        <Button
-          size="sm"
-          variant={view.urgent ? 'strong' : 'secondary'}
-          className="h-9 px-4"
-          data-testid="next-payment-pay"
-          onClick={() => setSheet('pay')}
-        >
-          {t('next.pay')}
-        </Button>
-      </div>
+      {payButton}
 
       <div className="mt-1 flex flex-col gap-0.5">
-        {view.sides.map((s) => (
-          <span
-            key={s.side}
-            data-pending={s.currency}
-            data-testid={`next-payment-pending-${s.currency}`}
-            className="money-card text-ink tabular-nums whitespace-nowrap"
-          >
-            <ChangedValue value={s.pending}>
-              {formatMoney(s.pending, { currency: s.currency as CurrencyCode })}
-            </ChangedValue>
-          </span>
-        ))}
+        {view.sides.map((s) =>
+          s.pending === null ? (
+            <span
+              key={s.side}
+              data-pending={s.currency}
+              data-unknown="true"
+              data-testid={`next-payment-pending-${s.currency}`}
+              className="flex items-baseline gap-3 small text-ink-2 py-1"
+            >
+              <span>{t('next.sideUnknown', { currency: s.currency })}</span>
+              <button
+                type="button"
+                onClick={() => setSheet('statement')}
+                aria-label={t('next.noteStatementIn', { currency: s.currency })}
+                className={LINK_CLASSES}
+              >
+                {t('next.note')}
+              </button>
+            </span>
+          ) : (
+            <span
+              key={s.side}
+              data-pending={s.currency}
+              data-testid={`next-payment-pending-${s.currency}`}
+              className="money-card text-ink tabular-nums whitespace-nowrap"
+            >
+              <ChangedValue value={s.pending}>
+                {formatMoney(s.pending, { currency: s.currency as CurrencyCode })}
+              </ChangedValue>
+            </span>
+          ),
+        )}
       </div>
 
       <div className="flex items-baseline justify-between gap-3">
-        <p
-          data-urgent={view.urgent ? '' : undefined}
-          data-testid="next-payment-due"
-          className={cn('small flex items-center gap-1.5', DUE_TONE_CLASSES[tone])}
-        >
-          {view.urgent ? <span aria-hidden className="size-1.5 rounded-full bg-current" /> : null}
-          {t(`due.${due.key}`, { days: due.days })} · {shortDate(view.dueDate, locale)}
-        </p>
-        {statementLink}
+        {dueLine}
+        {/* The «Anotar» of the side without a cutoff already opens this sheet: no second link. */}
+        {anyUnknown ? null : statementLink}
       </div>
 
       <div className={cn('mt-1 grid gap-x-6 gap-y-0.5 small tabular-nums', columns)}>
@@ -229,7 +296,9 @@ export function NextPaymentBlock({ card, summary, secondaryCurrency }: NextPayme
             <span className="text-ink-2">{t('next.statement')}</span>
             {view.sides.map((s) => (
               <span key={s.side} className="text-right text-ink">
-                <ChangedValue value={s.statement}>{figure(s, s.statement)}</ChangedValue>
+                {s.statement === null ? null : (
+                  <ChangedValue value={s.statement}>{figure(s, s.statement)}</ChangedValue>
+                )}
               </span>
             ))}
           </>
