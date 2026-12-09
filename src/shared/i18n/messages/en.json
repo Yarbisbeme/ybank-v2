@@ -1652,11 +1652,27 @@
       "hidePassword": "Hide password"
     },
     "confirm": {
+      "panelAria": "Statement confirmation",
       "badge": "Import applied",
+      "badgeReconciled": "Statement reconciled",
+      "badgeSaved": "Statement saved",
+      "badgeSavedWithGap": "Movements saved",
       "title": "{count, plural, one {Added # movement to {account}} other {Added # movements to {account}}}",
       "balanceLabel": "Balance at end of period in YBank",
+      "balanceClosingLabel": "Closing balance in YBank",
+      "debtClosingLabel": "Closing debt in YBank",
+      "balanceCurrentLabel": "Current balance in YBank",
+      "debtCurrentLabel": "Current debt in YBank",
+      "noClosingNote": "This sheet did not include a closing balance; we only added the missing movements.",
+      "differenceNote": "A difference of {diff} remains against the bank closing ({closing}).",
+      "periodLabel": "Period",
+      "alreadyInYbankLabel": "Already in YBank",
+      "alreadyInYbankCount": "{count, plural, one {# movement} other {# movements}}",
       "backToAccounts": "Back to Accounts",
-      "importAnother": "Import another file"
+      "goToAccount": "Go to my account",
+      "importAnother": "Import another file",
+      "cardUpdatedBalance": "Your card already reflects this balance",
+      "cardUpdatedDebt": "Your debt already reflects this cycle"
     },
     "errors": {
       "pdfNotSupportedYet": "PDF statements arrive in the next phase; for now you can import Excel (.xlsx, .xls) or CSV spreadsheets.",

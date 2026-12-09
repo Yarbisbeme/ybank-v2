@@ -26,6 +26,7 @@ import { visibleCards } from '@/lib/credit-card';
 import { useMediaQuery, LG_UP, MD_UP } from '@/hooks/useMediaQuery';
 import { useModalStore } from '@/store/useModalStore';
 import { useCardContinuityStore } from '@/store/useCardContinuityStore';
+import { useCardInFocusStore } from '@/store/useCardInFocusStore';
 import { Button, IconButton, Skeleton, formatMoney } from '@/components/atoms';
 import { EmptyState } from '@/components/molecules';
 import {
@@ -213,6 +214,15 @@ export default function AccountCarousel({
   // Cuentas keeps the store told which card is in hand. Arriving at Inicio from
   // anywhere else finds no partner for it, so nothing flies there either.
   const activeAccountIdInHand = activeAccount?.id ?? null;
+
+  // A new movement leaves the card at the front; leaving the screen forgets it, so elsewhere the
+  // form falls back to the main account.
+  const setCardInFocus = useCardInFocusStore((s) => s.setAccountId);
+  useEffect(() => {
+    setCardInFocus(activeAccountIdInHand);
+  }, [activeAccountIdInHand, setCardInFocus]);
+  useEffect(() => () => setCardInFocus(null), [setCardInFocus]);
+
   useEffect(() => {
     if (layoutMode === 'stack') {
       setFocused(activeAccountIdInHand);
