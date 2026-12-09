@@ -1,3 +1,3 @@
-# Git runs these with sh: a CRLF checkout (core.autocrlf on Windows) would pass "pre-commit" to
-# check.mjs and the hook would silently check nothing.
+# Git runs these with sh: a CRLF checkout (core.autocrlf on Windows) would pass "pre-commit" plus a
+# carriage return to check.mjs, and the hook would silently check nothing.
 .githooks/* text eol=lf
