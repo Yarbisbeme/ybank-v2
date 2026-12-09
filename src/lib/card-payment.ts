@@ -38,8 +38,9 @@ export type MinimumCell = { kind: 'amount'; amount: number } | { kind: 'covered'
 export interface NextPaymentSide {
   side: CardSide
   currency: string
-  statement: number
-  pending: number
+  /** NULL when the bank's balance at the cutoff is unknown (statement_source = 'unknown'). */
+  statement: number | null
+  pending: number | null
   minimum: MinimumCell
 }
 
@@ -47,6 +48,8 @@ export type NextPaymentView =
   | { kind: 'setup' }
   | { kind: 'settled'; dueDate: string; lastCutoff: string; nextCutoff: string | null }
   | { kind: 'due'; dueDate: string; daysToDue: number; urgent: boolean; sides: NextPaymentSide[] }
+  /** Nothing of the last cutoff is known: say what is missing, never "up to date" (doc 09 K1). */
+  | { kind: 'unknown'; dueDate: string; daysToDue: number; urgent: boolean; lastCutoff: string }
 
 /** Within this many days (or past due) the block asks for attention. */
 export const DUE_URGENT_DAYS = 5
@@ -54,6 +57,18 @@ export const DUE_URGENT_DAYS = 5
 const num = (value: number | string | null | undefined): number => Number(value) || 0
 const numOrNull = (value: number | string | null | undefined): number | null =>
   value === null || value === undefined ? null : Number(value)
+
+/**
+ * The card was added after its last cutoff and nobody recorded the bank's balance of that cutoff:
+ * what it owed that day cannot be computed (doc 09 K1). Postgres sends that side's balance NULL;
+ * from the next cutoff on it is computed from the history.
+ */
+export function sideStatementUnknown(cycle: CardCycleRow, side: CardSide): boolean {
+  if (!cycle.last_cutoff) return false
+  if (side === 'secondary' && !cycle.secondary_id) return false
+  const balance = side === 'primary' ? cycle.statement_balance_primary : cycle.statement_balance_secondary
+  return balance === null || balance === undefined
+}
 
 function minimumCell(recorded: number | string | null, pending: number | string | null): MinimumCell {
   const minimum = numOrNull(recorded)
@@ -71,12 +86,14 @@ export function nextPaymentView(
     return { kind: 'setup' }
   }
 
+  // An unknown side stays NULL: num() would turn it into 0, which reads as "nothing left".
+  const figure = (side: CardSide, value: number | string | null) => (sideStatementUnknown(cycle, side) ? null : num(value))
   const sides: NextPaymentSide[] = [
     {
       side: 'primary',
       currency: currencies.primary,
-      statement: num(cycle.statement_balance_primary),
-      pending: num(cycle.pending_primary),
+      statement: figure('primary', cycle.statement_balance_primary),
+      pending: figure('primary', cycle.pending_primary),
       minimum: minimumCell(cycle.minimum_payment_primary, cycle.minimum_pending_primary),
     },
   ]
@@ -84,13 +101,18 @@ export function nextPaymentView(
     sides.push({
       side: 'secondary',
       currency: currencies.secondary,
-      statement: num(cycle.statement_balance_secondary),
-      pending: num(cycle.pending_secondary),
+      statement: figure('secondary', cycle.statement_balance_secondary),
+      pending: figure('secondary', cycle.pending_secondary),
       minimum: minimumCell(cycle.minimum_payment_secondary, cycle.minimum_pending_secondary),
     })
   }
 
-  if (sides.every((s) => s.pending <= 0)) {
+  const daysToDue = Number(cycle.days_to_due)
+  const urgent = daysToDue <= DUE_URGENT_DAYS
+  if (sides.every((s) => s.pending === null)) {
+    return { kind: 'unknown', dueDate: cycle.due_date, daysToDue, urgent, lastCutoff: cycle.last_cutoff }
+  }
+  if (sides.every((s) => s.pending !== null && s.pending <= 0)) {
     return {
       kind: 'settled',
       dueDate: cycle.due_date,
@@ -98,14 +120,7 @@ export function nextPaymentView(
       nextCutoff: cycle.next_cutoff,
     }
   }
-  const daysToDue = Number(cycle.days_to_due)
-  return {
-    kind: 'due',
-    dueDate: cycle.due_date,
-    daysToDue,
-    urgent: daysToDue <= DUE_URGENT_DAYS,
-    sides,
-  }
+  return { kind: 'due', dueDate: cycle.due_date, daysToDue, urgent, sides }
 }
 
 /** How far the due date is, as a key of accounts.due.* and its days (always positive). */
@@ -175,6 +190,8 @@ export interface PayOptionView {
   option: PayOption
   /** NULL when unknown or nothing is left: the option cannot be chosen. */
   amount: number | null
+  /** «Al corte» on a side whose cutoff balance nobody recorded: the sheet says so. */
+  unknown?: true
 }
 
 const positiveOrNull = (value: number | null): number | null =>
@@ -190,9 +207,10 @@ export function payOptions(
   const minimum = cycle ? numOrNull(primary ? cycle.minimum_pending_primary : cycle.minimum_pending_secondary) : null
   const statement = cycle ? num(primary ? cycle.pending_primary : cycle.pending_secondary) : 0
   const total = summary ? num(primary ? summary.debt_primary : summary.debt_secondary) : null
+  const unknown = cycle !== null && sideStatementUnknown(cycle, side)
   return [
     { option: 'minimum', amount: positiveOrNull(minimum) },
-    { option: 'statement', amount: positiveOrNull(statement) },
+    unknown ? { option: 'statement', amount: null, unknown: true } : { option: 'statement', amount: positiveOrNull(statement) },
     { option: 'total', amount: positiveOrNull(total) },
   ]
 }
@@ -200,8 +218,13 @@ export function payOptions(
 /** What the amount field holds: one of the options, or an amount the person typed. */
 export type PayChoice = PayOption | 'custom'
 
-/** Pagar opens on «Al corte»; without it, on the first option with an amount; else on typing. */
+/**
+ * Pagar opens on «Al corte»; without it, on the first option with an amount; else on typing.
+ * When the cutoff is unknown nothing is chosen (owner, 2026-12-09): «Todo» would push to pay more
+ * than needed, so the person types the amount or notes the cutoff.
+ */
 export function initialPayChoice(options: PayOptionView[]): PayChoice {
+  if (options.some((o) => o.option === 'statement' && o.unknown)) return 'custom'
   return (
     options.find((o) => o.option === DEFAULT_PAY_OPTION && o.amount !== null)?.option ??
     options.find((o) => o.amount !== null)?.option ??
