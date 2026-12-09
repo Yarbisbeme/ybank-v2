@@ -11,13 +11,15 @@ import { useYBankStore } from '@/store/useYBankStore';
 import { toIsoDate } from '@/lib/spending';
 import { sourceAmountForDestination } from '@/lib/transfer-amount';
 import {
-  DEFAULT_PAY_OPTION,
   defaultPaySide,
+  initialPayChoice,
+  payChoiceForAmount,
   payOptions,
   type CardCycleRow,
   type CardSide,
-  type PayOption,
+  type PayChoice,
 } from '@/lib/card-payment';
+import { PayOptions } from './PayOptions';
 import type { CardSummaryRow } from '@/lib/credit-card';
 import type { Account } from '@/types';
 
@@ -29,8 +31,6 @@ export interface CardPaymentSheetProps {
   summary: CardSummaryRow | null;
   currencies: { primary: string; secondary: string | null };
 }
-
-type AmountChoice = PayOption | 'custom';
 
 /**
  * "Pagar" (doc 09 P1–P6, T4b): one sheet instead of three buttons. It opens on "Al corte"
@@ -57,11 +57,7 @@ function CardPaymentSheetBody({ onClose, card, cycle, summary, currencies }: Car
   const sideAccountId = side === 'primary' ? cycle.primary_id : (cycle.secondary_id as string);
 
   const options = payOptions(side, cycle, summary);
-  const initialChoice = (opts: typeof options): AmountChoice =>
-    opts.find((o) => o.option === DEFAULT_PAY_OPTION && o.amount !== null)?.option ??
-    opts.find((o) => o.amount !== null)?.option ??
-    'custom';
-  const [choice, setChoice] = useState<AmountChoice>(() => initialChoice(options));
+  const [choice, setChoice] = useState<PayChoice>(() => initialPayChoice(options));
   const [amountText, setAmountText] = useState(() => {
     const preset = options.find((o) => o.option === choice)?.amount;
     return preset ? String(preset) : '';
@@ -95,7 +91,7 @@ function CardPaymentSheetBody({ onClose, card, cycle, summary, currencies }: Car
   const changeSide = (next: CardSide) => {
     setSide(next);
     const nextOptions = payOptions(next, cycle, summary);
-    const nextChoice = initialChoice(nextOptions);
+    const nextChoice = initialPayChoice(nextOptions);
     setChoice(nextChoice);
     const preset = nextOptions.find((o) => o.option === nextChoice)?.amount;
     setAmountText(preset ? String(preset) : '');
@@ -107,7 +103,7 @@ function CardPaymentSheetBody({ onClose, card, cycle, summary, currencies }: Car
     if (source?.currency !== nextCurrency && sameCurrency) setSourceId(sameCurrency.id);
   };
 
-  const chooseOption = (next: AmountChoice) => {
+  const chooseOption = (next: PayChoice) => {
     setChoice(next);
     const preset = options.find((o) => o.option === next)?.amount;
     if (preset) setAmountText(String(preset));
@@ -168,14 +164,7 @@ function CardPaymentSheetBody({ onClose, card, cycle, summary, currencies }: Car
         ) : null}
 
         <div className="flex flex-col gap-3">
-          <Segmented<AmountChoice>
-            aria-label={t('howMuch')}
-            fullWidth
-            size="sm"
-            value={choice}
-            onChange={chooseOption}
-            options={options.map((o) => ({ value: o.option, label: t(`options.${o.option}`), disabled: o.amount === null }))}
-          />
+          <PayOptions options={options} value={choice} onChange={chooseOption} />
           <AmountInput
             id="pay-amount"
             aria-label={t('amount')}
@@ -184,8 +173,7 @@ function CardPaymentSheetBody({ onClose, card, cycle, summary, currencies }: Car
             value={amountText}
             onChange={(next) => {
               setAmountText(next);
-              const match = options.find((o) => o.amount !== null && o.amount === Number(next));
-              setChoice(match ? match.option : 'custom');
+              setChoice(payChoiceForAmount(options, next));
             }}
           />
         </div>

@@ -7,6 +7,8 @@ import {
   favorAmounts,
   usageIsApprox,
   nextPaymentView,
+  initialPayChoice,
+  payChoiceForAmount,
   payOptions,
   type CardCycleRow,
 } from './card-payment'
@@ -191,5 +193,30 @@ describe('Pagar: options and defaults', () => {
 
   it('without the summary "Todo" is unknown', () => {
     expect(payOptions('primary', cycle(), null)[2].amount).toBeNull()
+  })
+})
+
+describe('Pagar from «Traspaso»: the same options and choices as the sheet', () => {
+  it('opens on «Al corte» with its amount', () => {
+    const options = payOptions('primary', cycle(), summary())
+    expect(initialPayChoice(options)).toBe('statement')
+  })
+
+  it('without «Al corte» it opens on the first option that has an amount, else on a typed amount', () => {
+    expect(initialPayChoice(payOptions('primary', cycle({ pending_primary: 0 }), summary()))).toBe('minimum')
+    expect(initialPayChoice(payOptions('primary', null, null))).toBe('custom')
+  })
+
+  it('a card without a known cycle offers only «Todo», from the summary', () => {
+    expect(payOptions('primary', null, summary()).map((o) => o.amount)).toEqual([null, null, 15000])
+    expect(initialPayChoice(payOptions('primary', null, summary()))).toBe('total')
+  })
+
+  it('a typed amount marks the option it equals, or none', () => {
+    const options = payOptions('primary', cycle(), summary())
+    expect(payChoiceForAmount(options, '600')).toBe('minimum')
+    expect(payChoiceForAmount(options, '15000.00')).toBe('total')
+    expect(payChoiceForAmount(options, '700')).toBe('custom')
+    expect(payChoiceForAmount(options, '')).toBe('custom')
   })
 })
