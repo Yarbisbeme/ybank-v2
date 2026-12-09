@@ -429,7 +429,9 @@ export default function TransactionForm({
                     size="sm"
                     leftIcon={<SplitSquareHorizontal size={14} strokeWidth={2} />}
                     onClick={() => setIsSplit((prev) => !prev)}
-                    className="h-6 px-2 text-ink-2 hover:text-ink"
+                    // -my-1: the 24 px button overflows the 16 px label row instead of making it
+                    // taller, so «Categoría» starts level with «Cuenta» on desktop.
+                    className="h-6 -my-1 px-2 text-ink-2 hover:text-ink"
                   >
                     {isSplit ? t('closeSplit') : t('split')}
                   </Button>
