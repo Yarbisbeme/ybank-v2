@@ -35,6 +35,9 @@ export default function TransactionModalWrapper({
   onClose,
 }: TransactionModalWrapperProps) {
   const t = useTranslations('movementForm');
+  const tPay = useTranslations('pay');
+  // A new transfer to a credit card is a payment: the sheet is titled «Pagar tarjeta».
+  const [paying, setPaying] = useState(false);
   const [fetchedState, setFetchedState] = useState<{
     id: string;
     data: TransactionFormData | null;
@@ -88,7 +91,9 @@ export default function TransactionModalWrapper({
     : reviewEmailId
       ? t('titles.fromEmail')
       : !data
-      ? t('titles.new')
+      ? paying
+        ? tPay('title')
+        : t('titles.new')
       : hasSplitItems
         ? t('titles.detail')
         : t('titles.edit');
@@ -117,6 +122,7 @@ export default function TransactionModalWrapper({
           defaultAccountId={defaultAccountId}
           reviewEmailId={reviewEmailId}
           onSuccess={onClose}
+          onPayingChange={setPaying}
         />
       )}
     </Sheet>

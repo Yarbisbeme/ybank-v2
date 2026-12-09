@@ -180,18 +180,38 @@ export interface PayOptionView {
 const positiveOrNull = (value: number | null): number | null =>
   value !== null && value > 0 ? value : null
 
+/** Without a known cycle (no cutoff recorded, or not loaded) only «Todo» can have an amount. */
 export function payOptions(
   side: CardSide,
-  cycle: CardCycleRow,
+  cycle: CardCycleRow | null,
   summary: CardSummaryRow | null,
 ): PayOptionView[] {
   const primary = side === 'primary'
-  const minimum = numOrNull(primary ? cycle.minimum_pending_primary : cycle.minimum_pending_secondary)
-  const statement = num(primary ? cycle.pending_primary : cycle.pending_secondary)
+  const minimum = cycle ? numOrNull(primary ? cycle.minimum_pending_primary : cycle.minimum_pending_secondary) : null
+  const statement = cycle ? num(primary ? cycle.pending_primary : cycle.pending_secondary) : 0
   const total = summary ? num(primary ? summary.debt_primary : summary.debt_secondary) : null
   return [
     { option: 'minimum', amount: positiveOrNull(minimum) },
     { option: 'statement', amount: positiveOrNull(statement) },
     { option: 'total', amount: positiveOrNull(total) },
   ]
+}
+
+/** What the amount field holds: one of the options, or an amount the person typed. */
+export type PayChoice = PayOption | 'custom'
+
+/** Pagar opens on «Al corte»; without it, on the first option with an amount; else on typing. */
+export function initialPayChoice(options: PayOptionView[]): PayChoice {
+  return (
+    options.find((o) => o.option === DEFAULT_PAY_OPTION && o.amount !== null)?.option ??
+    options.find((o) => o.amount !== null)?.option ??
+    'custom'
+  )
+}
+
+/** A typed amount marks the option it equals; any other amount leaves none marked. */
+export function payChoiceForAmount(options: PayOptionView[], amountText: string): PayChoice {
+  const typed = Number(amountText)
+  if (!amountText.trim() || !(typed > 0)) return 'custom'
+  return options.find((o) => o.amount !== null && o.amount === typed)?.option ?? 'custom'
 }
