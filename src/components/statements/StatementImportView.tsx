@@ -1,9 +1,11 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { FileSpreadsheet } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
+import { DEFAULT_LOCALE, isLocale, type Locale } from '@/shared/i18n/locales'
+import { shortDate } from '@/shared/i18n/format'
 import { useAccounts, useCategories, useProfile } from '@/hooks/useCatalogs'
 import {
   useAccountStatementImports,
@@ -15,6 +17,10 @@ import {
   saveColumnMap,
 } from '@/features/statements/browser/column-map-storage'
 import {
+  clearPendingImportFile,
+  peekPendingImportFile,
+} from '@/features/statements/browser/pending-import-file'
+import {
   detectFileFormat,
   readSpreadsheetFile,
   SpreadsheetReadError,
@@ -22,6 +28,7 @@ import {
 } from '@/features/statements/browser/read-spreadsheet'
 import { PdfReadError, readPdfTextItemsFromFile } from '@/features/statements/browser/read-pdf'
 import { readPdfStatement } from '@/features/statements/core/pdf/read-pdf-statement'
+import { supportsDirectPdf } from '@/features/statements/core/prepare-view'
 import {
   buildApplyDecisions,
   buildInitialLineDecisions,
@@ -73,6 +80,9 @@ export default function StatementImportView() {
   const searchParams = useSearchParams()
   const t = useTranslations('statements')
   const tErrors = useTranslations('statements.errors')
+  const rawLocale = useLocale()
+  const locale: Locale = isLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE
+  const consumedStagedFileRef = useRef<File | null>(null)
 
   const { data: accounts = [], isLoading: isLoadingAccounts } = useAccounts()
   const { data: profile } = useProfile()
@@ -92,7 +102,6 @@ export default function StatementImportView() {
   }, [accounts, profile?.primary_account_id, selectedAccountId, urlAccountId])
 
   const { data: importsHistory = [] } = useAccountStatementImports(activeAccount?.id)
-  const latestImport = importsHistory[0] ?? null
 
   const previewMutation = useStatementPreview()
   const applyMutation = useStatementApply()
@@ -306,6 +315,21 @@ export default function StatementImportView() {
     }
   }
 
+  const onStagedFileReady = useEffectEvent((file: File) => {
+    void handlePickFile(file)
+  })
+
+  useEffect(() => {
+    if (!activeAccount) return
+    const staged = peekPendingImportFile(activeAccount.id)
+    if (!staged || consumedStagedFileRef.current === staged.file) return
+    consumedStagedFileRef.current = staged.file
+    clearPendingImportFile()
+    queueMicrotask(() => {
+      onStagedFileReady(staged.file)
+    })
+  }, [activeAccount])
+
   const handleSelectSheet = (nextSheetName: string) => {
     if (!workbook) return
     const sheet = workbook.sheets.find((s) => s.name === nextSheetName)
@@ -424,18 +448,31 @@ export default function StatementImportView() {
     )
   }
 
+  const periodLabel =
+    step === 'review' && lastStatement
+      ? `${shortDate(lastStatement.periodStart, locale)} – ${shortDate(lastStatement.periodEnd, locale)}`
+      : null
+
+  const supportsPdf = supportsDirectPdf(
+    activeAccount.institution?.bank_code,
+    activeAccount.institution?.name,
+  )
+
   return (
-    <div className="flex flex-col gap-5 max-w-4xl">
+    <div className="flex flex-col gap-5 max-w-5xl">
       <StatementAccountHeader
         accounts={accounts}
         activeAccount={activeAccount}
-        latestImport={latestImport}
+        periodLabel={periodLabel}
         disabled={previewMutation.isPending || applyMutation.isPending}
         onSelectAccount={(nextId) => void handleSwitchAccount(nextId)}
       />
 
       {step === 'file' ? (
         <StatementFileStep
+          accountName={activeAccount.name}
+          supportsPdf={supportsPdf}
+          importsHistory={importsHistory}
           isReading={isReadingFile}
           errorMessage={fileError ?? compareError}
           pendingPdfFile={pendingPdfFile}

@@ -5,6 +5,7 @@ import {
   useEffectEvent,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
 } from 'react';
@@ -32,6 +33,7 @@ import {
   getCardWashAlpha,
   hexToWash,
 } from '@/components/organisms';
+import { stagePendingImportFile } from '@/features/statements/browser/pending-import-file';
 import {
   computeAccountBarModel,
   createCarouselSelection,
@@ -135,6 +137,7 @@ export default function AccountCarousel({
   // Cuentas; Cuentas always names the card in hand.
   const isDesktop = useMediaQuery(MD_UP);
   const isLarge = useMediaQuery(LG_UP);
+  const importFileInputRef = useRef<HTMLInputElement>(null);
   const t = useTranslations('cards');
   const tAccounts = useTranslations('accounts');
   const openingAccountId = useCardContinuityStore((s) => s.openingAccountId);
@@ -438,13 +441,32 @@ export default function AccountCarousel({
 
             <div className="flex items-center gap-2">
               {activeAccount ? (
-                <StageIconAction
-                  label={t('importStatementLong')}
-                  testId="accounts-import-statement"
-                  onClick={() => router.push(`/accounts/import?accountId=${activeAccount.id}`)}
-                >
-                  <FileDown size={16} strokeWidth={2} aria-hidden />
-                </StageIconAction>
+                <>
+                  <input
+                    ref={importFileInputRef}
+                    data-testid="accounts-import-file-input"
+                    type="file"
+                    accept=".pdf,.xlsx,.xls,.csv"
+                    aria-hidden="true"
+                    tabIndex={-1}
+                    className="sr-only"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.currentTarget.value = '';
+                      if (file && activeAccount) {
+                        stagePendingImportFile(activeAccount.id, file);
+                        router.push(`/accounts/import?accountId=${activeAccount.id}`);
+                      }
+                    }}
+                  />
+                  <StageIconAction
+                    label={t('importStatementLong')}
+                    testId="accounts-import-statement"
+                    onClick={() => importFileInputRef.current?.click()}
+                  >
+                    <FileDown size={16} strokeWidth={2} aria-hidden />
+                  </StageIconAction>
+                </>
               ) : null}
               <StageIconAction
                 label={t('newCard')}
