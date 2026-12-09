@@ -868,6 +868,10 @@
       "statement_taxed_needs_debit": "Only money going out can be a card payment or a transfer to someone else.",
       "statement_card_invalid": "Choose an active card of yours in the same currency.",
       "statement_tax_not_separable": "We couldn't separate the tax from this line: add it as an expense.",
+      "statement_dual_card_not_yet": "Dual-currency cards can't be created from a statement yet: create the card, then import the statement.",
+      "statement_new_account_type": "A statement can create savings or checking accounts, or cards.",
+      "statement_opening_unknown": "This statement doesn't show its balance: the account can't be created from it.",
+      "statement_new_account_mismatch": "The new account would end at {got} and the statement says {expected}: it was not created.",
       "statement_line_covered": "That line is already inside the account's balance: it is not added.",
       "statement_line_not_found": "Line {index} doesn't exist in this statement",
       "category_not_found": "The selected category isn't valid"
