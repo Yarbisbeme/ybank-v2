@@ -51,8 +51,10 @@ test.describe.serial('Errores en el idioma de la app', () => {
     await page.goto(`/accounts?accountId=${nomina}`)
     await page.getByRole('button', { name: 'Open account Nómina' }).click()
     const editor = page.getByRole('dialog', { name: 'Edit account' })
-    await editor.getByLabel('Other cards on this account').fill('4242')
-    await editor.getByRole('button', { name: 'Add', exact: true }).click()
-    await expect(editor.getByText('Another account in that currency already ends in 4242')).toBeVisible()
+    // Nómina's debit card with digits another DOP account has: save_account_card refuses them.
+    await editor.getByTestId('debit-card-add').click()
+    await editor.locator('#acc-debit-last4').fill('4242')
+    await editor.getByRole('button', { name: 'Save changes' }).click()
+    await expect(editor.getByTestId('debit-card-panel').getByRole('alert')).toHaveText('Another account in that currency already ends in 4242')
   })
 })
