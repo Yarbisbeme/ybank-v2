@@ -24,7 +24,7 @@
 
   <p>
     <a href="https://yarbisbeme.github.io/ybank-v2/">
-      <img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fyarbisbeme.github.io%2Fybank-v2%2Fbadge.json" alt="Estado de pruebas en dev" />
+      <img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fyarbisbeme.github.io%2Fybank-v2%2Fbadge.json" alt="Estado de pruebas en producción" />
     </a>
   </p>
 </div>
@@ -88,13 +88,13 @@ Navegación, abanico borde a borde, comprobantes planos y acceso pensados para u
 
 ---
 
-## Pruebas y reporte público en vivo
+## Pruebas y reporte público
 
-Cada push a `dev` ejecuta la suite completa y publica un reporte público en GitHub Pages — **incluidos los fallos, si los hubiera**, a costo `$0`:
+Cada cambio ejecuta la suite completa en su PR. Cada release a `main` (lo que corre en [ybankapp.com](https://ybankapp.com)) publica además un reporte público en GitHub Pages — **incluidos los fallos, si los hubiera**, a costo `$0`:
 
 <div align="center">
   <a href="https://yarbisbeme.github.io/ybank-v2/">
-    <img src="https://yarbisbeme.github.io/ybank-v2/og.png" alt="Resumen público en vivo de pruebas unitarias, SQL y E2E en YBank" width="680" />
+    <img src="https://yarbisbeme.github.io/ybank-v2/og.png" alt="Resumen público de pruebas unitarias, SQL y E2E de la versión en producción de YBank" width="680" />
   </a>
 </div>
 
