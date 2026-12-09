@@ -57,6 +57,7 @@ export function BottomNav({ onNewTransaction, badges, className }: BottomNavProp
         <div className="flex items-center justify-center">
           <IconButton
             data-tour="new-transaction"
+            data-testid="new-transaction-mobile"
             variant="primary"
             size="lg"
             aria-label={t('actions.newMovement')}

@@ -82,6 +82,7 @@ export function Sidebar({
             <div className="mt-auto flex flex-col gap-2">
               <Button
                 data-tour="new-transaction"
+                data-testid="new-transaction"
                 variant="primary"
                 fullWidth
                 leftIcon={<Plus size={18} strokeWidth={2.2} />}
