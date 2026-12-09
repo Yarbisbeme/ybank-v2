@@ -64,11 +64,12 @@ SELECT pg_temp.eq(pg_temp.cycle((SELECT id FROM knew), '2026-12-11'),
 SELECT pg_temp.eq((SELECT statement_source FROM public.credit_card_cycle((SELECT id FROM knew), '2027-01-06')), 'computed',
   'K4 the next cycle is computed from the history');
 
--- K5. Dual card: the bank gave only the peso balance; the dollar side stays unknown.
+-- K5. Dual card: the bank gave only the peso balance; the dollar side stays unknown. (It owes 200 in
+-- pesos: the US$ 30 take 1,800 of the shared limit; a recorded balance above that would be capped.)
 SELECT public.record_card_statement(jsonb_build_object('card_id', (SELECT id FROM kdual), 'cutoff_date', '2026-12-05',
-  'statement_balance_primary', 1800, 'source', 'manual')) IS NOT NULL;
+  'statement_balance_primary', 200, 'source', 'manual')) IS NOT NULL;
 SELECT pg_temp.eq(pg_temp.cycle((SELECT id FROM kdual), '2026-12-11'),
-  'cut=2026-12-05 due=2026-12-25 st=1800/(bank) paid=0/0 pend=1800/',
+  'cut=2026-12-05 due=2026-12-25 st=200/(bank) paid=0/0 pend=200/',
   'K5 dual card: pesos from the bank, dollars unknown');
 
 -- K6. A refund after the cutoff counts as paid. K8: one before the cutoff is already in the statement.
