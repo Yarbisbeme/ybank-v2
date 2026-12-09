@@ -4,8 +4,11 @@ import {
   useAccounts,
   useCategories,
   useInstitutions,
+  useProfile,
   useTags,
 } from '@/hooks/useCatalogs';
+import { defaultSourceAccountId } from '@/lib/default-source';
+import { useCardInFocusStore } from '@/store/useCardInFocusStore';
 import { useTranslations } from 'next-intl';
 import { useModalStore } from '@/store/useModalStore';
 import { useRetryInboundEmail } from '@/hooks/useIngestion';
@@ -44,6 +47,8 @@ export default function ModalProvider() {
   const { data: tags = [] } = useTags();
   const { data: categoriesTree = [] } = useCategories();
   const retryEmail = useRetryInboundEmail();
+  const { data: profile } = useProfile();
+  const cardInFocus = useCardInFocusStore((s) => s.accountId);
 
   if (!isOpen) {
     return null;
@@ -66,7 +71,15 @@ export default function ModalProvider() {
         <TransactionModalWrapper
           key={`${payload?.transactionId}-${payload?.forceEditMode}`}
           transactionId={payload?.transactionId}
-          defaultAccountId={payload?.accountId}
+          defaultAccountId={defaultSourceAccountId({
+            requested: payload?.accountId,
+            inFocus: cardInFocus,
+            primary: profile?.primary_account_id,
+            accounts,
+            transactionId: payload?.transactionId,
+            hasInitialData: Boolean(payload?.initialData),
+            reviewEmailId: payload?.reviewEmailId,
+          })}
           initialData={payload?.initialData}
           forceEditMode={payload?.forceEditMode}
           reviewEmailId={payload?.reviewEmailId}

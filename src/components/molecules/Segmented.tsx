@@ -19,6 +19,7 @@ export interface SegmentedProps<T extends string> {
   tone?: 'ink' | 'surface';
   fullWidth?: boolean;
   className?: string;
+  'data-testid'?: string;
 }
 
 /** Accessible segmented radiogroup. Tapped many times a day: it only fades. */
@@ -31,6 +32,7 @@ export function Segmented<T extends string>({
   tone = 'ink',
   fullWidth = false,
   className,
+  'data-testid': testId,
 }: SegmentedProps<T>) {
   const buttonRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -71,6 +73,7 @@ export function Segmented<T extends string>({
     <div
       role="radiogroup"
       aria-label={ariaLabel}
+      data-testid={testId}
       className={cn(
         'inline-flex items-center gap-0.5 rounded-control bg-surface-sunk p-0.5',
         fullWidth && 'flex w-full',
@@ -89,6 +92,7 @@ export function Segmented<T extends string>({
             }}
             type="button"
             role="radio"
+            data-value={opt.value}
             aria-checked={isActive}
             disabled={isDisabled}
             tabIndex={isActive ? 0 : -1}

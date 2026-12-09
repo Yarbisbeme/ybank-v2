@@ -197,6 +197,7 @@ export function SearchSelect({
         <input
           ref={inputRef}
           id={inputId}
+          data-value={value}
           type="text"
           role="combobox"
           disabled={disabled}
