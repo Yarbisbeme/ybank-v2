@@ -1,0 +1,57 @@
+# Deploys the Supabase Edge Functions when what they bundle changes: dev -> staging, main ->
+# production. process-emails carries the bank readers (src/features/ingestion/core), so a reader
+# merged without this stayed off until someone deployed it by hand (release of 2026-12-08).
+#
+# Needs the repository secret SUPABASE_ACCESS_TOKEN (a Supabase personal access token of an
+# account that can deploy to both projects). Project refs are public (AGENTS.md §6).
+name: deploy functions
+
+on:
+  push:
+    branches: [dev, main]
+    paths:
+      - 'supabase/functions/**'
+      - 'src/features/ingestion/core/**'
+      - '.github/workflows/deploy-functions.yml'
+  workflow_dispatch:
+
+# One deploy per branch at a time; a newer push waits instead of cancelling a deploy halfway.
+concurrency:
+  group: deploy-functions-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: ${{ github.ref == 'refs/heads/main' && 'cizbokgdcvvapncempdu' || 'xmnpqgcrinwuydamrshu' }}
+      TARGET: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
+    steps:
+      - name: Token present
+        run: |
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ]; then
+            echo "::error::Missing repository secret SUPABASE_ACCESS_TOKEN: the Edge Functions were NOT deployed to $TARGET."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # Both are called by the email Worker and the cron with their own signature / bearer, not with
+      # a Supabase user JWT (they run with verify_jwt off today; keep it that way).
+      - name: Deploy to ${{ env.TARGET }}
+        run: npx supabase functions deploy process-emails receive-email --remote="$PROJECT_REF" --no-verify-jwt --yes
+
+      - name: Deployed versions
+        run: npx supabase functions list --project-ref "$PROJECT_REF"

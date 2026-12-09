@@ -82,6 +82,7 @@ npm run db:types     # regenera src/shared/supabase/database.types.ts desde el p
 | Producción | `YbankTest` | `cizbokgdcvvapncempdu` |
 | Staging | `ybank-staging` | `xmnpqgcrinwuydamrshu` |
 
+- **Edge Functions (`process-emails`, `receive-email`):** las despliega la CI (`deploy-functions.yml`) al fusionar en `dev` (staging) o en `main` (producción), cuando cambia `supabase/functions/` o `src/features/ingestion/core/` (los lectores de bancos van dentro). Necesita el secreto `SUPABASE_ACCESS_TOKEN` del repo. Si un release cambia lo que la función espera de la BD, aplica la migración en ese entorno **antes** de fusionar.
 - **El esquema vive en `supabase/migrations/`.** Todo cambio de BD es una migración nueva; nunca SQL pegado en el dashboard, nunca editar una migración ya aplicada.
 - **Orden:** local → staging (`npx supabase db push --remote=xmnpqgcrinwuydamrshu`) → producción en el release.
 - **Antes de aplicar en producción:** mide agregados antes y después (cuentas, suma de saldos, movimientos, `account_balance_check()`) y deben coincidir. Un `UPDATE` sobre `transactions` dispara el trigger de saldos: producción tiene filas heredadas que staging no tiene (incidente del 2026-11-28, ver `20261128240000_balance_trigger_null_safe.sql`). Revisa esas filas con conteos de solo lectura antes del `db push`.
