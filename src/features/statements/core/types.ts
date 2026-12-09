@@ -132,7 +132,30 @@ export interface StatementPreviewSummary {
   extraCount: number
 }
 
+/** What a new account from this statement would be (phase D), when no account matches. */
+export interface StatementNewAccountProposal {
+  name: string
+  type: 'savings' | 'credit_card'
+  bankId: string | null
+  bankName: string | null
+  institutionId: string | null
+  currency: StatementCurrency
+  last4: string | null
+  /** The balance before the statement's first line (a card: its debt). */
+  openingBalance: string | null
+  /** Not printed (APAP): computed from the closing balance and the lines. */
+  openingComputed: boolean
+  historyFrom: string
+  creditLimit: string | null
+  cutoffDay: number | null
+  /** Dual-currency cards cannot be created from a statement yet. */
+  isDualCard: boolean
+  canCreate: boolean
+}
+
 export interface StatementPreview {
+  /** accountStatus 'not_found' only. */
+  newAccount?: StatementNewAccountProposal
   account: StatementPreviewAccount | null
   accountStatus: 'matched' | 'not_found'
   /** The day up to which the account's balance already holds everything (opening or latest adjustment). */
@@ -161,6 +184,10 @@ export interface StatementAcceptLine {
 export interface StatementApplyDecisions {
   accountId?: string | null
   acceptLines: StatementAcceptLine[]
+  /** No account matched: create it from the statement (every line becomes its history when acceptLines is empty). */
+  createAccount?: { name?: string; type?: 'savings' | 'checking' | 'credit_card'; creditLimit?: string | number }
+  /** With createAccount: what the bank shows today (a card: its debt); becomes today's balance adjustment. */
+  currentBalance?: string | number
   recordCardStatement?: boolean
 }
 
