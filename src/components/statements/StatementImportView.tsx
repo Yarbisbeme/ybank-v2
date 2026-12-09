@@ -460,13 +460,15 @@ export default function StatementImportView() {
 
   return (
     <div className="flex flex-col gap-5 max-w-5xl">
-      <StatementAccountHeader
-        accounts={accounts}
-        activeAccount={activeAccount}
-        periodLabel={periodLabel}
-        disabled={previewMutation.isPending || applyMutation.isPending}
-        onSelectAccount={(nextId) => void handleSwitchAccount(nextId)}
-      />
+      {step !== 'confirm' ? (
+        <StatementAccountHeader
+          accounts={accounts}
+          activeAccount={activeAccount}
+          periodLabel={periodLabel}
+          disabled={previewMutation.isPending || applyMutation.isPending}
+          onSelectAccount={(nextId) => void handleSwitchAccount(nextId)}
+        />
+      ) : null}
 
       {step === 'file' ? (
         <StatementFileStep
@@ -566,9 +568,14 @@ export default function StatementImportView() {
 
       {step === 'confirm' && applyResult ? (
         <StatementConfirmStep
-          accountName={activeAccount.name}
+          account={activeAccount}
           currency={activeCurrency}
           result={applyResult}
+          periodStart={lastStatement?.periodStart ?? null}
+          periodEnd={lastStatement?.periodEnd ?? null}
+          closingBalance={lastStatement?.closingBalance ?? null}
+          matchedCount={preview?.summary.matchedCount ?? 0}
+          coveredCount={preview?.summary.coveredCount ?? 0}
           onImportAnother={handleResetFlow}
         />
       ) : null}

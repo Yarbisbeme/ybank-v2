@@ -1663,11 +1663,27 @@
       "hidePassword": "Ocultar clave"
     },
     "confirm": {
+      "panelAria": "Confirmación del estado de cuenta",
       "badge": "Importación aplicada",
+      "badgeReconciled": "Corte conciliado",
+      "badgeSaved": "Corte guardado",
+      "badgeSavedWithGap": "Movimientos guardados",
       "title": "{count, plural, one {Se agregó # movimiento a {account}} other {Se agregaron # movimientos a {account}}}",
       "balanceLabel": "Saldo al final del periodo en YBank",
+      "balanceClosingLabel": "Saldo al cierre en YBank",
+      "debtClosingLabel": "Deuda al cierre en YBank",
+      "balanceCurrentLabel": "Saldo actual en YBank",
+      "debtCurrentLabel": "Deuda actual en YBank",
+      "noClosingNote": "Esta hoja no incluía saldo de cierre; solo agregamos los movimientos que faltaban.",
+      "differenceNote": "Queda una diferencia de {diff} frente al cierre del banco ({closing}).",
+      "periodLabel": "Periodo",
+      "alreadyInYbankLabel": "Ya en YBank",
+      "alreadyInYbankCount": "{count, plural, one {# movimiento} other {# movimientos}}",
       "backToAccounts": "Volver a Cuentas",
-      "importAnother": "Importar otro archivo"
+      "goToAccount": "Ir a mi cuenta",
+      "importAnother": "Importar otro archivo",
+      "cardUpdatedBalance": "Tu tarjeta ya refleja este saldo",
+      "cardUpdatedDebt": "Tu deuda ya refleja este corte"
     },
     "errors": {
       "pdfNotSupportedYet": "Los estados en PDF llegan en la siguiente fase; por ahora puedes importar hojas Excel (.xlsx, .xls) o CSV.",
