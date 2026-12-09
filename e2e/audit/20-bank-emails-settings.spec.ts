@@ -2,9 +2,9 @@ import { test, expect, type Page } from '@playwright/test'
 import { auditUser, signIn, snap, sql, watch } from './helpers'
 import { gmailFilterQuery } from '../../src/features/ingestion/core/banks/catalog'
 
-// Ajustes → "Correos del banco" (doc 06 §3.3): set Gmail up step by step, each step with what it
-// needs (the address, Gmail's confirmation, the filter and the banks it covers), and a status that
-// only claims what arrived. Steps and banks approved by the owner on 2026-12-02. Requires 01.
+// Ajustes → "Correos del banco" (doc 06 §3.3): YBank postal pass, live Gmail filter by bank,
+// Outlook 3-step & Other 2-step rules with 1-tap domain tiles, real institution logos and honest
+// DB arrival state. Requires 01.
 
 let userId = ''
 
@@ -25,7 +25,7 @@ function addAccounts() {
 }
 const dropAccounts = () => sql(`delete from accounts where user_id = '${userId}' and name like 'Correo QA %'`)
 
-const steps = (page: Page) => page.getByRole('tabpanel').locator('ol > li')
+const steps = (page: Page) => page.getByTestId('forwarding-steps-list').locator('li')
 
 function arrive(reason: string | null, status: string, confirmationUrl: string | null = null) {
   const key = `e2e-${Date.now()}-${Math.random().toString(36).slice(2)}`
@@ -39,8 +39,16 @@ const GMAIL_LINK = 'https://mail-settings.google.com/mail/vf-%5BANGjdJ_e2eFakeCo
 
 async function openTab(page: Page) {
   await page.goto('/settings')
-  await page.getByRole('tab', { name: 'Correos del banco' }).click()
-  await expect(page.getByRole('tabpanel')).toBeVisible()
+  await page.getByRole('tab', { name: /Correos/ }).click()
+  await expect(page.getByTestId('bank-email-pass')).toBeVisible()
+}
+
+async function expectNoHorizontalOverflow(page: Page) {
+  const { scrollWidth, innerWidth } = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+  }))
+  expect(scrollWidth).toBeLessThanOrEqual(innerWidth)
 }
 
 test.describe.serial('Ajustes → Correos del banco', () => {
@@ -60,16 +68,29 @@ test.describe.serial('Ajustes → Correos del banco', () => {
     await page.getByRole('button', { name: 'Copiar', exact: true }).click()
     await expect(page.getByRole('button', { name: 'Copiada' })).toBeVisible()
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${alias}@ybankapp.com`)
-    // "Copiada" says it for a moment, then the button is ready again (it used to stay forever).
+    // "Copiada" says it for a moment, then the button is ready again.
     await expect(page.getByRole('button', { name: 'Copiar', exact: true })).toBeVisible()
+    await expectNoHorizontalOverflow(page)
     await snap(page, '97-bank-emails', errors)
   })
 
-  test('copio el filtro de Gmail: los remitentes de todos los bancos que se leen', async ({ page, context }) => {
+  test('en Gmail armo el filtro tocando bancos y copio el texto resultante', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write'])
     await signIn(page)
     await openTab(page)
-    await expect(page.getByTestId('gmail-filter')).toHaveText(gmailFilterQuery())
+
+    const filter = page.getByTestId('gmail-filter')
+    await expect(filter).toHaveText(gmailFilterQuery())
+
+    // Toggle Qik off -> filter removes qik domains live
+    const qikBtn = page.getByTestId('gmail-bank-toggles').locator('[data-bank-id="qik"]')
+    await qikBtn.click()
+    await expect(qikBtn).toHaveAttribute('aria-pressed', 'false')
+    await expect(filter).not.toContainText('qik.do')
+
+    // Restore Qik and copy full filter
+    await qikBtn.click()
+    await expect(filter).toHaveText(gmailFilterQuery())
     await page.getByRole('button', { name: 'Copiar filtro' }).click()
     await expect(page.getByRole('button', { name: 'Copiado' })).toBeVisible()
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(gmailFilterQuery())
@@ -86,28 +107,73 @@ test.describe.serial('Ajustes → Correos del banco', () => {
     await expect(page.getByRole('button', { name: 'Copiada' })).toHaveCount(0)
   })
 
-  test('mis bancos van resaltados y se nombra el que todavía no se lee; el efectivo no es un banco', async ({ page }) => {
+  test('mis bancos van primero con filtro rápido, se nombra el que no se lee y el efectivo no sale', async ({ page }) => {
     const errors = watch(page)
     addAccounts()
     await signIn(page)
     await openTab(page)
     const panel = page.getByRole('tabpanel')
-    await expect(panel.getByText(/^YBank lee los correos de APAP, Banreservas, BHD/)).toBeVisible()
-    await expect(panel.locator('strong', { hasText: /^BHD$/ })).toBeVisible()
-    await expect(panel.locator('strong', { hasText: /^APAP$/ })).toHaveCount(0)
+    const toggles = page.getByTestId('gmail-bank-toggles').locator('button')
+    await expect(toggles.first()).toHaveAttribute('data-bank-id', 'bhd')
+
+    await panel.getByRole('button', { name: /Solo mis bancos/ }).click()
+    await expect(page.getByTestId('gmail-filter')).toContainText('bhd.com.do OR bhdleon.com.do')
+    await expect(page.getByTestId('gmail-filter')).not.toContainText('apap.com.do')
+    await expect(page.getByTestId('gmail-filter')).not.toContainText('scotiabank.com')
+    await panel.getByRole('button', { name: /^Todos/ }).click()
+    await expect(page.getByTestId('gmail-filter')).toHaveText(gmailFilterQuery())
+
     await expect(panel.getByText('Los correos de Banesco todavía no se leen.')).toBeVisible()
     await expect(panel.getByText(/Efectivo/)).toHaveCount(0)
     await snap(page, '103-bank-emails-banks', errors)
     dropAccounts()
   })
 
-  test('en el teléfono se dice que se configura desde una computadora; en escritorio no', async ({ page }) => {
+  test('en Outlook y Otro correo muestra pasos propios sin confirmación de Gmail y copia dominios al toque', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    addAccounts()
     await signIn(page)
     await openTab(page)
-    const phone = page.getByText(/la app de Gmail no permite el reenvío automático/)
-    await expect(phone).toBeHidden()
+
+    const tabs = page.getByTestId('email-provider-tabs')
+    await tabs.getByRole('radio', { name: 'Outlook' }).click()
+    await expect(page.getByRole('heading', { name: 'Pasos en Outlook' })).toBeVisible()
+    await expect(steps(page)).toHaveCount(3)
+    await expect(page.getByText(/Confirmar en Gmail/)).toHaveCount(0)
+
+    const domainList = page.getByTestId('bank-domains-list')
+    const ownDomainCount = await domainList.locator('button').count()
+    expect(ownDomainCount).toBeGreaterThanOrEqual(2)
+    await domainList.locator('[data-domain="bhd.com.do"]').click()
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('bhd.com.do')
+    await expect(page.getByText(`1 de ${ownDomainCount} copiados`)).toBeVisible()
+
+    await page.getByRole('button', { name: 'Reiniciar' }).click()
+    await expect(page.getByText(`1 de ${ownDomainCount} copiados`)).toHaveCount(0)
+
+    await page.getByRole('button', { name: /Otros bancos que lee YBank/ }).click()
+    await expect(domainList.locator('[data-domain="apap.com.do"]')).toBeVisible()
+
+    await tabs.getByRole('radio', { name: 'Otro correo' }).click()
+    await expect(page.getByRole('heading', { name: 'Pasos en tu correo' })).toBeVisible()
+    await expect(steps(page)).toHaveCount(2)
+    dropAccounts()
+  })
+
+  test('en el teléfono se dice que se configura desde una computadora; en escritorio no', async ({ page }) => {
+    const errors = watch(page)
+    await signIn(page)
+    await openTab(page)
+    const gmailPhone = page.getByText(/la app de Gmail no permite el reenvío automático/)
+    await expect(gmailPhone).toBeHidden()
     await page.setViewportSize({ width: 390, height: 844 })
-    await expect(phone).toBeVisible()
+    await expect(gmailPhone).toBeVisible()
+    await expectNoHorizontalOverflow(page)
+
+    await page.getByTestId('email-provider-tabs').getByRole('radio', { name: 'Outlook' }).click()
+    await expect(page.getByText(/la app de Outlook no muestra reglas de reenvío/)).toBeVisible()
+    await expectNoHorizontalOverflow(page)
+    await snap(page, '103b-bank-emails-outlook-mobile', errors)
   })
 
   test('si no se puede comprobar el estado, lo dice y deja reintentar', async ({ page }) => {
@@ -128,21 +194,26 @@ test.describe.serial('Ajustes → Correos del banco', () => {
     await signIn(page)
     await openTab(page)
     await expect(page.getByText('Aún no hemos recibido correos.')).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Cómo configurarlo en Gmail' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Pasos en Gmail' })).toBeVisible()
     await expect(steps(page)).toHaveCount(4)
     await expect(steps(page).nth(0)).toHaveAttribute('aria-current', 'step')
     await expect(page.getByRole('img', { name: 'Hecho' })).toHaveCount(0)
   })
 
-  test('llegó la confirmación sin enlace: se pide revisarla en Gmail, sin botón', async ({ page }) => {
+  test('llegó la confirmación sin enlace: se pide en Gmail y desaparece al cambiar a Outlook', async ({ page }) => {
     arrive('gmail_forwarding_confirmation', 'ignored')
     await signIn(page)
     await openTab(page)
     await expect(page.getByText(/Revisa la confirmación en tu Gmail/)).toBeVisible()
     await expect(page.getByRole('link', { name: /Confirmar en Gmail/ })).toHaveCount(0)
-    // The address proved itself; confirming is the step now.
     await expect(steps(page).nth(1)).toHaveAttribute('aria-current', 'step')
     await expect(steps(page).nth(0).getByRole('img', { name: 'Hecho' })).toBeVisible()
+
+    // Q7: Switching to Outlook hides all Gmail confirmation state/instructions
+    await page.getByTestId('email-provider-tabs').getByRole('radio', { name: 'Outlook' }).click()
+    await expect(page.getByText(/Revisa la confirmación en tu Gmail/)).toHaveCount(0)
+    await expect(page.getByText('Llegó la confirmación de Gmail')).toHaveCount(0)
+    await expect(steps(page)).toHaveCount(3)
   })
 
   test('llegó la confirmación con su enlace: botón "Confirmar en Gmail" en una pestaña nueva', async ({ page }) => {
@@ -150,20 +221,41 @@ test.describe.serial('Ajustes → Correos del banco', () => {
     arrive('gmail_forwarding_confirmation', 'ignored', GMAIL_LINK)
     await signIn(page)
     await openTab(page)
-    const link = page.getByRole('link', { name: /Confirmar en Gmail/ })
+    const link = page.getByTestId('bank-email-pass').getByRole('link', { name: /Confirmar en Gmail/ })
     await expect(link).toHaveAttribute('href', GMAIL_LINK)
     await expect(link).toHaveAttribute('target', '_blank')
     await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
-    await expect(steps(page).nth(1).getByRole('link', { name: /Confirmar en Gmail/ })).toBeVisible()
     await snap(page, '102-gmail-confirm', errors)
   })
 
-  test('ya llegan correos del banco: cuándo llegó el último', async ({ page }) => {
+  test('ya llegan correos del banco: insignia lime, pasos plegados y tema oscuro', async ({ page }) => {
+    const errors = watch(page)
     arrive(null, 'recorded')
     await signIn(page)
     await openTab(page)
-    await expect(page.getByText(/Recibiendo correos\. El último llegó hace/)).toBeVisible()
+    const pass = page.getByTestId('bank-email-pass')
+    await expect(pass).toContainText('Recibiendo correos')
+    await expect(pass.getByText(/Recibiendo correos\. El último llegó hace/)).toBeVisible()
+
+    // Collapsed by default once connected
+    await expect(page.getByTestId('receiving-collapsed-row')).toBeVisible()
+    await expect(page.getByTestId('forwarding-steps-list')).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Ver pasos de configuración' }).click()
+    await expect(page.getByTestId('forwarding-steps-list')).toBeVisible()
     await expect(page.getByRole('img', { name: 'Hecho' })).toHaveCount(4)
     await expect(page.locator('[aria-current="step"]')).toHaveCount(0)
+    await snap(page, '104-bank-emails-receiving-light', errors)
+
+    // Verify real persisted dark mode capture of connected pass + bank logos
+    sql(`update profiles set theme_preference = 'dark' where id = '${userId}'`)
+    await page.reload()
+    await page.getByRole('tab', { name: /Correos/ }).click()
+    await expect(page.locator('html')).toHaveClass(/\bdark\b/)
+    await page.getByRole('button', { name: 'Ver pasos de configuración' }).click()
+    await expect(page.getByTestId('forwarding-steps-list')).toBeVisible()
+    await expectNoHorizontalOverflow(page)
+    await snap(page, '104b-bank-emails-receiving-dark', errors)
+    sql(`update profiles set theme_preference = 'light' where id = '${userId}'`)
   })
 })
