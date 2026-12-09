@@ -38,6 +38,7 @@ feature/* ──PR──► dev (staging.ybankapp.com, BD staging) ──PR rele
 - **Rama nueva desde `dev`**, PR **hacia `dev`**. Nunca directo a `main` (salvo `hotfix/*` con producción rota).
 - `main` y `dev` están protegidas: PR obligatorio y el check **`verify`** (CI) en verde. No intentes saltarlo.
 - **No hagas merge de PRs:** fusionar es decisión del dueño.
+- **Hooks de git del repo** (`.githooks/`, los activa `npm install`): `pre-commit` rechaza secretos y datos bancarios reales, y `pre-push` rechaza subir o borrar `main`/`dev` y los push forzados. **Nunca uses `--no-verify`**: si un hook te frena, arregla lo que señala. Saltarlos en una emergencia es decisión del dueño.
 - **Antes de abrir un PR, y antes de pedir que se fusione, trae lo nuevo de `dev`** (el dueño fusiona PRs y actualiza ramas en GitHub constantemente):
   1. `git fetch origin` y mira `git log --oneline HEAD..origin/dev` **y** `HEAD..origin/<tu-rama>`. Puede que el dueño ya haya pulsado "Update branch" en GitHub.
   2. Si hay commits nuevos, haz `git merge origin/dev` (y el de tu rama remota) en tu rama. Nunca `rebase` ni `push --force` sobre una rama con PR.
@@ -82,6 +83,7 @@ npm run db:types     # regenera src/shared/supabase/database.types.ts desde el p
 | Producción | `YbankTest` | `cizbokgdcvvapncempdu` |
 | Staging | `ybank-staging` | `xmnpqgcrinwuydamrshu` |
 
+- **Edge Functions (`process-emails`, `receive-email`):** las despliega la CI (`deploy-functions.yml`) al fusionar en `dev` (staging) o en `main` (producción), cuando cambia `supabase/functions/` o `src/features/ingestion/core/` (los lectores de bancos van dentro). Necesita el secreto `SUPABASE_ACCESS_TOKEN` del repo. Si un release cambia lo que la función espera de la BD, aplica la migración en ese entorno **antes** de fusionar.
 - **El esquema vive en `supabase/migrations/`.** Todo cambio de BD es una migración nueva; nunca SQL pegado en el dashboard, nunca editar una migración ya aplicada.
 - **Orden:** local → staging (`npx supabase db push --remote=xmnpqgcrinwuydamrshu`) → producción en el release.
 - **Antes de aplicar en producción:** mide agregados antes y después (cuentas, suma de saldos, movimientos, `account_balance_check()`) y deben coincidir. Un `UPDATE` sobre `transactions` dispara el trigger de saldos: producción tiene filas heredadas que staging no tiene (incidente del 2026-11-28, ver `20261128240000_balance_trigger_null_safe.sql`). Revisa esas filas con conteos de solo lectura antes del `db push`.

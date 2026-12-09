@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import type { AccountType } from '@/types';
 import { IconButton, Money, formatMoney, type CurrencyCode } from '@/components/atoms';
 import { cardFace, type CreditFace } from '@/lib/credit-card';
+import { cardExpired } from '@/lib/debit-card';
 import { CardInspectOverlay } from './CardInspectOverlay';
 import { useCardInspect } from './useCardInspect';
 import {
@@ -69,6 +70,11 @@ export interface YCardProps {
   inspectable?: boolean;
   /** Forces the tilt towards this normalised point (0..1), e.g. the lifted card. */
   tiltPoint?: { x: number; y: number } | null;
+  /**
+   * The debit card of an account (doc tarjetas-de-debito): it looks like its account and changes
+   * only what is technical: "Débito" as its type, no balance (the money is the account's), its expiry.
+   */
+  debitCard?: { expiry?: string | null } | null;
 }
 
 /** Hover tilt range (desktop). */
@@ -117,6 +123,7 @@ export function YCard(props: YCardProps) {
     className,
     inspectable = false,
     tiltPoint = null,
+    debitCard = null,
   } = props;
   const patternId = useId();
   const [hover, setPointer] = useState({ on: false, x: 0.3, y: 0.2 });
@@ -131,7 +138,8 @@ export function YCard(props: YCardProps) {
   const inkColor = getCardInkHex(color, finish);
   const t = useTranslations('cards');
   const tAccounts = useTranslations('accounts');
-  const typeLabel = tAccounts(`types.${accountTypeKey(accountType)}`);
+  const typeLabel = debitCard ? t('debit') : tAccounts(`types.${accountTypeKey(accountType)}`);
+  const expiry = debitCard?.expiry ?? null;
   const header = resolveCardHeader({ bankName, bankLogoUrl, typeLabel });
   const face = cardFace(accountType, Number(balance), creditLimit);
 
@@ -318,7 +326,7 @@ export function YCard(props: YCardProps) {
           <p className={cn(isSmall ? 'body-strong' : 'title-s', 'truncate', mutedInkClass)}>{name}</p>
           {/* The miniature names the card; its money lives in Cuentas (an unlabelled figure on a
               sleeping card read as real money: art-direction exam, honest data). */}
-          {isSmall ? null : creditFace ? (
+          {isSmall || debitCard ? null : creditFace ? (
             <CreditFaceAmounts face={creditFace} mutedInkClass={mutedInkClass} />
           ) : (
             <Money
@@ -331,8 +339,15 @@ export function YCard(props: YCardProps) {
         </div>
 
         <div className={cn('relative z-10 flex items-end justify-between gap-3 pointer-events-none', isSmall && 'hidden')}>
-          <span className={cn('card-number', mutedInkClass)}>
-            •••• {last4 || '0000'}
+          <span className="flex items-baseline gap-2.5 min-w-0">
+            <span className={cn('card-number whitespace-nowrap', mutedInkClass)}>
+              •••• {last4 || (debitCard ? '····' : '0000')}
+            </span>
+            {expiry ? (
+              <span className={cn('nav truncate', mutedInkClass)}>
+                {cardExpired(expiry) ? t('expired', { date: expiry }) : t('expires', { date: expiry })}
+              </span>
+            ) : null}
           </span>
 
           {network ? (

@@ -78,6 +78,9 @@ export function parseDecoded(email: DecodedEmail, adapters: readonly BankAdapter
   if (!result) {
     return { ...base, ...ids, status: 'needs_review', confidence: 0, reason: 'template matched but extraction failed' }
   }
+  if (result.kind === 'review') {
+    return { ...base, ...ids, status: 'needs_review', confidence: 1, reason: result.reason, trace: result.trace }
+  }
   if (result.kind === 'ignored') {
     return {
       ...base,

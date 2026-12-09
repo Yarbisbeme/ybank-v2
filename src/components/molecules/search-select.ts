@@ -3,6 +3,8 @@ export interface SearchSelectOption {
   label: string;
   subLabel?: string;
   keywords?: string[];
+  /** Colour of the account's card: the same mark the search shows next to it. */
+  color?: string | null;
   disabled?: boolean;
 }
 

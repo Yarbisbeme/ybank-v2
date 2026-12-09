@@ -15,8 +15,15 @@ const MAX_AGE = 1000 * 60 * 60 * 24 * 7
 // throwaway; failed or pending queries carry nothing worth restoring.
 // A bank email's text is read on demand and never kept on the device.
 const NOT_PERSISTED = new Set(['global-search', 'inbound-email-body'])
+// An account's card digits (its debit card) are small and must be what the DB has: a restored copy
+// brought back the old card after saving and reloading, until it went stale an hour later.
+const NOT_PERSISTED_KEYS = new Set(['ingestion/digit-aliases'])
 function shouldPersist(query: Query): boolean {
-  return query.state.status === 'success' && !NOT_PERSISTED.has(String(query.queryKey[0]))
+  return (
+    query.state.status === 'success' &&
+    !NOT_PERSISTED.has(String(query.queryKey[0])) &&
+    !NOT_PERSISTED_KEYS.has(query.queryKey.slice(0, 2).join('/'))
+  )
 }
 
 function RestoreGatekeeper({ children }: { children: React.ReactNode }) {

@@ -1,4 +1,4 @@
-import { defineBank, event, grab, label, last4, money, sentInRd, subject, time, type Ctx } from './kit.ts'
+import { defineBank, event, grab, label, last4, money, sentInRd, statementReceived, subject, time, type Ctx } from './kit.ts'
 import { domainsOf } from './catalog.ts'
 
 // Scotiabank República Dominicana. Fixtures: __fixtures__/Scotiabank. The body gives the time but
@@ -12,6 +12,12 @@ function when(c: Ctx) {
 }
 
 export const scotiabank = defineBank('scotiabank', domainsOf('scotiabank'), [
+  {
+    // Account statement with the PDF attached ("Estado de su cuenta Scotiabank: …").
+    id: 'account-statement',
+    matches: (c) => subject(c, /estado\s+de\s+su\s+cuenta/i),
+    extract: (c) => statementReceived(c),
+  },
   {
     id: 'atm-withdrawal',
     matches: (c) => subject(c, /retiro\s+de\s+cajero/i) || /retiro\s+de\s+efectivo\s+en\s+cajero/i.test(c.text),

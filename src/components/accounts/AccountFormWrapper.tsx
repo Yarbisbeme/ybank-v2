@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Check } from 'lucide-react';
+import { Check, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import type {
   AccountType,
@@ -13,11 +13,20 @@ import type {
 import { ACCOUNT_TYPES, cn } from '@/lib/utils';
 import { useAccounts, useSaveAccount } from '@/hooks/useCatalogs';
 import { useCreditCardSummaries } from '@/hooks/useMetrics';
+import { useDigitAliases, useRemoveAccountCard, useSaveAccountCard } from '@/hooks/useIngestion';
 import { useYBankStore } from '@/store/useYBankStore';
 import { useCardContinuityStore } from '@/store/useCardContinuityStore';
 import { Button, Switch, formatMoney } from '@/components/atoms';
 import { availableCredit, cardDebt } from '@/lib/credit-card';
 import { estimatedPrimaryDebt, linkableDollarCards } from '@/lib/dual-card-form';
+import { accountFormFields } from '@/lib/account-form-fields';
+import {
+  debitCardChanged,
+  debitCardOf,
+  toDbNetwork,
+  type DebitCard,
+  type DebitCardView,
+} from '@/lib/debit-card';
 import {
   AmountInput,
   Field,
@@ -42,8 +51,9 @@ import {
   type CardNetwork,
   type CardColorKey,
 } from '@/components/organisms';
-import AccountDetailsPanel from './AccountDetailsPanel';
-import { CardDigitsField } from './CardDigitsField';
+import AccountDetailsPanel, { CreditDaysFields } from './AccountDetailsPanel';
+import { AccountCardStack } from './AccountCardStack';
+import { useTypeChangeMotion } from './useTypeChangeMotion';
 
 type EditorTab = 'datos' | 'base' | 'color' | 'forma' | 'acabado';
 
@@ -71,6 +81,24 @@ const CURRENCY_OPTIONS: { value: 'DOP' | 'USD'; label: string }[] = [
   { value: 'DOP', label: 'DOP' },
   { value: 'USD', label: 'USD' },
 ];
+
+const NO_DEBIT_VIEW: DebitCardView = { card: null, learned: [], history: [] };
+
+/** MM/AA as it is typed: digits only, month clamped to 01-12. */
+function formatExpiry(raw: string): string {
+  let digits = raw.replace(/\D/g, '').slice(0, 4);
+  if (digits.length >= 2) {
+    const month = Math.min(Math.max(parseInt(digits.slice(0, 2), 10), 1), 12);
+    digits = String(month).padStart(2, '0') + digits.slice(2);
+  }
+  return digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
+}
+
+const EXPIRY = /^(0[1-9]|1[0-2])\/\d{2}$/;
+
+/** The discreet text action of the form (same look as "Desglosar recibo"). */
+const TEXT_ACTION =
+  'inline-flex items-center gap-1.5 self-start h-8 px-2 -mx-2 rounded-control small text-ink-2 hover:text-ink hover:bg-surface-sunk transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2';
 
 export interface AccountFormWrapperProps {
   initialData?: EditCreateAccount;
@@ -141,6 +169,9 @@ export default function AccountFormWrapper({
     };
   });
 
+  const fields = accountFormFields(accountData.type);
+  const motion = useTypeChangeMotion(accountData.type);
+
   const [balanceInput, setBalanceInput] = useState(() => {
     const val = Math.abs(Number(initialData?.current_balance || 0));
     return val === 0 ? '' : String(val);
@@ -166,6 +197,21 @@ export default function AccountFormWrapper({
   const [linkId, setLinkId] = useState('');
   const [debtText, setDebtText] = useState<string | null>(null);
 
+  // Debit card (doc tarjetas-de-debito, fase 2): one per savings or checking account, optional.
+  // undefined = untouched, the editor follows what is saved; null = none (removed or discarded).
+  const { data: aliases = [] } = useDigitAliases();
+  const debitView = useMemo(
+    () => (accountData.id ? debitCardOf(aliases, accountData.id) : NO_DEBIT_VIEW),
+    [aliases, accountData.id],
+  );
+  const [debitEdit, setDebitEdit] = useState<DebitCard | null | undefined>(undefined);
+  const debit = fields.debitCard ? (debitEdit === undefined ? debitView.card : debitEdit) : null;
+  const [slot, setSlot] = useState<'account' | 'debit'>('account');
+  const onDebit = slot === 'debit' && debit !== null;
+  const [debitErrors, setDebitErrors] = useState<{ last4?: string; expiry?: string }>({});
+  const saveCard = useSaveAccountCard();
+  const removeCard = useRemoveAccountCard();
+
   const handlePatch = (patch: Partial<EditCreateAccount>) => {
     setAccountData((prev) => ({ ...prev, ...patch }));
   };
@@ -188,6 +234,7 @@ export default function AccountFormWrapper({
       setBalanceInput('');
       setAvailableText(null);
     }
+    motion.capture();
     handlePatch(patch);
   };
 
@@ -235,14 +282,55 @@ export default function AccountFormWrapper({
     : null;
 
   const handleExpiryChange = (raw: string) => {
-    let digits = raw.replace(/\D/g, '').slice(0, 4);
-    if (digits.length >= 2) {
-      const month = Math.min(Math.max(parseInt(digits.slice(0, 2), 10), 1), 12);
-      digits = String(month).padStart(2, '0') + digits.slice(2);
-    }
-    const formatted =
-      digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
-    handlePatch({ expiry_date: formatted });
+    handlePatch({ expiry_date: formatExpiry(raw) });
+  };
+
+  const patchDebit = (patch: Partial<DebitCard>) => {
+    if (!debit) return;
+    setDebitEdit({ ...debit, ...patch });
+    setDebitErrors({});
+  };
+
+  const selectSlot = (next: 'account' | 'debit') => {
+    setSlot(next);
+    setActiveTab('datos');
+  };
+
+  // A new card starts from what an account may still keep from before: its network and expiry
+  // (doc: those columns are not erased, the debit card uses them as its first value).
+  const startDebit = (last4: string) => {
+    setDebitEdit({ last4, network: initialStyle.network, expiry: accountData.expiry_date ?? '' });
+    setDebitErrors({});
+    selectSlot('debit');
+  };
+
+  const handleRemoveDebit = () => {
+    const saved = debitView.card;
+    setDebitEdit(null);
+    setDebitErrors({});
+    selectSlot('account');
+    if (!saved || !accountData.id) return;
+    const accountId = accountData.id;
+    removeCard.mutate(accountId, {
+      onSuccess: () =>
+        toast(t('debit.removed', { last4: saved.last4 }), {
+          action: {
+            label: t('debit.undo'),
+            onClick: () =>
+              saveCard.mutate(
+                { accountId, last4: saved.last4, network: toDbNetwork(saved.network), expiry: saved.expiry || null },
+                {
+                  onSuccess: () => setDebitEdit(undefined),
+                  onError: (e) => toast.error(e.message),
+                },
+              ),
+          },
+        }),
+      onError: (e) => {
+        setDebitEdit(undefined);
+        toast.error(e.message);
+      },
+    });
   };
 
   const handleSave = async (event: React.FormEvent) => {
@@ -253,31 +341,50 @@ export default function AccountFormWrapper({
 
     if (!accountData.name.trim()) {
       toast.error(t('errors.name'));
-      setActiveTab('datos');
+      selectSlot('account');
       return;
     }
     if (
-      accountData.type !== 'cash' &&
+      fields.institution === 'required' &&
       !accountData.institution_id &&
       !accountData.institution?.id
     ) {
       toast.error(t('errors.institution'));
-      setActiveTab('datos');
+      selectSlot('account');
       return;
     }
 
     // The other-currency side of a dual card shares the main card's limit.
     if (accountData.type === 'credit_card' && !accountData.linked_card_id && !(Number(accountData.credit_limit) > 0)) {
       toast.error(t('errors.limit'));
-      setActiveTab('datos');
+      selectSlot('account');
       return;
     }
 
     if (linking && !linkId) {
       toast.error(t('errors.linkCard', { currency: dollarCurrency }));
-      setActiveTab('datos');
+      selectSlot('account');
       return;
     }
+
+    const cardToSave = debit && debitCardChanged(debit, debitView.card) ? debit : null;
+    if (cardToSave) {
+      const errors = {
+        last4: /^\d{4}$/.test(cardToSave.last4) ? undefined : t('debit.last4Required'),
+        expiry: !cardToSave.expiry || EXPIRY.test(cardToSave.expiry) ? undefined : t('debit.expiryInvalid'),
+      };
+      if (errors.last4 || errors.expiry) {
+        setDebitErrors(errors);
+        selectSlot('debit');
+        return;
+      }
+    }
+    const cardArgs = cardToSave
+      ? { last4: cardToSave.last4, network: toDbNetwork(cardToSave.network), expiry: cardToSave.expiry || null }
+      : null;
+    const notifyPending = (pending: number) => {
+      if (pending > 0) toast(t('debit.pending', { count: pending }));
+    };
 
     const isCard = accountData.type === 'credit_card';
     // Editing writes a balance only when its field was edited (see availableText).
@@ -290,8 +397,34 @@ export default function AccountFormWrapper({
         ? Number(shownDebt) || 0
         : undefined;
 
+    // A field the type does not show is not saved with it. An account that already had an expiry
+    // or a network keeps them (its debit card may use them): editing just leaves them out.
+    const style = toDbCardStyle(
+      {
+        base: cardBase,
+        secondaryColor,
+        shapeIntensity,
+        finish: cardFinish,
+        network,
+      },
+      { isCash: accountData.type === 'cash' },
+    );
+    const { network: styleNetwork, ...styleRest } = style;
+
     setIsSubmitting(true);
     try {
+      // The card first when editing: if its digits are taken, the error shows on its field and
+      // nothing is saved.
+      if (cardArgs && accountData.id) {
+        try {
+          notifyPending(await saveCard.mutateAsync({ accountId: accountData.id, ...cardArgs }));
+        } catch (error) {
+          setDebitErrors({ last4: error instanceof Error ? error.message : t('errors.save') });
+          selectSlot('debit');
+          return;
+        }
+      }
+
       const payload = {
         id: accountData.id,
         name: accountData.name,
@@ -300,9 +433,11 @@ export default function AccountFormWrapper({
         initial_balance: accountData.initial_balance ?? 0,
         current_balance: accountData.current_balance ?? 0,
         institution_id:
-          accountData.institution_id || accountData.institution?.id || '',
-        last_4_digits: accountData.last_4_digits || undefined,
-        credit_limit: accountData.credit_limit || undefined,
+          fields.institution === 'none'
+            ? null
+            : accountData.institution_id || accountData.institution?.id || null,
+        last_4_digits: fields.digits === 'none' ? undefined : accountData.last_4_digits || undefined,
+        credit_limit: fields.credit ? accountData.credit_limit || undefined : undefined,
         available_balance: availableToSend,
         ...(isCard && hasDollars && !isDualPrimary
           ? { dollar_side: linking ? { mode: 'link' as const, account_id: linkId } : { mode: 'create' as const } }
@@ -314,23 +449,24 @@ export default function AccountFormWrapper({
         color: accountData.color,
         custom_pattern: accountData.custom_pattern,
         custom_text_theme: accountData.custom_text_theme,
-        expiry_date: accountData.expiry_date || undefined,
-        cutoff_day: accountData.cutoff_day || undefined,
-        payoff_day: accountData.payoff_day || undefined,
-        ...toDbCardStyle(
-          {
-            base: cardBase,
-            secondaryColor,
-            shapeIntensity,
-            finish: cardFinish,
-            network,
-          },
-          { isCash: accountData.type === 'cash' },
-        ),
+        expiry_date: fields.expiry ? accountData.expiry_date || undefined : undefined,
+        cutoff_day: fields.credit ? accountData.cutoff_day || undefined : undefined,
+        payoff_day: fields.credit ? accountData.payoff_day || undefined : undefined,
+        ...styleRest,
+        ...(fields.network ? { network: styleNetwork } : isEditing ? {} : { network: null }),
       };
 
       const saved = await saveAccount(payload);
       if (!payload.id && payload.is_active) markBorn(saved.data.id);
+
+      // A new account gets its card once it exists.
+      if (cardArgs && !accountData.id) {
+        try {
+          notifyPending(await saveCard.mutateAsync({ accountId: saved.data.id, ...cardArgs }));
+        } catch (error) {
+          toast.error(t('debit.cardFailed', { message: error instanceof Error ? error.message : t('errors.save') }));
+        }
+      }
       onSuccess?.();
     } catch (error) {
       const message =
@@ -361,35 +497,116 @@ export default function AccountFormWrapper({
         ? t('stage.flat')
         : t('stage.hover');
 
+  const cardLook = {
+    bankName: accountData.institution?.name,
+    bankLogoUrl: accountData.institution?.logo_url,
+    base: cardBase,
+    color: accountData.color,
+    secondaryColor,
+    shape: mapDbPatternToCardShape(accountData.custom_pattern),
+    shapeIntensity,
+    finish: cardFinish,
+  };
+  const accountCard = (inspectable: boolean) => (
+    <YCard
+      name={accountData.name || t('newCard')}
+      balance={accountData.current_balance}
+      creditLimit={accountData.credit_limit}
+      currency={accountData.currency}
+      accountType={accountData.type}
+      last4={isCash ? '0000' : accountData.last_4_digits}
+      // An account has no network: the logo belongs to a card (doc tarjetas-de-debito).
+      network={fields.network ? network : ''}
+      {...cardLook}
+      inspectable={inspectable}
+    />
+  );
+
+  // Digits the account or the card answered to before ("Antes terminaba en…").
+  const historyLine = debitView.history.length > 0 ? (
+    <p className="small text-ink-2" data-testid="digits-history">
+      {t('debit.history', { digits: debitView.history.map((d) => `•••• ${d}`).join(', ') })}
+    </p>
+  ) : null;
+
+  const renewLine = (now: string, before: string | null | undefined) =>
+    before && /^\d{4}$/.test(before) && /^\d{4}$/.test(now) && now !== before ? (
+      <p className="small text-ink-2" data-testid="digits-renew">
+        {t('debit.renew', { last4: before })}
+      </p>
+    ) : null;
+
+  const networkPicker = (value: CardNetwork, onPick: (n: CardNetwork) => void, testId: string) => (
+    <div className="flex flex-col gap-1.5" data-testid={testId}>
+      <span className="label text-ink-2">{t('network')}</span>
+      <div className="grid grid-cols-3 gap-2">
+        {NETWORK_OPTIONS.map((opt) => {
+          const active = value === opt.value;
+          return (
+            <button
+              key={opt.value || 'none'}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onPick(opt.value)}
+              className={cn(
+                'h-10 rounded-control border small transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
+                active
+                  ? 'border-ink bg-ink text-canvas'
+                  : 'border-line-strong bg-surface text-ink hover:bg-surface-sunk',
+              )}
+            >
+              {opt.value === '' ? t('networkNone') : opt.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
   return (
           <form onSubmit={handleSave} className="flex flex-col gap-5">
             <div
               style={{ backgroundColor: hexToWash(accountData.color, 0.14) }}
               className="rounded-panel p-5 flex flex-col items-center gap-3 transition-colors duration-250"
             >
-              <div className="max-w-sm w-full">
-                <YCard
-                  name={accountData.name || t('newCard')}
-                  balance={accountData.current_balance}
-                  creditLimit={accountData.credit_limit}
-                  currency={accountData.currency}
-                  accountType={accountData.type}
-                  bankName={accountData.institution?.name}
-                  bankLogoUrl={accountData.institution?.logo_url}
-                  last4={isCash ? '0000' : accountData.last_4_digits}
-                  network={network}
-                  base={cardBase}
-                  color={accountData.color}
-                  secondaryColor={secondaryColor}
-                  shape={mapDbPatternToCardShape(accountData.custom_pattern)}
-                  shapeIntensity={shapeIntensity}
-                  finish={cardFinish}
-                  inspectable
+              {debit ? (
+                <AccountCardStack
+                  label={t('debit.stack')}
+                  activeIndex={onDebit ? 1 : 0}
+                  onSelect={(i) => selectSlot(i === 1 ? 'debit' : 'account')}
+                  slots={[
+                    {
+                      id: 'account',
+                      label: t('debit.accountTab', { name: accountData.name || t('newCard') }),
+                      card: accountCard(false),
+                    },
+                    {
+                      id: 'debit',
+                      label: debit.last4 ? t('debit.cardTab', { last4: debit.last4 }) : t('debit.newCardTab'),
+                      card: (
+                        <YCard
+                          name={accountData.name || t('newCard')}
+                          balance={0}
+                          currency={accountData.currency}
+                          accountType={accountData.type}
+                          last4={debit.last4}
+                          network={debit.network}
+                          {...cardLook}
+                          debitCard={{ expiry: debit.expiry }}
+                        />
+                      ),
+                    },
+                  ]}
                 />
-              </div>
-              <p className="small text-ink-2 text-center">{stageHint}</p>
+              ) : (
+                <>
+                  <div className="max-w-sm w-full">{accountCard(true)}</div>
+                  <p className="small text-ink-2 text-center">{stageHint}</p>
+                </>
+              )}
             </div>
 
+                  {onDebit ? null : (
                   <div
                     role="tablist"
                     aria-label={t('tabsLabel')}
@@ -416,9 +633,59 @@ export default function AccountFormWrapper({
                       );
                     })}
                   </div>
+                  )}
 
-                  {activeTab === 'datos' ? (
-                    <div className="flex flex-col gap-5">
+                  {onDebit && debit ? (
+                    <div className="flex flex-col gap-5" data-testid="debit-card-panel">
+                      <div className="flex flex-col gap-0.5">
+                        <p className="title-s text-ink">{t('debit.title')}</p>
+                        <p className="small text-ink-2">
+                          {t('debit.hint', { account: accountData.name || t('newCard') })}
+                        </p>
+                      </div>
+                      <div className="flex flex-col gap-1.5">
+                        <div className="grid grid-cols-2 gap-3">
+                          <Field label={t('debit.last4')} htmlFor="acc-debit-last4" error={debitErrors.last4}>
+                            <TextInput
+                              id="acc-debit-last4"
+                              inputMode="numeric"
+                              maxLength={4}
+                              placeholder="4288"
+                              value={debit.last4}
+                              invalid={Boolean(debitErrors.last4)}
+                              onChange={(e) => patchDebit({ last4: e.target.value.replace(/\D/g, '') })}
+                            />
+                          </Field>
+                          <Field label={t('expiry')} htmlFor="acc-debit-expiry" error={debitErrors.expiry}>
+                            <TextInput
+                              id="acc-debit-expiry"
+                              inputMode="numeric"
+                              maxLength={5}
+                              placeholder={t('expiryPlaceholder')}
+                              value={debit.expiry}
+                              invalid={Boolean(debitErrors.expiry)}
+                              onChange={(e) => patchDebit({ expiry: formatExpiry(e.target.value) })}
+                            />
+                          </Field>
+                        </div>
+                        {renewLine(debit.last4, debitView.card?.last4)}
+                        {historyLine}
+                      </div>
+                      {networkPicker(debit.network, (n) => patchDebit({ network: n }), 'debit-network')}
+                      <button
+                        type="button"
+                        data-testid="debit-card-remove"
+                        onClick={handleRemoveDebit}
+                        className={TEXT_ACTION}
+                      >
+                        <Trash2 size={14} strokeWidth={2} />
+                        {debitView.card ? t('debit.remove') : t('debit.discard')}
+                      </button>
+                    </div>
+                  ) : null}
+
+                  {activeTab === 'datos' && !onDebit ? (
+                    <div ref={motion.ref} className="flex flex-col gap-5">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <Field label={t('name')} htmlFor="acc-name" required>
                           <TextInput
@@ -439,22 +706,28 @@ export default function AccountFormWrapper({
                           />
                         </Field>
 
-                        {!isCash ? (
-                          <Field label={t('institution')} htmlFor="acc-institution" required>
-                            <SearchSelect
-                              id="acc-institution"
-                              options={institutionOptions}
-                              value={accountData.institution_id || accountData.institution?.id || ''}
-                              onChange={(instId) => {
-                                const chosen = institutions.find((i) => i.id === instId) ?? null;
-                                handlePatch({
-                                  institution_id: instId,
-                                  institution: chosen,
-                                });
-                              }}
-                              placeholder={t('institutionPlaceholder')}
-                            />
-                          </Field>
+                        {fields.institution !== 'none' ? (
+                          <div data-motion-id="institution">
+                            <Field
+                              label={fields.institution === 'optional' ? t('institutionOptional') : t('institution')}
+                              htmlFor="acc-institution"
+                              required={fields.institution === 'required'}
+                            >
+                              <SearchSelect
+                                id="acc-institution"
+                                options={institutionOptions}
+                                value={accountData.institution_id || accountData.institution?.id || ''}
+                                onChange={(instId) => {
+                                  const chosen = institutions.find((i) => i.id === instId) ?? null;
+                                  handlePatch({
+                                    institution_id: instId,
+                                    institution: chosen,
+                                  });
+                                }}
+                                placeholder={t('institutionPlaceholder')}
+                              />
+                            </Field>
+                          </div>
                         ) : null}
 
                         <Field label={t('currency')} htmlFor="acc-currency">
@@ -468,13 +741,23 @@ export default function AccountFormWrapper({
                           />
                         </Field>
 
-                        {accountData.type === 'credit_card' && accountData.linked_card_id ? (
-                          <p className="small text-ink-2">
+                        {fields.institution === 'optional' ? (
+                          <p
+                            data-motion-id="institution-hint"
+                            data-testid="institution-optional-hint"
+                            className="col-span-full -mt-2 small text-ink-2"
+                          >
+                            {t('institutionOptionalHint')}
+                          </p>
+                        ) : null}
+
+                        {fields.credit && accountData.linked_card_id ? (
+                          <p data-motion-id="linked-side" className="col-span-full small text-ink-2">
                             {t('linkedSide', { currency: accountData.currency })}
                           </p>
-                        ) : accountData.type === 'credit_card' ? (
-                          <div className="flex flex-col gap-1.5">
-                            <div className="grid grid-cols-2 gap-3">
+                        ) : fields.credit ? (
+                          <>
+                            <div data-motion-id="credit-limit">
                               <Field label={t('creditLimit')} htmlFor="acc-credit-limit">
                                 <AmountInput
                                   id="acc-credit-limit"
@@ -484,6 +767,8 @@ export default function AccountFormWrapper({
                                   onChange={handleLimitChange}
                                 />
                               </Field>
+                            </div>
+                            <div data-motion-id="credit-available">
                               <Field label={t('available')} htmlFor="acc-available">
                                 <AmountInput
                                   id="acc-available"
@@ -495,94 +780,101 @@ export default function AccountFormWrapper({
                               </Field>
                             </div>
 
-                            <div className="flex items-center justify-between gap-3 pt-2">
-                              <label htmlFor="acc-has-dollars" className="body text-ink">
-                                {t('hasDollars', { currency: dollarCurrency })}
-                              </label>
-                              <Switch
-                                id="acc-has-dollars"
-                                checked={withDollars}
-                                // A dual card stays dual: separating is not offered (owner, 2026-11-29).
-                                disabled={isDualPrimary}
-                                onCheckedChange={setHasDollars}
-                                aria-label={t('hasDollars', { currency: dollarCurrency })}
-                              />
+                            <div data-motion-id="credit-dollars" className="col-span-full flex flex-col gap-3">
+                              <p className="-mt-2 small text-ink-2 tabular-nums" aria-live="polite">
+                                {cardLimit <= 0
+                                  ? t('hint.enterLimit')
+                                  : withDollars && !linking
+                                    ? primaryDebtHint !== null
+                                      ? t('hint.debtAtRate', { amount: formatMoney(primaryDebtHint, { currency: accountData.currency }), rate: String(appRate) })
+                                      : t('hint.debtAtSave')
+                                    : linking
+                                      ? t('hint.debtOnLink')
+                                      : t('hint.debt', { amount: formatMoney(cardDebt((Number(shownAvailable) || 0) - cardLimit), { currency: accountData.currency }) })}
+                              </p>
+
+                              <div className="flex items-center justify-between gap-3">
+                                <label htmlFor="acc-has-dollars" className="body text-ink">
+                                  {t('hasDollars', { currency: dollarCurrency })}
+                                </label>
+                                <Switch
+                                  id="acc-has-dollars"
+                                  checked={withDollars}
+                                  // A dual card stays dual: separating is not offered (owner, 2026-11-29).
+                                  disabled={isDualPrimary}
+                                  onCheckedChange={setHasDollars}
+                                  aria-label={t('hasDollars', { currency: dollarCurrency })}
+                                />
+                              </div>
+
+                              {withDollars && !isDualPrimary && linkable.length > 0 ? (
+                                <Segmented<'create' | 'link'>
+                                  aria-label={t('dollarSide')}
+                                  size="sm"
+                                  fullWidth
+                                  value={dollarMode}
+                                  onChange={setDollarMode}
+                                  options={[
+                                    { value: 'link', label: t('linkExisting') },
+                                    { value: 'create', label: t('addNow') },
+                                  ]}
+                                />
+                              ) : null}
+
+                              {linking ? (
+                                <Field
+                                  label={t('linkCard', { currency: dollarCurrency })}
+                                  htmlFor="acc-link-card"
+                                  hint={t('linkCardHint')}
+                                >
+                                  <SearchSelect
+                                    id="acc-link-card"
+                                    options={linkable.map((a) => ({
+                                      id: a.id,
+                                      label: a.name,
+                                      subLabel: a.institution?.name ?? a.currency,
+                                    }))}
+                                    value={linkId}
+                                    onChange={setLinkId}
+                                    placeholder={t('chooseCard')}
+                                  />
+                                </Field>
+                              ) : withDollars ? (
+                                <Field label={t('debtIn', { currency: dollarCurrency })} htmlFor="acc-debt-secondary">
+                                  <AmountInput
+                                    id="acc-debt-secondary"
+                                    currency={dollarCurrency}
+                                    value={shownDebt}
+                                    placeholder="0.00"
+                                    onChange={(raw) => setDebtText(sanitizeAmountInput(raw))}
+                                  />
+                                </Field>
+                              ) : null}
                             </div>
-
-                            {withDollars && !isDualPrimary && linkable.length > 0 ? (
-                              <Segmented<'create' | 'link'>
-                                aria-label={t('dollarSide')}
-                                size="sm"
-                                fullWidth
-                                value={dollarMode}
-                                onChange={setDollarMode}
-                                options={[
-                                  { value: 'link', label: t('linkExisting') },
-                                  { value: 'create', label: t('addNow') },
-                                ]}
-                              />
-                            ) : null}
-
-                            {linking ? (
-                              <Field
-                                label={t('linkCard', { currency: dollarCurrency })}
-                                htmlFor="acc-link-card"
-                                hint={t('linkCardHint')}
-                              >
-                                <SearchSelect
-                                  id="acc-link-card"
-                                  options={linkable.map((a) => ({
-                                    id: a.id,
-                                    label: a.name,
-                                    subLabel: a.institution?.name ?? a.currency,
-                                  }))}
-                                  value={linkId}
-                                  onChange={setLinkId}
-                                  placeholder={t('chooseCard')}
-                                />
-                              </Field>
-                            ) : withDollars ? (
-                              <Field label={t('debtIn', { currency: dollarCurrency })} htmlFor="acc-debt-secondary">
-                                <AmountInput
-                                  id="acc-debt-secondary"
-                                  currency={dollarCurrency}
-                                  value={shownDebt}
-                                  placeholder="0.00"
-                                  onChange={(raw) => setDebtText(sanitizeAmountInput(raw))}
-                                />
-                              </Field>
-                            ) : null}
-
-                            <p className="small text-ink-2 tabular-nums" aria-live="polite">
-                              {cardLimit <= 0
-                                ? t('hint.enterLimit')
-                                : withDollars && !linking
-                                  ? primaryDebtHint !== null
-                                    ? t('hint.debtAtRate', { amount: formatMoney(primaryDebtHint, { currency: accountData.currency }), rate: String(appRate) })
-                                    : t('hint.debtAtSave')
-                                  : linking
-                                    ? t('hint.debtOnLink')
-                                    : t('hint.debt', { amount: formatMoney(cardDebt((Number(shownAvailable) || 0) - cardLimit), { currency: accountData.currency }) })}
-                            </p>
-                          </div>
+                          </>
                         ) : (
-                          <Field
-                            label={isEditing ? t('balanceCurrent') : t('balanceInitial')}
-                            htmlFor="acc-balance"
-                          >
-                            <AmountInput
-                              id="acc-balance"
-                              currency={accountData.currency}
-                              value={balanceInput}
-                              placeholder="0.00"
-                              onChange={handleBalanceChange}
-                            />
-                          </Field>
+                          <div data-motion-id="balance">
+                            <Field
+                              label={isEditing ? t('balanceCurrent') : t('balanceInitial')}
+                              htmlFor="acc-balance"
+                            >
+                              <AmountInput
+                                id="acc-balance"
+                                currency={accountData.currency}
+                                value={balanceInput}
+                                placeholder="0.00"
+                                onChange={handleBalanceChange}
+                              />
+                            </Field>
+                          </div>
                         )}
 
-                        {!isCash ? (
-                          <div className="grid grid-cols-2 gap-3">
-                            <Field label={t('last4')} htmlFor="acc-last4">
+                        {fields.digits !== 'none' ? (
+                          <div data-motion-id="last4">
+                            <Field
+                              label={fields.digits === 'account' ? t('last4Account') : t('last4')}
+                              htmlFor="acc-last4"
+                            >
                               <TextInput
                                 id="acc-last4"
                                 inputMode="numeric"
@@ -596,7 +888,11 @@ export default function AccountFormWrapper({
                                 }
                               />
                             </Field>
+                          </div>
+                        ) : null}
 
+                        {fields.expiry ? (
+                          <div data-motion-id="expiry">
                             <Field label={t('expiry')} htmlFor="acc-expiry">
                               <TextInput
                                 id="acc-expiry"
@@ -610,38 +906,51 @@ export default function AccountFormWrapper({
                           </div>
                         ) : null}
 
-                        {/* Saved accounts only: the digits belong to an account id. */}
-                        {!isCash && isEditing && accountData.id ? (
-                          <CardDigitsField accountId={accountData.id} />
+                        {fields.credit ? (
+                          <div data-motion-id="credit-card-extras" className="col-span-full flex flex-col gap-4">
+                            {renewLine(accountData.last_4_digits || '', initialData?.last_4_digits) || historyLine ? (
+                              <div className="-mt-2 flex flex-col gap-1.5">
+                                {renewLine(accountData.last_4_digits || '', initialData?.last_4_digits)}
+                                {historyLine}
+                              </div>
+                            ) : null}
+                            {networkPicker(network, setNetwork, 'account-network')}
+                            <CreditDaysFields data={accountData} onChange={handlePatch} />
+                          </div>
+                        ) : null}
+
+                        {fields.debitCard && !debit ? (
+                          <div data-motion-id="debit-add" className="col-span-full flex flex-col gap-1.5">
+                            {debitView.learned.length > 0 ? (
+                              <div
+                                data-testid="debit-learned"
+                                className="flex flex-wrap items-center justify-between gap-2 rounded-tile border border-line bg-surface-sunk px-3.5 py-2.5"
+                              >
+                                <span className="small text-ink">
+                                  {t('debit.learned', { last4: debitView.learned[0] })}
+                                </span>
+                                <Button
+                                  type="button"
+                                  variant="secondary"
+                                  size="sm"
+                                  onClick={() => startDebit(debitView.learned[0])}
+                                >
+                                  {t('debit.adopt')}
+                                </Button>
+                              </div>
+                            ) : null}
+                            <button
+                              type="button"
+                              data-testid="debit-card-add"
+                              onClick={() => startDebit('')}
+                              className={TEXT_ACTION}
+                            >
+                              <Plus size={14} strokeWidth={2} />
+                              {t('debit.add')}
+                            </button>
+                          </div>
                         ) : null}
                       </div>
-
-                      {!isCash ? (
-                        <div className="flex flex-col gap-1.5">
-                          <span className="label text-ink-2">{t('network')}</span>
-                          <div className="grid grid-cols-3 gap-2">
-                            {NETWORK_OPTIONS.map((opt) => {
-                              const active = network === opt.value;
-                              return (
-                                <button
-                                  key={opt.value || 'none'}
-                                  type="button"
-                                  aria-pressed={active}
-                                  onClick={() => setNetwork(opt.value)}
-                                  className={cn(
-                                    'h-10 rounded-control border small transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
-                                    active
-                                      ? 'border-ink bg-ink text-canvas'
-                                      : 'border-line-strong bg-surface text-ink hover:bg-surface-sunk',
-                                  )}
-                                >
-                                  {opt.value === '' ? t('networkNone') : opt.label}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      ) : null}
 
                       {!accountData.linked_card_id ? (
                         <div className="flex items-center justify-between gap-3 rounded-tile border border-line bg-surface-sunk px-3.5 py-2.5">

@@ -1,16 +1,20 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getSupabaseBrowserClient } from '@/shared/supabase/browser';
 import { dbErrorText } from '@/shared/supabase/errors';
 import { useProfile } from '@/hooks/useCatalogs';
 import {
   GETTING_STARTED_STEPS,
+  doneSteps,
   gettingStartedView,
+  parseGettingStartedRow,
+  withMark,
   type GettingStartedProgress,
   type GettingStartedStep,
 } from '@/lib/getting-started';
+import { gettingStartedKeys } from '@/lib/getting-started-keys';
 
 interface StoredState {
   hidden: boolean;
@@ -68,8 +72,10 @@ export function useGettingStarted() {
   const { data: profile } = useProfile();
   const userId = (profile as { id?: string } | undefined)?.id;
 
+  const queryClient = useQueryClient();
+  const queryKey = gettingStartedKeys.progress(userId);
   const progress = useQuery({
-    queryKey: ['getting-started-progress', userId],
+    queryKey,
     enabled: Boolean(userId),
     staleTime: 0,
     refetchOnMount: 'always',
@@ -78,10 +84,35 @@ export function useGettingStarted() {
         'getting_started_progress' as never,
       );
       if (error) throw new Error(dbErrorText(error));
-      const row = (data as GettingStartedProgress[] | GettingStartedProgress | null) ?? null;
-      const first = Array.isArray(row) ? row[0] : row;
-      if (!first) return null;
-      return Object.fromEntries(GETTING_STARTED_STEPS.map((id) => [id, first[id] === true])) as GettingStartedProgress;
+      const row = (data as Record<string, unknown>[] | Record<string, unknown> | null) ?? null;
+      return parseGettingStartedRow(Array.isArray(row) ? row[0] : row);
+    },
+  });
+
+  // Tick or untick a step by hand. The circle changes at once; if the database refuses, it goes
+  // back and the caller says why. A step done for real is never sent (it cannot be unmarked).
+  const mark = useMutation({
+    mutationFn: async ({ id, on }: { id: GettingStartedStep; on: boolean }) => {
+      const { data, error } = await getSupabaseBrowserClient().rpc(
+        'set_getting_started_mark' as never,
+        { p_step: id, p_done: on } as never,
+      );
+      if (error) throw new Error(dbErrorText(error));
+      return data as unknown as string[] | null;
+    },
+    onMutate: async ({ id, on }) => {
+      await queryClient.cancelQueries({ queryKey });
+      const before = queryClient.getQueryData<GettingStartedProgress | null>(queryKey);
+      if (before) queryClient.setQueryData(queryKey, { ...before, marked: withMark(before.marked, id, on) });
+      return { before };
+    },
+    onError: (_error, _vars, context) => {
+      if (context?.before) queryClient.setQueryData(queryKey, context.before);
+    },
+    onSuccess: (marked) => {
+      queryClient.setQueryData<GettingStartedProgress | null>(queryKey, (current) =>
+        current ? { ...current, marked: parseGettingStartedRow({ marked })?.marked ?? [] } : current,
+      );
     },
   });
 
@@ -103,7 +134,7 @@ export function useGettingStarted() {
   });
 
   // Remember what is done now, so the next visit animates only what is new.
-  const doneNow = progress.data ? GETTING_STARTED_STEPS.filter((id) => progress.data?.[id]) : null;
+  const doneNow = progress.data ? doneSteps(progress.data) : null;
   const doneKey = doneNow?.join(',') ?? null;
   useEffect(() => {
     if (!userId || doneKey === null) return;
@@ -120,5 +151,5 @@ export function useGettingStarted() {
     [userId],
   );
 
-  return { view, setHidden };
+  return { view, setHidden, setMark: mark.mutateAsync };
 }

@@ -35,7 +35,8 @@ test('editing a card saves every style option and reopens with it', async ({ pag
   expect(cardStyleOf('Nómina')).toBe('textured||1|matte|')
 
   let editor = await openEditor(page, 'Nómina')
-  await editor.getByRole('button', { name: 'Mastercard' }).click()
+  // Nómina is a savings account: it has no network, that belongs to its debit card (spec 22).
+  await expect(editor.getByTestId('account-network')).toHaveCount(0)
   await editor.getByRole('tab', { name: 'Base' }).click()
   await editor.getByRole('button', { name: 'Degradado' }).click()
   await editor.getByRole('tab', { name: 'Color' }).click()
@@ -50,10 +51,9 @@ test('editing a card saves every style option and reopens with it', async ({ pag
 
   await expect
     .poll(() => cardStyleOf('Nómina'), { timeout: 15_000 })
-    .toBe('gradient|#e4572e|2|metal|mastercard')
+    .toBe('gradient|#e4572e|2|metal|')
 
   editor = await openEditor(page, 'Nómina')
-  await expect(editor.getByRole('button', { name: 'Mastercard' })).toHaveAttribute('aria-pressed', 'true')
   await editor.getByRole('tab', { name: 'Base' }).click()
   await expect(editor.getByRole('button', { name: 'Degradado' })).toHaveAttribute('aria-pressed', 'true')
   await editor.getByRole('tab', { name: 'Color' }).click()

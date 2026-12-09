@@ -1,0 +1,23 @@
+From: <estados@popularenlinea.com>
+To: Cliente Demo <cliente@example.com>
+Subject: =?UTF-8?B?Q3VlbnRhOiBYWFhYLTEyMyB8IEZlY2hhOiAwNS8xMS8yMDI2IHw=?=
+Date: 1 Dec 2026 09:00:00 -0400
+Message-ID: <anon-statement-popular@example.com>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="ybank-anon-mixed"
+
+--ybank-anon-mixed
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: base64
+
+PHA+RXN0YWRvIEN1ZW50YSBDb3JyaWVudGU8L3A+PHA+RXN0aW1hZG8oYSkgQ0xJRU5URSBERU1P
+OiBBbmV4byBsZSBlbnZpYW1vcyBlbCBlc3RhZG8gZGUgc3UgY3VlbnRhIGNvcnJpZW50ZSBhbCBj
+b3J0ZSBkZWwgMDUvMTEvMjAyNi48L3A+PHA+PGEgaHJlZj0iaHR0cHM6Ly93d3cucG9wdWxhcmVu
+bGluZWEuY29tIj53d3cucG9wdWxhcmVubGluZWEuY29tPC9hPjwvcD4=
+--ybank-anon-mixed
+Content-Type: application/pdf; name="estado.pdf"
+Content-Disposition: attachment; filename="estado.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjQKJSBmaWN0aXRpb3VzIHN0YXRlbWVudAolJUVPRgo=
+--ybank-anon-mixed--

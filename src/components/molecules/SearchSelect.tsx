@@ -194,9 +194,11 @@ export function SearchSelect({
           disabled && 'opacity-50',
         )}
       >
+        {selectedOption?.color ? <Swatch color={selectedOption.color} /> : null}
         <input
           ref={inputRef}
           id={inputId}
+          data-value={value}
           type="text"
           role="combobox"
           disabled={disabled}
@@ -308,13 +310,16 @@ export function SearchSelect({
                   )}
                 >
                   <div className="flex min-w-0 flex-1 items-center justify-between gap-2">
-                    <span
-                      className={cn(
-                        'body-strong truncate',
-                        isSelected ? 'text-action' : 'text-ink',
-                      )}
-                    >
-                      {opt.label}
+                    <span className="flex min-w-0 items-center gap-2">
+                      {opt.color ? <Swatch color={opt.color} /> : null}
+                      <span
+                        className={cn(
+                          'body-strong truncate',
+                          isSelected ? 'text-action' : 'text-ink',
+                        )}
+                      >
+                        {opt.label}
+                      </span>
                     </span>
                     {opt.subLabel ? (
                       <span className="small text-ink-2 shrink-0 whitespace-nowrap">
@@ -332,5 +337,16 @@ export function SearchSelect({
         </ul>
       ) : null}
     </div>
+  );
+}
+
+function Swatch({ color }: { color: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      data-testid="search-select-swatch"
+      className="h-3.5 w-5.5 shrink-0 rounded-chip border border-line"
+      style={{ backgroundColor: color }}
+    />
   );
 }

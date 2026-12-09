@@ -92,7 +92,8 @@ export function useCreditCardSummaries(cards: Account[]) {
       faces.set(card.id, creditFaceFromSummary(row, usdRate !== null));
     }
   });
-  return { summaries, faces, hasRate: usdRate !== null };
+  // isLoaded: every card asked has answered, so a missing summary means there is none.
+  return { summaries, faces, hasRate: usdRate !== null, isLoaded: results.every((r) => !r.isPending) };
 }
 
 /**

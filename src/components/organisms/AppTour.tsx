@@ -380,6 +380,7 @@ export function AppTour() {
       {targetRect ? (
         <div
           aria-hidden="true"
+          data-testid="tour-spotlight"
           style={{
             top: targetRect.top,
             left: targetRect.left,
@@ -403,6 +404,8 @@ export function AppTour() {
         role="dialog"
         aria-modal="true"
         aria-label={t(`steps.${step.id}.title`)}
+        data-testid="tour-card"
+        data-step={step.id}
         tabIndex={-1}
         style={{
           top: placement.top,
@@ -426,7 +429,7 @@ export function AppTour() {
             <YMark size={16} tone="action" />
             {isFocus ? null : (
             <>
-            <span className="label text-ink-2 tabular-nums">
+            <span data-testid="tour-progress" className="label text-ink-2 tabular-nums">
               {t('step', { step: stepIndex + 1, total: steps.length })}
             </span>
             <div className="flex items-center gap-1" aria-hidden="true">
@@ -450,6 +453,7 @@ export function AppTour() {
 
           <button
             type="button"
+            data-testid="tour-close"
             onClick={() => finishTour()}
             className="label text-ink-2 hover:text-ink transition-colors cursor-pointer rounded-chip px-1 py-0.5 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
           >
@@ -459,17 +463,7 @@ export function AppTour() {
 
         <div>
           <h2 className="title-s text-ink">{t(`steps.${step.id}.title`)}</h2>
-          <p className="small text-ink-2 mt-1">{t(`steps.${step.id}.description`)}</p>
-          {step.secondary ? (
-            <button
-              type="button"
-              data-testid="tour-secondary"
-              onClick={() => openFocus(step.secondary!)}
-              className="small mt-2 text-ink-2 underline underline-offset-2 decoration-line-strong hover:text-ink transition-colors cursor-pointer rounded-chip text-left focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
-            >
-              {t(`secondary.${step.secondary}`)}
-            </button>
-          ) : null}
+          <p data-testid="tour-description" className="small text-ink-2 mt-1">{t(`steps.${step.id}.description`)}</p>
         </div>
 
         <div className="flex items-center justify-between gap-2 pt-1">
@@ -477,6 +471,7 @@ export function AppTour() {
             <Button
               variant="ghost"
               size="sm"
+              data-testid="tour-previous"
               leftIcon={<ArrowLeft size={14} strokeWidth={2} />}
               onClick={() => goToStep(stepIndex - 1)}
             >
@@ -489,6 +484,7 @@ export function AppTour() {
           <Button
             variant="primary"
             size="sm"
+            data-testid="tour-next"
             leftIcon={isLast && !isFocus ? <CheckCircle2 size={14} strokeWidth={2} /> : undefined}
             rightIcon={isLast ? undefined : <ArrowRight size={14} strokeWidth={2} />}
             onClick={() => {

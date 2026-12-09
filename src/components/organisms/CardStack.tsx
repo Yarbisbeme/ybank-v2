@@ -149,6 +149,8 @@ export function CardStack({
       role="region"
       aria-roledescription={t('carousel')}
       aria-label={t('yourCards')}
+      data-testid="card-stack"
+      data-active-account={accounts[safeIndex]?.id}
       onKeyDown={handleKeyDown}
       className={cn('y2 y2-stack w-full', className)}
     >
@@ -285,6 +287,7 @@ export function CardStack({
           {showArrows ? (
             <button
               type="button"
+              data-testid="card-stack-previous"
               aria-label={t('previous')}
               disabled={safeIndex === 0}
               onClick={() => goTo(safeIndex - 1)}
@@ -305,6 +308,8 @@ export function CardStack({
                   key={acc.id}
                   type="button"
                   role="tab"
+                  data-testid="card-stack-dot"
+                  data-account-id={acc.id}
                   aria-selected={k === safeIndex}
                   aria-label={acc.name}
                   onClick={() => goTo(k)}
@@ -317,6 +322,7 @@ export function CardStack({
           {showArrows ? (
             <button
               type="button"
+              data-testid="card-stack-next"
               aria-label={t('next')}
               disabled={safeIndex === accounts.length - 1}
               onClick={() => goTo(safeIndex + 1)}

@@ -32,6 +32,8 @@ export function useIngestionArrivals() {
         .from('inbound_emails')
         // confirmation_url: Gmail's link to confirm the forwarding (doc 06 §3.3, backend #96).
         .select('received_at, reason, confirmation_url')
+        // Not read yet: a queued Gmail confirmation has no reason and would read as a bank email.
+        .neq('status', 'queued')
         .order('received_at', { ascending: false })
         .limit(20);
       if (error) throw new Error(dbErrorText(error));
@@ -56,14 +58,14 @@ export function usePendingReviews() {
   });
 }
 
-/** Card digits learned or added per account, to suggest the account of an email. */
+/** Card digits per account (account_digit_aliases): each account's debit card, learned digits and history. */
 export function useDigitAliases() {
   return useQuery({
     queryKey: ingestionKeys.digitAliases,
     queryFn: async () => {
       const { data, error } = await getSupabaseBrowserClient()
         .from('account_digit_aliases')
-        .select('account_id, last4, source, created_at')
+        .select('account_id, last4, source, is_current, network, expiry_date, created_at')
         .order('created_at', { ascending: true });
       if (error) throw new Error(dbErrorText(error));
       return data ?? [];
@@ -151,39 +153,63 @@ export function useInboundEmailBody(emailId: string | null) {
 }
 
 /**
- * Adds the last 4 digits of another card for an account (doc 06 §5.4). Returns how many pending
- * emails match them; those stay in the inbox (each is confirmed on its own), now suggesting the account.
+ * Saves the debit card of a savings or checking account (save_account_card): adds it, updates its
+ * network and expiry, or replaces it (other digits: the old card becomes history). Returns how many
+ * pending emails match the digits; they stay in the inbox, now suggesting the account.
  */
-export function useAddAccountDigits() {
+export function useSaveAccountCard() {
   const invalidate = useInvalidateAfterReview();
+  const refetchDigitAliases = useRefetchDigitAliases();
   const { dbError } = useErrorText();
   return useMutation({
-    mutationFn: async ({ accountId, last4 }: { accountId: string; last4: string }): Promise<number> => {
-      const { data, error } = await getSupabaseBrowserClient().rpc('add_account_digits', {
+    mutationFn: async ({
+      accountId,
+      last4,
+      network,
+      expiry,
+    }: {
+      accountId: string;
+      last4: string;
+      network: 'visa' | 'mastercard' | null;
+      expiry: string | null;
+    }): Promise<number> => {
+      const { data, error } = await getSupabaseBrowserClient().rpc('save_account_card', {
         p_account_id: accountId,
         p_last4: last4,
+        ...(network ? { p_network: network } : {}),
+        ...(expiry ? { p_expiry_date: expiry } : {}),
       });
       if (error) throw dbError(error);
       return Number(data) || 0;
     },
-    onSettled: invalidate,
+    // Returned: the save waits for the new card to be in the cache before the editor closes.
+    onSettled: () => {
+      invalidate();
+      return refetchDigitAliases();
+    },
   });
 }
 
-/** Removing digits never touches balances: future emails with them just won't match. */
-export function useRemoveAccountDigits() {
+/**
+ * The editor closes when it saves, so nothing watches the digits any more: invalidating would only
+ * mark them stale, and the persisted cache (fresh for an hour) would bring the old card back after a
+ * reload. They are fetched again even when inactive.
+ */
+function useRefetchDigitAliases() {
   const queryClient = useQueryClient();
+  return () => queryClient.invalidateQueries({ queryKey: ingestionKeys.digitAliases, refetchType: 'all' });
+}
+
+/** The account keeps no debit card; its digits become history. Undo is saving the same card again. */
+export function useRemoveAccountCard() {
+  const refetchDigitAliases = useRefetchDigitAliases();
   const { dbError } = useErrorText();
   return useMutation({
-    mutationFn: async ({ accountId, last4 }: { accountId: string; last4: string }) => {
-      const { error } = await getSupabaseBrowserClient()
-        .from('account_digit_aliases')
-        .delete()
-        .eq('account_id', accountId)
-        .eq('last4', last4);
+    mutationFn: async (accountId: string) => {
+      const { error } = await getSupabaseBrowserClient().rpc('remove_account_card', { p_account_id: accountId });
       if (error) throw dbError(error);
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ingestionKeys.digitAliases }),
+    onSettled: refetchDigitAliases,
   });
 }
 

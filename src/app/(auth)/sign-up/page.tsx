@@ -145,6 +145,7 @@ export default function SignUpPage() {
 
         <Button
           type="submit"
+          data-testid="signup-submit"
           variant="primary"
           size="lg"
           fullWidth

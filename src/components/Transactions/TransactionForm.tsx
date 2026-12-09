@@ -12,9 +12,17 @@ import {
 } from '@/hooks/useCatalogs';
 import { useConfirmInboundEmail } from '@/hooks/useIngestion';
 import { Button, formatMoney, type CurrencyCode } from '@/components/atoms';
-import { useTransferTaxRate } from '@/hooks/useMetrics';
+import { useCreditCardCycle, useCreditCardSummaries, useTransferTaxRate } from '@/hooks/useMetrics';
 import { useYBankStore } from '@/store/useYBankStore';
 import { visibleCards } from '@/lib/credit-card';
+import {
+  initialPayChoice,
+  payChoiceForAmount,
+  payOptions,
+  type PayChoice,
+} from '@/lib/card-payment';
+import { PayOptions } from '@/components/accounts/PayOptions';
+import { resolveCardHex } from '@/components/organisms/y-card';
 import {
   accountForSide,
   arrivingAmount,
@@ -32,7 +40,7 @@ import {
   TextInput,
 } from '@/components/molecules';
 import ExpenseSplitSection from './ExpenseSplitSection';
-import { transferSourceAmount } from '@/lib/transfer-amount';
+import { sourceAmountForDestination, transferSourceAmount } from '@/lib/transfer-amount';
 import { useIsOnline } from '@/hooks/useIsOnline';
 
 type TxFormType = 'expense' | 'income' | 'transfer';
@@ -46,6 +54,8 @@ export interface TransactionFormProps {
   /** Bank email being confirmed (review queue): saving records it with confirm_inbound_email. */
   reviewEmailId?: string | null;
   onSuccess: () => void;
+  /** Tells the sheet when the movement became a card payment, so its title says so. */
+  onPayingChange?: (paying: boolean) => void;
 }
 
 const TX_TYPES: TxFormType[] = ['expense', 'income', 'transfer'];
@@ -87,11 +97,13 @@ export default function TransactionForm({
   defaultAccountId,
   reviewEmailId = null,
   onSuccess,
+  onPayingChange,
 }: TransactionFormProps) {
   const isEditing = Boolean(initialData?.id);
 
   const t = useTranslations('movementForm');
   const tc = useTranslations('common');
+  const tPay = useTranslations('pay');
   const { mutate: createTagOptimistic } = useSaveTag();
   const { mutate: saveTx, isPending: isSaving } = useSaveTransaction();
   const { mutate: confirmEmail, isPending: isConfirming } = useConfirmInboundEmail();
@@ -211,8 +223,58 @@ export default function TransactionForm({
   );
   const shownRate = rateText ?? (appRate ? String(appRate) : '');
   const rate = Number(shownRate) > 0 ? Number(shownRate) : null;
+  // A new transfer to a credit card is a payment: the same choices, figures and save as «Pagar».
+  const payCard =
+    isTransfer && !isEditing && !reviewEmailId
+      ? (accounts.find((acc) => acc.id === destinationAccountId && acc.type === 'credit_card') ?? null)
+      : null;
+  const paying = payCard !== null;
+  // Without a cutoff day there is no cycle: only «Todo» can be offered.
+  const hasCycle = payCard?.cutoff_day != null;
+  const { data: cycle = null, isFetched: cycleFetched } = useCreditCardCycle(hasCycle ? payCard?.id : null);
+  const { summaries, isLoaded: summaryLoaded } = useCreditCardSummaries(payCard ? [payCard] : []);
+  const payCurrency = (targetAccount?.currency ?? 'DOP') as CurrencyCode;
+  const options = payCard ? payOptions(destinationSide, cycle, summaries.get(payCard.id) ?? null) : [];
+  const [payChoice, setPayChoice] = useState<PayChoice>('custom');
+  // Restarts the figure's settle animation when a choice changes the amount.
+  const [amountFlash, setAmountFlash] = useState(0);
+  const fillAmount = (next: string) => {
+    if (next === amount) return;
+    setAmount(next);
+    setAmountFlash((n) => n + 1);
+  };
+  // Choosing a card (or its other currency) opens on «Al corte», as «Pagar» does. Coming back to
+  // the card already chosen keeps what is there.
+  const presetKey =
+    payCard && (!hasCycle || cycleFetched) && summaryLoaded ? `${payCard.id}:${destinationSide}` : null;
+  const [presetFor, setPresetFor] = useState<string | null>(null);
+  if (presetKey && presetKey !== presetFor) {
+    setPresetFor(presetKey);
+    const first = initialPayChoice(options);
+    const preset = options.find((o) => o.option === first)?.amount;
+    if (preset) {
+      setPayChoice(first);
+      fillAmount(String(preset));
+    } else {
+      setPayChoice(payChoiceForAmount(options, amount));
+    }
+  }
+  const choosePayOption = (next: PayChoice) => {
+    setPayChoice(next);
+    const preset = options.find((o) => o.option === next)?.amount;
+    if (preset) fillAmount(String(preset));
+  };
+  useEffect(() => {
+    onPayingChange?.(paying);
+  }, [paying, onPayingChange]);
+
+  // Paying, the amount is what reaches the card; the server derives what leaves.
+  const leaves =
+    paying && crossCurrency && rate !== null && Number(amount) > 0 && selectedAccount && targetAccount
+      ? sourceAmountForDestination(Number(amount), rate, selectedAccount.currency, targetAccount.currency)
+      : null;
   const arriving =
-    crossCurrency && rate !== null && Number(amount) > 0 && selectedAccount && targetAccount
+    !paying && crossCurrency && rate !== null && Number(amount) > 0 && selectedAccount && targetAccount
       ? arrivingAmount(Number(amount), rate, selectedAccount.currency, targetAccount.currency)
       : null;
   const { data: taxRate, isSuccess: taxKnown } = useTransferTaxRate(
@@ -225,6 +287,7 @@ export default function TransactionForm({
     id: acc.id,
     label: acc.name,
     subLabel: acc.institution?.name || t('cash'),
+    color: resolveCardHex(acc.color || acc.institution?.brand_color_primary),
   }));
 
   const activeCategories = categories.filter((c) => c.type === type);
@@ -293,6 +356,14 @@ export default function TransactionForm({
       if (crossCurrency && rate !== null) {
         payload.exchangeRate = rate;
       }
+      if (payCard) {
+        // Saved like «Pagar»: what arrives, and the amount only for the optimistic row.
+        payload.destinationAmount = Number(amount) || 0;
+        payload.amount = leaves ?? (Number(amount) || 0);
+        if (!note.trim()) {
+          payload.note = tPay('note', { name: payCard.name });
+        }
+      }
       payload.categoryId = null;
       payload.items = [];
     } else {
@@ -347,6 +418,7 @@ export default function TransactionForm({
     <>
       <form id="tx-form" onSubmit={handleSubmit} className="flex flex-col gap-5">
         <Segmented<TxFormType>
+          data-testid="tx-type"
           aria-label={t('typeLabel')}
           options={TX_TYPES.map((value) => ({ value, label: t(`types.${value}`) }))}
           value={type}
@@ -359,15 +431,25 @@ export default function TransactionForm({
           htmlFor="tx-amount"
           required
         >
-          <AmountInput
-            id="tx-amount"
-            variant="hero"
-            currency={activeCurrency}
-            value={amount}
-            disabled={type === 'expense' && isSplit}
-            placeholder="0.00"
-            onChange={setAmount}
-          />
+          <div
+            key={amountFlash}
+            data-testid="tx-amount-figure"
+            data-changed={amountFlash > 0 || undefined}
+            className={amountFlash ? 'y2-value-change' : undefined}
+          >
+            <AmountInput
+              id="tx-amount"
+              variant="hero"
+              currency={paying ? payCurrency : activeCurrency}
+              value={amount}
+              disabled={type === 'expense' && isSplit}
+              placeholder="0.00"
+              onChange={(next) => {
+                setAmount(next);
+                if (paying) setPayChoice(payChoiceForAmount(options, next));
+              }}
+            />
+          </div>
         </Field>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -407,6 +489,7 @@ export default function TransactionForm({
               />
               {destinationSides.length > 1 ? (
                 <Segmented<CardSideKey>
+                  data-testid="tx-destination-side"
                   aria-label={t('destinationCurrency')}
                   size="sm"
                   fullWidth
@@ -414,6 +497,15 @@ export default function TransactionForm({
                   value={destinationSide}
                   onChange={setDestinationSide}
                   options={destinationSides.map((s) => ({ value: s.side, label: s.currency }))}
+                />
+              ) : null}
+              {paying ? (
+                <PayOptions
+                  data-testid="tx-pay-options"
+                  className="mt-2"
+                  options={options}
+                  value={payChoice}
+                  onChange={choosePayOption}
                 />
               ) : null}
             </Field>
@@ -427,9 +519,12 @@ export default function TransactionForm({
                   <Button
                     variant="ghost"
                     size="sm"
+                    data-testid="tx-split-toggle"
                     leftIcon={<SplitSquareHorizontal size={14} strokeWidth={2} />}
                     onClick={() => setIsSplit((prev) => !prev)}
-                    className="h-6 px-2 text-ink-2 hover:text-ink"
+                    // -my-1: the 24 px button overflows the 16 px label row instead of making it
+                    // taller, so «Categoría» starts level with «Cuenta» on desktop.
+                    className="h-6 -my-1 px-2 text-ink-2 hover:text-ink"
                   >
                     {isSplit ? t('closeSplit') : t('split')}
                   </Button>
@@ -470,13 +565,22 @@ export default function TransactionForm({
             </Field>
           ) : null}
 
-          {isTransfer && (arriving !== null || taxKnown) ? (
+          {isTransfer && (arriving !== null || leaves !== null || taxKnown) ? (
             <div className="md:col-span-2 flex flex-col gap-1 small text-ink-2" aria-live="polite">
               {arriving !== null && targetAccount ? (
                 <span>
                   {t.rich('arrives', {
                     amount: formatMoney(arriving, { currency: targetAccount.currency as CurrencyCode }),
                     account: targetAccount.name,
+                    strong: (chunks) => <strong className="text-ink font-semibold tabular-nums">{chunks}</strong>,
+                  })}
+                </span>
+              ) : null}
+              {leaves !== null && selectedAccount ? (
+                <span>
+                  {tPay.rich('leaves', {
+                    amount: formatMoney(leaves, { currency: selectedAccount.currency as CurrencyCode }),
+                    account: selectedAccount.name,
                     strong: (chunks) => <strong className="text-ink font-semibold tabular-nums">{chunks}</strong>,
                   })}
                 </span>
@@ -576,6 +680,7 @@ export default function TransactionForm({
           ) : (
             <div className="flex flex-col gap-2.5">
               <Button
+                data-testid="tx-submit"
                 type="submit"
                 form="tx-form"
                 variant="primary"
@@ -586,7 +691,15 @@ export default function TransactionForm({
                 disabled={isDeleting || !isOnline}
                 aria-describedby={isOnline ? undefined : 'tx-form-offline'}
               >
-                {!isOnline ? t('offline') : isEditing ? t('saveChanges') : t('create')}
+                {!isOnline
+                  ? t('offline')
+                  : isEditing
+                    ? t('saveChanges')
+                    : paying
+                      ? Number(amount) > 0
+                        ? tPay('payAmount', { amount: formatMoney(Number(amount), { currency: payCurrency }) })
+                        : tPay('pay')
+                      : t('create')}
               </Button>
               {isEditing ? (
                 <button

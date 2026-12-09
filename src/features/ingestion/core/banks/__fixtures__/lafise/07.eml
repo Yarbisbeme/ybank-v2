@@ -1,0 +1,20 @@
+From: <estadodecuenta@lafise.com>
+To: Cliente Demo <cliente@example.com>
+Subject: =?UTF-8?B?RXN0YWRvIGRlIEN1ZW50YSBkZSBUYXJqZXRhIEJhbmNvIExBRklTRSwgRmVjaGEgZGUgQ29ydGUgMTAvMTEvMjAyNg==?=
+Date: 1 Dec 2026 09:00:00 -0400
+Message-ID: <anon-statement-lafise@example.com>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="ybank-anon-mixed"
+
+--ybank-anon-mixed
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: base64
+
+PHA+RXN0aW1hZG8gY2xpZW50ZSwgYWRqdW50byBzdSBlc3RhZG8gZGUgY3VlbnRhLjwvcD4=
+--ybank-anon-mixed
+Content-Type: application/pdf; name="estado.pdf"
+Content-Disposition: attachment; filename="estado.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjQKJSBmaWN0aXRpb3VzIHN0YXRlbWVudAolJUVPRgo=
+--ybank-anon-mixed--

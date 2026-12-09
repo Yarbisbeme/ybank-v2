@@ -196,15 +196,7 @@
       },
       "getting-started": {
         "title": "Tus primeros pasos",
-        "description": "Cinco cosas que hacen que YBank se llene solo. Se marcan cuando las haces; toca una y te llevo."
-      },
-      "focus-accounts": {
-        "title": "Agrega tus cuentas y tarjetas",
-        "description": "Toca + para crear una. Elige el banco y el tipo, y listo."
-      },
-      "focus-import-accounts": {
-        "title": "Importa varias cuentas a la vez",
-        "description": "Descarga la plantilla, llénala con tus cuentas y súbela aquí mismo."
+        "description": "Cuatro cosas que hacen que YBank se llene solo. Se marcan cuando las haces, o tocas su círculo si ya las hiciste. Toca una y te llevo."
       },
       "focus-emails": {
         "title": "Tu dirección de YBank",
@@ -224,10 +216,7 @@
       }
     },
     "close": "Cerrar",
-    "gotIt": "Entendido",
-    "secondary": {
-      "import-accounts": "¿Tienes varias? Impórtalas con un Excel"
-    }
+    "gotIt": "Entendido"
   },
   "actions": {
     "newMovement": "Registrar movimiento",
@@ -340,33 +329,108 @@
       "design": "Diseñar tarjeta"
     },
     "emails": {
-      "title": "Tu correo de YBank",
-      "body": "Reenvía aquí los correos de tu banco y tus movimientos se registran solos.",
+      "title": "Tu buzón en YBank",
+      "subtitle": "Dirección privada para tus bancos",
+      "body": "Reenvía aquí los avisos de tus bancos desde Gmail, Outlook o cualquier correo y tus movimientos se registran solos.",
+      "addressAria": "Copiar dirección {email}",
       "loading": "Cargando tu dirección",
       "loadError": "No pudimos cargar tu dirección.",
       "retry": "Reintentar",
       "copied": "Copiada",
       "copy": "Copiar",
+      "waitingHeading": "Esperando primer correo",
       "waiting": "Aún no hemos recibido correos.",
       "gmailCheck": "El correo de Gmail no trae un enlace que podamos ofrecerte. Revisa la confirmación en tu Gmail.",
+      "receivingBadge": "Recibiendo correos",
+      "connectedHeading": "Buzón conectado",
       "receiving": "Recibiendo correos. El último llegó {when}.",
       "confirmInGmail": "Confirmar en Gmail",
-      "stepsTitle": "Cómo configurarlo en Gmail",
-      "steps": {
-        "forward": "En Gmail, abre Configuración → Reenvío y POP/IMAP → Añadir una dirección de reenvío, y pega tu dirección:",
-        "confirm": "Gmail te manda un correo para confirmar el reenvío. Cuando llegue, confírmalo con su enlace.",
-        "filter": "Crea un filtro: en “De” pega este texto y elige “Reenviarlo a” tu dirección de YBank.",
-        "onlyNew": "No marques “Aplicar también a las conversaciones que coinciden”: solo los correos nuevos."
-      },
       "statusError": "No pudimos comprobar si llegan tus correos.",
-      "confirmationArrived": "Llegó la confirmación de Gmail: falta confirmarla.",
+      "confirmationArrived": "Llegó la confirmación de Gmail",
+      "confirmationBody": "Falta abrir el enlace para activar el reenvío en tu cuenta.",
+      "receivingCollapsedNote": "Tu buzón ya está recibiendo correos. Puedes consultar o ajustar los pasos cuando agregues otro banco.",
+      "receivingExpandedNote": "Mostrando pasos de configuración.",
+      "showSteps": "Ver pasos de configuración",
+      "hideSteps": "Ocultar pasos",
+      "workspaceTitle": "Cómo conectar tu correo",
+      "providerSelectorLabel": "Proveedor de correo",
+      "providers": {
+        "gmail": "Gmail",
+        "outlook": "Outlook",
+        "other": "Otro correo"
+      },
+      "providerSubtitles": {
+        "gmail": "Arma el filtro con tus bancos y conéctalo una sola vez.",
+        "outlook": "En Outlook las reglas quedan activas al guardar, sin confirmación.",
+        "other": "Usa una regla de reenvío o prueba enviando un aviso a mano."
+      },
+      "banksFilterTitle": "Bancos en tu filtro",
+      "presetAll": "Todos ({count})",
+      "presetYours": "Solo mis bancos ({count})",
+      "gmailFilterLabel": "Texto para el campo “De” en Gmail",
+      "gmailFilterEmpty": "Elige al menos un banco para armar el filtro.",
       "copyFilter": "Copiar filtro",
       "filterCopied": "Copiado",
       "copyFailed": "No se pudo copiar. Selecciona el texto y cópialo a mano.",
-      "banksRead": "YBank lee los correos de <list></list>.",
+      "domainsTitle": "Dominios para pegar en tu regla",
+      "domainsTapHint": "Toca uno para copiarlo",
+      "domainsCopiedCount": "{copied} de {total} copiados",
+      "domainsReset": "Reiniciar",
+      "domainCopied": "Copiado",
+      "otherBanksShow": "Otros bancos que lee YBank ({count})",
+      "otherBanksHide": "Ocultar otros bancos",
       "notRead": "Los correos de <list></list> todavía no se leen.",
-      "phone": "En el teléfono, la app de Gmail no permite el reenvío automático: configúralo en Gmail desde una computadora. Mientras, puedes reenviar un correo a mano a tu dirección.",
-      "stepDone": "Hecho"
+      "stepsHeadings": {
+        "gmail": "Pasos en Gmail",
+        "outlook": "Pasos en Outlook",
+        "other": "Pasos en tu correo"
+      },
+      "manualTestTip": "¿Quieres probar en 10 segundos? Reenvía a mano un correo de tu banco a tu dirección de arriba.",
+      "phoneByProvider": {
+        "gmail": "En el teléfono, la app de Gmail no permite el reenvío automático: configúralo en Gmail desde una computadora.",
+        "outlook": "En el teléfono, la app de Outlook no muestra reglas de reenvío: créalas en Outlook Web desde una computadora.",
+        "other": "Si la app de correo de tu teléfono no ofrece reglas automáticas, configúralo desde una computadora."
+      },
+      "stepDone": "Hecho",
+      "stepDetails": {
+        "forward": {
+          "title": "Agrega tu dirección en Gmail",
+          "desc": "Abre Configuración → Reenvío y POP/IMAP → Añadir una dirección de reenvío y pega tu dirección de arriba."
+        },
+        "confirm": {
+          "title": "Confirma el enlace que envía Gmail",
+          "desc": "Gmail manda un correo de verificación a YBank; cuando llegue aparecerá arriba para confirmarlo.",
+          "descArrived": "Ya llegó la confirmación arriba. Ábrela con el botón “Confirmar en Gmail”."
+        },
+        "filter": {
+          "title": "Crea el filtro con tus bancos",
+          "desc": "Crea un filtro en Gmail, pega en “De” el texto del filtro armado y elige “Reenviarlo a” tu dirección de YBank."
+        },
+        "onlyNew": {
+          "title": "Solo correos nuevos",
+          "desc": "No marques “Aplicar también a las conversaciones que coinciden” al guardar el filtro."
+        },
+        "openRules": {
+          "title": "Abre Reglas en Outlook Web",
+          "desc": "Ve a Configuración → Correo → Reglas → Agregar nueva regla (por ejemplo, llámala YBank)."
+        },
+        "conditionAction": {
+          "title": "Agrega los dominios y la acción",
+          "desc": "En condición elige “La dirección del remitente incluye” y pega uno a uno los dominios tocando sus fichas (pulsa Enter tras cada uno). En acción elige “Reenviar a” tu dirección de arriba."
+        },
+        "saveNew": {
+          "title": "Guarda sin correos viejos",
+          "desc": "Outlook activa la regla sin pedir confirmación. Guarda sin marcar “Ejecutar regla ahora” para que entren solo los nuevos."
+        },
+        "otherRule": {
+          "title": "Crea una regla de reenvío",
+          "desc": "En tu correo (iCloud, Yahoo, Proton o el del trabajo), crea una regla para reenviar los avisos nuevos de tu banco a tu dirección de arriba."
+        },
+        "otherDomains": {
+          "title": "Filtra por remitente si te lo piden",
+          "desc": "Toca los dominios de tus bancos en las fichas para copiarlos uno a uno sin equivocarte."
+        }
+      }
     },
     "appearance": {
       "selectorLabel": "Tema de la aplicación",
@@ -598,6 +662,9 @@
     "favoriteRemove": "Quitar {name} de favoritas",
     "available": "Disponible ≈",
     "owe": "Debes",
+    "debit": "Débito",
+    "expires": "Vence {date}",
+    "expired": "Venció en {date}",
     "oweList": "Debes {amounts}",
     "noDebt": "Sin deuda",
     "inFavor": "A favor {amounts}",
@@ -841,6 +908,7 @@
       "inbound_email_raw_gone": "Este correo ya no se puede volver a leer: anótalo a mano.",
       "requeue_not_allowed": "Los correos registrados o descartados no se reprocesan",
       "invalid_resolution": "Resolución no válida",
+      "getting_started_step_unknown": "Paso no válido",
       "email_already_resolved": "Este correo ya fue resuelto o no existe",
       "type_and_account_required": "Falta el tipo o la cuenta del movimiento",
       "amount_must_be_positive": "El monto debe ser mayor que 0",
@@ -868,6 +936,10 @@
       "statement_taxed_needs_debit": "Solo una salida de dinero puede ser un pago a tarjeta o a otra persona.",
       "statement_card_invalid": "Elige una tarjeta tuya activa, en la misma moneda.",
       "statement_tax_not_separable": "No pudimos separar el impuesto de esta línea: agrégala como gasto.",
+      "statement_dual_card_not_yet": "Todavía no creamos tarjetas de dos monedas desde un estado: créala y luego importa el estado.",
+      "statement_new_account_type": "Desde un estado se crean cuentas de ahorro, corrientes o tarjetas.",
+      "statement_opening_unknown": "Este estado no dice su saldo: no se puede crear la cuenta desde él.",
+      "statement_new_account_mismatch": "La cuenta nueva quedaría en {got} y el estado dice {expected}: no se creó.",
       "statement_line_covered": "Esa línea ya está dentro del saldo de la cuenta: no se agrega.",
       "statement_line_not_found": "La línea {index} no existe en este estado de cuenta",
       "category_not_found": "La categoría elegida no es válida"
@@ -950,6 +1022,8 @@
     "type": "Tipo de cuenta",
     "typePlaceholder": "Seleccionar tipo...",
     "institution": "Institución financiera",
+    "institutionOptional": "Institución financiera (opcional)",
+    "institutionOptionalHint": "Puede no estar en un banco: una billetera, un bróker o un certificado. Si es así, déjalo vacío.",
     "institutionPlaceholder": "Buscar banco...",
     "currency": "Moneda",
     "currencyAria": "Moneda de la cuenta",
@@ -974,6 +1048,7 @@
     "balanceCurrent": "Balance actual",
     "balanceInitial": "Balance inicial",
     "last4": "Últimos 4 dígitos",
+    "last4Account": "Últimos 4 dígitos de la cuenta",
     "expiry": "Vencimiento",
     "expiryPlaceholder": "MM/AA",
     "network": "Red de la tarjeta",
@@ -1064,18 +1139,27 @@
     "payoffPlaceholder": "Ej. 5",
     "created": "Creada",
     "updated": "Actualizada",
-    "digits": {
-      "label": "Otras tarjetas de esta cuenta",
-      "hint": "Los 4 últimos dígitos con los que tu banco la nombra en sus correos.",
-      "add": "Agregar",
-      "list": "Dígitos que reconocemos",
-      "remove": "Quitar {last4}",
-      "sources": {
-        "learned": "aprendidos de un correo",
-        "manual": "agregados por ti"
-      },
-      "added": "Dígitos agregados.",
-      "addedPending": "{count, plural, one {Dígitos agregados. # correo pendiente del buzón ya sugiere esta cuenta.} other {Dígitos agregados. # correos pendientes del buzón ya sugieren esta cuenta.}}"
+    "debit": {
+      "add": "Agregar tarjeta de débito",
+      "title": "Tarjeta de débito",
+      "hint": "Lo que pagas con ella sale de {account}. Su diseño se cambia en la cuenta.",
+      "last4": "Últimos 4 dígitos",
+      "remove": "Quitar la tarjeta de débito",
+      "discard": "Descartar esta tarjeta",
+      "removed": "Quitaste la tarjeta •••• {last4}",
+      "undo": "Deshacer",
+      "learned": "Tus correos nombran esta cuenta con la tarjeta •••• {last4}.",
+      "adopt": "Es su tarjeta de débito",
+      "history": "Antes terminaba en {digits}. Seguimos reconociendo esos dígitos en tus correos.",
+      "renew": "Al guardar, •••• {last4} pasa al historial: es la misma tarjeta, repuesta.",
+      "stack": "La cuenta y su tarjeta",
+      "accountTab": "Cuenta {name}",
+      "cardTab": "Tarjeta de débito terminada en {last4}",
+      "newCardTab": "Tarjeta de débito nueva",
+      "last4Required": "Escribe los 4 últimos dígitos",
+      "expiryInvalid": "Escribe el vencimiento como MM/AA",
+      "pending": "{count, plural, one {# correo pendiente del buzón ya sugiere esta cuenta.} other {# correos pendientes del buzón ya sugieren esta cuenta.}}",
+      "cardFailed": "La cuenta se guardó, pero la tarjeta no: {message}"
     }
   },
   "common": {
@@ -1281,6 +1365,7 @@
       "transfer_destination_unknown": "El correo no dice a dónde fue la transferencia: dinos si fue a una cuenta tuya o a un tercero.",
       "own_transfer_to_confirm": "Parece que es tu transferencia del {date} desde {sourceAccountName}: confírmala.",
       "forwarded_email": "Lo reenviaste tú: revisa los datos antes de registrarlo.",
+      "statement_received": "Llegó tu estado de cuenta: ábrelo para revisarlo.",
       "account_statement": "Es un estado de cuenta, no un movimiento.",
       "paired_with_existing_movement": "Emparejado con un movimiento que ya existía.",
       "unknown_sender": "No reconocemos al remitente {domain}.",
@@ -1413,7 +1498,16 @@
     "backToAccounts": "Volver a Cuentas",
     "title": "Importar estado",
     "privacyNote": "El archivo se lee en tu navegador y nunca se sube al servidor.",
+    "headerSubtitle": "Estado de cuenta",
+    "headerPeriod": "Corte {period}",
     "changeAccount": "Cambiar cuenta",
+    "changeAccountShort": "Cambiar",
+    "closeSwitcher": "Cerrar",
+    "searchAccountsPlaceholder": "Buscar entre {count} cuentas (nombre, banco o últimos 4)...",
+    "noMatchingAccounts": "Sin cuentas que coincidan.",
+    "historyTitle": "Cortes anteriores",
+    "historyEmpty": "Todavía no has importado cortes para {account}.",
+    "historyAdded": "{count, plural, one {# añadido} other {# añadidos}}",
     "lastImport": "Última importación del {from} al {to} ({count, plural, one {# agregado} other {# agregados}})",
     "noPriorImports": "{type} en {bank}, sin importaciones previas",
     "noBankName": "Tu cuenta",
@@ -1421,12 +1515,37 @@
     "noAccountsBody": "Necesitas al menos una cuenta o tarjeta activa para comparar un archivo.",
     "createAccount": "Crear cuenta",
     "steps": {
+      "formatEyebrowPdf": "PDF, Excel o CSV",
+      "formatEyebrowSpreadsheet": "Excel o CSV",
+      "choosePdfTitle": "Sube el PDF del corte",
+      "choosePdfBody": "El archivo se lee en tu navegador y nunca se sube al servidor. Si tu PDF trae clave, te la pediremos aquí mismo sin guardarla.",
+      "chooseSpreadsheetTitle": "Sube el archivo en Excel o CSV",
+      "chooseSpreadsheetBody": "El archivo se lee en tu navegador y nunca se sube al servidor. Lectura directa de PDF disponible para APAP, BHD, LAFISE, Qik y Scotiabank.",
+      "selectFileShort": "Elegir archivo",
+      "dragHereHint": "o arrástralo aquí",
       "chooseFileTitle": "1. Elige el estado en PDF o tu archivo Excel o CSV",
       "chooseFileBody": "Acepta PDF de tarjetas LAFISE y QIK, cuentas de ahorro APAP y BHD (con clave), Scotiabank y hojas Excel o CSV (.xlsx, .xls, .csv).",
       "selectFile": "Seleccionar archivo",
       "reading": "Leyendo archivo...",
       "mapColumnsTitle": "2. Confirma las columnas",
       "mapSummary": "{fileName} — encabezados en fila {row}, {count, plural, one {# movimiento válido} other {# movimientos válidos}}",
+      "readyMovementsCount": "{count, plural, one {# movimiento listo} other {# movimientos listos}}",
+      "noReadableMovements": "Sin movimientos legibles",
+      "readFromFileWithPeriod": "Leídos de {fileName} ({period})",
+      "readFromFile": "Leídos de {fileName}",
+      "readFromFileEmpty": "{fileName} — revisa la asignación de columnas",
+      "adjustColumnsAction": "Ajustar columnas",
+      "doneAdjusting": "Listo",
+      "columnsRailLabel": "Columnas del archivo",
+      "colAmountsShort": "Montos",
+      "adjustingDate": "Ajustando fecha",
+      "adjustingDescription": "Ajustando descripción",
+      "adjustingAmounts": "Ajustando montos",
+      "reviewColumnsPrompt": "Revisa qué columna tiene cada dato",
+      "sampleCaption": "Muestra de {shown} de {total}",
+      "sampleRegionLabel": "Muestra de los primeros {shown} movimientos",
+      "showingColumnHint": "Mostrando columna «{column}»",
+      "rememberColumnsHint": "Recordaremos estas columnas para archivos iguales.",
       "sheetPicker": "Hoja del libro",
       "dateColumn": "Columna de fecha",
       "descriptionColumn": "Columna de descripción",
@@ -1434,8 +1553,8 @@
       "singleAmountMode": "Una columna",
       "splitAmountMode": "Débito y Crédito",
       "amountColumn": "Columna de monto",
-      "debitColumn": "Columna de débito (salidas)",
-      "creditColumn": "Columna de crédito (entradas)",
+      "debitColumn": "Débito (salidas)",
+      "creditColumn": "Crédito (entradas)",
       "referenceColumn": "Referencia (opcional)",
       "noColumn": "Sin columna",
       "dateFormat": "Formato de fecha",
@@ -1452,8 +1571,8 @@
       "colDate": "Fecha",
       "colDescription": "Descripción",
       "colAmount": "Monto ({currency})",
-      "noValidRowsTitle": "No encontramos movimientos válidos",
-      "noValidRowsBody": "Revisa que las columnas de fecha y monto correspondan a los datos de tu archivo.",
+      "noValidRowsTitle": "No pudimos leer movimientos con estas columnas",
+      "noValidRowsBody": "Revisa la columna de fecha, el formato o los montos arriba para ver la muestra.",
       "chooseAnotherFile": "Elegir otro archivo",
       "compareAction": "Comparar con YBank",
       "comparing": "Comparando..."
@@ -1550,11 +1669,27 @@
       "hidePassword": "Ocultar clave"
     },
     "confirm": {
+      "panelAria": "Confirmación del estado de cuenta",
       "badge": "Importación aplicada",
+      "badgeReconciled": "Corte conciliado",
+      "badgeSaved": "Corte guardado",
+      "badgeSavedWithGap": "Movimientos guardados",
       "title": "{count, plural, one {Se agregó # movimiento a {account}} other {Se agregaron # movimientos a {account}}}",
       "balanceLabel": "Saldo al final del periodo en YBank",
+      "balanceClosingLabel": "Saldo al cierre en YBank",
+      "debtClosingLabel": "Deuda al cierre en YBank",
+      "balanceCurrentLabel": "Saldo actual en YBank",
+      "debtCurrentLabel": "Deuda actual en YBank",
+      "noClosingNote": "Esta hoja no incluía saldo de cierre; solo agregamos los movimientos que faltaban.",
+      "differenceNote": "Queda una diferencia de {diff} frente al cierre del banco ({closing}).",
+      "periodLabel": "Periodo",
+      "alreadyInYbankLabel": "Ya en YBank",
+      "alreadyInYbankCount": "{count, plural, one {# movimiento} other {# movimientos}}",
       "backToAccounts": "Volver a Cuentas",
-      "importAnother": "Importar otro archivo"
+      "goToAccount": "Ir a mi cuenta",
+      "importAnother": "Importar otro archivo",
+      "cardUpdatedBalance": "Tu tarjeta ya refleja este saldo",
+      "cardUpdatedDebt": "Tu deuda ya refleja este corte"
     },
     "errors": {
       "pdfNotSupportedYet": "Los estados en PDF llegan en la siguiente fase; por ahora puedes importar hojas Excel (.xlsx, .xls) o CSV.",
@@ -1571,7 +1706,7 @@
   },
   "gettingStarted": {
     "title": "Primeros pasos",
-    "body": "Lo que hace que YBank se llene solo. Se marcan cuando los haces.",
+    "body": "Lo que hace que YBank se llene solo. Se marcan cuando los haces; si ya lo hiciste, toca su círculo.",
     "progress": "{done} de {total}",
     "hide": "Ocultar",
     "hiddenToast": "Ocultaste los primeros pasos",
@@ -1582,26 +1717,30 @@
     "doneBadge": "Listo",
     "allDone": "YBank ya se llena solo. Si quieres repasar, la guía está en Ajustes › Perfil.",
     "close": "Cerrar",
+    "markAs": "Marcar «{title}» como hecho",
+    "markedByYou": "Lo marcaste tú",
+    "markFailed": "No se pudo marcar «{title}». Inténtalo otra vez.",
+    "unmarkFailed": "No se pudo desmarcar «{title}». Inténtalo otra vez.",
     "steps": {
-      "accounts": {
-        "title": "Agrega tus cuentas y tarjetas",
-        "body": "Una por una, o varias a la vez con un Excel."
+      "move": {
+        "title": "Registra un movimiento",
+        "body": "Un gasto en efectivo o un ingreso, en segundos.",
+        "doneReal": "Ya registraste movimientos."
       },
       "emails": {
         "title": "Que tus movimientos se anoten solos",
-        "body": "Reenvía los correos de tu banco a tu dirección de YBank. Se hace una vez."
+        "body": "Reenvía los correos de tu banco a tu dirección de YBank. Se hace una vez.",
+        "doneReal": "Ya llegan los correos de tu banco."
       },
       "statement": {
-        "title": "Trae tu historial",
-        "body": "Importa el estado de cuenta en PDF y se anotan sus movimientos."
-      },
-      "move": {
-        "title": "Registra un movimiento",
-        "body": "Un gasto en efectivo o un ingreso, en segundos."
+        "title": "Trae tus otras cuentas",
+        "body": "Sube el estado de cuenta en PDF: si la cuenta no está, se crea con su historial.",
+        "doneReal": "Ya importaste un estado de cuenta."
       },
       "style": {
         "title": "Hazla tuya",
-        "body": "Elige el color y el acabado de tu tarjeta."
+        "body": "Elige el color y el acabado de tu tarjeta.",
+        "doneReal": "Tu tarjeta ya tiene tu color."
       }
     }
   }

@@ -122,24 +122,25 @@ test.describe.serial('Estados de cuenta Fase A (navegador Excel/CSV y revisión)
     await expect(importBtn).toBeVisible()
     await snap(page, '124-statements-entry-desktop-light', errors)
 
-    await importBtn.click()
-    await page.waitForURL(new RegExp(`/accounts/import\\?accountId=${accountId}`))
-    await expect(page.getByRole('heading', { name: 'Importar estado' })).toBeVisible()
-    await expect(
-      page.getByText('El archivo se lee en tu navegador y nunca se sube al servidor.'),
-    ).toBeVisible()
-
-    // A damaged PDF is refused in the browser, without calling the database
+    // Damaged PDF picked directly from /accounts -> opens /accounts/import and refuses it without calling the database
     let previewCalled = false
     await page.route('**/rest/v1/rpc/statement_preview', async (route) => {
       previewCalled = true
       await route.continue()
     })
-    await page.locator('input[type="file"]').setInputFiles({
+    const [fileChooser] = await Promise.all([
+      page.waitForEvent('filechooser'),
+      importBtn.click(),
+    ])
+    await fileChooser.setFiles({
       name: 'estado_tarjeta.pdf',
       mimeType: 'application/pdf',
       buffer: Buffer.from('%PDF-1.4\n%fake\n', 'utf8'),
     })
+    await page.waitForURL(new RegExp(`/accounts/import\\?accountId=${accountId}`))
+    await expect(page.getByTestId('statement-header-title')).toHaveText(IMPORT_ACCOUNT)
+    await expect(page.getByText(/Volver a Cuentas/i)).toHaveCount(0)
+    await expect(page.getByText(/nunca se sube al servidor/i)).toBeVisible()
     await expect(page.getByRole('main').getByRole('alert')).toContainText(/No pudimos abrir ese archivo/i)
     expect(previewCalled).toBe(false)
     await page.unroute('**/rest/v1/rpc/statement_preview')
@@ -151,15 +152,16 @@ test.describe.serial('Estados de cuenta Fase A (navegador Excel/CSV y revisión)
       buffer: buildBankCsv(),
     })
 
-    await expect(page.getByRole('heading', { name: '2. Confirma las columnas' })).toBeVisible()
+    await expect(page.getByTestId('statement-mapping')).toBeVisible()
+    await expect(page.getByTestId('mapping-column-rail')).toBeVisible()
     await expect(page.getByText('1 fila no se pudo leer y se omitirá')).toBeVisible()
-    await page.getByRole('button', { name: 'Ver filas omitidas' }).click()
+    await page.getByTestId('mapping-skipped-toggle').click()
     await expect(page.getByText(/TOTAL DEL PERIODO/)).toBeVisible()
-    await expect(page.locator('table tbody tr')).toHaveCount(5)
+    await expect(page.getByTestId('statement-mapping-row')).toHaveCount(5)
     await snap(page, '125-statements-mapping-desktop-light', errors)
 
     // S3: Compare -> never says "Cuadra", zero [data-changed] on load, matched_tax has 0 checkboxes
-    await page.getByRole('button', { name: 'Comparar con YBank' }).click()
+    await page.getByTestId('mapping-compare-btn').click()
     await expect(page.getByRole('heading', { name: 'Faltan 2 movimientos' })).toBeVisible()
     await expect(
       page.getByText('Esta hoja no incluye saldo final; solo comparamos movimientos.'),

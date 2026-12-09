@@ -1,0 +1,22 @@
+From: <estados@bhd.com.do>
+To: Cliente Demo <cliente@example.com>
+Subject: =?UTF-8?B?RXN0YWRvIGRlIGN1ZW50YSBkZSB0dSBjdWVudGEgZGUgYWhvcnJvIGRlbCBCSEQ=?=
+Date: 1 Dec 2026 09:00:00 -0400
+Message-ID: <anon-statement-bhd@example.com>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="ybank-anon-mixed"
+
+--ybank-anon-mixed
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: base64
+
+PHA+RXN0YWRvIGRlIEN1ZW50YTwvcD48cD5Ib2xhLCBDTElFTlRFIERFTU8uIFJlY2liYSBhZGp1
+bnRvIGVsIGVzdGFkbyBkZSBzdSBjdWVudGEgZGUgYWhvcnJvcyBYWFhYWFhYLTAwMi01IGNvcnJl
+c3BvbmRpZW50ZSBhbCBtZXMgZGUgTm92aWVtYnJlLjwvcD4=
+--ybank-anon-mixed
+Content-Type: application/pdf; name="estado.pdf"
+Content-Disposition: attachment; filename="estado.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjQKJSBmaWN0aXRpb3VzIHN0YXRlbWVudAolJUVPRgo=
+--ybank-anon-mixed--

@@ -1,9 +1,15 @@
-import { date, defineBank, event, label, last4, money, subject, time } from './kit.ts'
+import { date, defineBank, event, label, last4, money, statementReceived, subject, time } from './kit.ts'
 import { domainsOf } from './catalog.ts'
 
 // Banco BHD. Fixtures: __fixtures__/BHD. Amounts without a currency are in pesos.
 
 export const bhd = defineBank('bhd', domainsOf('bhd'), [
+  {
+    // Savings statement, PDF attached with a password ("Estado de cuenta de tu cuenta de ahorro del BHD").
+    id: 'account-statement',
+    matches: (c) => subject(c, /estado\s+de\s+cuenta/i) || /reciba\s+adjunto\s+el\s+estado\s+de\s+su\s+cuenta/i.test(c.text),
+    extract: (c) => statementReceived(c),
+  },
   {
     id: 'recurring-service-payment',
     matches: (c) => subject(c, /pago\s+de\s+servicio/i) || /pago\s+de\s+servicio\s+recurrente\s+fue\s+realizado/i.test(c.text),

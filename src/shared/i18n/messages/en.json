@@ -196,15 +196,7 @@
       },
       "getting-started": {
         "title": "Your first steps",
-        "description": "Five things that make YBank fill itself. They tick off when you do them; tap one and I take you there."
-      },
-      "focus-accounts": {
-        "title": "Add your accounts and cards",
-        "description": "Tap + to create one. Pick the bank and the type, and you are set."
-      },
-      "focus-import-accounts": {
-        "title": "Import several accounts at once",
-        "description": "Download the template, fill it with your accounts and upload it right here."
+        "description": "Four things that make YBank fill itself. They tick off when you do them, or tap their circle if you already did. Tap one and I will take you there."
       },
       "focus-emails": {
         "title": "Your YBank address",
@@ -224,10 +216,7 @@
       }
     },
     "close": "Close",
-    "gotIt": "Got it",
-    "secondary": {
-      "import-accounts": "Have several? Import them with Excel"
-    }
+    "gotIt": "Got it"
   },
   "actions": {
     "newMovement": "Add transaction",
@@ -340,33 +329,108 @@
       "design": "Design card"
     },
     "emails": {
-      "title": "Your YBank email",
-      "body": "Forward your bank's emails here and your transactions record themselves.",
+      "title": "Your YBank inbox",
+      "subtitle": "Private forwarding address for your banks",
+      "body": "Forward your bank alerts here from Gmail, Outlook or any email provider and your transactions record themselves.",
+      "addressAria": "Copy address {email}",
       "loading": "Loading your address",
       "loadError": "We couldn't load your address.",
       "retry": "Try again",
       "copied": "Copied",
       "copy": "Copy",
+      "waitingHeading": "Waiting for first email",
       "waiting": "We haven't received any emails yet.",
       "gmailCheck": "Gmail's email has no link we can offer you. Check the confirmation in your Gmail.",
+      "receivingBadge": "Receiving emails",
+      "connectedHeading": "Inbox connected",
       "receiving": "Receiving emails. The last one arrived {when}.",
       "confirmInGmail": "Confirm in Gmail",
-      "stepsTitle": "How to set it up in Gmail",
-      "steps": {
-        "forward": "In Gmail, open Settings → Forwarding and POP/IMAP → Add a forwarding address, and paste your address:",
-        "confirm": "Gmail sends you an email to confirm the forwarding. When it arrives, confirm it with its link.",
-        "filter": "Create a filter: paste this text in “From” and choose “Forward it to” your YBank address.",
-        "onlyNew": "Don't tick “Also apply filter to matching conversations”: only new emails."
-      },
       "statusError": "We couldn't check whether your emails arrive.",
-      "confirmationArrived": "Gmail's confirmation arrived: it still needs confirming.",
+      "confirmationArrived": "Gmail's confirmation arrived",
+      "confirmationBody": "Open the link to finish enabling forwarding in your account.",
+      "receivingCollapsedNote": "Your inbox is already receiving emails. You can check or adjust the steps whenever you add another bank.",
+      "receivingExpandedNote": "Showing setup steps.",
+      "showSteps": "View setup steps",
+      "hideSteps": "Hide steps",
+      "workspaceTitle": "How to connect your email",
+      "providerSelectorLabel": "Email provider",
+      "providers": {
+        "gmail": "Gmail",
+        "outlook": "Outlook",
+        "other": "Other email"
+      },
+      "providerSubtitles": {
+        "gmail": "Build the filter with your banks and connect it once.",
+        "outlook": "In Outlook, rules activate as soon as you save—no confirmation needed.",
+        "other": "Use a forwarding rule or forward a single bank alert by hand to test."
+      },
+      "banksFilterTitle": "Banks in your filter",
+      "presetAll": "All ({count})",
+      "presetYours": "My banks only ({count})",
+      "gmailFilterLabel": "Text for the “From” field in Gmail",
+      "gmailFilterEmpty": "Pick at least one bank to build the filter.",
       "copyFilter": "Copy filter",
       "filterCopied": "Copied",
       "copyFailed": "Couldn't copy. Select the text and copy it by hand.",
-      "banksRead": "YBank reads emails from <list></list>.",
+      "domainsTitle": "Domains to paste into your rule",
+      "domainsTapHint": "Tap one to copy",
+      "domainsCopiedCount": "{copied} of {total} copied",
+      "domainsReset": "Reset",
+      "domainCopied": "Copied",
+      "otherBanksShow": "Other banks YBank reads ({count})",
+      "otherBanksHide": "Hide other banks",
       "notRead": "Emails from <list></list> are not read yet.",
-      "phone": "On a phone, the Gmail app doesn't allow automatic forwarding: set it up in Gmail from a computer. Meanwhile, you can forward one email by hand to your address.",
-      "stepDone": "Done"
+      "stepsHeadings": {
+        "gmail": "Steps in Gmail",
+        "outlook": "Steps in Outlook",
+        "other": "Steps in your email"
+      },
+      "manualTestTip": "Want to test in 10 seconds? Forward one bank email by hand to your address above.",
+      "phoneByProvider": {
+        "gmail": "On a phone, the Gmail app doesn't allow automatic forwarding: set it up in Gmail from a computer.",
+        "outlook": "On a phone, the Outlook app doesn't show forwarding rules: create them in Outlook on the web from a computer.",
+        "other": "If your phone's mail app lacks automatic forwarding rules, set it up from a computer."
+      },
+      "stepDone": "Done",
+      "stepDetails": {
+        "forward": {
+          "title": "Add your address in Gmail",
+          "desc": "Open Settings → Forwarding and POP/IMAP → Add a forwarding address and paste your address above."
+        },
+        "confirm": {
+          "title": "Confirm the link Gmail sends",
+          "desc": "Gmail sends a verification email to YBank; once it arrives it will appear above to confirm.",
+          "descArrived": "Confirmation arrived above. Open it using the “Confirm in Gmail” button."
+        },
+        "filter": {
+          "title": "Create the filter with your banks",
+          "desc": "Create a Gmail filter, paste the filter text into “From” and choose “Forward it to” your YBank address."
+        },
+        "onlyNew": {
+          "title": "New emails only",
+          "desc": "Don't tick “Also apply filter to matching conversations” when saving the filter."
+        },
+        "openRules": {
+          "title": "Open Rules in Outlook on the web",
+          "desc": "Go to Settings → Mail → Rules → Add new rule (for example, name it YBank)."
+        },
+        "conditionAction": {
+          "title": "Add the domains and action",
+          "desc": "Under condition choose “Sender address includes” and paste your bank domains one by one by tapping their tiles (press Enter after each). Under action choose “Forward to” your address above."
+        },
+        "saveNew": {
+          "title": "Save without old emails",
+          "desc": "Outlook enables the rule without a confirmation email. Save without ticking “Run rule now” so only new emails arrive."
+        },
+        "otherRule": {
+          "title": "Create a forwarding rule",
+          "desc": "In your mail provider (iCloud, Yahoo, Proton, or work mail), create a rule forwarding new bank alerts to your address above."
+        },
+        "otherDomains": {
+          "title": "Filter by sender if asked",
+          "desc": "Tap your bank domains in the tiles to copy them one by one accurately."
+        }
+      }
     },
     "appearance": {
       "selectorLabel": "App theme",
@@ -598,6 +662,9 @@
     "favoriteRemove": "Remove {name} from favorites",
     "available": "Available ≈",
     "owe": "You owe",
+    "debit": "Debit",
+    "expires": "Expires {date}",
+    "expired": "Expired {date}",
     "oweList": "You owe {amounts}",
     "noDebt": "No debt",
     "inFavor": "In your favor {amounts}",
@@ -841,6 +908,7 @@
       "inbound_email_raw_gone": "This email can no longer be read again: add it by hand.",
       "requeue_not_allowed": "Recorded or dismissed emails aren't processed again",
       "invalid_resolution": "Invalid resolution",
+      "getting_started_step_unknown": "Unknown step",
       "email_already_resolved": "This email was already resolved or doesn't exist",
       "type_and_account_required": "The transaction's type or account is missing",
       "amount_must_be_positive": "The amount must be greater than 0",
@@ -868,6 +936,10 @@
       "statement_taxed_needs_debit": "Only money going out can be a card payment or a transfer to someone else.",
       "statement_card_invalid": "Choose an active card of yours in the same currency.",
       "statement_tax_not_separable": "We couldn't separate the tax from this line: add it as an expense.",
+      "statement_dual_card_not_yet": "Dual-currency cards can't be created from a statement yet: create the card, then import the statement.",
+      "statement_new_account_type": "A statement can create savings or checking accounts, or cards.",
+      "statement_opening_unknown": "This statement doesn't show its balance: the account can't be created from it.",
+      "statement_new_account_mismatch": "The new account would end at {got} and the statement says {expected}: it was not created.",
       "statement_line_covered": "That line is already inside the account's balance: it is not added.",
       "statement_line_not_found": "Line {index} doesn't exist in this statement",
       "category_not_found": "The selected category isn't valid"
@@ -950,6 +1022,8 @@
     "type": "Account type",
     "typePlaceholder": "Select type...",
     "institution": "Financial institution",
+    "institutionOptional": "Financial institution (optional)",
+    "institutionOptionalHint": "It may not be at a bank: a wallet, a broker or a certificate. If so, leave it empty.",
     "institutionPlaceholder": "Search bank...",
     "currency": "Currency",
     "currencyAria": "Account currency",
@@ -974,6 +1048,7 @@
     "balanceCurrent": "Current balance",
     "balanceInitial": "Opening balance",
     "last4": "Last 4 digits",
+    "last4Account": "Last 4 digits of the account",
     "expiry": "Expiry",
     "expiryPlaceholder": "MM/YY",
     "network": "Card network",
@@ -1064,18 +1139,27 @@
     "payoffPlaceholder": "E.g. 5",
     "created": "Created",
     "updated": "Updated",
-    "digits": {
-      "label": "Other cards on this account",
-      "hint": "The last 4 digits your bank uses for it in its emails.",
-      "add": "Add",
-      "list": "Digits we recognize",
-      "remove": "Remove {last4}",
-      "sources": {
-        "learned": "learned from an email",
-        "manual": "added by you"
-      },
-      "added": "Digits added.",
-      "addedPending": "{count, plural, one {Digits added. # pending email in the inbox now suggests this account.} other {Digits added. # pending emails in the inbox now suggest this account.}}"
+    "debit": {
+      "add": "Add debit card",
+      "title": "Debit card",
+      "hint": "What you pay with it comes out of {account}. Its design is changed on the account.",
+      "last4": "Last 4 digits",
+      "remove": "Remove the debit card",
+      "discard": "Discard this card",
+      "removed": "You removed the card •••• {last4}",
+      "undo": "Undo",
+      "learned": "Your emails name this account with the card •••• {last4}.",
+      "adopt": "It is its debit card",
+      "history": "It used to end in {digits}. We still recognize those digits in your emails.",
+      "renew": "On save, •••• {last4} moves to the history: it is the same card, replaced.",
+      "stack": "The account and its card",
+      "accountTab": "Account {name}",
+      "cardTab": "Debit card ending in {last4}",
+      "newCardTab": "New debit card",
+      "last4Required": "Enter the last 4 digits",
+      "expiryInvalid": "Enter the expiry as MM/YY",
+      "pending": "{count, plural, one {# pending inbox email now suggests this account.} other {# pending inbox emails now suggest this account.}}",
+      "cardFailed": "The account was saved, but the card was not: {message}"
     }
   },
   "common": {
@@ -1281,6 +1365,7 @@
       "transfer_destination_unknown": "The email doesn't say where the transfer went: tell us if it was one of your accounts or someone else.",
       "own_transfer_to_confirm": "This looks like your transfer from {sourceAccountName} on {date}: confirm it.",
       "forwarded_email": "You forwarded it: check the details before recording it.",
+      "statement_received": "Your statement arrived: open it to review it.",
       "account_statement": "It's an account statement, not a transaction.",
       "paired_with_existing_movement": "Matched with a transaction that already existed.",
       "unknown_sender": "We don't recognize the sender {domain}.",
@@ -1413,7 +1498,16 @@
     "backToAccounts": "Back to Accounts",
     "title": "Import statement",
     "privacyNote": "The file is read in your browser and never uploaded to the server.",
+    "headerSubtitle": "Bank statement",
+    "headerPeriod": "Period {period}",
     "changeAccount": "Change account",
+    "changeAccountShort": "Change",
+    "closeSwitcher": "Close",
+    "searchAccountsPlaceholder": "Search across {count} accounts (name, bank or last 4)...",
+    "noMatchingAccounts": "No matching accounts.",
+    "historyTitle": "Prior statements",
+    "historyEmpty": "No statements imported yet for {account}.",
+    "historyAdded": "{count, plural, one {# added} other {# added}}",
     "lastImport": "Last import from {from} to {to} ({count, plural, one {# added} other {# added}})",
     "noPriorImports": "{type} at {bank}, no previous imports",
     "noBankName": "Your account",
@@ -1421,12 +1515,37 @@
     "noAccountsBody": "You need at least one active account or card to compare a file against.",
     "createAccount": "Create account",
     "steps": {
+      "formatEyebrowPdf": "PDF, Excel or CSV",
+      "formatEyebrowSpreadsheet": "Excel or CSV",
+      "choosePdfTitle": "Upload the statement PDF",
+      "choosePdfBody": "The file is read in your browser and never uploaded to the server. If your PDF has a password, we'll ask for it here without saving it.",
+      "chooseSpreadsheetTitle": "Upload the Excel or CSV file",
+      "chooseSpreadsheetBody": "The file is read in your browser and never uploaded to the server. Direct PDF reading is available for APAP, BHD, LAFISE, Qik and Scotiabank.",
+      "selectFileShort": "Choose file",
+      "dragHereHint": "or drag it here",
       "chooseFileTitle": "1. Choose the PDF statement or your Excel or CSV file",
       "chooseFileBody": "Supports PDF statements from LAFISE and QIK cards, APAP and BHD savings (with password), Scotiabank, and Excel or CSV sheets (.xlsx, .xls, .csv).",
       "selectFile": "Select file",
       "reading": "Reading file...",
       "mapColumnsTitle": "2. Confirm the columns",
       "mapSummary": "{fileName} — headers on row {row}, {count, plural, one {# valid movement} other {# valid movements}}",
+      "readyMovementsCount": "{count, plural, one {# movement ready} other {# movements ready}}",
+      "noReadableMovements": "No readable movements",
+      "readFromFileWithPeriod": "Read from {fileName} ({period})",
+      "readFromFile": "Read from {fileName}",
+      "readFromFileEmpty": "{fileName} — check the column assignment",
+      "adjustColumnsAction": "Adjust columns",
+      "doneAdjusting": "Done",
+      "columnsRailLabel": "File columns",
+      "colAmountsShort": "Amounts",
+      "adjustingDate": "Adjusting date",
+      "adjustingDescription": "Adjusting description",
+      "adjustingAmounts": "Adjusting amounts",
+      "reviewColumnsPrompt": "Check which column holds each field",
+      "sampleCaption": "Sample of {shown} of {total}",
+      "sampleRegionLabel": "Sample of first {shown} movements",
+      "showingColumnHint": "Showing column “{column}”",
+      "rememberColumnsHint": "We'll remember these columns for matching files.",
       "sheetPicker": "Workbook sheet",
       "dateColumn": "Date column",
       "descriptionColumn": "Description column",
@@ -1434,8 +1553,8 @@
       "singleAmountMode": "Single column",
       "splitAmountMode": "Debit and Credit",
       "amountColumn": "Amount column",
-      "debitColumn": "Debit column (outflows)",
-      "creditColumn": "Credit column (inflows)",
+      "debitColumn": "Debit (outflows)",
+      "creditColumn": "Credit (inflows)",
       "referenceColumn": "Reference (optional)",
       "noColumn": "None",
       "dateFormat": "Date format",
@@ -1452,8 +1571,8 @@
       "colDate": "Date",
       "colDescription": "Description",
       "colAmount": "Amount ({currency})",
-      "noValidRowsTitle": "No valid movements found",
-      "noValidRowsBody": "Check that the date and amount columns match the data in your file.",
+      "noValidRowsTitle": "We couldn't read movements with these columns",
+      "noValidRowsBody": "Check the date column, date format, or amounts above to see the sample.",
       "chooseAnotherFile": "Choose another file",
       "compareAction": "Compare with YBank",
       "comparing": "Comparing..."
@@ -1550,11 +1669,27 @@
       "hidePassword": "Hide password"
     },
     "confirm": {
+      "panelAria": "Statement confirmation",
       "badge": "Import applied",
+      "badgeReconciled": "Statement reconciled",
+      "badgeSaved": "Statement saved",
+      "badgeSavedWithGap": "Movements saved",
       "title": "{count, plural, one {Added # movement to {account}} other {Added # movements to {account}}}",
       "balanceLabel": "Balance at end of period in YBank",
+      "balanceClosingLabel": "Closing balance in YBank",
+      "debtClosingLabel": "Closing debt in YBank",
+      "balanceCurrentLabel": "Current balance in YBank",
+      "debtCurrentLabel": "Current debt in YBank",
+      "noClosingNote": "This sheet did not include a closing balance; we only added the missing movements.",
+      "differenceNote": "A difference of {diff} remains against the bank closing ({closing}).",
+      "periodLabel": "Period",
+      "alreadyInYbankLabel": "Already in YBank",
+      "alreadyInYbankCount": "{count, plural, one {# movement} other {# movements}}",
       "backToAccounts": "Back to Accounts",
-      "importAnother": "Import another file"
+      "goToAccount": "Go to my account",
+      "importAnother": "Import another file",
+      "cardUpdatedBalance": "Your card already reflects this balance",
+      "cardUpdatedDebt": "Your debt already reflects this cycle"
     },
     "errors": {
       "pdfNotSupportedYet": "PDF statements arrive in the next phase; for now you can import Excel (.xlsx, .xls) or CSV spreadsheets.",
@@ -1571,7 +1706,7 @@
   },
   "gettingStarted": {
     "title": "First steps",
-    "body": "What makes YBank fill itself. They tick off when you do them.",
+    "body": "What makes YBank fill itself. They tick off when you do them; if you already did one, tap its circle.",
     "progress": "{done} of {total}",
     "hide": "Hide",
     "hiddenToast": "You hid the first steps",
@@ -1582,26 +1717,30 @@
     "doneBadge": "Done",
     "allDone": "YBank now fills itself. To review, the guide is in Settings › Profile.",
     "close": "Close",
+    "markAs": "Mark “{title}” as done",
+    "markedByYou": "You marked it",
+    "markFailed": "Could not mark “{title}”. Try again.",
+    "unmarkFailed": "Could not unmark “{title}”. Try again.",
     "steps": {
-      "accounts": {
-        "title": "Add your accounts and cards",
-        "body": "One by one, or several at once with Excel."
+      "move": {
+        "title": "Record a movement",
+        "body": "A cash expense or an income, in seconds.",
+        "doneReal": "You already recorded movements."
       },
       "emails": {
         "title": "Let your movements record themselves",
-        "body": "Forward your bank emails to your YBank address. You do it once."
+        "body": "Forward your bank emails to your YBank address. You do it once.",
+        "doneReal": "Your bank emails are arriving."
       },
       "statement": {
-        "title": "Bring your history",
-        "body": "Import your PDF statement and its movements are recorded."
-      },
-      "move": {
-        "title": "Record a movement",
-        "body": "A cash expense or an income, in seconds."
+        "title": "Bring your other accounts",
+        "body": "Upload the PDF statement: if the account is not there, it is created with its history.",
+        "doneReal": "You already imported a statement."
       },
       "style": {
         "title": "Make it yours",
-        "body": "Pick your card color and finish."
+        "body": "Choose the color and finish of your card.",
+        "doneReal": "Your card already has your color."
       }
     }
   }

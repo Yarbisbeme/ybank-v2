@@ -1,9 +1,11 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { FileSpreadsheet } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
+import { DEFAULT_LOCALE, isLocale, type Locale } from '@/shared/i18n/locales'
+import { shortDate } from '@/shared/i18n/format'
 import { useAccounts, useCategories, useProfile } from '@/hooks/useCatalogs'
 import {
   useAccountStatementImports,
@@ -15,6 +17,10 @@ import {
   saveColumnMap,
 } from '@/features/statements/browser/column-map-storage'
 import {
+  clearPendingImportFile,
+  peekPendingImportFile,
+} from '@/features/statements/browser/pending-import-file'
+import {
   detectFileFormat,
   readSpreadsheetFile,
   SpreadsheetReadError,
@@ -22,6 +28,7 @@ import {
 } from '@/features/statements/browser/read-spreadsheet'
 import { PdfReadError, readPdfTextItemsFromFile } from '@/features/statements/browser/read-pdf'
 import { readPdfStatement } from '@/features/statements/core/pdf/read-pdf-statement'
+import { supportsDirectPdf } from '@/features/statements/core/prepare-view'
 import {
   buildApplyDecisions,
   buildInitialLineDecisions,
@@ -73,6 +80,9 @@ export default function StatementImportView() {
   const searchParams = useSearchParams()
   const t = useTranslations('statements')
   const tErrors = useTranslations('statements.errors')
+  const rawLocale = useLocale()
+  const locale: Locale = isLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE
+  const consumedStagedFileRef = useRef<File | null>(null)
 
   const { data: accounts = [], isLoading: isLoadingAccounts } = useAccounts()
   const { data: profile } = useProfile()
@@ -92,7 +102,6 @@ export default function StatementImportView() {
   }, [accounts, profile?.primary_account_id, selectedAccountId, urlAccountId])
 
   const { data: importsHistory = [] } = useAccountStatementImports(activeAccount?.id)
-  const latestImport = importsHistory[0] ?? null
 
   const previewMutation = useStatementPreview()
   const applyMutation = useStatementApply()
@@ -110,6 +119,7 @@ export default function StatementImportView() {
   const [sheetName, setSheetName] = useState<string>('')
   const [columnMap, setColumnMap] = useState<SpreadsheetColumnMap | null>(null)
   const [autoMapped, setAutoMapped] = useState(false)
+  const [mappingOpenedFromReview, setMappingOpenedFromReview] = useState(false)
   // A bank PDF gives its statements already read, one per currency: no columns to map.
   const [pdf, setPdf] = useState<{ fileName: string; statements: NormalizedStatement[] } | null>(null)
 
@@ -254,6 +264,7 @@ export default function StatementImportView() {
     setPasswordError(null)
     setCompareError(null)
     setApplyError(null)
+    setMappingOpenedFromReview(false)
 
     try {
       if (detectFileFormat(file.name) === 'pdf') {
@@ -306,6 +317,21 @@ export default function StatementImportView() {
     }
   }
 
+  const onStagedFileReady = useEffectEvent((file: File) => {
+    void handlePickFile(file)
+  })
+
+  useEffect(() => {
+    if (!activeAccount) return
+    const staged = peekPendingImportFile(activeAccount.id)
+    if (!staged || consumedStagedFileRef.current === staged.file) return
+    consumedStagedFileRef.current = staged.file
+    clearPendingImportFile()
+    queueMicrotask(() => {
+      onStagedFileReady(staged.file)
+    })
+  }, [activeAccount])
+
   const handleSelectSheet = (nextSheetName: string) => {
     if (!workbook) return
     const sheet = workbook.sheets.find((s) => s.name === nextSheetName)
@@ -325,6 +351,7 @@ export default function StatementImportView() {
 
   const handleSwitchAccount = async (nextAccountId: string) => {
     setSelectedAccountId(nextAccountId)
+    setMappingOpenedFromReview(false)
     setCompareError(null)
     setApplyError(null)
     const nextAcc = accounts.find((a) => a.id === nextAccountId)
@@ -384,6 +411,7 @@ export default function StatementImportView() {
     setPendingPdfFile(null)
     setPasswordError(null)
     setColumnMap(null)
+    setMappingOpenedFromReview(false)
     setPreview(null)
     setLineDecisions({})
     setLastStatement(null)
@@ -395,7 +423,7 @@ export default function StatementImportView() {
 
   if (isLoadingAccounts) {
     return (
-      <div className="flex flex-col gap-4 max-w-4xl">
+      <div className="flex flex-col gap-4 max-w-5xl">
         <Skeleton variant="line" className="w-44" />
         <Skeleton variant="tile" className="h-24 w-full" />
         <Skeleton variant="tile" className="h-44 w-full" />
@@ -424,18 +452,33 @@ export default function StatementImportView() {
     )
   }
 
+  const periodLabel =
+    step === 'review' && lastStatement
+      ? `${shortDate(lastStatement.periodStart, locale)} – ${shortDate(lastStatement.periodEnd, locale)}`
+      : null
+
+  const supportsPdf = supportsDirectPdf(
+    activeAccount.institution?.bank_code,
+    activeAccount.institution?.name,
+  )
+
   return (
-    <div className="flex flex-col gap-5 max-w-4xl">
-      <StatementAccountHeader
-        accounts={accounts}
-        activeAccount={activeAccount}
-        latestImport={latestImport}
-        disabled={previewMutation.isPending || applyMutation.isPending}
-        onSelectAccount={(nextId) => void handleSwitchAccount(nextId)}
-      />
+    <div className="flex flex-col gap-5 max-w-5xl">
+      {step !== 'confirm' ? (
+        <StatementAccountHeader
+          accounts={accounts}
+          activeAccount={activeAccount}
+          periodLabel={periodLabel}
+          disabled={previewMutation.isPending || applyMutation.isPending}
+          onSelectAccount={(nextId) => void handleSwitchAccount(nextId)}
+        />
+      ) : null}
 
       {step === 'file' ? (
         <StatementFileStep
+          accountName={activeAccount.name}
+          supportsPdf={supportsPdf}
+          importsHistory={importsHistory}
           isReading={isReadingFile}
           errorMessage={fileError ?? compareError}
           pendingPdfFile={pendingPdfFile}
@@ -463,6 +506,10 @@ export default function StatementImportView() {
           buildResult={buildResult}
           isComparing={previewMutation.isPending}
           compareError={compareError}
+          openedFromReview={mappingOpenedFromReview}
+          accountColor={
+            activeAccount.color || activeAccount.institution?.brand_color_primary || null
+          }
           onBack={handleResetFlow}
           onCompare={() => void handleCompare()}
         />
@@ -518,6 +565,7 @@ export default function StatementImportView() {
           }
           onAdjustColumns={() => {
             setCompareError(null)
+            setMappingOpenedFromReview(true)
             setStep('mapping')
           }}
           onChangeFile={handleResetFlow}
@@ -529,9 +577,14 @@ export default function StatementImportView() {
 
       {step === 'confirm' && applyResult ? (
         <StatementConfirmStep
-          accountName={activeAccount.name}
+          account={activeAccount}
           currency={activeCurrency}
           result={applyResult}
+          periodStart={lastStatement?.periodStart ?? null}
+          periodEnd={lastStatement?.periodEnd ?? null}
+          closingBalance={lastStatement?.closingBalance ?? null}
+          matchedCount={preview?.summary.matchedCount ?? 0}
+          coveredCount={preview?.summary.coveredCount ?? 0}
           onImportAnother={handleResetFlow}
         />
       ) : null}

@@ -5,6 +5,7 @@ import {
   useEffectEvent,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
 } from 'react';
@@ -25,6 +26,7 @@ import { visibleCards } from '@/lib/credit-card';
 import { useMediaQuery, LG_UP, MD_UP } from '@/hooks/useMediaQuery';
 import { useModalStore } from '@/store/useModalStore';
 import { useCardContinuityStore } from '@/store/useCardContinuityStore';
+import { useCardInFocusStore } from '@/store/useCardInFocusStore';
 import { Button, IconButton, Skeleton, formatMoney } from '@/components/atoms';
 import { EmptyState } from '@/components/molecules';
 import {
@@ -32,6 +34,7 @@ import {
   getCardWashAlpha,
   hexToWash,
 } from '@/components/organisms';
+import { stagePendingImportFile } from '@/features/statements/browser/pending-import-file';
 import {
   computeAccountBarModel,
   createCarouselSelection,
@@ -135,6 +138,7 @@ export default function AccountCarousel({
   // Cuentas; Cuentas always names the card in hand.
   const isDesktop = useMediaQuery(MD_UP);
   const isLarge = useMediaQuery(LG_UP);
+  const importFileInputRef = useRef<HTMLInputElement>(null);
   const t = useTranslations('cards');
   const tAccounts = useTranslations('accounts');
   const openingAccountId = useCardContinuityStore((s) => s.openingAccountId);
@@ -210,6 +214,15 @@ export default function AccountCarousel({
   // Cuentas keeps the store told which card is in hand. Arriving at Inicio from
   // anywhere else finds no partner for it, so nothing flies there either.
   const activeAccountIdInHand = activeAccount?.id ?? null;
+
+  // A new movement leaves the card at the front; leaving the screen forgets it, so elsewhere the
+  // form falls back to the main account.
+  const setCardInFocus = useCardInFocusStore((s) => s.setAccountId);
+  useEffect(() => {
+    setCardInFocus(activeAccountIdInHand);
+  }, [activeAccountIdInHand, setCardInFocus]);
+  useEffect(() => () => setCardInFocus(null), [setCardInFocus]);
+
   useEffect(() => {
     if (layoutMode === 'stack') {
       setFocused(activeAccountIdInHand);
@@ -395,9 +408,12 @@ export default function AccountCarousel({
           </div>
         ) : null}
         {between}
-        {/* Not a region of its own: the stack inside is the "Tus tarjetas" region. */}
+        {/* Not a region of its own: the stack inside is the "Tus tarjetas" region. The tour's
+            "Tus tarjetas" stop frames this block (accounts-stage, like the Cuentas section). */}
         <div
           data-home-cards
+          data-tour="accounts-stage"
+          data-testid="home-cards"
           className="-mx-5 md:-mx-6 lg:mx-0 bg-(--wallet-wash) lg:bg-transparent border-y border-line lg:border-0 px-5 md:px-6 lg:px-0 py-4 md:py-5 lg:py-0 flex flex-col gap-3 md:gap-4 transition-colors duration-250"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -438,13 +454,32 @@ export default function AccountCarousel({
 
             <div className="flex items-center gap-2">
               {activeAccount ? (
-                <StageIconAction
-                  label={t('importStatementLong')}
-                  testId="accounts-import-statement"
-                  onClick={() => router.push(`/accounts/import?accountId=${activeAccount.id}`)}
-                >
-                  <FileDown size={16} strokeWidth={2} aria-hidden />
-                </StageIconAction>
+                <>
+                  <input
+                    ref={importFileInputRef}
+                    data-testid="accounts-import-file-input"
+                    type="file"
+                    accept=".pdf,.xlsx,.xls,.csv"
+                    aria-hidden="true"
+                    tabIndex={-1}
+                    className="sr-only"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.currentTarget.value = '';
+                      if (file && activeAccount) {
+                        stagePendingImportFile(activeAccount.id, file);
+                        router.push(`/accounts/import?accountId=${activeAccount.id}`);
+                      }
+                    }}
+                  />
+                  <StageIconAction
+                    label={t('importStatementLong')}
+                    testId="accounts-import-statement"
+                    onClick={() => importFileInputRef.current?.click()}
+                  >
+                    <FileDown size={16} strokeWidth={2} aria-hidden />
+                  </StageIconAction>
+                </>
               ) : null}
               <StageIconAction
                 label={t('newCard')}
