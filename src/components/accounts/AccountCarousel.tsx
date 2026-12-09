@@ -408,9 +408,12 @@ export default function AccountCarousel({
           </div>
         ) : null}
         {between}
-        {/* Not a region of its own: the stack inside is the "Tus tarjetas" region. */}
+        {/* Not a region of its own: the stack inside is the "Tus tarjetas" region. The tour's
+            "Tus tarjetas" stop frames this block (accounts-stage, like the Cuentas section). */}
         <div
           data-home-cards
+          data-tour="accounts-stage"
+          data-testid="home-cards"
           className="-mx-5 md:-mx-6 lg:mx-0 bg-(--wallet-wash) lg:bg-transparent border-y border-line lg:border-0 px-5 md:px-6 lg:px-0 py-4 md:py-5 lg:py-0 flex flex-col gap-3 md:gap-4 transition-colors duration-250"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
