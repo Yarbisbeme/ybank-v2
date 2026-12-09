@@ -38,6 +38,7 @@ feature/* ──PR──► dev (staging.ybankapp.com, BD staging) ──PR rele
 - **Rama nueva desde `dev`**, PR **hacia `dev`**. Nunca directo a `main` (salvo `hotfix/*` con producción rota).
 - `main` y `dev` están protegidas: PR obligatorio y el check **`verify`** (CI) en verde. No intentes saltarlo.
 - **No hagas merge de PRs:** fusionar es decisión del dueño.
+- **Hooks de git del repo** (`.githooks/`, los activa `npm install`): `pre-commit` rechaza secretos y datos bancarios reales, y `pre-push` rechaza subir o borrar `main`/`dev` y los push forzados. **Nunca uses `--no-verify`**: si un hook te frena, arregla lo que señala. Saltarlos en una emergencia es decisión del dueño.
 - **Antes de abrir un PR, y antes de pedir que se fusione, trae lo nuevo de `dev`** (el dueño fusiona PRs y actualiza ramas en GitHub constantemente):
   1. `git fetch origin` y mira `git log --oneline HEAD..origin/dev` **y** `HEAD..origin/<tu-rama>`. Puede que el dueño ya haya pulsado "Update branch" en GitHub.
   2. Si hay commits nuevos, haz `git merge origin/dev` (y el de tu rama remota) en tu rama. Nunca `rebase` ni `push --force` sobre una rama con PR.

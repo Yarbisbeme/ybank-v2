@@ -347,6 +347,7 @@ export default function TransactionForm({
     <>
       <form id="tx-form" onSubmit={handleSubmit} className="flex flex-col gap-5">
         <Segmented<TxFormType>
+          data-testid="tx-type"
           aria-label={t('typeLabel')}
           options={TX_TYPES.map((value) => ({ value, label: t(`types.${value}`) }))}
           value={type}
@@ -427,6 +428,7 @@ export default function TransactionForm({
                   <Button
                     variant="ghost"
                     size="sm"
+                    data-testid="tx-split-toggle"
                     leftIcon={<SplitSquareHorizontal size={14} strokeWidth={2} />}
                     onClick={() => setIsSplit((prev) => !prev)}
                     // -my-1: the 24 px button overflows the 16 px label row instead of making it
