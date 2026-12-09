@@ -2,16 +2,21 @@
 
 **Dónde:** https://yarbisbeme.github.io/ybank-v2/ (enlazado desde el README).
 
-Cada push a `dev` publica el resultado de las pruebas unitarias (Vitest) y de punta a punta
-(Playwright) de ese cambio, **también cuando fallan**: el reporte muestra lo que pasó, no lo que nos
-gustaría. Costo: $0 (GitHub Actions y GitHub Pages en un repo público).
+Cada release (push a `main`) publica el resultado de las pruebas unitarias (Vitest) y de punta a
+punta (Playwright) del código que queda en producción, **también cuando fallan**: el reporte muestra
+lo que pasó, no lo que nos gustaría. Costo: $0 (GitHub Actions y GitHub Pages en un repo público).
+
+**Por qué `main` y no `dev`** (dueño, 2026-12-09): el reporte se enlaza desde el pie de
+ybankapp.com (producción), así que debe contar las pruebas del código que esa persona está usando.
+Hasta esa fecha se publicaba en cada push a `dev`. El resultado de cada cambio en `dev` se sigue
+viendo en el CI de su PR.
 
 ## Cómo se arma
 
 1. **Resultados.** En CI (o con `ALLURE=1` en local), `allure-vitest` y `allure-playwright` escriben
    en `allure-results/` (`vitest.config.ts`, `playwright.config.ts`). Los jobs `verify` y `e2e` los
    suben como artefactos.
-2. **Reporte.** El job `report` (`.github/workflows/ci.yml`, solo en push a `dev`) los junta y corre
+2. **Reporte.** El job `report` (`.github/workflows/ci.yml`, solo en push a `main`) los junta y corre
    `npx allure generate allure-results` con `allurerc.mjs` (nombre, logo, español).
 3. **Portada.** `node scripts/test-report/cover.mjs` (probado en `cover.test.ts`):
    - escribe `test-report/index.html` con la identidad de YBank: los colores salen de
@@ -53,5 +58,6 @@ pasos del reporte: no lo hagas.
 ## Configuración única (dueño del repo)
 
 - **Settings → Pages → Source: "GitHub Actions".**
-- **Settings → Environments → `github-pages` → Deployment branches:** agregar `dev` (por defecto
-  solo se permite la rama principal).
+- **Settings → Environments → `github-pages` → Deployment branches:** debe incluir `main` (la rama
+  principal; está desde el inicio). `dev` quedó en la lista de cuando se publicaba desde `dev`: ya no
+  hace falta y se puede quitar.
