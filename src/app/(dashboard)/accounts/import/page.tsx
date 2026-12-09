@@ -6,7 +6,7 @@ export default function AccountImportPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex flex-col gap-4 max-w-4xl">
+        <div className="flex flex-col gap-4 max-w-5xl">
           <Skeleton variant="line" className="w-44" />
           <Skeleton variant="tile" className="h-24 w-full" />
         </div>
