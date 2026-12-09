@@ -119,6 +119,7 @@ export default function StatementImportView() {
   const [sheetName, setSheetName] = useState<string>('')
   const [columnMap, setColumnMap] = useState<SpreadsheetColumnMap | null>(null)
   const [autoMapped, setAutoMapped] = useState(false)
+  const [mappingOpenedFromReview, setMappingOpenedFromReview] = useState(false)
   // A bank PDF gives its statements already read, one per currency: no columns to map.
   const [pdf, setPdf] = useState<{ fileName: string; statements: NormalizedStatement[] } | null>(null)
 
@@ -263,6 +264,7 @@ export default function StatementImportView() {
     setPasswordError(null)
     setCompareError(null)
     setApplyError(null)
+    setMappingOpenedFromReview(false)
 
     try {
       if (detectFileFormat(file.name) === 'pdf') {
@@ -349,6 +351,7 @@ export default function StatementImportView() {
 
   const handleSwitchAccount = async (nextAccountId: string) => {
     setSelectedAccountId(nextAccountId)
+    setMappingOpenedFromReview(false)
     setCompareError(null)
     setApplyError(null)
     const nextAcc = accounts.find((a) => a.id === nextAccountId)
@@ -408,6 +411,7 @@ export default function StatementImportView() {
     setPendingPdfFile(null)
     setPasswordError(null)
     setColumnMap(null)
+    setMappingOpenedFromReview(false)
     setPreview(null)
     setLineDecisions({})
     setLastStatement(null)
@@ -502,6 +506,10 @@ export default function StatementImportView() {
           buildResult={buildResult}
           isComparing={previewMutation.isPending}
           compareError={compareError}
+          openedFromReview={mappingOpenedFromReview}
+          accountColor={
+            activeAccount.color || activeAccount.institution?.brand_color_primary || null
+          }
           onBack={handleResetFlow}
           onCompare={() => void handleCompare()}
         />
@@ -557,6 +565,7 @@ export default function StatementImportView() {
           }
           onAdjustColumns={() => {
             setCompareError(null)
+            setMappingOpenedFromReview(true)
             setStep('mapping')
           }}
           onChangeFile={handleResetFlow}
