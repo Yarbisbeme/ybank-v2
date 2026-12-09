@@ -152,15 +152,16 @@ test.describe.serial('Estados de cuenta Fase A (navegador Excel/CSV y revisión)
       buffer: buildBankCsv(),
     })
 
-    await expect(page.getByRole('heading', { name: '2. Confirma las columnas' })).toBeVisible()
+    await expect(page.getByTestId('statement-mapping')).toBeVisible()
+    await expect(page.getByTestId('mapping-column-rail')).toBeVisible()
     await expect(page.getByText('1 fila no se pudo leer y se omitirá')).toBeVisible()
-    await page.getByRole('button', { name: 'Ver filas omitidas' }).click()
+    await page.getByTestId('mapping-skipped-toggle').click()
     await expect(page.getByText(/TOTAL DEL PERIODO/)).toBeVisible()
-    await expect(page.locator('table tbody tr')).toHaveCount(5)
+    await expect(page.getByTestId('statement-mapping-row')).toHaveCount(5)
     await snap(page, '125-statements-mapping-desktop-light', errors)
 
     // S3: Compare -> never says "Cuadra", zero [data-changed] on load, matched_tax has 0 checkboxes
-    await page.getByRole('button', { name: 'Comparar con YBank' }).click()
+    await page.getByTestId('mapping-compare-btn').click()
     await expect(page.getByRole('heading', { name: 'Faltan 2 movimientos' })).toBeVisible()
     await expect(
       page.getByText('Esta hoja no incluye saldo final; solo comparamos movimientos.'),
