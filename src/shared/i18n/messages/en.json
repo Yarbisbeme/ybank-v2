@@ -340,33 +340,108 @@
       "design": "Design card"
     },
     "emails": {
-      "title": "Your YBank email",
-      "body": "Forward your bank's emails here and your transactions record themselves.",
+      "title": "Your YBank inbox",
+      "subtitle": "Private forwarding address for your banks",
+      "body": "Forward your bank alerts here from Gmail, Outlook or any email provider and your transactions record themselves.",
+      "addressAria": "Copy address {email}",
       "loading": "Loading your address",
       "loadError": "We couldn't load your address.",
       "retry": "Try again",
       "copied": "Copied",
       "copy": "Copy",
+      "waitingHeading": "Waiting for first email",
       "waiting": "We haven't received any emails yet.",
       "gmailCheck": "Gmail's email has no link we can offer you. Check the confirmation in your Gmail.",
+      "receivingBadge": "Receiving emails",
+      "connectedHeading": "Inbox connected",
       "receiving": "Receiving emails. The last one arrived {when}.",
       "confirmInGmail": "Confirm in Gmail",
-      "stepsTitle": "How to set it up in Gmail",
-      "steps": {
-        "forward": "In Gmail, open Settings → Forwarding and POP/IMAP → Add a forwarding address, and paste your address:",
-        "confirm": "Gmail sends you an email to confirm the forwarding. When it arrives, confirm it with its link.",
-        "filter": "Create a filter: paste this text in “From” and choose “Forward it to” your YBank address.",
-        "onlyNew": "Don't tick “Also apply filter to matching conversations”: only new emails."
-      },
       "statusError": "We couldn't check whether your emails arrive.",
-      "confirmationArrived": "Gmail's confirmation arrived: it still needs confirming.",
+      "confirmationArrived": "Gmail's confirmation arrived",
+      "confirmationBody": "Open the link to finish enabling forwarding in your account.",
+      "receivingCollapsedNote": "Your inbox is already receiving emails. You can check or adjust the steps whenever you add another bank.",
+      "receivingExpandedNote": "Showing setup steps.",
+      "showSteps": "View setup steps",
+      "hideSteps": "Hide steps",
+      "workspaceTitle": "How to connect your email",
+      "providerSelectorLabel": "Email provider",
+      "providers": {
+        "gmail": "Gmail",
+        "outlook": "Outlook",
+        "other": "Other email"
+      },
+      "providerSubtitles": {
+        "gmail": "Build the filter with your banks and connect it once.",
+        "outlook": "In Outlook, rules activate as soon as you save—no confirmation needed.",
+        "other": "Use a forwarding rule or forward a single bank alert by hand to test."
+      },
+      "banksFilterTitle": "Banks in your filter",
+      "presetAll": "All ({count})",
+      "presetYours": "My banks only ({count})",
+      "gmailFilterLabel": "Text for the “From” field in Gmail",
+      "gmailFilterEmpty": "Pick at least one bank to build the filter.",
       "copyFilter": "Copy filter",
       "filterCopied": "Copied",
       "copyFailed": "Couldn't copy. Select the text and copy it by hand.",
-      "banksRead": "YBank reads emails from <list></list>.",
+      "domainsTitle": "Domains to paste into your rule",
+      "domainsTapHint": "Tap one to copy",
+      "domainsCopiedCount": "{copied} of {total} copied",
+      "domainsReset": "Reset",
+      "domainCopied": "Copied",
+      "otherBanksShow": "Other banks YBank reads ({count})",
+      "otherBanksHide": "Hide other banks",
       "notRead": "Emails from <list></list> are not read yet.",
-      "phone": "On a phone, the Gmail app doesn't allow automatic forwarding: set it up in Gmail from a computer. Meanwhile, you can forward one email by hand to your address.",
-      "stepDone": "Done"
+      "stepsHeadings": {
+        "gmail": "Steps in Gmail",
+        "outlook": "Steps in Outlook",
+        "other": "Steps in your email"
+      },
+      "manualTestTip": "Want to test in 10 seconds? Forward one bank email by hand to your address above.",
+      "phoneByProvider": {
+        "gmail": "On a phone, the Gmail app doesn't allow automatic forwarding: set it up in Gmail from a computer.",
+        "outlook": "On a phone, the Outlook app doesn't show forwarding rules: create them in Outlook on the web from a computer.",
+        "other": "If your phone's mail app lacks automatic forwarding rules, set it up from a computer."
+      },
+      "stepDone": "Done",
+      "stepDetails": {
+        "forward": {
+          "title": "Add your address in Gmail",
+          "desc": "Open Settings → Forwarding and POP/IMAP → Add a forwarding address and paste your address above."
+        },
+        "confirm": {
+          "title": "Confirm the link Gmail sends",
+          "desc": "Gmail sends a verification email to YBank; once it arrives it will appear above to confirm.",
+          "descArrived": "Confirmation arrived above. Open it using the “Confirm in Gmail” button."
+        },
+        "filter": {
+          "title": "Create the filter with your banks",
+          "desc": "Create a Gmail filter, paste the filter text into “From” and choose “Forward it to” your YBank address."
+        },
+        "onlyNew": {
+          "title": "New emails only",
+          "desc": "Don't tick “Also apply filter to matching conversations” when saving the filter."
+        },
+        "openRules": {
+          "title": "Open Rules in Outlook on the web",
+          "desc": "Go to Settings → Mail → Rules → Add new rule (for example, name it YBank)."
+        },
+        "conditionAction": {
+          "title": "Add the domains and action",
+          "desc": "Under condition choose “Sender address includes” and paste your bank domains one by one by tapping their tiles (press Enter after each). Under action choose “Forward to” your address above."
+        },
+        "saveNew": {
+          "title": "Save without old emails",
+          "desc": "Outlook enables the rule without a confirmation email. Save without ticking “Run rule now” so only new emails arrive."
+        },
+        "otherRule": {
+          "title": "Create a forwarding rule",
+          "desc": "In your mail provider (iCloud, Yahoo, Proton, or work mail), create a rule forwarding new bank alerts to your address above."
+        },
+        "otherDomains": {
+          "title": "Filter by sender if asked",
+          "desc": "Tap your bank domains in the tiles to copy them one by one accurately."
+        }
+      }
     },
     "appearance": {
       "selectorLabel": "App theme",
