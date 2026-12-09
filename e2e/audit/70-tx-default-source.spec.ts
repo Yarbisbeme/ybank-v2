@@ -15,6 +15,12 @@ test.use({ viewport: { width: 1440, height: 1000 } })
 const primaryId = () =>
   sql(`select p.primary_account_id from profiles p join auth.users u on u.id = p.id where u.email = '${auditUser().email}'`)
 
+const me = () => `(select id from auth.users where email = '${auditUser().email}')`
+
+/** Sets the main account, or clears it with ''; restores what was read before, null included. */
+const setPrimary = (id: string) =>
+  sql(`update profiles set primary_account_id = ${id ? `'${id}'` : 'null'} where id = ${me()}`)
+
 const stack = (page: Page) => page.getByTestId('card-stack').first()
 
 /** Brings another card to the front and returns its account id. */
@@ -41,8 +47,15 @@ async function sourceOfNewMovement(page: Page) {
 
 test('el movimiento sale de la tarjeta que estoy mirando', async ({ page }) => {
   const errors = watch(page)
-  const primary = primaryId()
-  expect(Number(sql(`select count(*) from accounts a join auth.users u on u.id = a.user_id where u.email = '${auditUser().email}' and a.linked_card_id is null`))).toBeGreaterThan(1)
+  // A known main account: the audit user may have none, depending on the specs run before.
+  const original = primaryId()
+  const cards = sql(`select id from accounts where user_id = ${me()} and linked_card_id is null order by created_at, id`)
+    .split('\n')
+    .filter(Boolean)
+  expect(cards.length).toBeGreaterThan(1)
+  const primary = cards[0]
+  setPrimary(primary)
+  try {
   await signIn(page)
 
   await test.step('Inicio: la tarjeta al frente', async () => {
@@ -87,19 +100,21 @@ test('el movimiento sale de la tarjeta que estoy mirando', async ({ page }) => {
     await expect(await sourceOfNewMovement(page)).toHaveAttribute('data-value', primary)
     await page.keyboard.press('Escape')
   })
+  } finally {
+    setPrimary(original)
+  }
 
   expect(errors).toEqual([])
 })
 
 test('sin tarjeta en foco ni cuenta principal: «Cuenta» vacía', async ({ page }) => {
-  const { email } = auditUser()
-  const primary = primaryId()
-  sql(`update profiles set primary_account_id = null where id = (select id from auth.users where email = '${email}')`)
+  const original = primaryId()
+  setPrimary('')
   try {
     await signIn(page)
     await page.goto('/transactions')
     await expect(await sourceOfNewMovement(page)).toHaveAttribute('data-value', '')
   } finally {
-    sql(`update profiles set primary_account_id = '${primary}' where id = (select id from auth.users where email = '${email}')`)
+    setPrimary(original)
   }
 })
