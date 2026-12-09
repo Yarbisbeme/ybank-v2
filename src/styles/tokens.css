@@ -389,6 +389,17 @@
   }
 }
 
+/* Unticking a step by hand: the ink leaves the circle, shorter than it came in. */
+@keyframes y2-step-lift {
+  from {
+    background: var(--ink);
+    transform: scale(0.9);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
 @keyframes y2-count-flash {
   from {
     background: var(--lime);
