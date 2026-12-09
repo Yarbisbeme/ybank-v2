@@ -919,6 +919,7 @@
       "inbound_email_raw_gone": "Este correo ya no se puede volver a leer: anótalo a mano.",
       "requeue_not_allowed": "Los correos registrados o descartados no se reprocesan",
       "invalid_resolution": "Resolución no válida",
+      "getting_started_step_unknown": "Paso no válido",
       "email_already_resolved": "Este correo ya fue resuelto o no existe",
       "type_and_account_required": "Falta el tipo o la cuenta del movimiento",
       "amount_must_be_positive": "El monto debe ser mayor que 0",

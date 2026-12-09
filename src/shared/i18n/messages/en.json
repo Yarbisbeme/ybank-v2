@@ -919,6 +919,7 @@
       "inbound_email_raw_gone": "This email can no longer be read again: add it by hand.",
       "requeue_not_allowed": "Recorded or dismissed emails aren't processed again",
       "invalid_resolution": "Invalid resolution",
+      "getting_started_step_unknown": "Unknown step",
       "email_already_resolved": "This email was already resolved or doesn't exist",
       "type_and_account_required": "The transaction's type or account is missing",
       "amount_must_be_positive": "The amount must be greater than 0",
