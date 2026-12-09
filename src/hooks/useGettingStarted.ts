@@ -14,6 +14,7 @@ import {
   type GettingStartedProgress,
   type GettingStartedStep,
 } from '@/lib/getting-started';
+import { gettingStartedKeys } from '@/lib/getting-started-keys';
 
 interface StoredState {
   hidden: boolean;
@@ -72,7 +73,7 @@ export function useGettingStarted() {
   const userId = (profile as { id?: string } | undefined)?.id;
 
   const queryClient = useQueryClient();
-  const queryKey = ['getting-started-progress', userId] as const;
+  const queryKey = gettingStartedKeys.progress(userId);
   const progress = useQuery({
     queryKey,
     enabled: Boolean(userId),
