@@ -188,6 +188,8 @@ export interface StatementApplyDecisions {
   createAccount?: { name?: string; type?: 'savings' | 'checking' | 'credit_card'; creditLimit?: string | number }
   /** With createAccount: what the bank shows today (a card: its debt); becomes today's balance adjustment. */
   currentBalance?: string | number
+  /** The statement came by email (phase F): its inbox notice is resolved with the import. */
+  inboundEmailId?: string
   recordCardStatement?: boolean
 }
 

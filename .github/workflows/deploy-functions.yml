@@ -48,10 +48,11 @@ jobs:
 
       - run: npm ci
 
-      # Both are called by the email Worker and the cron with their own signature / bearer, not with
-      # a Supabase user JWT (they run with verify_jwt off today; keep it that way).
+      # process-emails and receive-email are called by the email Worker and the cron with their own
+      # signature / bearer, not a user JWT; statement-attachment checks the user's token itself (and
+      # answers the browser's CORS preflight, which carries none). All run with verify_jwt off.
       - name: Deploy to ${{ env.TARGET }}
-        run: npx supabase functions deploy process-emails receive-email --remote="$PROJECT_REF" --no-verify-jwt --yes
+        run: npx supabase functions deploy process-emails receive-email statement-attachment --remote="$PROJECT_REF" --no-verify-jwt --yes
 
       - name: Deployed versions
         run: npx supabase functions list --project-ref "$PROJECT_REF"

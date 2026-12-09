@@ -1,4 +1,4 @@
-import { column, date, defineBank, event, grab, ignored, last4, money, sentInRd, subject, type Ctx } from './kit.ts'
+import { column, date, defineBank, event, grab, ignored, last4, money, sentInRd, statementReceived, subject, type Ctx } from './kit.ts'
 import { domainsOf } from './catalog.ts'
 
 // Banco Popular Dominicano. Fixtures: __fixtures__/popular. The details are a column table: a
@@ -18,6 +18,12 @@ function declined(c: Ctx) {
 }
 
 export const popular = defineBank('popular', domainsOf('popular'), [
+  {
+    // Account statement with the PDF attached ("Cuenta: XXXX-123 | Fecha: …"); no reader for it yet.
+    id: 'account-statement',
+    matches: (c) => subject(c, /^\s*cuenta:\s*[x*\d-]+\s*\|\s*fecha:/i) || /anexo\s+le\s+enviamos\s+el\s+estado\s+de\s+su\s+cuenta/i.test(c.text),
+    extract: (c) => statementReceived(c),
+  },
   {
     // Cash taken at an ATM with a code generated in the app: no card, so no account digits.
     id: 'cash-code-withdrawal',
