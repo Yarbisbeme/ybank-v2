@@ -5,7 +5,7 @@ import { withStatementDigits } from './statement-digits'
 
 // Phase F (owner 2026-12-10, maqueta estados-fase-f): «Revisar estado» en el Buzón.
 //
-//   Escenario: el estado por correo va en su grupo, con «Revisar estado»; Popular (sin lector) solo se descarta
+//   Escenario: el estado por correo va en su grupo, con «Revisar estado»; un banco sin lector (Banreservas) solo se descarta
 //   Escenario: «Revisar estado» abre Importar con ese correo: el PDF decide la cuenta, se revisa, se importa,
 //              y el aviso sale del Buzón en la misma transacción
 //   Escenario: si ya estaba todo en YBank, «Listo, quitar del Buzón» resuelve el aviso sin mover saldos
@@ -81,10 +81,10 @@ async function openInbox(page: Page) {
 test.describe.serial('Estados de cuenta por correo (fase F)', () => {
   test.beforeAll(() => setup())
 
-  test('van en su grupo con «Revisar estado»; Popular solo se descarta', async ({ page }) => {
+  test('van en su grupo con «Revisar estado»; un banco sin lector solo se descarta', async ({ page }) => {
     const errors = watch(page)
     const bhd = seedStatement('group-bhd', 'bhd')
-    const popular = seedStatement('group-popular', 'popular')
+    const noReader = seedStatement('group-noreader', 'banreservas')
     await installReader(page)
     await signIn(page)
     await openInbox(page)
@@ -94,14 +94,14 @@ test.describe.serial('Estados de cuenta por correo (fase F)', () => {
     await expect(row(page, bhd)).toContainText('Banco BHD')
     await expect(row(page, bhd)).toContainText('Llegó el 10 dic')
     await expect(row(page, bhd).getByTestId('inbox-review-statement')).toBeVisible()
-    await expect(row(page, popular)).toHaveAttribute('data-readable', 'false')
-    await expect(row(page, popular)).toContainText('Todavía no sabemos leer estados de este banco.')
-    await expect(row(page, popular).getByTestId('inbox-review-statement')).toHaveCount(0)
+    await expect(row(page, noReader)).toHaveAttribute('data-readable', 'false')
+    await expect(row(page, noReader)).toContainText('Todavía no sabemos leer estados de este banco.')
+    await expect(row(page, noReader).getByTestId('inbox-review-statement')).toHaveCount(0)
     await snap(page, '200-f-inbox', errors)
 
-    await row(page, popular).getByTestId('inbox-dismiss-statement').click()
+    await row(page, noReader).getByTestId('inbox-dismiss-statement').click()
     await expect(page.getByText('Estado quitado del Buzón. Tus saldos no cambiaron.')).toBeVisible()
-    await expect.poll(() => statusOf(popular), { timeout: 10_000 }).toBe('dismissed')
+    await expect.poll(() => statusOf(noReader), { timeout: 10_000 }).toBe('dismissed')
     sql(`delete from inbound_emails where id = '${bhd}'`)
     expect(errors).toEqual([])
   })
