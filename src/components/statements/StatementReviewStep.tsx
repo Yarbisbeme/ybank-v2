@@ -44,7 +44,13 @@ export interface StatementReviewStepProps {
   onChangeCategory: (index: number, categoryId: string | null) => void
   onChangeDescription: (index: number, description: string) => void
   onAdjustColumns: () => void
-  onChangeFile: () => void
+  /** Absent for a statement by email: the person did not choose the file (phase F). */
+  onChangeFile?: () => void
+  /**
+   * A statement by email with nothing to add: «Listo» records the cut with no lines, and its
+   * notice leaves the Buzón (phase F), in place of choosing another file.
+   */
+  doneAction?: { label: string; onClick: () => void; loading: boolean }
   onApply: () => void
   isApplying: boolean
   applyError: string | null
@@ -92,6 +98,7 @@ export function StatementReviewStep({
   onChangeDescription,
   onAdjustColumns,
   onChangeFile,
+  doneAction,
   onApply,
   isApplying,
   applyError,
@@ -325,7 +332,7 @@ export function StatementReviewStep({
         <span data-testid="review-file-name" className="label">
           {fileName}
         </span>
-        {actionableTotal > 0 ? (
+        {actionableTotal > 0 && onChangeFile ? (
           <button
             type="button"
             onClick={onChangeFile}
@@ -1273,14 +1280,25 @@ export function StatementReviewStep({
               </span>
             </div>
 
-            <Button
-              variant="secondary"
-              data-testid="statement-change-file-btn"
-              onClick={onChangeFile}
-              className="w-full sm:w-auto shrink-0"
-            >
-              {t('chooseAnotherFile')}
-            </Button>
+            {doneAction ? (
+              <Button
+                data-testid="statement-mail-done"
+                loading={doneAction.loading}
+                onClick={doneAction.onClick}
+                className="w-full sm:w-auto shrink-0"
+              >
+                {doneAction.label}
+              </Button>
+            ) : onChangeFile ? (
+              <Button
+                variant="secondary"
+                data-testid="statement-change-file-btn"
+                onClick={onChangeFile}
+                className="w-full sm:w-auto shrink-0"
+              >
+                {t('chooseAnotherFile')}
+              </Button>
+            ) : null}
           </>
         )}
       </div>

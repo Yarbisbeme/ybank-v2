@@ -49,7 +49,7 @@ export function usePendingReviews() {
     queryFn: async (): Promise<ReviewRow[]> => {
       const { data, error } = await getSupabaseBrowserClient()
         .from('inbound_emails')
-        .select('id, status, reason, reason_code, reason_params, subject, received_at, event')
+        .select('id, status, reason, reason_code, reason_params, subject, received_at, event, bank_id')
         .in('status', [...PENDING_REVIEW_STATUSES])
         .order('received_at', { ascending: false });
       if (error) throw new Error(dbErrorText(error));

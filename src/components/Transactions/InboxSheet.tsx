@@ -2,14 +2,18 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
+import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { AchievementBadge, Button, Money, YMark, toast, type CurrencyCode } from '@/components/atoms';
 import { Sheet } from '@/components/organisms';
-import { useAccounts } from '@/hooks/useCatalogs';
+import { useAccounts, useInstitutions } from '@/hooks/useCatalogs';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useDigitAliases, useDismissInboundEmail, usePendingReviews, useRetryInboundEmail } from '@/hooks/useIngestion';
 import { useReactivateAccount } from '@/hooks/useArchivedAccounts';
+import { StatementCardMark } from '@/components/statements/StatementCardMark';
+import { canReadStatementFrom } from '@/features/statements/core/mail-statement';
+import { rdDateOf } from '@/lib/rd-date';
 import { missingAccountOffer, type MissingAccountOffer } from '@/lib/missing-account-offer';
 import { ingestionKeys } from '@/lib/ingestion-keys';
 import {
@@ -321,19 +325,23 @@ interface PlainNoteRowProps {
   onDismiss: () => void;
 }
 
-function PlainNoteRow({
-  row,
-  item,
-  allowManual,
+/**
+ * A hairline row of the Buzón that swipes: left removes it, right (when allowed) opens the movement
+ * form. Shared by the bank notes and the statements by email.
+ */
+function useSwipeRow({
+  wrapRef,
+  allowRight,
   reduceMotion,
-  onManual,
-  onDismiss,
-}: PlainNoteRowProps) {
-  const t = useTranslations('inbox');
-  const view = useViewEmail();
-  const reasonText = useReasonText();
-  const formatShortDate = useShortDate();
-  const wrapRef = useRef<HTMLDivElement>(null);
+  onLeft,
+  onRight,
+}: {
+  wrapRef: React.RefObject<HTMLDivElement | null>;
+  allowRight: boolean;
+  reduceMotion: boolean;
+  onLeft: () => void;
+  onRight?: () => void;
+}) {
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [drag, setDrag] = useState<DragState>(IDLE_DRAG);
 
@@ -343,7 +351,7 @@ function PlainNoteRow({
     };
   }, []);
 
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
     const target = e.target as HTMLElement;
     if (target.closest('button, a')) return;
@@ -362,7 +370,7 @@ function PlainNoteRow({
     });
   };
 
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (drag.pointerId !== e.pointerId) return;
     const mx = e.clientX - drag.startX;
     const my = e.clientY - drag.startY;
@@ -372,32 +380,65 @@ function PlainNoteRow({
       setDrag(IDLE_DRAG);
       return;
     }
-    const clampedDx = mx > 0 && !allowManual ? mx * 0.16 : mx;
+    const clampedDx = mx > 0 && !allowRight ? mx * 0.16 : mx;
     setDrag((prev) => ({ ...prev, axis: 'horizontal', dx: clampedDx }));
   };
 
-  const handlePointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+  const onPointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
     if (drag.pointerId !== e.pointerId) return;
     if (drag.axis !== 'horizontal') {
       setDrag(IDLE_DRAG);
       return;
     }
     const width = wrapRef.current?.offsetWidth ?? 360;
-    const action = resolveSwipeAction(drag.dx, width, { allowRight: allowManual });
+    const action = resolveSwipeAction(drag.dx, width, { allowRight });
     if (action === 'left') {
       setDrag({ ...IDLE_DRAG, dx: -width, settling: true });
-      timerRef.current = setTimeout(onDismiss, reduceMotion ? 0 : 170);
-    } else if (action === 'right') {
+      timerRef.current = setTimeout(onLeft, reduceMotion ? 0 : 170);
+    } else if (action === 'right' && onRight) {
       setDrag({ ...IDLE_DRAG, settling: true });
-      timerRef.current = setTimeout(onManual, reduceMotion ? 0 : 120);
+      timerRef.current = setTimeout(onRight, reduceMotion ? 0 : 120);
     } else {
       setDrag({ ...IDLE_DRAG, settling: true });
     }
   };
 
-  const ratio = Math.min(1, Math.abs(drag.dx) / 90);
-  const showRightRail = drag.dx < -6;
-  const showLeftRail = drag.dx > 6 && allowManual;
+  return {
+    ratio: Math.min(1, Math.abs(drag.dx) / 90),
+    showRightRail: drag.dx < -6,
+    showLeftRail: drag.dx > 6 && allowRight,
+    surface: {
+      onPointerDown,
+      onPointerMove,
+      onPointerUp: onPointerEnd,
+      onPointerCancel: onPointerEnd,
+      style: { transform: `translateX(${drag.dx}px)` },
+    },
+    settlingClass: drag.settling && !reduceMotion ? 'transition-transform duration-200' : undefined,
+  };
+}
+
+const ROW_SURFACE =
+  'relative flex bg-canvas px-5 py-3.5 touch-pan-y select-none cursor-grab active:cursor-grabbing';
+const TITLE_LINK =
+  'text-left underline decoration-dotted decoration-line-strong underline-offset-2 hover:decoration-solid hover:decoration-current cursor-pointer rounded-chip focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2';
+const QUIET_ACTION =
+  'small font-medium text-ink-2 hover:text-ink hover:bg-surface-sunk rounded-chip px-2 py-1 transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2';
+
+function PlainNoteRow({
+  row,
+  item,
+  allowManual,
+  reduceMotion,
+  onManual,
+  onDismiss,
+}: PlainNoteRowProps) {
+  const t = useTranslations('inbox');
+  const view = useViewEmail();
+  const reasonText = useReasonText();
+  const formatShortDate = useShortDate();
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const swipe = useSwipeRow({ wrapRef, allowRight: allowManual, reduceMotion, onLeft: onDismiss, onRight: onManual });
   const dateLabel = formatShortDate(item.date);
 
   return (
@@ -410,27 +451,17 @@ function PlainNoteRow({
         aria-hidden="true"
         className={cn(
           'pointer-events-none absolute inset-0 flex items-center justify-between px-5 small font-semibold',
-          showRightRail && 'bg-surface-sunk text-ink',
-          showLeftRail && 'bg-action text-action-ink',
+          swipe.showRightRail && 'bg-surface-sunk text-ink',
+          swipe.showLeftRail && 'bg-action text-action-ink',
         )}
       >
-        <span style={{ opacity: showLeftRail ? ratio : 0 }}>{t('note.swipeAnnotate')}</span>
-        <span style={{ opacity: showRightRail ? ratio : 0 }}>
+        <span style={{ opacity: swipe.showLeftRail ? swipe.ratio : 0 }}>{t('note.swipeAnnotate')}</span>
+        <span style={{ opacity: swipe.showRightRail ? swipe.ratio : 0 }}>
           {allowManual ? t('note.swipeRemove') : t('note.swipeDone')}
         </span>
       </div>
 
-      <div
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerEnd}
-        onPointerCancel={handlePointerEnd}
-        style={{ transform: `translateX(${drag.dx}px)` }}
-        className={cn(
-          'relative flex items-baseline justify-between gap-3 bg-canvas px-5 py-3.5 touch-pan-y select-none cursor-grab active:cursor-grabbing',
-          drag.settling && !reduceMotion && 'transition-transform duration-200',
-        )}
-      >
+      <div {...swipe.surface} className={cn(ROW_SURFACE, 'items-baseline justify-between gap-3', swipe.settlingClass)}>
         <div className="min-w-0">
           <p className="small text-ink">
             {/* The notice is the email: its title opens it (no extra "Ver correo" line per row). */}
@@ -441,7 +472,7 @@ function PlainNoteRow({
                 onPointerDown={(event) => event.stopPropagation()}
                 aria-label={t('viewEmailOf', { title: itemTitle(item, t('fallbackTitle')) })}
                 // Same quiet underline as "Ver correo": on touch there is no hover to hint it opens.
-                className="text-left underline decoration-dotted decoration-line-strong underline-offset-2 hover:decoration-solid hover:decoration-current cursor-pointer rounded-chip focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+                className={TITLE_LINK}
               >
                 {itemTitle(item, t('fallbackTitle'))}
               </button>
@@ -470,12 +501,93 @@ function PlainNoteRow({
               {t('note.annotate')}
             </button>
           ) : null}
+          <button type="button" onClick={onDismiss} className={QUIET_ACTION}>
+            {allowManual ? t('note.remove') : t('note.done')}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+interface StatementNoteRowProps {
+  row: ReviewRow;
+  bank: { name: string; color: string | null } | null;
+  reduceMotion: boolean;
+  onReview: () => void;
+  onDismiss: () => void;
+}
+
+/**
+ * A statement that arrived by email (phase F, owner 2026-12-10, maqueta estados-fase-f): an
+ * envelope of its bank, not a note. «Revisar estado» opens it in Importar; nothing is downloaded
+ * until then. On a phone it is removed by swiping (owner: «Descartar» would push the button down);
+ * the button stays for screen readers and on wider screens.
+ */
+function StatementNoteRow({ row, bank, reduceMotion, onReview, onDismiss }: StatementNoteRowProps) {
+  const t = useTranslations('inbox');
+  const view = useViewEmail();
+  const formatShortDate = useShortDate();
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const swipe = useSwipeRow({ wrapRef, allowRight: false, reduceMotion, onLeft: onDismiss });
+  const readable = canReadStatementFrom(row.bank_id);
+  const bankName = bank?.name ?? t('statement.yourBank');
+
+  return (
+    <div
+      ref={wrapRef}
+      data-review-id={row.id}
+      data-testid="inbox-statement"
+      data-readable={readable ? 'true' : 'false'}
+      className="relative overflow-hidden border-t border-line last:border-b"
+    >
+      <div
+        aria-hidden="true"
+        className={cn(
+          'pointer-events-none absolute inset-0 flex items-center justify-end px-5 small font-semibold',
+          swipe.showRightRail && 'bg-surface-sunk text-ink',
+        )}
+      >
+        <span style={{ opacity: swipe.showRightRail ? swipe.ratio : 0 }}>{t('statement.swipeDismiss')}</span>
+      </div>
+
+      <div {...swipe.surface} className={cn(ROW_SURFACE, 'items-center gap-3', swipe.settlingClass)}>
+        <StatementCardMark color={bank?.color} />
+        <div className="min-w-0 flex-1">
+          <p className="small font-medium text-ink truncate">
+            {view ? (
+              <button
+                type="button"
+                onClick={() => view.open(row.id)}
+                onPointerDown={(event) => event.stopPropagation()}
+                aria-label={t('statement.viewEmail', { bank: bankName })}
+                className={TITLE_LINK}
+              >
+                {bankName}
+              </button>
+            ) : (
+              bankName
+            )}
+          </p>
+          <p className="label text-ink-2 mt-0.5">
+            {readable
+              ? t('statement.arrived', { date: formatShortDate(rdDateOf(row.received_at)) })
+              : t('statement.cannotRead')}
+          </p>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          {readable ? (
+            <Button size="sm" data-testid="inbox-review-statement" onClick={onReview}>
+              {t('statement.review')}
+            </Button>
+          ) : null}
           <button
             type="button"
+            data-testid="inbox-dismiss-statement"
             onClick={onDismiss}
-            className="small font-medium text-ink-2 hover:text-ink hover:bg-surface-sunk rounded-chip px-2 py-1 transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+            className={cn(QUIET_ACTION, 'sr-only md:not-sr-only')}
           >
-            {allowManual ? t('note.remove') : t('note.done')}
+            {t('statement.dismiss')}
           </button>
         </div>
       </div>
@@ -504,6 +616,8 @@ export default function InboxSheet() {
   const { data: rows = [] } = usePendingReviews();
   const { data: accounts = [] } = useAccounts();
   const { data: aliases = [] } = useDigitAliases();
+  const { data: institutions = [] } = useInstitutions();
+  const router = useRouter();
   // Dollar card payments made from pesos are filled in at this rate (see prefillFromEvent).
   const appRate = useYBankStore((s) => s.preferredRate?.rate ?? null);
   const dismiss = useDismissInboundEmail();
@@ -558,7 +672,7 @@ export default function InboxSheet() {
     () => rows.filter((row) => !hiddenIds.has(row.id)),
     [rows, hiddenIds],
   );
-  const { drafts, notices } = useMemo(() => partitionReviewRows(visibleRows), [visibleRows]);
+  const { drafts, notices, statements } = useMemo(() => partitionReviewRows(visibleRows), [visibleRows]);
 
   const undoDismiss = useCallback((id: string) => {
     const pendingTimer = timersRef.current.get(id);
@@ -575,7 +689,7 @@ export default function InboxSheet() {
   }, []);
 
   const scheduleDismiss = useCallback(
-    (id: string, kind: 'draft' | 'notice') => {
+    (id: string, kind: 'draft' | 'notice' | 'statement') => {
       if (timersRef.current.has(id)) return;
       if (visibleRows.length <= 1) {
         setJustCleared(true);
@@ -588,7 +702,11 @@ export default function InboxSheet() {
       timersRef.current.set(id, timer);
 
       toast(
-        kind === 'draft' ? t('toasts.draftRemoved') : t('toasts.noticeRemoved'),
+        kind === 'draft'
+          ? t('toasts.draftRemoved')
+          : kind === 'statement'
+            ? t('toasts.statementRemoved')
+            : t('toasts.noticeRemoved'),
         {
           duration: DISMISS_UNDO_MS,
           action: {
@@ -622,6 +740,21 @@ export default function InboxSheet() {
     },
     [accounts, aliases, appRate, handleClose, openModal],
   );
+
+  /** A statement by email opens in Importar (single-layer rule: the Buzón closes first). */
+  const openStatement = useCallback(
+    (row: ReviewRow) => {
+      handleClose();
+      router.push(`/accounts/import?email=${row.id}`);
+    },
+    [handleClose, router],
+  );
+  const bankOf = (bankId: string | null | undefined) => {
+    const found = (institutions as Array<{ bank_code?: string | null; name: string; brand_color_primary?: string | null }>).find(
+      (i) => i.bank_code && i.bank_code === bankId,
+    );
+    return found ? { name: found.name, color: found.brand_color_primary ?? null } : null;
+  };
 
   const openOtherIncomeFromTransfer = useCallback(
     (row: ReviewRow, confirmation: OwnTransferConfirmation) => {
@@ -773,6 +906,22 @@ export default function InboxSheet() {
             />
           ) : null}
 
+          {statements.length > 0 ? (
+            <div className="-mx-5 flex flex-col" data-testid="inbox-statements">
+              <h3 className="label text-ink-2 px-5 mb-2">{t('statement.groupTitle')}</h3>
+              {statements.map((row) => (
+                <StatementNoteRow
+                  key={row.id}
+                  row={row}
+                  bank={bankOf(row.bank_id)}
+                  reduceMotion={reduceMotion}
+                  onReview={() => openStatement(row)}
+                  onDismiss={() => scheduleDismiss(row.id, 'statement')}
+                />
+              ))}
+            </div>
+          ) : null}
+
           {notices.length > 0 ? (
             <div className="-mx-5 flex flex-col">
               <h3 className="label text-ink-2 px-5 mb-2">{t('noticesTitle')}</h3>
@@ -791,7 +940,7 @@ export default function InboxSheet() {
           ) : null}
 
           {/* Transfer-choice cards do not swipe (they move money): no swipe hint when nothing else is shown. */}
-          {!hasExplicitChoiceCard || notices.length > 0 ? (
+          {!hasExplicitChoiceCard || notices.length > 0 || statements.length > 0 ? (
             <p className="mt-auto pt-2 text-center label text-ink-2">
               {t('hint')}
             </p>

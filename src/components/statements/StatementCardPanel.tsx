@@ -30,6 +30,8 @@ export type StatementPanelCard =
   | { kind: 'born'; paper: PaperCard; name: string; balance: number; accountType: string }
   /** An archived account of these digits: asleep (grey) until it is reactivated, then it fills. */
   | { kind: 'archived'; account: Account; awake: boolean }
+  /** A statement by email before its PDF is read (phase F): only its bank; grey when it could not be brought. */
+  | { kind: 'bank'; paper: PaperCard; label: string; dormant?: boolean }
 
 /**
  * The panel's card and the header mark are one object: when the review comes in, React pairs the
@@ -113,6 +115,12 @@ function PanelCard({ card }: { card: StatementPanelCard }) {
       return <BornCard card={card} />
     case 'archived':
       return <ArchivedCard account={card.account} awake={card.awake} />
+    case 'bank':
+      return (
+        <div className={cn(card.dormant && 'y2-card-dormancy')} data-dormant={card.dormant ? 'true' : undefined}>
+          <BankOnlyCard paper={card.paper} label={card.label} />
+        </div>
+      )
     default:
       return <AccountYCard account={card.account} />
   }
@@ -147,6 +155,21 @@ function PaperYCard({ paper, name, balance, accountType }: { paper: PaperCard; n
       bankName={paper.bankName}
       bankLogoUrl={paper.logoUrl}
       last4={paper.last4}
+      color={paper.color}
+      secondaryColor={paper.secondaryColor}
+      shape={mapDbPatternToCardShape(paper.pattern)}
+    />
+  )
+}
+
+function BankOnlyCard({ paper, label }: { paper: PaperCard; label: string }) {
+  return (
+    <YCard
+      name={label}
+      balance={0}
+      bankOnly
+      bankName={paper.bankName}
+      bankLogoUrl={paper.logoUrl}
       color={paper.color}
       secondaryColor={paper.secondaryColor}
       shape={mapDbPatternToCardShape(paper.pattern)}

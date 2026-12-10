@@ -227,6 +227,15 @@ describe('reviewItemKind and partitionReviewRows', () => {
     expect(drafts.map((r) => r.id)).toEqual(['d1', 'd2'])
     expect(notices.map((r) => r.id)).toEqual(['n1', 'n2'])
   })
+
+  it('a statement by email is its own group, never a note nor a draft (phase F)', () => {
+    const statement = { ...makeRow('s1', { reason: 'statement_received', event: null }), reason_code: 'statement_received', bank_id: 'bhd' }
+    expect(reviewItemKind(statement)).toBe('statement')
+    const { drafts, notices, statements } = partitionReviewRows([makeRow('d1'), statement, makeRow('n1', { reason: 'declined' })])
+    expect(statements.map((r) => r.id)).toEqual(['s1'])
+    expect(notices.map((r) => r.id)).toEqual(['n1'])
+    expect(drafts.map((r) => r.id)).toEqual(['d1'])
+  })
 })
 
 describe('swipe axis and action thresholds', () => {

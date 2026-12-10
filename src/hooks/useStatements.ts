@@ -5,6 +5,7 @@ import { getSupabaseBrowserClient } from '@/shared/supabase/browser'
 import type { Json } from '@/shared/supabase/database.types'
 import { useErrorText } from '@/i18n/use-error-text'
 import { accountKeys } from '@/lib/account-keys'
+import { ingestionKeys } from '@/lib/ingestion-keys'
 import { metricsKeys } from '@/lib/metrics-keys'
 import { statementKeys } from '@/lib/statement-keys'
 import { transactionKeys } from '@/lib/transaction-keys'
@@ -93,11 +94,13 @@ export function useStatementApply() {
       }
       return data as unknown as StatementApplyResult
     },
-    onSuccess: () => {
+    onSuccess: (_result, params) => {
       queryClient.invalidateQueries({ queryKey: accountKeys.all })
       queryClient.invalidateQueries({ queryKey: transactionKeys.all })
       queryClient.invalidateQueries({ queryKey: metricsKeys.all })
       queryClient.invalidateQueries({ queryKey: statementKeys.all })
+      // A statement by email leaves the Buzón in the same transaction (phase F).
+      if (params.decisions.inboundEmailId) queryClient.invalidateQueries({ queryKey: ingestionKeys.all })
     },
   })
 }

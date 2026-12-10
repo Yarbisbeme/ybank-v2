@@ -80,6 +80,11 @@ export interface YCardProps {
    * type and digits, and no balance, which would read as the person's money.
    */
   noBalance?: boolean;
+  /**
+   * Only its bank is known (a statement that came by email, before its PDF is read, phase F): no
+   * type and no digits either, which would be invented.
+   */
+  bankOnly?: boolean;
 }
 
 /** Hover tilt range (desktop). */
@@ -130,6 +135,7 @@ export function YCard(props: YCardProps) {
     tiltPoint = null,
     debitCard = null,
     noBalance = false,
+    bankOnly = false,
   } = props;
   const patternId = useId();
   const [hover, setPointer] = useState({ on: false, x: 0.3, y: 0.2 });
@@ -294,7 +300,7 @@ export function YCard(props: YCardProps) {
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            {header.showRightType ? (
+            {header.showRightType && !bankOnly ? (
               <span className={cn('nav', mutedInkClass)}>{typeLabel}</span>
             ) : null}
 
@@ -332,7 +338,7 @@ export function YCard(props: YCardProps) {
           <p className={cn(isSmall ? 'body-strong' : 'title-s', 'truncate', mutedInkClass)}>{name}</p>
           {/* The miniature names the card; its money lives in Cuentas (an unlabelled figure on a
               sleeping card read as real money: art-direction exam, honest data). */}
-          {isSmall || debitCard || noBalance ? null : creditFace ? (
+          {isSmall || debitCard || noBalance || bankOnly ? null : creditFace ? (
             <CreditFaceAmounts face={creditFace} mutedInkClass={mutedInkClass} />
           ) : (
             <Money
@@ -347,7 +353,7 @@ export function YCard(props: YCardProps) {
         <div className={cn('relative z-10 flex items-end justify-between gap-3 pointer-events-none', isSmall && 'hidden')}>
           <span className="flex items-baseline gap-2.5 min-w-0">
             <span className={cn('card-number whitespace-nowrap', mutedInkClass)}>
-              •••• {last4 || (debitCard ? '····' : '0000')}
+              {bankOnly ? null : `•••• ${last4 || (debitCard ? '····' : '0000')}`}
             </span>
             {expiry ? (
               <span className={cn('nav truncate', mutedInkClass)}>

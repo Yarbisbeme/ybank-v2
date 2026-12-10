@@ -1327,7 +1327,8 @@
     "toasts": {
       "draftRemoved": "Receipt removed from the inbox.",
       "noticeRemoved": "Notice removed. Your balances didn't change.",
-      "undo": "Undo"
+      "undo": "Undo",
+      "statementRemoved": "Statement removed from the inbox. Your balances did not change."
     },
     "own": {
       "label": "Transfer",
@@ -1408,6 +1409,16 @@
       "busy": "Recording…",
       "reactivated": "{name} is active again. The movement shows up in your movements in a moment.",
       "recording": "We're recording it: it shows up in your movements in a moment."
+    },
+    "statement": {
+      "groupTitle": "Statements",
+      "arrived": "Arrived on {date}",
+      "cannotRead": "We can't read statements from this bank yet.",
+      "review": "Review statement",
+      "dismiss": "Dismiss",
+      "swipeDismiss": "← Dismiss",
+      "viewEmail": "View the email of the {bank} statement",
+      "yourBank": "Your bank"
     }
   },
   "movementForm": {
@@ -1765,7 +1776,29 @@
       "createOther": "Create another account"
     },
     "newAccountHeader": "New account",
-    "archivedHeader": "Archived"
+    "archivedHeader": "Archived",
+    "mail": {
+      "yourBank": "Your bank",
+      "cardLabel": "Statement",
+      "arrivedOn": "Arrived by email on {date}",
+      "byEmail": "Arrived by email",
+      "fromEmailOn": "From the email of {date}",
+      "fromEmail": "From the bank's email",
+      "fileName": "{bank} statement.pdf",
+      "backToInbox": "Back to the inbox",
+      "noPdfTitle": "That email doesn't have the statement",
+      "noPdfBody": "The bank didn't attach the PDF to this email. Remove the notice; when you have it, upload it from Import.",
+      "dismiss": "Remove from the inbox",
+      "dismissed": "Statement removed from the inbox. Your balances did not change.",
+      "goneTitle": "We don't have that email anymore",
+      "goneBody": "Download the statement PDF from your email and upload it here. The notice leaves the inbox when you import it.",
+      "pickFile": "Choose file",
+      "resolvedTitle": "That statement isn't in the inbox anymore",
+      "resolvedBody": "It was already imported or removed. Your balances did not change.",
+      "offlineTitle": "We couldn't bring the statement",
+      "offlineBody": "Check your connection and try again. The notice stays in the inbox.",
+      "done": "Done, remove from the inbox"
+    }
   },
   "gettingStarted": {
     "title": "First steps",

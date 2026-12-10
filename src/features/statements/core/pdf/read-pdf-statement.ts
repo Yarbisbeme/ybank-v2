@@ -15,6 +15,9 @@ const READERS = [
   { bankId: 'bhd', matches: isBhdSavings, read: readBhdSavings },
 ] as const
 
+/** Banks whose PDF statements YBank can read: a statement by email from another one is only dismissed (phase F). */
+export const PDF_STATEMENT_BANKS: readonly string[] = READERS.map((r) => r.bankId)
+
 export type PdfStatementResult =
   | { ok: true; bankId: string; statements: NormalizedStatement[] }
   /** unknown_bank: no reader for this PDF. unreadable: the reader found its bank but not the data. */
