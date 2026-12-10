@@ -251,7 +251,7 @@ Supabase, para reusarlo en las apps móviles y en el Worker):
 | **B. PDF de tarjetas: LAFISE y QIK** | Lectores con sus pruebas golden y el corte guardado en `card_statements`. | A |
 | **C. PDF con clave: APAP y BHD** (+ Scotiabank en PDF) | Campo "Clave del estado" al subir a mano, apertura en memoria y lectores de cuentas de ahorro. **Hecho en lógica (2026-12-08):** apertura con clave (`password_required` / `wrong_password`) y lectores de APAP, BHD y **Scotiabank** (cuenta corriente o de ahorro, sin clave; se adelantó desde la fase E porque el dueño lo necesitaba). Verificados con las muestras reales en local. El campo en pantalla es de la sesión de frontend. **BHD:** la única muestra no tenía movimientos; sus filas se leen por columnas y se comprueban contra los totales impresos (un formato distinto termina en aviso, nunca en un error silencioso). **APAP** no imprime saldo inicial: no hay contra qué sumar. | A |
 | **D. Crear cuenta desde un estado** | Entrada en "Crear cuenta" y cuenta nueva con historial. | B o C |
-| **E. Formatos de Excel de banco y Scotiabank** | Lectores de exportaciones conocidas. | A + muestras |
+| **E. Formatos de Excel de banco y Scotiabank** | Lectores de exportaciones conocidas. **Popular en PDF (cuenta, con clave): hecho en lógica (2026-12-10)**, verificado con una muestra real en local (cuadra con los balances y con los totales impresos); las pruebas usan datos ficticios con su forma. Sus estados por correo ya se pueden abrir. | A + muestras |
 | **F. Por correo, en la bandeja** | Sin clave: el Worker lee al llegar. Con clave: aviso con formulario y `statement-attachment`. Scotiabank: aviso para subirlo. | B, C |
 
 ## 9. Decisiones del dueño

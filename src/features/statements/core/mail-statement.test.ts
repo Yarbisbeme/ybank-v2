@@ -3,11 +3,11 @@ import { attachmentFileName, canReadStatementFrom, mailStatementFailure } from '
 
 describe('canReadStatementFrom', () => {
   it('reads the banks that have a PDF reader', () => {
-    for (const bank of ['bhd', 'apap', 'lafise', 'qik', 'scotiabank']) expect(canReadStatementFrom(bank)).toBe(true)
+    for (const bank of ['bhd', 'apap', 'lafise', 'qik', 'scotiabank', 'popular']) expect(canReadStatementFrom(bank)).toBe(true)
   })
 
-  it('does not read Popular yet, nor an unknown bank', () => {
-    expect(canReadStatementFrom('popular')).toBe(false)
+  it('does not read an unknown bank', () => {
+    expect(canReadStatementFrom('banreservas')).toBe(false)
     expect(canReadStatementFrom(null)).toBe(false)
     expect(canReadStatementFrom(undefined)).toBe(false)
     expect(canReadStatementFrom('')).toBe(false)

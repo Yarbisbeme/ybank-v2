@@ -5,6 +5,9 @@ import {
   BHD_SAVINGS_EMPTY,
   LAFISE_DUAL,
   LAFISE_PESOS_ONLY,
+  POPULAR_ACCOUNT,
+  POPULAR_NEW_YEAR,
+  POPULAR_WRONG_COLUMN,
   QIK_CARD,
   SCOTIABANK_ACCOUNT,
   SCOTIABANK_NEW_YEAR,
@@ -216,5 +219,37 @@ describe('BHD savings statement', () => {
     expect(result.ok).toBe(true)
     if (!result.ok) return
     expect(result.statements[0]).toMatchObject({ openingBalance: '1000.00', closingBalance: '1000.00', lines: [], warnings: [] })
+  })
+})
+
+describe('Banco Popular account statement', () => {
+  it('reads the account, period, balances and each movement by its Débito / Crédito column', () => {
+    const result = read(POPULAR_ACCOUNT)
+    expect(result.bankId).toBe('popular')
+    const [s] = result.statements
+    expect(s).toMatchObject({
+      bankId: 'popular', product: 'account', last4: '6789', currency: 'DOP',
+      periodStart: '2026-11-08', periodEnd: '2026-12-07', openingBalance: '-150.00', closingBalance: '1100.35',
+      warnings: [], confidence: 0.95,
+    })
+    expect(s.lines.map((l) => `${l.date} ${l.direction} ${l.amount} ${l.description}`)).toEqual([
+      '2026-11-10 credit 5000.00 DEPOSITO DEMO',
+      '2026-11-12 debit 3000.00 COMPRA DEMO',
+      '2026-11-20 credit 1250.00 Transf. via MB desde DEMO',
+      '2026-11-25 debit 1999.75 AUT PAGO DEMO',
+      '2026-11-30 credit 0.10 INTERESES GANADOS',
+    ])
+  })
+
+  it('a statement across the new year dates December movements in the previous year', () => {
+    const [s] = read(POPULAR_NEW_YEAR).statements
+    expect([s.periodStart, s.periodEnd, s.lines[0].date]).toEqual(['2026-12-08', '2027-01-07', '2026-12-10'])
+    expect(s.warnings).toEqual([])
+  })
+
+  it('a debit read in the credit column is flagged against the balances and the printed totals', () => {
+    const [s] = read(POPULAR_WRONG_COLUMN).statements
+    expect(s.warnings).toEqual(expect.arrayContaining(['totals_mismatch', 'summary_mismatch']))
+    expect(s.confidence).toBe(0.6)
   })
 })
