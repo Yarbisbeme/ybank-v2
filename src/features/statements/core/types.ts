@@ -93,6 +93,11 @@ export interface StatementPreviewLine {
   reference: string | null
   status: StatementLineMatchStatus
   matchedTransactionId: string | null
+  /**
+   * Matched lines: other movements just as likely (same amount, date distance and words) that read
+   * differently. Which one it is cannot be told; it changes no balance.
+   */
+  alternatives?: string[]
   clientId: string | null
 }
 

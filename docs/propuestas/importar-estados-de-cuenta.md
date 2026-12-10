@@ -267,3 +267,21 @@ Ya decididas (2026-12-03 y 2026-12-04):
 Pendientes:
 1. **Muestras que faltan:** el estado de Scotiabank descargado de la banca en línea, y archivos
    exportados en Excel/CSV de los bancos que lo permitan.
+
+## Emparejar sin confundir movimientos parecidos (`20261210100000_statement_matching_by_words.sql`)
+
+Aprobado por el dueño el 2026-12-10. El paso 2 de `statement_preview` daba a cada línea, en el orden del estado, el movimiento libre más cercano del mismo monto (±2 días), sin leer descripciones. Reproducido en local: una farmacia de 500 (estado 10 nov, YBank 8 nov) se quedó con el supermercado de 500 (YBank 11 nov) y la línea del supermercado (12 nov) salió "falta": aceptarla duplicaba 500.
+
+Reglas (las condiciones obligatorias no cambian: misma dirección, monto exacto, ±2 días):
+- Todas las líneas a la vez: primero la que tiene **menos candidatos libres**, para que ninguna le quite a otra su única pareja.
+- Entre candidatos gana el que comparte **más palabras** con el texto del estado (la descripción del movimiento y el texto del banco del que vino, `match_key`), sin números, acentos ni palabras genéricas ("compra", "pago", "transf"…: `statement_words`); luego la fecha más cercana.
+- Si otro candidato es igual de bueno y se lee distinto, la línea lo dice: `alternatives` (ids). Cuál es no se puede saber y no cambia ningún saldo.
+
+Escenarios (pruebas: `supabase/tests/statement_matching_by_words.test.sql`):
+- **M1** Farmacia y supermercado de 500 con fechas cruzadas: cada línea con su movimiento, ninguna "falta".
+- **M2** Mismo monto y día: gana el que se lee como el estado (Uber, no la pizzería).
+- **M3** Dos candidatos que nada distingue y se leen distinto: emparejada, con el otro como alternativa.
+- **M4** Dos movimientos idénticos para dos líneas idénticas: los dos emparejados, sin dudas.
+- **M5** Un movimiento y dos líneas de ese monto: se lo queda la que se lee como él; la otra falta.
+- **M6** Un centavo de diferencia o 4 días: nunca se emparejan, digan lo que digan.
+- **M7** Las palabras genéricas del banco no hacen parecidos dos textos.
