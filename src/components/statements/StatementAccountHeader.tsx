@@ -16,11 +16,10 @@ import {
   hexToWash,
   resolveCardHex,
 } from '@/components/organisms'
-import { SharedCard } from '@/components/organisms/SharedCard'
 import { buildAccountSwitchOptions } from '@/features/statements/core/prepare-view'
 import type { PaperCard } from '@/features/statements/core/pdf-account-view'
 import { StatementCardMark } from './StatementCardMark'
-import { STATEMENT_CARD_SHARE } from './StatementCardPanel'
+import { StatementCardFlight } from './StatementCardPanel'
 
 export interface StatementAccountHeaderActions {
   /** «Es de una cuenta que ya tengo» opens this same picker (one layer, no other sheet). */
@@ -218,9 +217,9 @@ export function StatementAccountHeader({
           {paper ? (
             <StatementCardMark color={paper.color} unborn />
           ) : (
-            <SharedCard accountId={markShared ? STATEMENT_CARD_SHARE : null}>
+            <StatementCardFlight on={markShared}>
               <StatementCardMark color={activeColor} {...getAccountCardStyle(activeAccount)} />
-            </SharedCard>
+            </StatementCardFlight>
           )}
 
           <div className="flex flex-col gap-0.5 min-w-0">

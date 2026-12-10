@@ -900,6 +900,37 @@
 }
 
 /*
+ * A statement's card settling into the import header (phase D): the big card shrinks to the
+ * header mark, which is the same card without its words, so its image fades into the mark's
+ * instead of flying a flat swatch.
+ */
+::view-transition-group(.y2-card-settle) {
+  animation-duration: 320ms;
+  animation-timing-function: var(--ease-standard);
+  z-index: 1;
+}
+
+::view-transition-old(.y2-card-settle) {
+  animation: y2-settle-out 320ms var(--ease-standard) both;
+}
+
+::view-transition-new(.y2-card-settle) {
+  animation: y2-settle-in 320ms var(--ease-standard) both;
+}
+
+@keyframes y2-settle-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes y2-settle-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/*
  * Movement lists (TransactionTable + planListMotion). Rows only move when the
  * list's content changes because of something the user did.
  */

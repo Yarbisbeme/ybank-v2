@@ -1,10 +1,10 @@
 'use client'
 
+/// <reference types="react/canary" />
 import Image from 'next/image'
 import { useTranslations } from 'next-intl'
-import type { ReactNode } from 'react'
+import { ViewTransition, type ReactNode } from 'react'
 import { BusyLiquid } from '@/components/atoms'
-import { SharedCard } from '@/components/organisms/SharedCard'
 import {
   YCard,
   accountTypeKey,
@@ -26,8 +26,19 @@ export type StatementPanelCard =
   /** Not in YBank: its bank's dashed outline and wash, no fill (phase D creates it). */
   | { kind: 'unborn'; paper: PaperCard }
 
-/** Name of the card that settles into the header when the review comes in (one object). */
-export const STATEMENT_CARD_SHARE = 'statement-import'
+/**
+ * The panel's card and the header mark are one object: when the review comes in, React pairs the
+ * leaving card with the entering mark (same name) and the card settles into the header. Mounted
+ * only while it should take part (see SharedCard for why).
+ */
+export function StatementCardFlight({ on, children }: { on: boolean; children: ReactNode }) {
+  if (!on) return <>{children}</>
+  return (
+    <ViewTransition key="y2-statement-card" name="y2-statement-card" share="y2-card-settle" default="none">
+      {children}
+    </ViewTransition>
+  )
+}
 
 export interface StatementCardPanelProps {
   card: StatementPanelCard
@@ -61,7 +72,7 @@ export function StatementCardPanel({ card, state, busy, delayed = false, shared 
         data-busy={busy ? 'true' : undefined}
         className={cn('relative w-full sm:w-85 text-left', delayed && 'y2-delayed-in')}
       >
-        <SharedCard accountId={shared ? STATEMENT_CARD_SHARE : null}>
+        <StatementCardFlight on={shared}>
           <div className="relative">
             {card.kind === 'unborn' ? <UnbornCard paper={card.paper} /> : card.kind === 'paper' ? <PaperYCard paper={card.paper} /> : <AccountYCard account={card.account} />}
             {busy ? (
@@ -70,7 +81,7 @@ export function StatementCardPanel({ card, state, busy, delayed = false, shared 
               </span>
             ) : null}
           </div>
-        </SharedCard>
+        </StatementCardFlight>
       </div>
       <div className="flex flex-col items-center gap-1.5 max-w-130 min-w-0">
         <p className="small text-ink-2 truncate max-w-full">{fileName}</p>
