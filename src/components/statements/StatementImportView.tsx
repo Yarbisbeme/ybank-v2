@@ -53,13 +53,29 @@ import type {
   NormalizedStatement,
   SpreadsheetColumnMap,
   StatementApplyResult,
+  StatementArchivedMatch,
   StatementCurrency,
+  StatementNewAccountProposal,
   StatementPreview,
 } from '@/features/statements/core/types'
+import {
+  buildCreateAccountDecisions,
+  createByHandPrefill,
+  newAccountOutcome,
+  type NewAccountInput,
+  type NewAccountType,
+} from '@/features/statements/core/new-account-view'
+import { useArchivedAccounts, useReactivateAccount } from '@/hooks/useArchivedAccounts'
+import { useModalStore } from '@/store/useModalStore'
 import { Button, Skeleton } from '@/components/atoms'
 import { EmptyState } from '@/components/molecules'
-import { StatementAccountHeader, type StatementAccountHeaderActions } from './StatementAccountHeader'
-import { StatementCardPanel } from './StatementCardPanel'
+import {
+  StatementAccountHeader,
+  type StatementAccountHeaderActions,
+  type StatementHeaderSubject,
+} from './StatementAccountHeader'
+import { StatementCardPanel, type StatementPanelCard } from './StatementCardPanel'
+import { StatementNewAccountForm } from './StatementNewAccountForm'
 import { StatementFileStep } from './StatementFileStep'
 import { StatementMappingStep } from './StatementMappingStep'
 import { StatementReviewStep } from './StatementReviewStep'
@@ -73,7 +89,20 @@ type ImportStep = 'file' | 'mapping' | 'review' | 'confirm'
  */
 type Door =
   | { phase: 'reading' | 'comparing'; fileName: string; paper: PaperCard | null }
-  | { phase: 'unborn'; fileName: string; paper: PaperCard }
+  | {
+      phase: 'unborn'
+      fileName: string
+      paper: PaperCard
+      /** Phase D, component 2: what Postgres proposes and the archived account with these digits. */
+      proposal?: StatementNewAccountProposal | null
+      archived?: StatementArchivedMatch | null
+      statement?: NormalizedStatement
+      linesCount?: number
+      /** Created by the DB just now: the card fills with its colour before the confirmation. */
+      born?: { name: string; balance: number; accountType: string }
+      /** The archived account was reactivated: its card fills before the review. */
+      awake?: boolean
+    }
   | { phase: 'failed'; fileName: string; paper: PaperCard | null }
 
 function resolveReadErrorMessage(
@@ -154,6 +183,16 @@ export default function StatementImportView() {
   const [applyResult, setApplyResult] = useState<StatementApplyResult | null>(null)
 
   const [door, setDoor] = useState<Door | null>(null)
+  // «Crear esta cuenta»: the name and type decided (the card takes them as they are typed).
+  const [newName, setNewName] = useState('')
+  const [newType, setNewType] = useState<NewAccountType>('savings')
+  const [createError, setCreateError] = useState<string | null>(null)
+  // «Crear otra cuenta» on an archived match: the person says it is another account.
+  const [createOther, setCreateOther] = useState(false)
+  const [createdAccountId, setCreatedAccountId] = useState<string | null>(null)
+  const { data: archivedAccounts = [] } = useArchivedAccounts()
+  const reactivate = useReactivateAccount()
+  const openModal = useModalStore((s) => s.openModal)
   // «Este estado es de tu BHD Ahorro, terminada en 4108»: the PDF moved the screen to it.
   const [switchedNote, setSwitchedNote] = useState<{ name: string; last4: string | null } | null>(null)
   // The account was chosen by hand and the paper carries other digits: offer to remember them.
@@ -201,7 +240,20 @@ export default function StatementImportView() {
       const result = await previewMutation.mutateAsync(statement)
       if (result.accountStatus === 'not_found') {
         if (pdfDoor?.paper) {
-          setDoor({ phase: 'unborn', fileName: pdfDoor.fileName, paper: pdfDoor.paper })
+          setLastStatement(statement)
+          setNewName(result.newAccount?.name ?? '')
+          setNewType(result.newAccount?.type === 'credit_card' ? 'credit_card' : 'savings')
+          setCreateError(null)
+          setCreateOther(false)
+          setDoor({
+            phase: 'unborn',
+            fileName: pdfDoor.fileName,
+            paper: pdfDoor.paper,
+            proposal: result.newAccount ?? null,
+            archived: result.archivedMatch ?? null,
+            statement,
+            linesCount: result.lines.length,
+          })
           return false
         }
         setDoor(null)
@@ -532,10 +584,75 @@ export default function StatementImportView() {
     setSwitchedNote(null)
     setManualDigits(null)
     setShareMark(false)
+    setCreatedAccountId(null)
+    setCreateError(null)
+    setCreateOther(false)
   }
 
   const retryCompare = async () => {
     if (pdf) await comparePdf(pdf.statements, pdf.fileName)
+  }
+
+  // The card fills (card-liquid: 1.8 s) before what follows; with reduced motion it simply changes.
+  const afterFill = (next: () => void) => setTimeout(next, reduceMotion ? 0 : 2100)
+
+  /**
+   * «Crear esta cuenta» (phase D, component 2): statement_apply creates the account with its whole
+   * history and refuses anything that does not end in the statement's closing balance. Only once
+   * the DB confirms does the card fill with its colour (it was born); then the confirmation.
+   */
+  const createAccountFromStatement = async (input: NewAccountInput) => {
+    if (door?.phase !== 'unborn' || !door.proposal || !door.statement) return
+    setCreateError(null)
+    const decisions = buildCreateAccountDecisions(input, door.proposal)
+    try {
+      const result = await applyMutation.mutateAsync({ statement: door.statement, decisions })
+      setApplyResult(result)
+      setCreatedAccountId(result.accountId)
+      setSelectedAccountId(result.accountId)
+      setDoor({
+        ...door,
+        born: {
+          name: decisions.createAccount?.name ?? door.proposal.name,
+          balance: result.balanceAfter,
+          accountType: input.type,
+        },
+      })
+      afterFill(() => {
+        setStep('confirm')
+        setDoor(null)
+      })
+    } catch (err) {
+      // Nothing was created: the card stays unborn and what was typed stays.
+      setCreateError(err instanceof Error ? err.message : tErrors('unreadableFile'))
+    }
+  }
+
+  /** An archived account with these digits: reactivate it (its card fills), then the review. */
+  const reactivateAndImport = async (archived: StatementArchivedMatch) => {
+    if (door?.phase !== 'unborn' || !pdf) return
+    setCreateError(null)
+    try {
+      await reactivate.mutateAsync(archived.id)
+      setDoor({ ...door, awake: true })
+      afterFill(() => {
+        setSelectedAccountId(archived.id)
+        void previewPdfStatement(pdf.statements, archived.id, archived.currency === 'USD' ? 'USD' : 'DOP').then((error) => {
+          if (error) {
+            setDoor(null)
+            setCompareError(error)
+          }
+        })
+      })
+    } catch (err) {
+      setCreateError(err instanceof Error ? err.message : tErrors('unreadableFile'))
+    }
+  }
+
+  /** «Crear a mano»: the account form, with the statement's bank, digits and currency already in. */
+  const createByHand = (proposal: StatementNewAccountProposal | null | undefined) => {
+    const prefill = proposal ? createByHandPrefill(proposal) : null
+    openModal('account', prefill ? { accountPrefill: prefill } : null)
   }
 
   if (isLoadingAccounts) {
@@ -569,6 +686,140 @@ export default function StatementImportView() {
     )
   }
 
+  // ---- The door: what the card panel says between choosing a file and the review (phase D). ----
+  const linkClass =
+    'small font-medium text-ink-2 hover:text-ink underline underline-offset-4 decoration-line-strong hover:decoration-current cursor-pointer rounded-chip focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2'
+  const mineLink = (
+    <button type="button" data-testid="statement-other-account" onClick={() => headerActions.current?.openSwitcher()} className={linkClass}>
+      {t('door.mine')}
+    </button>
+  )
+  const unborn = door?.phase === 'unborn' ? door : null
+  const outcome = unborn
+    ? newAccountOutcome({ newAccount: unborn.proposal, archivedMatch: createOther ? null : unborn.archived })
+    : null
+  const archivedAccount =
+    unborn && outcome === 'archived' && unborn.archived
+      ? (archivedAccounts.find((row) => row.id === unborn.archived?.id)?.account ?? null)
+      : null
+
+  const headerSubject: StatementHeaderSubject | null = unborn
+    ? unborn.born
+      ? { kind: 'born', paper: unborn.paper, name: unborn.born.name }
+      : archivedAccount
+        ? { kind: 'archived', account: archivedAccount }
+        : { kind: 'unborn', paper: unborn.paper }
+    : null
+
+  const panelCard: StatementPanelCard | null = !door
+    ? null
+    : door.phase !== 'unborn'
+      ? door.paper
+        ? { kind: 'paper', paper: door.paper }
+        : { kind: 'account', account: activeAccount }
+      : door.born
+        ? { kind: 'born', paper: door.paper, name: door.born.name, balance: door.born.balance, accountType: door.born.accountType }
+        : archivedAccount
+          ? { kind: 'archived', account: archivedAccount, awake: Boolean(door.awake) }
+          : { kind: 'unborn', paper: door.paper, name: outcome === 'create' ? newName : undefined, accountType: outcome === 'create' ? newType : undefined }
+
+  const unbornView = (): { title: string; body: React.ReactNode; actions: React.ReactNode } => {
+    if (!unborn) return { title: '', body: null, actions: null }
+    const proposal = unborn.proposal
+    if (outcome === 'archived' && unborn.archived) {
+      return {
+        title: t('door.archivedTitle'),
+        body: (
+          <p className="small text-ink-2">
+            {t('door.archivedBody', { name: unborn.archived.name, last4: unborn.archived.last4 ?? '····' })}
+          </p>
+        ),
+        actions: (
+          <>
+            <Button
+              data-testid="statement-reactivate"
+              loading={reactivate.isPending || Boolean(unborn.awake)}
+              loadingLabel={t('door.reactivating')}
+              onClick={() => unborn.archived && void reactivateAndImport(unborn.archived)}
+            >
+              {t('door.reactivate')}
+            </Button>
+            <button type="button" data-testid="statement-create-other" onClick={() => setCreateOther(true)} className={linkClass}>
+              {t('door.createOther')}
+            </button>
+            {createError ? <p role="alert" className="small text-debit">{createError}</p> : null}
+          </>
+        ),
+      }
+    }
+    if (outcome === 'create' && proposal) {
+      return {
+        title: t('door.unbornTitle'),
+        body: (
+          <StatementNewAccountForm
+            proposal={proposal}
+            closing={unborn.statement?.closingBalance != null ? Number(unborn.statement.closingBalance) : null}
+            periodStart={unborn.statement?.periodStart ?? ''}
+            periodEnd={unborn.statement?.periodEnd ?? ''}
+            linesCount={unborn.linesCount ?? 0}
+            name={newName}
+            type={newType}
+            onChangeName={setNewName}
+            onChangeType={setNewType}
+            creating={applyMutation.isPending || Boolean(unborn.born)}
+            error={createError}
+            onCreate={(input) => void createAccountFromStatement(input)}
+          />
+        ),
+        actions: mineLink,
+      }
+    }
+    if ((outcome === 'dual' || outcome === 'noBalance') && proposal) {
+      return {
+        title: t('door.unbornTitle'),
+        body: (
+          <>
+            <p className="small text-ink-2">
+              {outcome === 'dual'
+                ? t('door.dualBody', { bank: proposal.bankName ?? '', last4: proposal.last4 ?? '····' })
+                : t('door.unbornBody', { type: proposal.type, bank: proposal.bankName ?? '', currency: proposal.currency, last4: proposal.last4 ?? '····' })}
+            </p>
+            <p className="small text-ink-2 mt-2 max-w-sm" data-testid="statement-cannot-create">
+              {outcome === 'dual' ? t('door.dualByHand') : t('door.noBalanceByHand')}
+            </p>
+          </>
+        ),
+        actions: (
+          <>
+            <Button data-testid="statement-create-by-hand" onClick={() => createByHand(proposal)}>
+              {t('door.byHand')}
+            </Button>
+            {mineLink}
+          </>
+        ),
+      }
+    }
+    // No proposal (an older server): component 1's way out.
+    return {
+      title: t('door.unbornTitle'),
+      body: (
+        <>
+          <p className="small text-ink-2">
+            {t('door.unbornBody', { type: unborn.paper.accountType, bank: unborn.paper.bankName, currency: unborn.paper.currency, last4: unborn.paper.last4 ?? '····' })}
+          </p>
+          <p className="small text-ink-2" data-testid="statement-create-in-accounts">
+            {t('door.createInAccounts')}{' '}
+            <Link href="/accounts" className="text-ink-2 underline underline-offset-2 decoration-line-strong hover:text-ink">
+              {t('door.goToAccounts')}
+            </Link>
+          </p>
+        </>
+      ),
+      actions: mineLink,
+    }
+  }
+  const doorUnborn = unborn ? unbornView() : null
+
   const periodLabel =
     step === 'review' && lastStatement
       ? `${shortDate(lastStatement.periodStart, locale)} – ${shortDate(lastStatement.periodEnd, locale)}`
@@ -588,7 +839,7 @@ export default function StatementImportView() {
           periodLabel={periodLabel}
           disabled={previewMutation.isPending || applyMutation.isPending}
           busy={door?.phase === 'reading' || door?.phase === 'comparing'}
-          paper={door?.phase === 'unborn' ? door.paper : null}
+          subject={headerSubject}
           markShared={shareMark}
           actionsRef={headerActions}
           onSelectAccount={(nextId) => void handleSwitchAccount(nextId)}
@@ -597,14 +848,8 @@ export default function StatementImportView() {
 
       {step === 'file' && door ? (
         <StatementCardPanel
-          card={
-            door.phase === 'unborn'
-              ? { kind: 'unborn', paper: door.paper }
-              : door.paper
-                ? { kind: 'paper', paper: door.paper }
-                : { kind: 'account', account: activeAccount }
-          }
-          state={door.phase}
+          card={panelCard ?? { kind: 'account', account: activeAccount }}
+          state={door.phase === 'unborn' ? (door.born ? 'born' : archivedAccount ? 'archived' : 'unborn') : door.phase}
           busy={door.phase === 'reading' || door.phase === 'comparing'}
           delayed={door.phase === 'reading' || door.phase === 'comparing'}
           shared={door.phase !== 'unborn'}
@@ -615,41 +860,19 @@ export default function StatementImportView() {
               : door.phase === 'comparing'
                 ? t('door.comparing')
                 : door.phase === 'unborn'
-                  ? t('door.unbornTitle')
+                  ? (doorUnborn?.title ?? t('door.unbornTitle'))
                   : t('door.failedTitle')
           }
           body={
             door.phase === 'unborn' ? (
-              <>
-                <p className="small text-ink-2">
-                  {t('door.unbornBody', {
-                    type: door.paper.accountType,
-                    bank: door.paper.bankName,
-                    currency: door.paper.currency,
-                    last4: door.paper.last4 ?? '····',
-                  })}
-                </p>
-                <p className="small text-ink-2" data-testid="statement-create-in-accounts">
-                  {t('door.createInAccounts')}{' '}
-                  <Link href="/accounts" className="text-ink-2 underline underline-offset-2 decoration-line-strong hover:text-ink">
-                    {t('door.goToAccounts')}
-                  </Link>
-                </p>
-              </>
+              doorUnborn?.body
             ) : door.phase === 'failed' ? (
               <p className="small text-ink-2">{t('door.failedBody')}</p>
             ) : null
           }
           actions={
             door.phase === 'unborn' ? (
-              <button
-                type="button"
-                data-testid="statement-other-account"
-                onClick={() => headerActions.current?.openSwitcher()}
-                className="small font-medium text-ink-2 hover:text-ink underline underline-offset-4 decoration-line-strong hover:decoration-current cursor-pointer rounded-chip focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
-              >
-                {t('door.mine')}
-              </button>
+              doorUnborn?.actions
             ) : door.phase === 'failed' ? (
               <Button data-testid="statement-retry-compare" onClick={() => void retryCompare()}>
                 {t('door.retry')}
@@ -783,16 +1006,27 @@ export default function StatementImportView() {
         />
       ) : null}
 
-      {step === 'confirm' && applyResult ? (
+      {step === 'confirm' && applyResult && activeAccount.id !== applyResult.accountId ? (
+        // The account just created is not in the list yet (it is being refreshed): never confirm it
+        // over another account's card.
+        <Skeleton variant="tile" className="h-64 w-full" label={t('door.creating')} />
+      ) : null}
+      {step === 'confirm' && applyResult && activeAccount.id === applyResult.accountId ? (
         <StatementConfirmStep
           account={activeAccount}
           currency={activeCurrency}
           result={applyResult}
           periodStart={lastStatement?.periodStart ?? null}
           periodEnd={lastStatement?.periodEnd ?? null}
-          closingBalance={lastStatement?.closingBalance ?? null}
+          // A created account: the DB refused anything not ending in the statement's closing
+          // balance, and a balance typed for today is the person's own adjustment, not a gap with
+          // the bank; it is compared with what it ended in.
+          closingBalance={
+            createdAccountId === applyResult.accountId ? applyResult.balanceAfter : (lastStatement?.closingBalance ?? null)
+          }
           matchedCount={preview?.summary.matchedCount ?? 0}
           coveredCount={preview?.summary.coveredCount ?? 0}
+          created={createdAccountId === applyResult.accountId}
           onImportAnother={handleResetFlow}
         />
       ) : null}

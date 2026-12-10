@@ -153,9 +153,20 @@ export interface StatementNewAccountProposal {
   canCreate: boolean
 }
 
+/** An archived account the statement's digits belong to (#274): reactivate it, never a duplicate. */
+export interface StatementArchivedMatch {
+  id: string
+  name: string
+  type: string
+  currency: string
+  last4: string | null
+}
+
 export interface StatementPreview {
   /** accountStatus 'not_found' only. */
   newAccount?: StatementNewAccountProposal
+  /** accountStatus 'not_found' only: an archived account answers to these digits. */
+  archivedMatch?: StatementArchivedMatch | null
   account: StatementPreviewAccount | null
   accountStatus: 'matched' | 'not_found'
   /** The day up to which the account's balance already holds everything (opening or latest adjustment). */

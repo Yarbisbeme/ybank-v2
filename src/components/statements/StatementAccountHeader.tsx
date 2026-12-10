@@ -26,6 +26,11 @@ export interface StatementAccountHeaderActions {
   openSwitcher: () => void
 }
 
+export type StatementHeaderSubject =
+  | { kind: 'unborn'; paper: PaperCard }
+  | { kind: 'born'; paper: PaperCard; name: string }
+  | { kind: 'archived'; account: Account }
+
 export interface StatementAccountHeaderProps {
   accounts: Account[]
   activeAccount: Account
@@ -34,8 +39,11 @@ export interface StatementAccountHeaderProps {
   disabled?: boolean
   /** The app is reading or comparing: the header steps back. */
   busy?: boolean
-  /** The statement is of an account that is not in YBank: the header speaks of it, not of the focus. */
-  paper?: PaperCard | null
+  /**
+   * The statement is not of the account in focus: the header speaks of what it is (phase D).
+   * unborn: not in YBank. born: created from it just now. archived: one the person put away.
+   */
+  subject?: StatementHeaderSubject | null
   /** The card mark is where the panel's card settles when the review comes in. */
   markShared?: boolean
   actionsRef?: React.Ref<StatementAccountHeaderActions>
@@ -52,7 +60,7 @@ export function StatementAccountHeader({
   onSelectAccount,
   disabled = false,
   busy = false,
-  paper = null,
+  subject = null,
   markShared = false,
   actionsRef,
 }: StatementAccountHeaderProps) {
@@ -72,11 +80,25 @@ export function StatementAccountHeader({
   const inputRef = useRef<HTMLInputElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
 
-  const activeColor = paper
-    ? paper.color || ''
-    : activeAccount.color || activeAccount.institution?.brand_color_primary || ''
-  // A statement of no account: none is the chosen one in the picker.
-  const selectedId = paper ? null : activeAccount.id
+  const accountColor = (acc: Account) => acc.color || acc.institution?.brand_color_primary || ''
+  const activeColor =
+    subject?.kind === 'archived'
+      ? accountColor(subject.account)
+      : subject
+        ? subject.paper.color || ''
+        : accountColor(activeAccount)
+  // What the header names: the statement's subject, or the account in focus.
+  const shown =
+    subject?.kind === 'unborn'
+      ? { title: subject.paper.bankName, currency: subject.paper.currency, last4: subject.paper.last4, sub: t('notInYBank') }
+      : subject?.kind === 'born'
+        ? { title: subject.name, currency: subject.paper.currency, last4: subject.paper.last4, sub: t('newAccountHeader') }
+        : subject?.kind === 'archived'
+          ? { title: subject.account.name, currency: subject.account.currency, last4: subject.account.last_4_digits, sub: t('archivedHeader') }
+          : null
+  // A statement of no account in focus: none is the chosen one in the picker.
+  const selectedId = subject ? null : activeAccount.id
+  const paper = subject?.kind === 'unborn' ? subject.paper : null
 
   const options = useMemo(
     () =>
@@ -203,10 +225,11 @@ export function StatementAccountHeader({
   return (
     <div ref={wrapperRef} data-testid="statement-header-wrap" className="relative">
       <section
-        aria-label={paper ? t('notInYBankLabel', { bank: paper.bankName }) : activeAccount.name}
+        aria-label={paper ? t('notInYBankLabel', { bank: paper.bankName }) : (shown?.title ?? activeAccount.name)}
         aria-busy={busy || undefined}
         data-testid="statement-compact-header"
         data-unborn={paper ? 'true' : undefined}
+        data-subject={subject?.kind}
         style={{ backgroundColor: hexToWash(activeColor, getCardWashAlpha(isDark)) }}
         className={cn(
           '-mx-5 -mt-3 md:mx-0 md:mt-0 rounded-none md:rounded-panel border-b md:border border-line px-5 md:px-4.5 py-3.5 flex items-center justify-between gap-3 transition-[background-color,opacity] duration-250',
@@ -214,8 +237,12 @@ export function StatementAccountHeader({
         )}
       >
         <div className="flex items-center gap-3 min-w-0 flex-1">
-          {paper ? (
-            <StatementCardMark color={paper.color} unborn />
+          {subject?.kind === 'unborn' ? (
+            <StatementCardMark color={subject.paper.color} unborn />
+          ) : subject?.kind === 'born' ? (
+            <StatementCardMark color={subject.paper.color} secondaryColor={subject.paper.secondaryColor} />
+          ) : subject?.kind === 'archived' ? (
+            <StatementCardMark color={activeColor} {...getAccountCardStyle(subject.account)} dormant />
           ) : (
             <StatementCardFlight on={markShared}>
               <StatementCardMark color={activeColor} {...getAccountCardStyle(activeAccount)} />
@@ -228,31 +255,31 @@ export function StatementAccountHeader({
                 data-testid="statement-header-title"
                 className="title text-ink truncate"
               >
-                {paper ? paper.bankName : activeAccount.name}
+                {shown ? shown.title : activeAccount.name}
               </h1>
               <span className="rounded-chip border border-line bg-surface px-1.5 py-0.5 nav font-semibold text-ink-2 shrink-0">
-                {paper ? paper.currency : activeAccount.currency}
+                {shown ? shown.currency : activeAccount.currency}
               </span>
             </div>
 
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 small text-ink-2">
               <span>
-                {paper
-                  ? t('notInYBank')
+                {shown
+                  ? shown.sub
                   : periodLabel
                     ? t('headerPeriod', { period: periodLabel })
                     : t('headerSubtitle')}
               </span>
-              {(paper ? paper.last4 : activeAccount.last_4_digits) ? (
+              {(shown ? shown.last4 : activeAccount.last_4_digits) ? (
                 <span className="font-mono text-xs tabular-nums">
-                  •••• {paper ? paper.last4 : activeAccount.last_4_digits}
+                  •••• {shown ? shown.last4 : activeAccount.last_4_digits}
                 </span>
               ) : null}
             </div>
           </div>
         </div>
 
-        {accounts.length > 1 || paper ? (
+        {accounts.length > 1 || subject ? (
           <button
             ref={triggerRef}
             type="button"

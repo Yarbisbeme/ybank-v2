@@ -11,6 +11,7 @@ import { shortDate } from '@/shared/i18n/format'
 import type { StatementApplyResult, StatementCurrency } from '@/features/statements/core/types'
 import { buildStatementConfirmView } from '@/features/statements/core/confirm-view'
 import { cn } from '@/lib/utils'
+import { useModalStore } from '@/store/useModalStore'
 import { AchievementBadge, Button, Money, YMark, formatMoney } from '@/components/atoms'
 import {
   YCard,
@@ -31,6 +32,8 @@ export interface StatementConfirmStepProps {
   closingBalance?: string | number | null
   matchedCount?: number
   coveredCount?: number
+  /** The account was created from this statement (phase D): no "Ya en YBank", and «Hazla tuya». */
+  created?: boolean
   onImportAnother: () => void
 }
 
@@ -48,9 +51,11 @@ export function StatementConfirmStep({
   closingBalance = null,
   matchedCount = 0,
   coveredCount = 0,
+  created = false,
   onImportAnother,
 }: StatementConfirmStepProps) {
   const router = useRouter()
+  const openModal = useModalStore((s) => s.openModal)
   const t = useTranslations('statements.confirm')
   const rawLocale = useLocale()
   const locale: Locale = isLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE
@@ -92,14 +97,17 @@ export function StatementConfirmStep({
         </div>
       ) : null}
 
-      <div className="min-w-0">
-        <p className={cn('label', isReconciled ? 'ink-band-muted' : 'text-ink-2')}>
-          {t('alreadyInYbankLabel')}
-        </p>
-        <p className="body-strong tabular-nums mt-0.5">
-          {t('alreadyInYbankCount', { count: view.alreadyInYbankCount })}
-        </p>
-      </div>
+      {/* A new account had nothing in YBank: "0 movimientos" would be noise. */}
+      {created ? null : (
+        <div className="min-w-0">
+          <p className={cn('label', isReconciled ? 'ink-band-muted' : 'text-ink-2')}>
+            {t('alreadyInYbankLabel')}
+          </p>
+          <p className="body-strong tabular-nums mt-0.5">
+            {t('alreadyInYbankCount', { count: view.alreadyInYbankCount })}
+          </p>
+        </div>
+      )}
     </div>
   )
 
@@ -172,7 +180,9 @@ export function StatementConfirmStep({
               isReconciled ? 'text-inherit' : 'text-ink',
             )}
           >
-            {t('title', { count: result.addedCount, account: account.name })}
+            {created
+              ? t('createdTitle', { count: result.addedCount, account: account.name })
+              : t('title', { count: result.addedCount, account: account.name })}
           </h1>
 
           {view.outcome === 'no_closing' ? (
@@ -252,6 +262,17 @@ export function StatementConfirmStep({
         <p className="small text-ink-2 text-center">
           {view.isCreditCard ? t('cardUpdatedDebt') : t('cardUpdatedBalance')}
         </p>
+        {created ? (
+          // Just born: the next thing worth doing is making it yours (colour, shape, finish).
+          <button
+            type="button"
+            data-testid="statement-make-it-yours"
+            onClick={() => openModal('account', { accountId: result.accountId })}
+            className="small text-ink-2 underline underline-offset-2 decoration-line-strong hover:text-ink cursor-pointer rounded-chip focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+          >
+            {t('makeItYours')}
+          </button>
+        ) : null}
       </aside>
     </div>
   )
