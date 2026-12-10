@@ -1716,6 +1716,23 @@
       "unreadableFile": "We couldn't open that file. Make sure it isn't corrupted or password-protected.",
       "emptyFile": "The sheet is empty or has no data rows.",
       "accountNotFound": "We couldn't find that active account in YBank. Choose the account above to compare."
+    },
+    "notInYBank": "Not in YBank",
+    "notInYBankLabel": "{bank}, not in YBank",
+    "door": {
+      "reading": "Reading your statement…",
+      "comparing": "Comparing with YBank…",
+      "switched": "This statement is from your {name}, ending in {last4}.",
+      "switchedNoDigits": "This statement is from your {name}.",
+      "unbornTitle": "This account is not in YBank",
+      "unbornBody": "It's a {type, select, credit_card {credit card} other {savings account}} at {bank} in {currency, select, USD {dollars} other {pesos}}, ending in {last4}.",
+      "createInAccounts": "Create it in Accounts and upload the statement again.",
+      "goToAccounts": "Go to Accounts",
+      "mine": "It's an account I already have",
+      "remember": "Remember that {last4} is also {name}",
+      "failedTitle": "We couldn't compare with YBank",
+      "failedBody": "Check your connection and try again. Your file is still chosen.",
+      "retry": "Try again"
     }
   },
   "gettingStarted": {

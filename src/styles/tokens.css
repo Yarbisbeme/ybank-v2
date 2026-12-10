@@ -479,6 +479,26 @@
   }
 }
 
+/* What shows only while the app works (the card reading a statement): it waits the same beat as
+   the busy liquid, so a quick read never flashes it. */
+.y2-delayed-in {
+  opacity: 0;
+  animation: y2-delayed-in var(--duration-base) var(--ease-standard) 200ms forwards;
+}
+
+@keyframes y2-delayed-in {
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .y2-delayed-in {
+    animation: none;
+    opacity: 1;
+  }
+}
+
 .animate-skeleton {
   animation: skeleton-shimmer 1.5s var(--ease-standard) infinite;
 }

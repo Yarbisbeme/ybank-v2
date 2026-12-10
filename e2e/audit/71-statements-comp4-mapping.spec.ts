@@ -116,9 +116,10 @@ test.describe.serial('Componente 4 — Mapeo táctil de Excel/CSV sobre libreta 
     expect(await page.locator('[data-changed]').count()).toBe(0)
     expect(await page.locator('main select').count()).toBe(0)
 
-    const logoCount = await page.locator('main img').count()
-    expect(logoCount).toBe(1)
-    await expect(page.getByTestId('statement-compact-header').locator('img')).toHaveCount(1)
+    // The header's mark is the account's card in miniature (owner, 2026-12-09), and no bank logo is
+    // repeated anywhere on the page.
+    await expect(page.getByTestId('statement-compact-header').getByTestId('statement-card-mark')).toHaveCount(1)
+    expect(await page.locator('main img').count()).toBe(0)
 
     const compareBtn = page.getByTestId('mapping-compare-btn')
     await expect(compareBtn).toBeEnabled()

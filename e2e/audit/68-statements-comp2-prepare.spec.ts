@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { APAP_SAVINGS, BHD_SAVINGS } from '../../src/features/statements/core/pdf/__fixtures__/statements'
+import { withStatementDigits } from './statement-digits'
 import { auditUser, signIn, snap, sql, watch } from './helpers'
 
 // Component 2 — Direct entry from /accounts + integrated single-line header + contextual upload fallback:
@@ -98,8 +99,9 @@ async function installTestPdfReader(page: Page) {
       }
     },
     {
-      bhdItems: BHD_SAVINGS,
-      apapItems: APAP_SAVINGS,
+      // The PDF decides its account by its digits: these carry the seeded accounts' digits.
+      bhdItems: withStatementDigits(BHD_SAVINGS, 'bhd', '4821'),
+      apapItems: withStatementDigits(APAP_SAVINGS, 'apap', '3094'),
       rightPwd: RIGHT_PWD,
       wrongPwd: WRONG_PWD,
     },
