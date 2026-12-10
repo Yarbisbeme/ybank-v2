@@ -784,7 +784,14 @@
       "note": "Add",
       "setupBody": "Add the statement day and the due day, and we'll tell you when and how much to pay.",
       "nextCutoff": "{days, plural, =0 {The next statement closes today.} one {The next statement closes on {date}, in # day.} other {The next statement closes on {date}, in # days.}}",
-      "covered": "Covered"
+      "covered": "Covered",
+      "dueWithDate": "{due}, on {date}",
+      "unknownTitle": "The {date} statement is missing",
+      "unknownBody": "You added this card after that statement closed, so we don't know what you owed that day. Add it once: from the next statement on we work it out ourselves.",
+      "noteStatement": "Add statement",
+      "importStatement": "Import statement",
+      "sideUnknown": "{currency}: statement missing",
+      "noteStatementIn": "Add the {currency} statement"
     },
     "due": {
       "overdue": "{days, plural, one {Was due # day ago} other {Was due # days ago}}",
@@ -818,7 +825,9 @@
     "taxRate": "Plus the DGII fee ({rate} %)",
     "noTax": "No DGII fee",
     "note": "Card payment {name}",
-    "error": "The payment couldn't be recorded."
+    "error": "The payment couldn't be recorded.",
+    "statementUnknown": "Add the statement to know how much to pay without interest.",
+    "noteStatement": "Add"
   },
   "errors": {
     "generic": "Something unexpected went wrong.",
@@ -984,7 +993,7 @@
   },
   "statement": {
     "title": "Record statement",
-    "subtitle": "{name} · statement of {date}",
+    "subtitle": "{name}, statement of {date}",
     "intro": "Copy them from your statement.",
     "cancel": "Cancel",
     "save": "Save",
@@ -992,7 +1001,12 @@
     "error": "Couldn't save.",
     "minimumIn": "Minimum payment {currency}",
     "balanceIn": "Statement balance {currency}",
-    "computedHint": "Optional. If left empty we use {amount}, computed from your transactions."
+    "computedHint": "Optional. If left empty we use {amount}, computed from your transactions.",
+    "currency": "Statement currency",
+    "currencyIn": "{currency} statement",
+    "balance": "Statement balance",
+    "minimum": "Minimum payment",
+    "unknownHint": "Without this balance we don't know what the statement closed at."
   },
   "accountForm": {
     "titleNew": "New account",
@@ -1313,7 +1327,8 @@
     "toasts": {
       "draftRemoved": "Receipt removed from the inbox.",
       "noticeRemoved": "Notice removed. Your balances didn't change.",
-      "undo": "Undo"
+      "undo": "Undo",
+      "statementRemoved": "Statement removed from the inbox. Your balances did not change."
     },
     "own": {
       "label": "Transfer",
@@ -1394,6 +1409,16 @@
       "busy": "Recording…",
       "reactivated": "{name} is active again. The movement shows up in your movements in a moment.",
       "recording": "We're recording it: it shows up in your movements in a moment."
+    },
+    "statement": {
+      "groupTitle": "Statements",
+      "arrived": "Arrived on {date}",
+      "cannotRead": "We can't read statements from this bank yet.",
+      "review": "Review statement",
+      "dismiss": "Dismiss",
+      "swipeDismiss": "← Dismiss",
+      "viewEmail": "View the email of the {bank} statement",
+      "yourBank": "Your bank"
     }
   },
   "movementForm": {
@@ -1689,7 +1714,9 @@
       "goToAccount": "Go to my account",
       "importAnother": "Import another file",
       "cardUpdatedBalance": "Your card already reflects this balance",
-      "cardUpdatedDebt": "Your debt already reflects this cycle"
+      "cardUpdatedDebt": "Your debt already reflects this cycle",
+      "createdTitle": "{count, plural, =0 {We created {account}} one {We created {account} with its transaction} other {We created {account} with its # transactions}}",
+      "makeItYours": "Make it yours"
     },
     "errors": {
       "pdfNotSupportedYet": "PDF statements arrive in the next phase; for now you can import Excel (.xlsx, .xls) or CSV spreadsheets.",
@@ -1702,6 +1729,75 @@
       "unreadableFile": "We couldn't open that file. Make sure it isn't corrupted or password-protected.",
       "emptyFile": "The sheet is empty or has no data rows.",
       "accountNotFound": "We couldn't find that active account in YBank. Choose the account above to compare."
+    },
+    "notInYBank": "Not in YBank",
+    "notInYBankLabel": "{bank}, not in YBank",
+    "door": {
+      "reading": "Reading your statement…",
+      "comparing": "Comparing with YBank…",
+      "switched": "This statement is from your {name}, ending in {last4}.",
+      "switchedNoDigits": "This statement is from your {name}.",
+      "unbornTitle": "This account is not in YBank",
+      "unbornBody": "It's a {type, select, credit_card {credit card} checking {checking account} other {savings account}} at {bank} in {currency, select, USD {dollars} other {pesos}}, ending in {last4}.",
+      "createInAccounts": "Create it in Accounts and upload the statement again.",
+      "goToAccounts": "Go to Accounts",
+      "mine": "It's an account I already have",
+      "remember": "Remember that {last4} is also {name}",
+      "failedTitle": "We couldn't compare with YBank",
+      "failedBody": "Check your connection and try again. Your file is still chosen.",
+      "retry": "Try again",
+      "newBalanceAt": "Its balance on {date}",
+      "newDebtAt": "You owed on {date}",
+      "newHistory": "It started on {date} with {amount} and brings {count, plural, one {# transaction} other {# transactions}}.",
+      "newHistoryComputed": "It started on {date} with {amount} (computed: {bank} does not print it) and brings {count, plural, one {# transaction} other {# transactions}}.",
+      "name": "Name",
+      "type": "Type",
+      "typeLabel": "Account type",
+      "typeSavings": "Savings",
+      "typeChecking": "Checking",
+      "typeCard": "Card",
+      "limit": "Card limit",
+      "limitHint": "The statement does not bring the limit: copy it from your statement.",
+      "todayToggle": "Changed since? Write what you have today",
+      "todayToggleDebt": "Changed since? Write what you owe today",
+      "todayBalance": "How much do you have in the bank today?",
+      "todayDebt": "How much do you owe today?",
+      "todayHint": "It becomes an adjustment for today.",
+      "create": "Create this account",
+      "creating": "Creating…",
+      "dualBody": "It's a credit card at {bank} in pesos and dollars, ending in {last4}.",
+      "dualByHand": "Cards in pesos and dollars are created by hand for now. Then upload this same statement.",
+      "noBalanceByHand": "This statement does not bring its closing balance: create it by hand and then import it.",
+      "byHand": "Create by hand",
+      "archivedTitle": "This account is archived",
+      "archivedBody": "It's your {name}, ending in {last4}. Reactivate it to import this statement.",
+      "reactivate": "Reactivate and import",
+      "reactivating": "Reactivating…",
+      "createOther": "Create another account"
+    },
+    "newAccountHeader": "New account",
+    "archivedHeader": "Archived",
+    "mail": {
+      "yourBank": "Your bank",
+      "cardLabel": "Statement",
+      "arrivedOn": "Arrived by email on {date}",
+      "byEmail": "Arrived by email",
+      "fromEmailOn": "From the email of {date}",
+      "fromEmail": "From the bank's email",
+      "fileName": "{bank} statement.pdf",
+      "backToInbox": "Back to the inbox",
+      "noPdfTitle": "That email doesn't have the statement",
+      "noPdfBody": "The bank didn't attach the PDF to this email. Remove the notice; when you have it, upload it from Import.",
+      "dismiss": "Remove from the inbox",
+      "dismissed": "Statement removed from the inbox. Your balances did not change.",
+      "goneTitle": "We don't have that email anymore",
+      "goneBody": "Download the statement PDF from your email and upload it here. The notice leaves the inbox when you import it.",
+      "pickFile": "Choose file",
+      "resolvedTitle": "That statement isn't in the inbox anymore",
+      "resolvedBody": "It was already imported or removed. Your balances did not change.",
+      "offlineTitle": "We couldn't bring the statement",
+      "offlineBody": "Check your connection and try again. The notice stays in the inbox.",
+      "done": "Done, remove from the inbox"
     }
   },
   "gettingStarted": {

@@ -189,3 +189,42 @@ export const BHD_SAVINGS: PdfTextItem[] = page(1, [
 // BHD with nothing moved in the month (the only real layout seen so far).
 export const BHD_SAVINGS_EMPTY: PdfTextItem[] = BHD_SAVINGS.filter((i) => !['2026-11-05', 'R0001', 'DEPOSITO DEMO', '500.00', '2026-11-20', 'R0002', 'PAGO DEMO', '200.00', '1,500.00'].includes(i.text) || i.y < 100)
   .map((i) => (i.y === 531 ? { ...i, text: '1,000.00' } : i.y === 90 && i.x === 406 ? { ...i, text: '0.00' } : i.y === 78 && i.x === 476 ? { ...i, text: '0.00' } : i.y === 90 && i.x === 196 ? { ...i, text: '0 DEBITOS' } : i.y === 78 && i.x === 196 ? { ...i, text: '0 CREDITOS' } : i))
+
+// Banco Popular account (opened with its password). Starts overdrawn; deposits, debits printed
+// negative in their column, and interest paid as its own line, adding up to the printed summary.
+export const POPULAR_ACCOUNT: PdfTextItem[] = page(1, [
+  [666, [[69, 'CLIENTE DEMO']]],
+  [657, [[69, 'cliente.demo@example.com']]],
+  [653, [[557, 'Pag 1']]],
+  [642, [[486, '9 de diciembre de 2026']]],
+  [493, [[187, 'INFORMACIÓN SOBRE SU ESTADO DE CUENTA']]],
+  [477, [[65, 'CUENTA DE AHORRO DEMO'], [193, '000123456789']]],
+  [468, [[74, 'NÚMERO DE CUENTA REGIONAL'], [193, 'DO00BPDO00000000000123456789']]],
+  [451, [[229, 'CANTIDAD'], [305, 'MONTO RD$']]],
+  [441, [[39, 'BALANCE ANTERIOR'], [329, '-150.00']]],
+  [431, [[39, '+ DEPÓSITOS Y OTROS CRÉDITOS'], [257, '2'], [321, '6,250.00']]],
+  [420, [[39, '- CHEQUES Y OTRO DÉBITOS'], [257, '2'], [321, '4,999.75']]],
+  [411, [[39, '+ INTERÉS PAGADO'], [336, '0.10']]],
+  [400, [[39, '- INTERÉS CARGADO'], [336, '0.00']]],
+  [391, [[39, 'BALANCE AL CORTE'], [321, '1,100.35']]],
+  [373, [[58, 'FECHAS DE']]],
+  [368, [[115, 'No. DE CHEQUE'], [261, 'DETALLE'], [410, 'DÉBITO RD$'], [470, 'CRÉDITO RD$'], [532, 'BALANCE RD$']]],
+  [364, [[38, 'ENTRADA'], [81, 'TRANSAC.']]],
+  [351, [[44, '07NOV'], [84, 'BALANCE ANTERIOR'], [557, '-150.00']]],
+  [342, [[43, '10NOV'], [81, '10NOV'], [168, 'DEPOSITO DEMO'], [484, '5,000.00'], [548, '4,850.00']]],
+  [331, [[43, '12NOV'], [81, '11NOV'], [168, 'COMPRA DEMO'], [418, '-3,000.00'], [548, '1,850.00']]],
+  [319, [[43, '20NOV'], [81, '20NOV'], [168, 'Transf. via MB desde DEMO'], [484, '1,250.00'], [548, '3,100.00']]],
+  [308, [[43, '25NOV'], [81, '25NOV'], [168, 'AUT PAGO DEMO'], [413, '-1,999.75'], [548, '1,100.25']]],
+  [297, [[43, '30NOV'], [81, '30NOV'], [168, 'INTERESES GANADOS'], [499, '0.10'], [548, '1,100.35']]],
+  [275, [[43, '07DIC'], [70, 'BALANCE'], [107, 'AL'], [121, 'CORTE'], [548, '1,100.35']]],
+  [21, [[55, 'TELEBANCO POPULAR / SERVICIOS: 000-000-0000']]],
+])
+
+// The same statement across the new year: cut on January 7, movements in December.
+export const POPULAR_NEW_YEAR: PdfTextItem[] = POPULAR_ACCOUNT.map((i) => ({
+  ...i,
+  text: i.text === '9 de diciembre de 2026' ? '9 de enero de 2027' : i.text.replace(/^(\d{2})DIC$/, '$1ENE').replace(/^(\d{2})NOV$/, '$1DIC'),
+}))
+
+// A debit read in the credit column: the printed totals catch it.
+export const POPULAR_WRONG_COLUMN: PdfTextItem[] = POPULAR_ACCOUNT.map((i) => (i.text === '-3,000.00' ? { ...i, x: 484, text: '3,000.00' } : i))

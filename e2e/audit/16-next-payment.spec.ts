@@ -31,9 +31,14 @@ function setup() {
   const dop = insert(`${bank}, '${CARD}', 'credit_card', 'DOP', 100000, -12000, -12000, ${CUTOFF_DAY}, ${PAYOFF_DAY}`)
   const usd = insert(`${bank}, '${CARD_USD}', 'credit_card', 'USD', null, -140, -140, null, null`)
   sql(`update accounts set linked_card_id = '${dop}' where id = '${usd}'`)
+  // A card that already existed before its last cutoff: its statement is computed from the history
+  // (a card added after its cutoff has an unknown statement, doc 09 K1).
+  sql(`update accounts set history_from = public.today_rd() - 90 where id = '${dop}'`)
   const source = insert(`${bank}, '${SOURCE}', 'savings', 'DOP', null, 50000, 50000, null, null`)
   const cash = insert(`null, '${CASH}', 'cash', 'DOP', null, 20000, 20000, null, null`)
   const noDays = insert(`${bank}, '${NO_DAYS}', 'credit_card', 'DOP', 30000, -500, -500, null, null`)
+  // Also an older card (it only lacked its days): with them set, its cycle is computed, not unknown.
+  sql(`update accounts set history_from = public.today_rd() - 90 where id = '${noDays}'`)
   return { userId, dop, usd, source, cash, noDays }
 }
 
@@ -64,7 +69,8 @@ test.describe.serial('Próximo pago de una tarjeta', () => {
     const errors = watch(page)
     await signIn(page)
     await openCard(page, ids.dop)
-    await expect(block(page).getByText(/Vence en 6 días · /)).toBeVisible()
+    // Approved copy (owner, 2026-12-09): a phrase, no "·".
+    await expect(block(page).getByTestId('next-payment-due')).toHaveText(/^Vence en 6 días, el /)
     await expect(block(page).locator('[data-urgent]')).toHaveCount(0)
     await expect(pending(page, 'DOP')).toHaveText('DOP 12,000.00')
     await expect(pending(page, 'USD')).toHaveText('USD 140.00')
@@ -89,6 +95,8 @@ test.describe.serial('Próximo pago de una tarjeta', () => {
     await block(page).getByRole('button', { name: 'Anotar pago mínimo en DOP' }).click()
     const sheet = page.getByRole('dialog', { name: 'Registrar corte' })
     await sheet.locator('#st-min-primary').fill('600')
+    // One currency at a time (owner, 2026-12-09); «Guardar» keeps what was typed in both.
+    await sheet.getByTestId('statement-currency').locator('[data-value="secondary"]').click()
     await sheet.locator('#st-min-secondary').fill('15')
     await snap(page, '71-register-statement', errors)
     await sheet.getByRole('button', { name: 'Guardar' }).click()

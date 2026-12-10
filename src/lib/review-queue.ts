@@ -85,6 +85,8 @@ export interface ReviewRow {
   subject: string | null
   received_at: string
   event: unknown
+  /** Which bank sent it (a statement by email says whose PDF it is before it is read). */
+  bank_id?: string | null
 }
 
 export interface ReviewItemView {
@@ -99,7 +101,7 @@ export interface ReviewItemView {
   reason: ReviewReason
 }
 
-export type ReviewItemKind = 'draft' | 'notice'
+export type ReviewItemKind = 'draft' | 'notice' | 'statement'
 
 const NOTICE_ONLY_REASONS = new Set([
   'declined',
@@ -116,6 +118,8 @@ const NOTICE_ONLY_REASONS = new Set([
 export function reviewItemKind(
   row: Pick<ReviewRow, 'status' | 'reason' | 'event'> & Partial<Pick<ReviewRow, 'reason_code'>>,
 ): ReviewItemKind {
+  // A statement by email (phase F): its own group, opened in Importar, never a movement.
+  if ((row.reason_code ?? row.reason) === 'statement_received' && row.status === 'needs_review') return 'statement'
   if (row.status === 'failed' || row.status === 'unknown_template') {
     return 'notice'
   }
@@ -148,22 +152,26 @@ function outgoingEmailIdOf(row: ReviewRow): string | null {
 export function partitionReviewRows(rows: ReviewRow[]): {
   drafts: ReviewRow[]
   notices: ReviewRow[]
+  statements: ReviewRow[]
 } {
   const drafts: ReviewRow[] = []
   const notices: ReviewRow[] = []
+  const statements: ReviewRow[] = []
   for (const row of rows) {
-    if (reviewItemKind(row) === 'draft') drafts.push(row)
+    const kind = reviewItemKind(row)
+    if (kind === 'draft') drafts.push(row)
+    else if (kind === 'statement') statements.push(row)
     else notices.push(row)
   }
   const pairedOutgoingIds = new Set(
     drafts.map(outgoingEmailIdOf).filter((id): id is string => id !== null),
   )
   if (pairedOutgoingIds.size === 0) {
-    return { drafts, notices }
+    return { drafts, notices, statements }
   }
   const deferred = drafts.filter((d) => pairedOutgoingIds.has(d.id))
   const orderedDrafts = [...drafts.filter((d) => !pairedOutgoingIds.has(d.id)), ...deferred]
-  return { drafts: orderedDrafts, notices }
+  return { drafts: orderedDrafts, notices, statements }
 }
 
 /** Locks swipe axis only after a clear directional drag so vertical scrolling stays safe. */

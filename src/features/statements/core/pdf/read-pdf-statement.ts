@@ -2,6 +2,7 @@ import type { NormalizedStatement } from '../types.ts'
 import { isApapSavings, readApapSavings } from './apap-savings.ts'
 import { isBhdSavings, readBhdSavings } from './bhd-savings.ts'
 import { isLafiseCard, readLafiseCard } from './lafise-card.ts'
+import { isPopularAccount, readPopularAccount } from './popular-account.ts'
 import { isQikCard, readQikCard } from './qik-card.ts'
 import { isScotiabankAccount, readScotiabankAccount } from './scotiabank-account.ts'
 import { groupRows, type PdfTextItem } from './text-rows.ts'
@@ -13,7 +14,11 @@ const READERS = [
   { bankId: 'scotiabank', matches: isScotiabankAccount, read: readScotiabankAccount },
   { bankId: 'apap', matches: isApapSavings, read: readApapSavings },
   { bankId: 'bhd', matches: isBhdSavings, read: readBhdSavings },
+  { bankId: 'popular', matches: isPopularAccount, read: readPopularAccount },
 ] as const
+
+/** Banks whose PDF statements YBank can read: a statement by email from another one is only dismissed (phase F). */
+export const PDF_STATEMENT_BANKS: readonly string[] = READERS.map((r) => r.bankId)
 
 export type PdfStatementResult =
   | { ok: true; bankId: string; statements: NormalizedStatement[] }

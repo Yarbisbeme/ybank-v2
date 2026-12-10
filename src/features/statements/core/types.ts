@@ -93,6 +93,11 @@ export interface StatementPreviewLine {
   reference: string | null
   status: StatementLineMatchStatus
   matchedTransactionId: string | null
+  /**
+   * Matched lines: other movements just as likely (same amount, date distance and words) that read
+   * differently. Which one it is cannot be told; it changes no balance.
+   */
+  alternatives?: string[]
   clientId: string | null
 }
 
@@ -153,9 +158,20 @@ export interface StatementNewAccountProposal {
   canCreate: boolean
 }
 
+/** An archived account the statement's digits belong to (#274): reactivate it, never a duplicate. */
+export interface StatementArchivedMatch {
+  id: string
+  name: string
+  type: string
+  currency: string
+  last4: string | null
+}
+
 export interface StatementPreview {
   /** accountStatus 'not_found' only. */
   newAccount?: StatementNewAccountProposal
+  /** accountStatus 'not_found' only: an archived account answers to these digits. */
+  archivedMatch?: StatementArchivedMatch | null
   account: StatementPreviewAccount | null
   accountStatus: 'matched' | 'not_found'
   /** The day up to which the account's balance already holds everything (opening or latest adjustment). */
@@ -190,6 +206,11 @@ export interface StatementApplyDecisions {
   currentBalance?: string | number
   /** The statement came by email (phase F): its inbox notice is resolved with the import. */
   inboundEmailId?: string
+  /**
+   * With an account chosen by hand: keep the statement's digits as an alias of it (never its
+   * current debit card), so the next statement with them finds it alone (#274).
+   */
+  rememberDigits?: boolean
   recordCardStatement?: boolean
 }
 
@@ -199,6 +220,10 @@ export interface StatementApplyResult {
   addedCount: number
   transactionIds: string[]
   balanceAfter: number
+  /** rememberDigits: the digits kept as an alias, or NULL when nothing was kept (#274). */
+  rememberedDigits?: string | null
+  /** Bank emails still in the inbox with those digits (they are not recorded on their own). */
+  pendingEmailsWithDigits?: number
 }
 
 /** Column mapping saved for generic spreadsheet (XLSX/CSV) imports. */

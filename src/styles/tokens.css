@@ -479,6 +479,39 @@
   }
 }
 
+/* A card that does not exist in YBank yet (phase D): its bank's dashed outline and wash, no fill.
+   In dark theme a dark bank colour (LAFISE navy) vanished as an outline: it is lightened there. */
+.y2-unborn {
+  background-color: color-mix(in srgb, var(--unborn-color) 12%, transparent);
+  outline: 1.5px dashed var(--unborn-color);
+  outline-offset: -1.5px;
+}
+
+.dark .y2-unborn,
+[data-theme='dark'] .y2-unborn {
+  outline-color: color-mix(in srgb, var(--unborn-color) 55%, white);
+}
+
+/* What shows only while the app works (the card reading a statement): it waits the same beat as
+   the busy liquid, so a quick read never flashes it. */
+.y2-delayed-in {
+  opacity: 0;
+  animation: y2-delayed-in var(--duration-base) var(--ease-standard) 200ms forwards;
+}
+
+@keyframes y2-delayed-in {
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .y2-delayed-in {
+    animation: none;
+    opacity: 1;
+  }
+}
+
 .animate-skeleton {
   animation: skeleton-shimmer 1.5s var(--ease-standard) infinite;
 }
@@ -877,6 +910,37 @@
 
 ::view-transition-new(.y2-card-share) {
   animation: none;
+}
+
+/*
+ * A statement's card settling into the import header (phase D): the big card shrinks to the
+ * header mark, which is the same card without its words, so its image fades into the mark's
+ * instead of flying a flat swatch.
+ */
+::view-transition-group(.y2-card-settle) {
+  animation-duration: 320ms;
+  animation-timing-function: var(--ease-standard);
+  z-index: 1;
+}
+
+::view-transition-old(.y2-card-settle) {
+  animation: y2-settle-out 320ms var(--ease-standard) both;
+}
+
+::view-transition-new(.y2-card-settle) {
+  animation: y2-settle-in 320ms var(--ease-standard) both;
+}
+
+@keyframes y2-settle-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes y2-settle-in {
+  from {
+    opacity: 0;
+  }
 }
 
 /*

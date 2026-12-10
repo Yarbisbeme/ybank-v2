@@ -111,11 +111,12 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # The public test report (docs/reporte-de-pruebas.md): every push to dev publishes a cover page
-  # with the YBank identity and the full Allure report to GitHub Pages, failures included.
+  # The public test report (docs/reporte-de-pruebas.md): every push to main (a release) publishes a
+  # cover page with the YBank identity and the full Allure report to GitHub Pages, failures included.
+  # main, not dev: the report is linked from ybankapp.com, so it shows the code that is in production.
   report:
     needs: [verify, e2e]
-    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/dev' }}
+    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
