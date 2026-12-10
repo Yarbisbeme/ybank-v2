@@ -15,17 +15,19 @@ const UNKNOWN = 'Corte desconocido QA'
 const UNKNOWN_USD = 'Corte desconocido US QA'
 const HALF = 'Medio corte QA'
 const HALF_USD = 'Medio corte US QA'
+const PAID = 'Saldada QA'
+const PAID_USD = 'Saldada US QA'
 // Cutoff 3 days ago, due in 6 days, whatever today is.
 const CUTOFF_DAY = `extract(day from public.today_rd() - 3)::int`
 const PAYOFF_DAY = `extract(day from public.today_rd() + 6)::int`
 
-let ids: { userId: string; unknown: string; half: string }
+let ids: { userId: string; unknown: string; half: string; paid: string }
 
 function setup() {
   const { email } = auditUser()
   const userId = sql(`select id from auth.users where email = '${email}'`)
   const bank = `(select id from institutions where name = 'Banco Popular')`
-  const names = [UNKNOWN, UNKNOWN_USD, HALF, HALF_USD].map((n) => `'${n}'`).join(', ')
+  const names = [UNKNOWN, UNKNOWN_USD, HALF, HALF_USD, PAID, PAID_USD].map((n) => `'${n}'`).join(', ')
   sql(`delete from card_statements where card_id in (select id from accounts where user_id = '${userId}' and name in (${names}))`)
   sql(`delete from accounts where user_id = '${userId}' and name in (${names})`)
   const insert = (fields: string) =>
@@ -41,7 +43,12 @@ function setup() {
   sql(`update accounts set linked_card_id = '${half}' where id = '${halfUsd}'`)
   sql(`insert into card_statements (user_id, card_id, cutoff_date, statement_balance_primary, source)
        values ('${userId}', '${half}', public.today_rd() - 3, 8000, 'manual')`)
-  return { userId, unknown, half }
+  // Added after its cutoff too, but it owes nothing today (the owner's LAFISE on staging, #278):
+  // what is left is 0 though the cutoff balance stays unknown.
+  const paid = insert(`${bank}, '${PAID}', 'credit_card', 'DOP', 50000, 0, 0, ${CUTOFF_DAY}, ${PAYOFF_DAY}`)
+  const paidUsd = insert(`${bank}, '${PAID_USD}', 'credit_card', 'USD', null, 0, 0, null, null`)
+  sql(`update accounts set linked_card_id = '${paid}' where id = '${paidUsd}'`)
+  return { userId, unknown, half, paid }
 }
 
 const block = (page: Page) => page.getByTestId('next-payment').filter({ visible: true }).first()
@@ -123,6 +130,14 @@ test.describe.serial('Corte sin anotar (statement_source = unknown)', () => {
     await expect(block(page).getByTestId('next-payment-pending-DOP')).toContainText('11,800.00')
     await expect(block(page).getByTestId('next-payment-pending-USD')).toContainText('140.00')
     expect(errors).toEqual([])
+  })
+
+  test('corte desconocido pero sin deuda: está al día, nunca «Falta el corte» (#278)', async ({ page }) => {
+    await signIn(page)
+    await openCard(page, ids.paid)
+    await expect(block(page).getByTestId('next-payment-settled')).toBeVisible()
+    await expect(block(page).getByTestId('next-payment-unknown')).toHaveCount(0)
+    await expect(block(page).locator('[data-unknown]')).toHaveCount(0)
   })
 
   test('bimoneda con solo el lado en dólares sin corte', async ({ page }) => {
