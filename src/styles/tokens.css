@@ -479,6 +479,19 @@
   }
 }
 
+/* A card that does not exist in YBank yet (phase D): its bank's dashed outline and wash, no fill.
+   In dark theme a dark bank colour (LAFISE navy) vanished as an outline: it is lightened there. */
+.y2-unborn {
+  background-color: color-mix(in srgb, var(--unborn-color) 12%, transparent);
+  outline: 1.5px dashed var(--unborn-color);
+  outline-offset: -1.5px;
+}
+
+.dark .y2-unborn,
+[data-theme='dark'] .y2-unborn {
+  outline-color: color-mix(in srgb, var(--unborn-color) 55%, white);
+}
+
 /* What shows only while the app works (the card reading a statement): it waits the same beat as
    the busy liquid, so a quick read never flashes it. */
 .y2-delayed-in {
