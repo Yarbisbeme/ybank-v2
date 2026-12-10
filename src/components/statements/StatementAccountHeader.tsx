@@ -1,22 +1,30 @@
 'use client'
 
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { useTheme } from '@teispace/next-themes'
 import { Check } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { Account } from '@/types'
 import { cn } from '@/lib/utils'
-import { BankMark } from '@/components/atoms'
 import {
   filterSelectOptions,
   getNextEnabledIndex,
 } from '@/components/molecules/search-select'
 import {
+  getAccountCardStyle,
   getCardWashAlpha,
   hexToWash,
   resolveCardHex,
 } from '@/components/organisms'
 import { buildAccountSwitchOptions } from '@/features/statements/core/prepare-view'
+import type { PaperCard } from '@/features/statements/core/pdf-account-view'
+import { StatementCardMark } from './StatementCardMark'
+import { StatementCardFlight } from './StatementCardPanel'
+
+export interface StatementAccountHeaderActions {
+  /** «Es de una cuenta que ya tengo» opens this same picker (one layer, no other sheet). */
+  openSwitcher: () => void
+}
 
 export interface StatementAccountHeaderProps {
   accounts: Account[]
@@ -24,12 +32,18 @@ export interface StatementAccountHeaderProps {
   periodLabel?: string | null
   onSelectAccount: (accountId: string) => void
   disabled?: boolean
+  /** The app is reading or comparing: the header steps back. */
+  busy?: boolean
+  /** The statement is of an account that is not in YBank: the header speaks of it, not of the focus. */
+  paper?: PaperCard | null
+  /** The card mark is where the panel's card settles when the review comes in. */
+  markShared?: boolean
+  actionsRef?: React.Ref<StatementAccountHeaderActions>
 }
 
 /**
- * Single integrated tinted header at the top of /accounts/import.
- * Shows the active bank logo once (BankMark) and hides the 10+ account picker
- * behind a discrete "Cambiar" popover without repeating bank logos.
+ * Single integrated tinted header at the top of /accounts/import. Its mark is the person's card in
+ * miniature (owner, 2026-12-09), and the 10+ account picker hides behind a discrete "Cambiar".
  */
 export function StatementAccountHeader({
   accounts,
@@ -37,6 +51,10 @@ export function StatementAccountHeader({
   periodLabel = null,
   onSelectAccount,
   disabled = false,
+  busy = false,
+  paper = null,
+  markShared = false,
+  actionsRef,
 }: StatementAccountHeaderProps) {
   const t = useTranslations('statements')
   const { resolvedTheme } = useTheme()
@@ -54,11 +72,11 @@ export function StatementAccountHeader({
   const inputRef = useRef<HTMLInputElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
 
-  const activeColor =
-    activeAccount.color || activeAccount.institution?.brand_color_primary || ''
-  const bankLabel = activeAccount.institution?.name || t('noBankName')
-  const textTheme =
-    activeAccount.institution?.text_theme === 'dark' ? 'dark' : 'light'
+  const activeColor = paper
+    ? paper.color || ''
+    : activeAccount.color || activeAccount.institution?.brand_color_primary || ''
+  // A statement of no account: none is the chosen one in the picker.
+  const selectedId = paper ? null : activeAccount.id
 
   const options = useMemo(
     () =>
@@ -109,14 +127,16 @@ export function StatementAccountHeader({
     if (disabled) return
     setIsOpen(true)
     setQuery('')
-    const selectedIdx = options.findIndex((opt) => opt.id === activeAccount.id)
+    const selectedIdx = options.findIndex((opt) => opt.id === selectedId)
     setHighlightedIndex(selectedIdx >= 0 ? selectedIdx : 0)
     queueMicrotask(() => inputRef.current?.focus())
   }
 
+  useImperativeHandle(actionsRef, () => ({ openSwitcher: openMenu }))
+
   const chooseAccount = (accountId: string) => {
     closeMenu(true)
-    if (accountId && accountId !== activeAccount.id) {
+    if (accountId && accountId !== selectedId) {
       onSelectAccount(accountId)
     }
   }
@@ -183,19 +203,24 @@ export function StatementAccountHeader({
   return (
     <div ref={wrapperRef} data-testid="statement-header-wrap" className="relative">
       <section
-        aria-label={activeAccount.name}
+        aria-label={paper ? t('notInYBankLabel', { bank: paper.bankName }) : activeAccount.name}
+        aria-busy={busy || undefined}
         data-testid="statement-compact-header"
+        data-unborn={paper ? 'true' : undefined}
         style={{ backgroundColor: hexToWash(activeColor, getCardWashAlpha(isDark)) }}
-        className="-mx-5 -mt-3 md:mx-0 md:mt-0 rounded-none md:rounded-panel border-b md:border border-line px-5 md:px-4.5 py-3.5 flex items-center justify-between gap-3 transition-colors duration-250"
+        className={cn(
+          '-mx-5 -mt-3 md:mx-0 md:mt-0 rounded-none md:rounded-panel border-b md:border border-line px-5 md:px-4.5 py-3.5 flex items-center justify-between gap-3 transition-[background-color,opacity] duration-250',
+          busy && 'opacity-60',
+        )}
       >
         <div className="flex items-center gap-3 min-w-0 flex-1">
-          <BankMark
-            size="md"
-            name={bankLabel}
-            logoUrl={activeAccount.institution?.logo_url}
-            brandColor={activeColor}
-            textTheme={textTheme}
-          />
+          {paper ? (
+            <StatementCardMark color={paper.color} unborn />
+          ) : (
+            <StatementCardFlight on={markShared}>
+              <StatementCardMark color={activeColor} {...getAccountCardStyle(activeAccount)} />
+            </StatementCardFlight>
+          )}
 
           <div className="flex flex-col gap-0.5 min-w-0">
             <div className="flex items-center gap-2 min-w-0">
@@ -203,29 +228,31 @@ export function StatementAccountHeader({
                 data-testid="statement-header-title"
                 className="title text-ink truncate"
               >
-                {activeAccount.name}
+                {paper ? paper.bankName : activeAccount.name}
               </h1>
               <span className="rounded-chip border border-line bg-surface px-1.5 py-0.5 nav font-semibold text-ink-2 shrink-0">
-                {activeAccount.currency}
+                {paper ? paper.currency : activeAccount.currency}
               </span>
             </div>
 
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 small text-ink-2">
               <span>
-                {periodLabel
-                  ? t('headerPeriod', { period: periodLabel })
-                  : t('headerSubtitle')}
+                {paper
+                  ? t('notInYBank')
+                  : periodLabel
+                    ? t('headerPeriod', { period: periodLabel })
+                    : t('headerSubtitle')}
               </span>
-              {activeAccount.last_4_digits ? (
+              {(paper ? paper.last4 : activeAccount.last_4_digits) ? (
                 <span className="font-mono text-xs tabular-nums">
-                  •••• {activeAccount.last_4_digits}
+                  •••• {paper ? paper.last4 : activeAccount.last_4_digits}
                 </span>
               ) : null}
             </div>
           </div>
         </div>
 
-        {accounts.length > 1 ? (
+        {accounts.length > 1 || paper ? (
           <button
             ref={triggerRef}
             type="button"
@@ -293,7 +320,7 @@ export function StatementAccountHeader({
             ) : (
               filteredOptions.map((opt, idx) => {
                 const detail = optionById.get(opt.id)
-                const isSelected = opt.id === activeAccount.id
+                const isSelected = opt.id === selectedId
                 const isHighlighted = idx === resolvedActiveIndex
                 return (
                   <button

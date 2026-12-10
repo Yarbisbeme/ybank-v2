@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { BHD_SAVINGS } from '../../src/features/statements/core/pdf/__fixtures__/statements'
+import { withStatementDigits } from './statement-digits'
 import { auditUser, balanceOf, signIn, snap, sql, watch } from './helpers'
 
 // Component 3 — Honest closing confirmation paired with updated YCard:
@@ -52,10 +53,19 @@ function setup() {
   popularCsvId = insertAcc('Banco Popular', POPULAR_CSV, '6120')
 }
 
+// The PDF decides its account by its digits: each file carries the digits of the account it is for.
 async function installBhdPdfReader(page: Page) {
-  await page.addInitScript((bhdItems) => {
-    ;(window as unknown as { __ybankTestPdfReader?: unknown }).__ybankTestPdfReader = async () => bhdItems
-  }, BHD_SAVINGS)
+  await page.addInitScript(
+    (byFile) => {
+      ;(window as unknown as { __ybankTestPdfReader?: unknown }).__ybankTestPdfReader = async (file: File) =>
+        /diff/.test(file.name) ? byFile.diff : /dark/.test(file.name) ? byFile.dark : byFile.exact
+    },
+    {
+      exact: withStatementDigits(BHD_SAVINGS, 'bhd', '4821'),
+      diff: withStatementDigits(BHD_SAVINGS, 'bhd', '4822'),
+      dark: withStatementDigits(BHD_SAVINGS, 'bhd', '4823'),
+    },
+  )
 }
 
 function buildPopularCsv(): Buffer {

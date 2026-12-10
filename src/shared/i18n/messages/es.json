@@ -1716,6 +1716,23 @@
       "unreadableFile": "No pudimos abrir ese archivo. Comprueba que no esté dañado ni protegido con clave.",
       "emptyFile": "La hoja está vacía o no contiene filas con datos.",
       "accountNotFound": "No encontramos esa cuenta activa en YBank. Elige la cuenta arriba para comparar."
+    },
+    "notInYBank": "No está en YBank",
+    "notInYBankLabel": "{bank}, no está en YBank",
+    "door": {
+      "reading": "Leyendo tu estado…",
+      "comparing": "Comparando con YBank…",
+      "switched": "Este estado es de tu {name}, terminada en {last4}.",
+      "switchedNoDigits": "Este estado es de tu {name}.",
+      "unbornTitle": "Esta cuenta no está en YBank",
+      "unbornBody": "Es {type, select, credit_card {una tarjeta de crédito} other {una cuenta de ahorro}} de {bank} en {currency, select, USD {dólares} other {pesos}}, terminada en {last4}.",
+      "createInAccounts": "Créala en Cuentas y vuelve a subir el estado.",
+      "goToAccounts": "Ir a Cuentas",
+      "mine": "Es de una cuenta que ya tengo",
+      "remember": "Recordar que {last4} también es {name}",
+      "failedTitle": "No pudimos comparar con YBank",
+      "failedBody": "Revisa tu conexión e inténtalo otra vez. Tu archivo sigue elegido.",
+      "retry": "Intentar de nuevo"
     }
   },
   "gettingStarted": {

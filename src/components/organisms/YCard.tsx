@@ -75,6 +75,11 @@ export interface YCardProps {
    * only what is technical: "Débito" as its type, no balance (the money is the account's), its expiry.
    */
   debitCard?: { expiry?: string | null } | null;
+  /**
+   * A card as a bank statement says it, before YBank knows whose it is (phase D): its bank's look,
+   * type and digits, and no balance, which would read as the person's money.
+   */
+  noBalance?: boolean;
 }
 
 /** Hover tilt range (desktop). */
@@ -124,6 +129,7 @@ export function YCard(props: YCardProps) {
     inspectable = false,
     tiltPoint = null,
     debitCard = null,
+    noBalance = false,
   } = props;
   const patternId = useId();
   const [hover, setPointer] = useState({ on: false, x: 0.3, y: 0.2 });
@@ -326,7 +332,7 @@ export function YCard(props: YCardProps) {
           <p className={cn(isSmall ? 'body-strong' : 'title-s', 'truncate', mutedInkClass)}>{name}</p>
           {/* The miniature names the card; its money lives in Cuentas (an unlabelled figure on a
               sleeping card read as real money: art-direction exam, honest data). */}
-          {isSmall || debitCard ? null : creditFace ? (
+          {isSmall || debitCard || noBalance ? null : creditFace ? (
             <CreditFaceAmounts face={creditFace} mutedInkClass={mutedInkClass} />
           ) : (
             <Money

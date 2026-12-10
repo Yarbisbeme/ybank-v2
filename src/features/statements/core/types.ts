@@ -190,6 +190,11 @@ export interface StatementApplyDecisions {
   currentBalance?: string | number
   /** The statement came by email (phase F): its inbox notice is resolved with the import. */
   inboundEmailId?: string
+  /**
+   * With an account chosen by hand: keep the statement's digits as an alias of it (never its
+   * current debit card), so the next statement with them finds it alone (#274).
+   */
+  rememberDigits?: boolean
   recordCardStatement?: boolean
 }
 
@@ -199,6 +204,10 @@ export interface StatementApplyResult {
   addedCount: number
   transactionIds: string[]
   balanceAfter: number
+  /** rememberDigits: the digits kept as an alias, or NULL when nothing was kept (#274). */
+  rememberedDigits?: string | null
+  /** Bank emails still in the inbox with those digits (they are not recorded on their own). */
+  pendingEmailsWithDigits?: number
 }
 
 /** Column mapping saved for generic spreadsheet (XLSX/CSV) imports. */
