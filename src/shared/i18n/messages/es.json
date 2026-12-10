@@ -1327,7 +1327,8 @@
     "toasts": {
       "draftRemoved": "Recibo quitado del buzón.",
       "noticeRemoved": "Aviso quitado. Tus saldos no cambiaron.",
-      "undo": "Deshacer"
+      "undo": "Deshacer",
+      "statementRemoved": "Estado quitado del Buzón. Tus saldos no cambiaron."
     },
     "own": {
       "label": "Transferencia",
@@ -1408,6 +1409,16 @@
       "busy": "Registrando…",
       "reactivated": "Reactivamos {name}. En un momento el movimiento aparece en tus movimientos.",
       "recording": "Lo estamos registrando: en un momento aparece en tus movimientos."
+    },
+    "statement": {
+      "groupTitle": "Estados de cuenta",
+      "arrived": "Llegó el {date}",
+      "cannotRead": "Todavía no sabemos leer estados de este banco.",
+      "review": "Revisar estado",
+      "dismiss": "Descartar",
+      "swipeDismiss": "← Descartar",
+      "viewEmail": "Ver el correo del estado de {bank}",
+      "yourBank": "Tu banco"
     }
   },
   "movementForm": {
@@ -1765,7 +1776,29 @@
       "createOther": "Crear otra cuenta"
     },
     "newAccountHeader": "Cuenta nueva",
-    "archivedHeader": "Archivada"
+    "archivedHeader": "Archivada",
+    "mail": {
+      "yourBank": "Tu banco",
+      "cardLabel": "Estado de cuenta",
+      "arrivedOn": "Llegó por correo el {date}",
+      "byEmail": "Llegó por correo",
+      "fromEmailOn": "Del correo del {date}",
+      "fromEmail": "Del correo del banco",
+      "fileName": "Estado de cuenta de {bank}.pdf",
+      "backToInbox": "Volver al Buzón",
+      "noPdfTitle": "Ese correo no trae el estado",
+      "noPdfBody": "El banco no adjuntó el PDF a este correo. Quita el aviso; cuando lo tengas, súbelo desde Importar.",
+      "dismiss": "Quitar del Buzón",
+      "dismissed": "Estado quitado del Buzón. Tus saldos no cambiaron.",
+      "goneTitle": "Ya no tenemos ese correo",
+      "goneBody": "Descarga el PDF del estado desde tu correo y súbelo aquí. El aviso sale del Buzón al importarlo.",
+      "pickFile": "Elegir archivo",
+      "resolvedTitle": "Ese estado ya no está en el Buzón",
+      "resolvedBody": "Ya se importó o se quitó. Tus saldos no cambiaron.",
+      "offlineTitle": "No pudimos traer el estado",
+      "offlineBody": "Revisa tu conexión e inténtalo otra vez. El aviso sigue en el Buzón.",
+      "done": "Listo, quitar del Buzón"
+    }
   },
   "gettingStarted": {
     "title": "Primeros pasos",

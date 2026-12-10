@@ -30,6 +30,8 @@ export type StatementHeaderSubject =
   | { kind: 'unborn'; paper: PaperCard }
   | { kind: 'born'; paper: PaperCard; name: string }
   | { kind: 'archived'; account: Account }
+  /** A statement by email before its PDF is read (phase F): only its bank is known. sub: when it arrived. */
+  | { kind: 'mail'; paper: PaperCard; sub: string }
 
 export interface StatementAccountHeaderProps {
   accounts: Account[]
@@ -95,7 +97,9 @@ export function StatementAccountHeader({
         ? { title: subject.name, currency: subject.paper.currency, last4: subject.paper.last4, sub: t('newAccountHeader') }
         : subject?.kind === 'archived'
           ? { title: subject.account.name, currency: subject.account.currency, last4: subject.account.last_4_digits, sub: t('archivedHeader') }
-          : null
+          : subject?.kind === 'mail'
+            ? { title: subject.paper.bankName, currency: null, last4: null, sub: subject.sub }
+            : null
   // A statement of no account in focus: none is the chosen one in the picker.
   const selectedId = subject ? null : activeAccount.id
   const paper = subject?.kind === 'unborn' ? subject.paper : null
@@ -241,6 +245,8 @@ export function StatementAccountHeader({
             <StatementCardMark color={subject.paper.color} unborn />
           ) : subject?.kind === 'born' ? (
             <StatementCardMark color={subject.paper.color} secondaryColor={subject.paper.secondaryColor} />
+          ) : subject?.kind === 'mail' ? (
+            <StatementCardMark color={subject.paper.color} secondaryColor={subject.paper.secondaryColor} />
           ) : subject?.kind === 'archived' ? (
             <StatementCardMark color={activeColor} {...getAccountCardStyle(subject.account)} dormant />
           ) : (
@@ -257,9 +263,12 @@ export function StatementAccountHeader({
               >
                 {shown ? shown.title : activeAccount.name}
               </h1>
-              <span className="rounded-chip border border-line bg-surface px-1.5 py-0.5 nav font-semibold text-ink-2 shrink-0">
-                {shown ? shown.currency : activeAccount.currency}
-              </span>
+              {/* A statement by email has no currency yet: none is invented. */}
+              {shown && !shown.currency ? null : (
+                <span className="rounded-chip border border-line bg-surface px-1.5 py-0.5 nav font-semibold text-ink-2 shrink-0">
+                  {shown ? shown.currency : activeAccount.currency}
+                </span>
+              )}
             </div>
 
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 small text-ink-2">
@@ -279,7 +288,8 @@ export function StatementAccountHeader({
           </div>
         </div>
 
-        {accounts.length > 1 || subject ? (
+        {/* Until its PDF is read there is no account to change: the PDF decides it. */}
+        {(accounts.length > 1 || subject) && subject?.kind !== 'mail' ? (
           <button
             ref={triggerRef}
             type="button"

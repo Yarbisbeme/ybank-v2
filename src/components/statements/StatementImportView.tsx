@@ -67,7 +67,12 @@ import {
 } from '@/features/statements/core/new-account-view'
 import { useArchivedAccounts, useReactivateAccount } from '@/hooks/useArchivedAccounts'
 import { useModalStore } from '@/store/useModalStore'
-import { Button, Skeleton } from '@/components/atoms'
+import { useInboxStore } from '@/store/useInboxStore'
+import { useDismissInboundEmail, usePendingReviews } from '@/hooks/useIngestion'
+import { fetchMailStatement, MailStatementError } from '@/features/statements/browser/fetch-mail-statement'
+import type { MailStatementFailure } from '@/features/statements/core/mail-statement'
+import { rdDateOf } from '@/lib/rd-date'
+import { Button, Skeleton, toast } from '@/components/atoms'
 import { EmptyState } from '@/components/molecules'
 import {
   StatementAccountHeader,
@@ -88,7 +93,13 @@ type ImportStep = 'file' | 'mapping' | 'review' | 'confirm'
  * review. paper: the card as the PDF says it, when it is not the account in focus.
  */
 type Door =
-  | { phase: 'reading' | 'comparing'; fileName: string; paper: PaperCard | null }
+  | {
+      phase: 'reading' | 'comparing'
+      fileName: string
+      paper: PaperCard | null
+      /** A statement by email being brought and read: only its bank is known (phase F). */
+      mail?: boolean
+    }
   | {
       phase: 'unborn'
       fileName: string
@@ -103,7 +114,13 @@ type Door =
       /** The archived account was reactivated: its card fills before the review. */
       awake?: boolean
     }
-  | { phase: 'failed'; fileName: string; paper: PaperCard | null }
+  | {
+      phase: 'failed'
+      fileName: string
+      paper: PaperCard | null
+      /** statement-attachment gave no PDF: why, with its own words and way out (phase F). */
+      mail?: MailStatementFailure
+    }
 
 function resolveReadErrorMessage(
   err: unknown,
@@ -200,6 +217,37 @@ export default function StatementImportView() {
   const [rememberDigits, setRememberDigits] = useState(true)
   // The header mark takes the panel's card when the review comes in (one object, one flight).
   const [shareMark, setShareMark] = useState(false)
+
+  // ---- A statement that arrived by email (phase F, owner 2026-12-10, maqueta estados-fase-f). ----
+  // ?email=<inbound email>: its PDF is brought from statement-attachment and read here like one
+  // chosen by hand; applying it resolves its notice in the same transaction (inboundEmailId).
+  const [emailId, setEmailId] = useState<string | null>(searchParams.get('email'))
+  // The PDF could not be brought (no longer kept): the person chose it by hand; the notice still goes.
+  const [mailManual, setMailManual] = useState(false)
+  const mailStartedRef = useRef<string | null>(null)
+  const { data: pendingReviews = [], isFetched: pendingFetched, refetch: refetchPending } = usePendingReviews()
+  const dismissEmail = useDismissInboundEmail()
+  const openInbox = useInboxStore((s) => s.openInbox)
+  const mailRow = emailId ? (pendingReviews.find((r) => r.id === emailId) ?? null) : null
+  const mailPaper = useMemo((): PaperCard => {
+    const bank = mailRow?.bank_id
+      ? (institutions as Array<{ bank_code?: string | null; name: string; brand_color_primary?: string | null; brand_color_secondary?: string | null; logo_url?: string | null; card_pattern?: string | null }>).find(
+          (b) => b.bank_code === mailRow.bank_id,
+        )
+      : undefined
+    return {
+      bankName: bank?.name ?? t('mail.yourBank'),
+      color: bank?.brand_color_primary ?? null,
+      secondaryColor: bank?.brand_color_secondary ?? null,
+      logoUrl: bank?.logo_url ?? null,
+      pattern: bank?.card_pattern ?? null,
+      last4: null,
+      currency: 'DOP',
+      accountType: 'savings',
+    }
+  }, [institutions, mailRow?.bank_id, t])
+  const mailDate = mailRow ? shortDate(rdDateOf(mailRow.received_at), locale) : null
+  const mailFromLabel = mailDate ? t('mail.fromEmailOn', { date: mailDate }) : t('mail.fromEmail')
 
   const activeSheet = useMemo(() => {
     if (!workbook) return null
@@ -466,6 +514,68 @@ export default function StatementImportView() {
     }
   }
 
+  /**
+   * «Revisar estado» from the Buzón: the bank's card sways while its PDF is brought and read; then
+   * it is the same door as a file chosen by hand (its password, the PDF decides the account, create
+   * or reactivate, the review).
+   */
+  const startMailStatement = async (id: string) => {
+    setFileError(null)
+    setCompareError(null)
+    setApplyError(null)
+    setDoor({ phase: 'reading', fileName: mailFromLabel, paper: null, mail: true })
+    let file: File
+    try {
+      file = await fetchMailStatement(id, t('mail.fileName', { bank: mailPaper.bankName }))
+    } catch (err) {
+      setDoor({
+        phase: 'failed',
+        fileName: mailFromLabel,
+        paper: null,
+        mail: err instanceof MailStatementError ? err.failure : 'offline',
+      })
+      if (err instanceof MailStatementError && err.failure === 'resolved') void refetchPending()
+      return
+    }
+    try {
+      await handlePickPdf(file)
+    } catch (err) {
+      setDoor(null)
+      setFileError(resolveReadErrorMessage(err, tErrors))
+    }
+  }
+
+  const onMailReady = useEffectEvent((id: string) => {
+    void startMailStatement(id)
+  })
+
+  useEffect(() => {
+    // Waits for the Buzón row (its bank and date) and an account to compare against.
+    if (!emailId || !activeAccount || !pendingFetched || mailStartedRef.current === emailId) return
+    mailStartedRef.current = emailId
+    queueMicrotask(() => onMailReady(emailId))
+  }, [emailId, activeAccount, pendingFetched])
+
+  /** Back to a plain import, without the email (after its confirmation, or once it is dismissed). */
+  const leaveMail = () => {
+    setEmailId(null)
+    setMailManual(false)
+    router.replace(activeAccount ? `/accounts/import?accountId=${activeAccount.id}` : '/accounts/import')
+  }
+
+  const dismissMail = () => {
+    if (!emailId) return
+    dismissEmail.mutate(emailId, {
+      onSuccess: () => {
+        toast(t('mail.dismissed'))
+        void refetchPending()
+        setDoor(null)
+        leaveMail()
+      },
+      onError: (error) => toast.error(error.message),
+    })
+  }
+
   const onStagedFileReady = useEffectEvent((file: File) => {
     void handlePickFile(file)
   })
@@ -552,6 +662,7 @@ export default function StatementImportView() {
       descriptionOverrides,
     })
     if (manualDigits && rememberDigits) decisions.rememberDigits = true
+    if (emailId) decisions.inboundEmailId = emailId
 
     try {
       const result = await applyMutation.mutateAsync({
@@ -587,6 +698,7 @@ export default function StatementImportView() {
     setCreatedAccountId(null)
     setCreateError(null)
     setCreateOther(false)
+    if (emailId) leaveMail()
   }
 
   const retryCompare = async () => {
@@ -605,6 +717,7 @@ export default function StatementImportView() {
     if (door?.phase !== 'unborn' || !door.proposal || !door.statement) return
     setCreateError(null)
     const decisions = buildCreateAccountDecisions(input, door.proposal)
+    if (emailId) decisions.inboundEmailId = emailId
     try {
       const result = await applyMutation.mutateAsync({ statement: door.statement, decisions })
       setApplyResult(result)
@@ -709,11 +822,15 @@ export default function StatementImportView() {
       : archivedAccount
         ? { kind: 'archived', account: archivedAccount }
         : { kind: 'unborn', paper: unborn.paper }
-    : null
+    : emailId && !mailManual && step === 'file'
+      ? { kind: 'mail', paper: mailPaper, sub: mailDate ? t('mail.arrivedOn', { date: mailDate }) : t('mail.byEmail') }
+      : null
 
   const panelCard: StatementPanelCard | null = !door
     ? null
-    : door.phase !== 'unborn'
+    : (door.phase === 'reading' && door.mail) || (door.phase === 'failed' && door.mail)
+      ? { kind: 'bank', paper: mailPaper, label: t('mail.cardLabel'), dormant: door.phase === 'failed' }
+      : door.phase !== 'unborn'
       ? door.paper
         ? { kind: 'paper', paper: door.paper }
         : { kind: 'account', account: activeAccount }
@@ -820,6 +937,53 @@ export default function StatementImportView() {
   }
   const doorUnborn = unborn ? unbornView() : null
 
+  /** statement-attachment gave no PDF: what happened and the way out, never a dead end (phase F). */
+  const mailFailure = door?.phase === 'failed' ? door.mail : undefined
+  const backToInbox = (
+    <button type="button" data-testid="statement-mail-inbox" onClick={openInbox} className={linkClass}>
+      {t('mail.backToInbox')}
+    </button>
+  )
+  const mailFailView = !mailFailure
+    ? null
+    : mailFailure === 'noPdf'
+      ? {
+          title: t('mail.noPdfTitle'),
+          body: t('mail.noPdfBody'),
+          action: (
+            <Button data-testid="statement-mail-dismiss" loading={dismissEmail.isPending} onClick={dismissMail}>
+              {t('mail.dismiss')}
+            </Button>
+          ),
+        }
+      : mailFailure === 'gone'
+        ? {
+            title: t('mail.goneTitle'),
+            body: t('mail.goneBody'),
+            action: (
+              <Button
+                data-testid="statement-mail-pick"
+                onClick={() => {
+                  setMailManual(true)
+                  setDoor(null)
+                }}
+              >
+                {t('mail.pickFile')}
+              </Button>
+            ),
+          }
+        : mailFailure === 'resolved'
+          ? { title: t('mail.resolvedTitle'), body: t('mail.resolvedBody'), action: null }
+          : {
+              title: t('mail.offlineTitle'),
+              body: t('mail.offlineBody'),
+              action: (
+                <Button data-testid="statement-mail-retry" onClick={() => emailId && void startMailStatement(emailId)}>
+                  {t('door.retry')}
+                </Button>
+              ),
+            }
+
   const periodLabel =
     step === 'review' && lastStatement
       ? `${shortDate(lastStatement.periodStart, locale)} – ${shortDate(lastStatement.periodEnd, locale)}`
@@ -861,18 +1025,25 @@ export default function StatementImportView() {
                 ? t('door.comparing')
                 : door.phase === 'unborn'
                   ? (doorUnborn?.title ?? t('door.unbornTitle'))
-                  : t('door.failedTitle')
+                  : (mailFailView?.title ?? t('door.failedTitle'))
           }
           body={
             door.phase === 'unborn' ? (
               doorUnborn?.body
             ) : door.phase === 'failed' ? (
-              <p className="small text-ink-2">{t('door.failedBody')}</p>
+              <p className="small text-ink-2 max-w-sm" data-testid={mailFailView ? 'statement-mail-failure' : undefined}>
+                {mailFailView?.body ?? t('door.failedBody')}
+              </p>
             ) : null
           }
           actions={
             door.phase === 'unborn' ? (
               doorUnborn?.actions
+            ) : door.phase === 'failed' && mailFailView ? (
+              <>
+                {mailFailView.action}
+                {backToInbox}
+              </>
             ) : door.phase === 'failed' ? (
               <Button data-testid="statement-retry-compare" onClick={() => void retryCompare()}>
                 {t('door.retry')}
@@ -918,6 +1089,7 @@ export default function StatementImportView() {
           onPickFile={(file) => void handlePickFile(file)}
           onSubmitPassword={(password) => void handleSubmitPdfPassword(password)}
           onCancelPassword={handleCancelPdfPassword}
+          fromEmail={Boolean(emailId) && !mailManual}
         />
       ) : null}
 
@@ -999,7 +1171,14 @@ export default function StatementImportView() {
             setMappingOpenedFromReview(true)
             setStep('mapping')
           }}
-          onChangeFile={handleResetFlow}
+          // A statement by email: the person did not choose the file; when it is all in YBank,
+          // «Listo» records the cut with no lines and its notice leaves the Buzón.
+          onChangeFile={emailId ? undefined : handleResetFlow}
+          doneAction={
+            emailId
+              ? { label: t('mail.done'), onClick: () => void handleApply(), loading: applyMutation.isPending }
+              : undefined
+          }
           onApply={() => void handleApply()}
           isApplying={applyMutation.isPending}
           applyError={applyError}

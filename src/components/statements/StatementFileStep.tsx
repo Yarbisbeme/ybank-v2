@@ -22,6 +22,11 @@ export interface StatementFileStepProps {
   onPickFile: (file: File) => void
   onSubmitPassword?: (password: string) => void
   onCancelPassword?: () => void
+  /**
+   * A statement by email (phase F): the person did not choose the file, and until it is read there
+   * is no account whose past cuts to list.
+   */
+  fromEmail?: boolean
 }
 
 interface PasswordUnlockFormProps {
@@ -87,6 +92,7 @@ function PasswordUnlockForm({
           </div>
         </div>
 
+        {onCancelPassword ? (
         <button
           type="button"
           data-testid="statement-password-change-file"
@@ -96,6 +102,7 @@ function PasswordUnlockForm({
         >
           {tp('changeFile')}
         </button>
+        ) : null}
       </div>
 
       <div className="flex flex-col gap-1.5 max-w-sm">
@@ -263,6 +270,7 @@ export function StatementFileStep({
   onPickFile,
   onSubmitPassword,
   onCancelPassword,
+  fromEmail = false,
 }: StatementFileStepProps) {
   const t = useTranslations('statements.steps')
   const inputRef = useRef<HTMLInputElement>(null)
@@ -290,7 +298,7 @@ export function StatementFileStep({
             passwordError={passwordError}
             passwordAttempt={passwordAttempt}
             onSubmitPassword={onSubmitPassword}
-            onCancelPassword={onCancelPassword}
+            onCancelPassword={fromEmail ? undefined : onCancelPassword}
           />
         ) : (
           <div
@@ -377,12 +385,14 @@ export function StatementFileStep({
         )}
       </div>
 
-      <div className="lg:col-span-5">
-        <PriorImportsList
-          accountName={accountName}
-          importsHistory={importsHistory}
-        />
-      </div>
+      {fromEmail ? null : (
+        <div className="lg:col-span-5">
+          <PriorImportsList
+            accountName={accountName}
+            importsHistory={importsHistory}
+          />
+        </div>
+      )}
     </div>
   )
 }
