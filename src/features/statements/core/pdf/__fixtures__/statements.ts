@@ -93,6 +93,33 @@ export const QIK_CARD: PdfTextItem[] = [
   ]),
 ]
 
+// QIK savings account, newest movements first. Its generation-date balance (1,400.00) is later
+// than the period end and deliberately differs from the closing running balance (1,300.25).
+export const QIK_SAVINGS: PdfTextItem[] = [
+  ...page(1, [
+    [762, [[505, 'Período: Noviembre 2026']]],
+    [752, [[21, 'Hola,'], [60, 'Cliente Demo']]],
+    [713, [[21, 'Este es tu estado de cuenta solicitado.']]],
+    [693, [[307, 'Cuenta estándar:']]],
+    [683, [[21, 'Cuenta en pesos 1234567890'], [307, '1234567890']]],
+    [636, [[64, 'Balance al 05-12-2026'], [187, 'Rendimiento obtenido'], [366, 'Créditos'], [492, 'Débitos']]],
+    [617, [[60, 'RD$ 1,400.00'], [196, 'RD$ 0.25'], [345, 'RD$ 800.00'], [470, 'RD$ 300.00']]],
+    [562, [[235, 'Detalles de las transacciones']]],
+    [535, [[37, 'Fecha'], [129, 'Descripción'], [392, 'Débitos / Créditos'], [531, 'Balance']]],
+    [514, [[46, '30/11/2026'], [129, 'Interés pagado'], [380, 'RD$ 0.25'], [506, 'RD$ 1,300.25']]],
+    [480, [[46, '30/11/2026'], [129, 'Pago Tarjeta de Crédito Qik'], [380, 'RD$ -200.00'], [506, 'RD$ 1,300.00']]],
+    [446, [[46, '26/11/2026'], [129, 'Crédito a cuenta'], [380, 'RD$ 500.00'], [506, 'RD$ 1,500.00']]],
+    ...QIK_FOOTER(1, 2),
+  ]),
+  ...page(2, [
+    [775, [[198, 'Continuación de detalles de las transacciones']]],
+    [743, [[37, 'Fecha'], [129, 'Descripción'], [392, 'Débitos / Créditos'], [531, 'Balance']]],
+    [721, [[46, '02/11/2026'], [129, 'Depósito Demo'], [380, 'RD$ 300.00'], [506, 'RD$ 1,000.00']]],
+    [688, [[46, '02/11/2026'], [129, 'Retiro Demo'], [380, 'RD$ -100.00'], [506, 'RD$ 700.00']]],
+    ...QIK_FOOTER(2, 2),
+  ]),
+]
+
 // Scotiabank checking account: margins carry vertical text (x < 40 and x > 555) and later pages
 // repeat the header. Movements: 5,000.00 + 1,200.00 in, 3,000.00 + 70.00 + 1,500.00 out.
 export const SCOTIABANK_ACCOUNT: PdfTextItem[] = [

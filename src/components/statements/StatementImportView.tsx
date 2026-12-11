@@ -198,6 +198,9 @@ export default function StatementImportView() {
   const [categoryOverrides, setCategoryOverrides] = useState<Record<number, string | null>>({})
   const [descriptionOverrides, setDescriptionOverrides] = useState<Record<number, string>>({})
   const [applyResult, setApplyResult] = useState<StatementApplyResult | null>(null)
+  // The person may set the account's balance to what the bank shows at the statement's
+  // generation date (currentBalance). That becomes a balance adjustment dated today.
+  const [adjustToBankBalance, setAdjustToBankBalance] = useState(false)
 
   const [door, setDoor] = useState<Door | null>(null)
   // «Crear esta cuenta»: the name and type decided (the card takes them as they are typed).
@@ -663,6 +666,11 @@ export default function StatementImportView() {
     })
     if (manualDigits && rememberDigits) decisions.rememberDigits = true
     if (emailId) decisions.inboundEmailId = emailId
+    // The person chose to set the account's balance to what the bank shows today.
+    if (adjustToBankBalance && lastStatement.currentBalance) {
+      decisions.currentBalance = Number(lastStatement.currentBalance)
+      if (lastStatement.currentBalanceDate) decisions.currentBalanceDate = lastStatement.currentBalanceDate
+    }
 
     try {
       const result = await applyMutation.mutateAsync({
@@ -1182,6 +1190,12 @@ export default function StatementImportView() {
           onApply={() => void handleApply()}
           isApplying={applyMutation.isPending}
           applyError={applyError}
+          // What the bank shows at the statement's generation date: the person may set the
+          // account's balance to it (an adjustment dated today).
+          bankCurrentBalance={lastStatement.currentBalance ?? null}
+          bankCurrentBalanceDate={lastStatement.currentBalanceDate ?? null}
+          adjustToBankBalance={adjustToBankBalance}
+          onChangeAdjustToBankBalance={setAdjustToBankBalance}
         />
       ) : null}
 

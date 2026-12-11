@@ -40,7 +40,7 @@ function iso(year: number, month: number, day: number): string | null {
 
 /** "7/12/26", "10/11/2026" (day first) → "2026-12-07". */
 export function parseDayMonthYear(raw: string): string | null {
-  const m = raw.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/)
+  const m = raw.trim().replace(/\s+/g, '').match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{2}|\d{4})$/)
   if (!m) return null
   const year = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3])
   return iso(year, Number(m[2]), Number(m[1]))
@@ -163,4 +163,13 @@ export function sumCents(lines: readonly { amount: string; direction: 'debit' | 
 
 export function amountCents(amount: string): bigint {
   return cents(amount)
+}
+
+/** cents → "19184.75" decimal string. */
+export function amountFromCents(cents: bigint): string {
+  const abs = cents < BigInt(0) ? -cents : cents
+  const whole = abs / BigInt(100)
+  const dec = abs % BigInt(100)
+  const sign = cents < BigInt(0) ? '-' : ''
+  return `${sign}${whole}.${dec.toString().padStart(2, '0')}`
 }

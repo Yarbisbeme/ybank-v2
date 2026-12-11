@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { AlertCircle, AlertTriangle, Check, ChevronDown } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import type { Account, CategoryTree } from '@/types'
@@ -54,6 +54,13 @@ export interface StatementReviewStepProps {
   onApply: () => void
   isApplying: boolean
   applyError: string | null
+  /** What the bank shows at the statement's generation date (separate from period closing). */
+  bankCurrentBalance?: string | null
+  /** The day the bank reported currentBalance. The adjustment itself is always dated today. */
+  bankCurrentBalanceDate?: string | null
+  /** Whether the person asked to set the account to today's balance. */
+  adjustToBankBalance: boolean
+  onChangeAdjustToBankBalance: (v: boolean) => void
 }
 
 function accountSwatchHex(account: Account): string {
@@ -102,6 +109,10 @@ export function StatementReviewStep({
   onApply,
   isApplying,
   applyError,
+  bankCurrentBalance,
+  bankCurrentBalanceDate,
+  adjustToBankBalance,
+  onChangeAdjustToBankBalance,
 }: StatementReviewStepProps) {
   const t = useTranslations('statements.review')
   const rawLocale = useLocale()
@@ -114,12 +125,18 @@ export function StatementReviewStep({
     extra?: boolean
     matched?: boolean
   }>({})
+  const [localAdjustToBank, setLocalAdjustToBank] = useState(adjustToBankBalance)
 
   const view = useMemo(
     () => buildStatementReviewView(preview, selectedIndices, lineDecisions),
     [preview, selectedIndices, lineDecisions],
   )
   const warningSummary = useMemo(() => classifyStatementWarnings(warnings), [warnings])
+
+  // Keep local checkbox in sync with the controlled prop when it changes externally.
+  useEffect(() => {
+    setLocalAdjustToBank(adjustToBankBalance)
+  }, [adjustToBankBalance])
   const hasReadingWarning =
     warningSummary.hasTotalsMismatch || warningSummary.unreadableLineCount > 0
 
@@ -413,6 +430,47 @@ export function StatementReviewStep({
                   'transition-[width,background-color] duration-250 ease-(--ease-standard)',
               )}
             />
+          </div>
+        </div>
+      ) : null}
+
+      {bankCurrentBalance !== null && bankCurrentBalanceDate ? (
+        <div className="flex items-start gap-2 py-2.5 border-y border-line divide-y divide-line">
+          <span className="shrink-0 mt-0.5">
+            <input
+              type="checkbox"
+              checked={localAdjustToBank}
+              onChange={(e) => {
+                setLocalAdjustToBank(e.target.checked)
+                onChangeAdjustToBankBalance(e.target.checked)
+              }}
+              className="h-4.5 w-4.5 accent-action cursor-pointer"
+            />
+          </span>
+          <div className="min-w-0 flex flex-col gap-0.5">
+            <p className="small text-ink-2">
+              {t('bankTodayLabel', {
+                amount: formatMoney(Number(bankCurrentBalance), { currency }),
+                date: shortDate(bankCurrentBalanceDate, locale),
+              })}
+            </p>
+            <label className="small font-medium text-ink cursor-pointer">
+              <input
+                type="checkbox"
+                checked={localAdjustToBank}
+                onChange={(e) => {
+                  setLocalAdjustToBank(e.target.checked)
+                  onChangeAdjustToBankBalance(e.target.checked)
+                }}
+                className="sr-only peer"
+                aria-hidden="true"
+              />
+              <span className="peer-checked:text-action peer-checked:underline peer-checked:decoration-action peer-checked:decoration-2">
+                {t('adjustToBankBalance', {
+                  amount: formatMoney(Number(bankCurrentBalance), { currency }),
+                })}
+              </span>
+            </label>
           </div>
         </div>
       ) : null}

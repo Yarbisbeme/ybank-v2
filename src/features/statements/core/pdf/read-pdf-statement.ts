@@ -4,12 +4,14 @@ import { isBhdSavings, readBhdSavings } from './bhd-savings.ts'
 import { isLafiseCard, readLafiseCard } from './lafise-card.ts'
 import { isPopularAccount, readPopularAccount } from './popular-account.ts'
 import { isQikCard, readQikCard } from './qik-card.ts'
+import { isQikSavings, readQikSavings } from './qik-savings.ts'
 import { isScotiabankAccount, readScotiabankAccount } from './scotiabank-account.ts'
 import { groupRows, type PdfTextItem } from './text-rows.ts'
 
 /** One reader per bank and product (docs/propuestas/importar-estados-de-cuenta.md §5.1). */
 const READERS = [
   { bankId: 'lafise', matches: isLafiseCard, read: readLafiseCard },
+  { bankId: 'qik', matches: isQikSavings, read: readQikSavings },
   { bankId: 'qik', matches: isQikCard, read: readQikCard },
   { bankId: 'scotiabank', matches: isScotiabankAccount, read: readScotiabankAccount },
   { bankId: 'apap', matches: isApapSavings, read: readApapSavings },

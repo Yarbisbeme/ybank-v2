@@ -47,3 +47,16 @@ export function groupRows(items: readonly PdfTextItem[]): PdfRow[] {
 export function rowText(row: PdfRow): string {
   return row.cells.map((c) => c.text).join(' ')
 }
+
+/** Fusiona celdas adyacentes cuyo hueco en x es pequeño (pdf.js da cada palabra/símbolo como celda aparte). */
+export function mergeCells(row: PdfRow, maxGap: number = 20): PdfRow {
+  if (row.cells.length <= 1) return row
+  const merged: PdfCell[] = [{ ...row.cells[0] }]
+  for (let i = 1; i < row.cells.length; i++) {
+    const prev = merged[merged.length - 1]
+    const curr = row.cells[i]
+    if (curr.x - prev.x <= maxGap) prev.text += ' ' + curr.text
+    else merged.push({ ...curr })
+  }
+  return { ...row, cells: merged }
+}

@@ -1622,6 +1622,8 @@
       "currentYbankLabel": "YBank balance",
       "reconcilesExact": "Matches exactly",
       "gapLabel": "Difference {amount}",
+      "bankTodayLabel": "The bank says you have {amount} today ({date})",
+      "adjustToBankBalance": "Adjust my balance to the bank's balance ({amount})",
       "transfersSection": "Transfers to confirm ({count})",
       "transferToAccount": "Transfer to {account}",
       "transferFromAccount": "Transfer from {account}",

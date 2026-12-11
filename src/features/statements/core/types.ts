@@ -45,6 +45,10 @@ export interface NormalizedStatement {
   periodEnd: string
   openingBalance?: string | null
   closingBalance?: string | null
+  /** What the bank shows at the statement's generation date (separate from period closing). */
+  currentBalance?: string | null
+  /** The day the bank reported currentBalance. The adjustment itself is always dated today. */
+  currentBalanceDate?: string | null
   cardStatement?: StatementCardMetadata | null
   lines: StatementLine[]
   confidence?: number
@@ -204,6 +208,8 @@ export interface StatementApplyDecisions {
   createAccount?: { name?: string; type?: 'savings' | 'checking' | 'credit_card'; creditLimit?: string | number }
   /** With createAccount: what the bank shows today (a card: its debt); becomes today's balance adjustment. */
   currentBalance?: string | number
+  /** The day the bank reported currentBalance. The adjustment itself is always dated today. */
+  currentBalanceDate?: string
   /** The statement came by email (phase F): its inbox notice is resolved with the import. */
   inboundEmailId?: string
   /**

@@ -9,6 +9,7 @@ import {
   POPULAR_NEW_YEAR,
   POPULAR_WRONG_COLUMN,
   QIK_CARD,
+  QIK_SAVINGS,
   SCOTIABANK_ACCOUNT,
   SCOTIABANK_NEW_YEAR,
 } from './__fixtures__/statements.ts'
@@ -251,5 +252,44 @@ describe('Banco Popular account statement', () => {
     const [s] = read(POPULAR_WRONG_COLUMN).statements
     expect(s.warnings).toEqual(expect.arrayContaining(['totals_mismatch', 'summary_mismatch']))
     expect(s.confidence).toBe(0.6)
+  })
+})
+
+describe('QIK savings account statement', () => {
+  it('reads period, account, balances and newest-first movements across pages', () => {
+    const result = read(QIK_SAVINGS)
+    expect(result.bankId).toBe('qik')
+    expect(result.statements).toHaveLength(1)
+    const s = result.statements[0]
+    expect(s).toMatchObject({
+      bankId: 'qik',
+      product: 'account',
+      last4: '7890',
+      currency: 'DOP',
+      periodStart: '2026-11-01',
+      periodEnd: '2026-11-30',
+      openingBalance: '800.00',
+      closingBalance: '1300.25',
+      currentBalance: '1400.00',
+      currentBalanceDate: '2026-12-05',
+      confidence: 0.95,
+      warnings: [],
+    })
+    expect(s.lines.map((l) => `${l.date} ${l.direction} ${l.amount} ${l.description}`)).toEqual([
+      '2026-11-30 credit 0.25 Interés pagado',
+      '2026-11-30 debit 200.00 Pago Tarjeta de Crédito Qik',
+      '2026-11-26 credit 500.00 Crédito a cuenta',
+      '2026-11-02 credit 300.00 Depósito Demo',
+      '2026-11-02 debit 100.00 Retiro Demo',
+    ])
+  })
+
+  it('recognizes range period "Período: Octubre 2026 - Noviembre 2026"', () => {
+    const rangeStatement = QIK_SAVINGS.map((i) => i.text === 'Período: Noviembre 2026' ? { ...i, text: 'Período: Octubre 2026 - Noviembre 2026' } : i)
+    const result = readPdfStatement(rangeStatement)
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.statements[0].periodStart).toBe('2026-10-01')
+    expect(result.statements[0].periodEnd).toBe('2026-11-30')
   })
 })

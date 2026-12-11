@@ -1622,6 +1622,8 @@
       "currentYbankLabel": "Saldo en YBank",
       "reconcilesExact": "Cuadra exacto",
       "gapLabel": "Diferencia {amount}",
+      "bankTodayLabel": "El banco dice que hoy tienes {amount} ({date})",
+      "adjustToBankBalance": "Ajustar mi saldo al balance del banco ({amount})",
       "transfersSection": "Transferencias por confirmar ({count})",
       "transferToAccount": "Transferencia a {account}",
       "transferFromAccount": "Transferencia desde {account}",
