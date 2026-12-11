@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getSupabaseBrowserClient } from '@/shared/supabase/browser';
 import { ingestionKeys } from '@/lib/ingestion-keys';
+import { dropPendingReview } from '@/lib/pending-queue';
 import { metricsKeys } from '@/lib/metrics-keys';
 import { PENDING_REVIEW_STATUSES, type ReviewRow } from '@/lib/review-queue';
 import { confirmInboundEmail } from '@/lib/actions/transactions';
@@ -229,6 +230,7 @@ export function useConfirmOwnTransfer() {
 }
 
 export function useDismissInboundEmail() {
+  const queryClient = useQueryClient();
   const invalidate = useInvalidateAfterReview({ keepPending: true });
   const { dbError } = useErrorText();
   return useMutation({
@@ -236,6 +238,9 @@ export function useDismissInboundEmail() {
       const { error } = await getSupabaseBrowserClient().rpc('dismiss_inbound_email', { p_email_id: emailId });
       if (error) throw dbError(error);
     },
+    // Before the caller shows the row again: the cached queue must not bring it back while the
+    // refetch is on its way. Runs for every dismiss, even when several overlap.
+    onSuccess: (_data, emailId) => dropPendingReview(queryClient, emailId),
     onSettled: invalidate,
   });
 }
