@@ -1213,10 +1213,11 @@ export default function StatementImportView() {
           periodEnd={lastStatement?.periodEnd ?? null}
           // A created account: the DB refused anything not ending in the statement's closing
           // balance, and a balance typed for today is the person's own adjustment, not a gap with
-          // the bank; it is compared with what it ended in.
+          // the bank; it is compared with what it ended in (balanceAfter). balanceNow is only the
+          // figure the screen shows as "what you have today".
           closingBalance={
             createdAccountId === applyResult.accountId
-              ? applyResult.balanceNow ?? applyResult.balanceAfter
+              ? applyResult.balanceAfter
               : (lastStatement?.closingBalance ?? null)
           }
           matchedCount={preview?.summary.matchedCount ?? 0}
