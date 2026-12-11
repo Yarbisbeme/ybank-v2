@@ -44,6 +44,15 @@ export interface StatementReviewStepProps {
   onChangeCategory: (index: number, categoryId: string | null) => void
   onChangeDescription: (index: number, description: string) => void
   onAdjustColumns: () => void
+  /**
+   * What the bank shows at the statement's generation date, when the PDF prints it. It is not the
+   * period's closing balance: the account may hold something else today.
+   */
+  bankCurrentBalance?: string | null
+  bankCurrentBalanceDate?: string | null
+  /** The person chose to set the account's balance to what the bank shows today. */
+  adjustToBankBalance: boolean
+  onChangeAdjustToBankBalance: (next: boolean) => void
   /** Absent for a statement by email: the person did not choose the file (phase F). */
   onChangeFile?: () => void
   /**
@@ -97,6 +106,10 @@ export function StatementReviewStep({
   onChangeCategory,
   onChangeDescription,
   onAdjustColumns,
+  bankCurrentBalance = null,
+  bankCurrentBalanceDate = null,
+  adjustToBankBalance,
+  onChangeAdjustToBankBalance,
   onChangeFile,
   doneAction,
   onApply,
@@ -322,6 +335,8 @@ export function StatementReviewStep({
 
   const actionableTotal = view.transferLines.length + view.regularMissingLines.length
   const showNotices = autoMapped || preview.alreadyImported || hasReadingWarning || warningSummary.hasNoOpeningBalance
+  const bankToday = bankCurrentBalance != null ? Number(bankCurrentBalance) : 0
+  const isCreditCardAccount = accounts.find((a) => a.id === activeAccountId)?.type === 'credit_card'
 
   return (
     <div
@@ -414,6 +429,43 @@ export function StatementReviewStep({
               )}
             />
           </div>
+        </div>
+      ) : null}
+
+      {bankCurrentBalance !== null ? (
+        <div
+          data-testid="statement-bank-current"
+          className="border-y border-line py-3 flex flex-col gap-2"
+        >
+          <p className="small text-ink-2">
+            {isCreditCardAccount
+              ? t('bankTodayDebtNote', {
+                  amount: formatMoney(bankToday, { currency }),
+                  date: bankCurrentBalanceDate ? shortDate(bankCurrentBalanceDate, locale) : '',
+                })
+              : t('bankTodayNote', {
+                  amount: formatMoney(bankToday, { currency }),
+                  date: bankCurrentBalanceDate ? shortDate(bankCurrentBalanceDate, locale) : '',
+                })}
+          </p>
+          <label className="flex items-start gap-2.5 small text-ink cursor-pointer self-start">
+            <input
+              type="checkbox"
+              checked={adjustToBankBalance}
+              onChange={(e) => onChangeAdjustToBankBalance(e.target.checked)}
+              className="h-4.5 w-4.5 accent-action cursor-pointer mt-0.5"
+            />
+            <span>
+              {isCreditCardAccount
+                ? t('adjustToBankDebtToday', { amount: formatMoney(bankToday, { currency }) })
+                : t('adjustToBankToday', { amount: formatMoney(bankToday, { currency }) })}
+            </span>
+          </label>
+          {actionableTotal > 0 ? (
+            <p className="small text-pending">
+              {t('adjustKeepsMissing', { count: actionableTotal })}
+            </p>
+          ) : null}
         </div>
       ) : null}
 

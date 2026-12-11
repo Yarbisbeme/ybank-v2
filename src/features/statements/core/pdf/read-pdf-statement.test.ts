@@ -160,6 +160,26 @@ describe('QIK savings statement', () => {
     expect(s.warnings).toEqual([])
   })
 
+  it('keeps the balance the bank shows today apart from the period closing balance', () => {
+    const [s] = read(QIK_SAVINGS).statements
+    expect(s.currentBalance).toBe('1400.00')
+    expect(s.currentBalanceDate).toBe('2026-12-05')
+    expect(s.closingBalance).toBe('1300.25')
+  })
+
+  it('reads a negative generation-date balance with its sign', () => {
+    const overdrawn = QIK_SAVINGS.map((i) => i.text === 'RD$ 1,400.00' ? { ...i, text: 'RD$ -250.00' } : i)
+    const [s] = read(overdrawn).statements
+    expect(s.currentBalance).toBe('-250.00')
+  })
+
+  it('leaves the current balance empty when the PDF does not print one', () => {
+    const withoutBalance = QIK_SAVINGS.filter((i) => !/^Balance al\b/.test(i.text))
+    const [s] = read(withoutBalance).statements
+    expect(s.currentBalance).toBeNull()
+    expect(s.currentBalanceDate).toBeNull()
+  })
+
   it('rejects a statement without movements instead of using its generation-date balance as closing', () => {
     const withoutMovements = QIK_SAVINGS.filter((i) => !/^\d{2}\/\d{2}\/\d{4}$/.test(i.text))
     expect(readPdfStatement(withoutMovements)).toEqual({ ok: false, reason: 'unreadable' })

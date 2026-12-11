@@ -198,6 +198,9 @@ export default function StatementImportView() {
   const [categoryOverrides, setCategoryOverrides] = useState<Record<number, string | null>>({})
   const [descriptionOverrides, setDescriptionOverrides] = useState<Record<number, string>>({})
   const [applyResult, setApplyResult] = useState<StatementApplyResult | null>(null)
+  // What the bank shows at the statement's generation date: the person may set the account's
+  // balance to it (an adjustment dated today), or leave it alone.
+  const [adjustToBankBalance, setAdjustToBankBalance] = useState(false)
 
   const [door, setDoor] = useState<Door | null>(null)
   // «Crear esta cuenta»: the name and type decided (the card takes them as they are typed).
@@ -330,9 +333,10 @@ export default function StatementImportView() {
         setSelectedIndices(missingIndices)
         setLineDecisions(buildInitialLineDecisions(result))
         setCategoryOverrides({})
-        setDescriptionOverrides({})
-        setAutoMapped(wasAutoMapped)
-        setStep('review')
+    setDescriptionOverrides({})
+    setAutoMapped(wasAutoMapped)
+    setAdjustToBankBalance(false)
+    setStep('review')
         setDoor(null)
         setShareMark(true)
       }
@@ -663,6 +667,11 @@ export default function StatementImportView() {
     })
     if (manualDigits && rememberDigits) decisions.rememberDigits = true
     if (emailId) decisions.inboundEmailId = emailId
+    // The person chose to set the balance to what the bank shows today (the PDF's generation date).
+    if (adjustToBankBalance && lastStatement.currentBalance) {
+      decisions.currentBalance = Number(lastStatement.currentBalance)
+      if (lastStatement.currentBalanceDate) decisions.currentBalanceDate = lastStatement.currentBalanceDate
+    }
 
     try {
       const result = await applyMutation.mutateAsync({
@@ -698,6 +707,7 @@ export default function StatementImportView() {
     setCreatedAccountId(null)
     setCreateError(null)
     setCreateOther(false)
+    setAdjustToBankBalance(false)
     if (emailId) leaveMail()
   }
 
@@ -727,7 +737,7 @@ export default function StatementImportView() {
         ...door,
         born: {
           name: decisions.createAccount?.name ?? door.proposal.name,
-          balance: result.balanceAfter,
+          balance: result.balanceNow ?? result.balanceAfter,
           accountType: input.type,
         },
       })
@@ -1171,6 +1181,10 @@ export default function StatementImportView() {
             setMappingOpenedFromReview(true)
             setStep('mapping')
           }}
+          bankCurrentBalance={lastStatement.currentBalance ?? null}
+          bankCurrentBalanceDate={lastStatement.currentBalanceDate ?? null}
+          adjustToBankBalance={adjustToBankBalance}
+          onChangeAdjustToBankBalance={setAdjustToBankBalance}
           // A statement by email: the person did not choose the file; when it is all in YBank,
           // «Listo» records the cut with no lines and its notice leaves the Buzón.
           onChangeFile={emailId ? undefined : handleResetFlow}
@@ -1199,9 +1213,12 @@ export default function StatementImportView() {
           periodEnd={lastStatement?.periodEnd ?? null}
           // A created account: the DB refused anything not ending in the statement's closing
           // balance, and a balance typed for today is the person's own adjustment, not a gap with
-          // the bank; it is compared with what it ended in.
+          // the bank; it is compared with what it ended in (balanceAfter). balanceNow is only the
+          // figure the screen shows as "what you have today".
           closingBalance={
-            createdAccountId === applyResult.accountId ? applyResult.balanceAfter : (lastStatement?.closingBalance ?? null)
+            createdAccountId === applyResult.accountId
+              ? applyResult.balanceAfter
+              : (lastStatement?.closingBalance ?? null)
           }
           matchedCount={preview?.summary.matchedCount ?? 0}
           coveredCount={preview?.summary.coveredCount ?? 0}

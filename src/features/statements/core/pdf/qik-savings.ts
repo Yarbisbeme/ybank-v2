@@ -9,6 +9,7 @@ import {
   parseSpanishDate,
   signedAmount,
   sumCents,
+  type ParsedAmount,
 } from './values.ts'
 
 /**
@@ -40,15 +41,28 @@ function monthPeriod(raw: string): { start: string; end: string } | null {
 }
 
 /** The amount whose left edge is closest to its summary label. */
-function nearbyAmount(row: PdfRow, x: number): string | null {
-  let best: { distance: number; amount: string } | null = null
+function nearbyAmount(row: PdfRow, x: number): ParsedAmount | null {
+  let best: { distance: number; parsed: ParsedAmount } | null = null
   for (const cell of row.cells) {
     const parsed = parseAmount(cell.text)
     if (!parsed) continue
     const distance = Math.abs(cell.x - x)
-    if (!best || distance < best.distance) best = { distance, amount: parsed.amount }
+    if (!best || distance < best.distance) best = { distance, parsed }
   }
-  return best?.amount ?? null
+  return best?.parsed ?? null
+}
+
+/** A balance can be negative (an overdrawn account): the sign the bank printed. */
+function signedOf(parsed: ParsedAmount | null): string | null {
+  if (!parsed) return null
+  return parsed.negative && parsed.amount !== '0.00' ? `-${parsed.amount}` : parsed.amount
+}
+
+/** The day "Balance al 11-12-2026" (or "Balance al 11 de diciembre de 2026") belongs to. */
+function generationDate(raw: string): string | null {
+  const value = raw.replace(/^Balance al\s*/i, '').trim()
+  if (!value) return null
+  return parseDayMonthYear(value) ?? parseSpanishDate(value.replace(/\s+de\s+/gi, ' '))
 }
 
 export function readQikSavings(rows: readonly PdfRow[]): NormalizedStatement[] {
@@ -56,8 +70,9 @@ export function readQikSavings(rows: readonly PdfRow[]): NormalizedStatement[] {
   let period: { start: string; end: string } | null = null
   let last4: string | null = null
   let currency: StatementCurrency | null = null
-  let summaryX: { interest: number; credits: number; debits: number } | null = null
-  const summary: { interest?: string | null; credits?: string | null; debits?: string | null } = {}
+  let summaryX: { balance: number | null; interest: number | null; credits: number | null; debits: number | null } | null = null
+  let summaryHeader: PdfRow | null = null
+  const summary: { balance?: string | null; balanceDate?: string | null; interest?: string | null; credits?: string | null; debits?: string | null } = {}
   let inMovements = false
   const movements: Movement[] = []
 
@@ -76,19 +91,27 @@ export function readQikSavings(rows: readonly PdfRow[]): NormalizedStatement[] {
       if (account) last4 = account[1].slice(-4)
     }
 
-    if (!summaryX && /Balance al\b/i.test(text) && /Rendimiento obtenido/i.test(text)
-        && /Cr[eé]ditos/i.test(text) && /D[eé]bitos/i.test(text)) {
+    // The summary row names its figures ("Balance al 11-12-2026", "Rendimiento obtenido",
+    // "Créditos", "Débitos"); the row below holds the amounts, each under its own label.
+    if (!summaryX && /Rendimiento obtenido/i.test(text) && /Cr[eé]ditos/i.test(text) && /D[eé]bitos/i.test(text)) {
+      const balance = row.cells.find((c) => /^Balance al\b/i.test(c.text))
       summaryX = {
-        interest: row.cells.find((c) => /^Rendimiento obtenido$/i.test(c.text))?.x ?? 0,
-        credits: row.cells.find((c) => /^Cr[eé]ditos$/i.test(c.text))?.x ?? 0,
-        debits: row.cells.find((c) => /^D[eé]bitos$/i.test(c.text))?.x ?? 0,
+        balance: balance?.x ?? null,
+        interest: row.cells.find((c) => /^Rendimiento obtenido$/i.test(c.text))?.x ?? null,
+        credits: row.cells.find((c) => /^Cr[eé]ditos$/i.test(c.text))?.x ?? null,
+        debits: row.cells.find((c) => /^D[eé]bitos$/i.test(c.text))?.x ?? null,
       }
+      summaryHeader = row
+      if (balance) summary.balanceDate = generationDate(balance.text)
       continue
     }
     if (summaryX) {
-      summary.interest = nearbyAmount(row, summaryX.interest)
-      summary.credits = nearbyAmount(row, summaryX.credits)
-      summary.debits = nearbyAmount(row, summaryX.debits)
+      const amountOf = (x: number | null): ParsedAmount | null =>
+        x === null ? null : nearbyAmount(row, x) ?? nearbyAmount(summaryHeader as PdfRow, x)
+      summary.balance = signedOf(amountOf(summaryX.balance))
+      summary.interest = amountOf(summaryX.interest)?.amount ?? null
+      summary.credits = amountOf(summaryX.credits)?.amount ?? null
+      summary.debits = amountOf(summaryX.debits)?.amount ?? null
       summaryX = null
       continue
     }
@@ -170,6 +193,9 @@ export function readQikSavings(rows: readonly PdfRow[]): NormalizedStatement[] {
       periodEnd: period.end,
       openingBalance: opening,
       closingBalance: closing,
+      // What the bank shows at the generation date, not the period's closing balance.
+      currentBalance: summary.balance ?? null,
+      currentBalanceDate: summary.balanceDate ?? null,
       cardStatement: null,
       lines,
       confidence: warnings.length === 0 && last4 && currency ? 0.95 : 0.6,

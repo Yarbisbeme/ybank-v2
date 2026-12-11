@@ -38,9 +38,9 @@ function iso(year: number, month: number, day: number): string | null {
   return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
 }
 
-/** "7/12/26", "10/11/2026" (day first) → "2026-12-07". */
+/** "7/12/26", "10/11/2026", "11-12-2026" (day first) → "2026-12-07". */
 export function parseDayMonthYear(raw: string): string | null {
-  const m = raw.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/)
+  const m = raw.trim().match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{2}|\d{4})$/)
   if (!m) return null
   const year = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3])
   return iso(year, Number(m[2]), Number(m[1]))
