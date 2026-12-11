@@ -37,6 +37,7 @@ describe('dates', () => {
   it('reads day-first dates with two- or four-digit years', () => {
     expect(parseDayMonthYear('7/12/26')).toBe('2026-12-07')
     expect(parseDayMonthYear('10/11/2026')).toBe('2026-11-10')
+    expect(parseDayMonthYear('11-12-2026')).toBe('2026-12-11')
     expect(parseDayMonthYear('31/02/2026')).toBeNull()
   })
 

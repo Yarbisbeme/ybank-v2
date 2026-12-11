@@ -70,6 +70,19 @@ describe('buildCreateAccountDecisions', () => {
       creditLimit: 30000,
     })
   })
+  it('the balance the bank shows today goes with the day it reported it', () => {
+    expect(
+      buildCreateAccountDecisions(
+        { name: 'Qik', type: 'savings', creditLimit: '', currentBalance: '19,184.75' },
+        proposal({ bankId: 'qik', currentBalance: '19184.75', currentBalanceDate: '2026-12-11' }),
+      ),
+    ).toEqual({
+      acceptLines: [],
+      createAccount: { name: 'Qik', type: 'savings' },
+      currentBalance: 19184.75,
+      currentBalanceDate: '2026-12-11',
+    })
+  })
 })
 
 describe('createByHandPrefill: «Crear a mano» opens the account form with bank and digits', () => {
