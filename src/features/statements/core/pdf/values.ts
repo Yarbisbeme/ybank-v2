@@ -164,3 +164,12 @@ export function sumCents(lines: readonly { amount: string; direction: 'debit' | 
 export function amountCents(amount: string): bigint {
   return cents(amount)
 }
+
+/** Integer cents back to a signed decimal string, without floating-point money arithmetic. */
+export function amountFromCents(value: bigint): string {
+  const negative = value < BigInt(0)
+  const absolute = negative ? -value : value
+  const whole = absolute / BigInt(100)
+  const decimals = String(absolute % BigInt(100)).padStart(2, '0')
+  return `${negative ? '-' : ''}${whole}.${decimals}`
+}
