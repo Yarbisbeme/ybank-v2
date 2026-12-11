@@ -28,7 +28,7 @@ export const MAX_EMAIL_BYTES = 5 * 1024 * 1024
 
 export async function forwardEmail(message: IncomingEmail, env: Env, fetcher: typeof fetch = fetch, now = Date.now): Promise<void> {
   if (message.rawSize > MAX_EMAIL_BYTES) {
-    message.setReject('Message too large')
+    console.log('Dropping oversized email:', message.rawSize, 'bytes')
     return
   }
   const raw = new Uint8Array(await new Response(message.raw).arrayBuffer())
