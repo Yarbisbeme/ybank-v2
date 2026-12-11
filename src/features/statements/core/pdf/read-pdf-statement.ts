@@ -4,6 +4,7 @@ import { isBhdSavings, readBhdSavings } from './bhd-savings.ts'
 import { isLafiseCard, readLafiseCard } from './lafise-card.ts'
 import { isPopularAccount, readPopularAccount } from './popular-account.ts'
 import { isQikCard, readQikCard } from './qik-card.ts'
+import { isQikSavings, readQikSavings } from './qik-savings.ts'
 import { isScotiabankAccount, readScotiabankAccount } from './scotiabank-account.ts'
 import { groupRows, type PdfTextItem } from './text-rows.ts'
 
@@ -11,6 +12,7 @@ import { groupRows, type PdfTextItem } from './text-rows.ts'
 const READERS = [
   { bankId: 'lafise', matches: isLafiseCard, read: readLafiseCard },
   { bankId: 'qik', matches: isQikCard, read: readQikCard },
+  { bankId: 'qik', matches: isQikSavings, read: readQikSavings },
   { bankId: 'scotiabank', matches: isScotiabankAccount, read: readScotiabankAccount },
   { bankId: 'apap', matches: isApapSavings, read: readApapSavings },
   { bankId: 'bhd', matches: isBhdSavings, read: readBhdSavings },

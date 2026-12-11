@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  amountFromCents,
   checkTotals,
   cycleStart,
   parseAmount,
@@ -66,6 +67,14 @@ describe('checkTotals', () => {
     expect(checkTotals({ opening: '10.00', closing: '5.30', lines })).toBe(true)
     expect(checkTotals({ opening: '10.00', closing: '5.31', lines })).toBe(false)
     expect(checkTotals({ opening: '-0.30', closing: '0.00', lines: [lines[0], lines[1]] })).toBe(true)
+  })
+})
+
+describe('amountFromCents', () => {
+  it('formats positive, negative and zero cents without floating-point arithmetic', () => {
+    expect(amountFromCents(BigInt(130025))).toBe('1300.25')
+    expect(amountFromCents(BigInt(-505))).toBe('-5.05')
+    expect(amountFromCents(BigInt(0))).toBe('0.00')
   })
 })
 
