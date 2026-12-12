@@ -81,7 +81,9 @@ BEGIN
   v_stmt := pg_temp.stmt('bhd', '0007', NULL, NULL);
   v_apply := public.statement_apply(v_stmt, '{}'::jsonb);
   PERFORM pg_temp.eq((SELECT count(*) FROM public.transactions WHERE account_id = v_acc AND is_balance_adjustment), 0::bigint, 'CB4 no adjustment when the person did not ask for one');
-  PERFORM pg_temp.eq((SELECT current_balance FROM public.statement_imports WHERE account_id = v_acc ORDER BY id DESC LIMIT 1), NULL::numeric, 'CB4 and the import log says nothing');
+  -- Each import is read by the id statement_apply returns. Import ids are random uuids, so
+  -- taking the highest id picked either of this account's two imports and failed half the runs.
+  PERFORM pg_temp.eq((SELECT current_balance FROM public.statement_imports WHERE id = (v_apply->>'importId')::uuid), NULL::numeric, 'CB4 and the import log says nothing');
 
   -- CB5. With it: the account ends up with what the bank shows today.
   v_stmt := pg_temp.stmt('bhd', '0007', 2000.00, '2026-12-10');
@@ -89,8 +91,8 @@ BEGIN
   PERFORM pg_temp.eq((SELECT current_balance::numeric(12,2) FROM public.accounts WHERE id = v_acc), 2000.00, 'CB5 the account holds what the bank shows today');
   PERFORM pg_temp.eq((SELECT count(*) FROM public.transactions WHERE account_id = v_acc AND is_balance_adjustment), 1::bigint, 'CB5 through one balance adjustment');
   PERFORM pg_temp.eq((SELECT date FROM public.transactions WHERE account_id = v_acc AND is_balance_adjustment), (now() AT TIME ZONE 'America/Santo_Domingo')::date, 'CB5 dated today, not on the statement day');
-  PERFORM pg_temp.eq((SELECT current_balance FROM public.statement_imports WHERE account_id = v_acc ORDER BY id DESC LIMIT 1), 2000.00, 'CB5 the import log keeps it');
-  PERFORM pg_temp.eq((SELECT current_balance_date FROM public.statement_imports WHERE account_id = v_acc ORDER BY id DESC LIMIT 1), '2026-12-10'::date, 'CB5 with the day the bank reported it');
+  PERFORM pg_temp.eq((SELECT current_balance FROM public.statement_imports WHERE id = (v_apply->>'importId')::uuid), 2000.00, 'CB5 the import log keeps it');
+  PERFORM pg_temp.eq((SELECT current_balance_date FROM public.statement_imports WHERE id = (v_apply->>'importId')::uuid), '2026-12-10'::date, 'CB5 with the day the bank reported it');
   PERFORM pg_temp.eq((SELECT count(*) FROM public.account_balance_check() c WHERE c.account_id = v_acc AND c.difference <> 0), 0::bigint, 'CB5 its history matches');
 END $$;
 
