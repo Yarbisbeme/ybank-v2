@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { auditUser, signIn, snap, sql, watch } from './helpers'
+import { auditUser, moveRow, signIn, snap, sql, watch } from './helpers'
 
 // Audit (doc 07, pending items): receipt split, filters (category, search, tag) and
 // pagination of /transactions. Asserts the expected behaviour; money checked in the DB.
@@ -40,14 +40,8 @@ function setup() {
 }
 
 // The paged movements, by their own seeded descriptions (test data, not UI copy).
-const rows = (page: Page) =>
-  page.locator('main').getByTestId('move-row').filter({
-    has: page.getByTestId('move-row-title').filter({ hasText: new RegExp(`^${PAGED} \\d{2}$`) }),
-  })
-const rowTitled = (page: Page, title: string) =>
-  page.locator('main').getByTestId('move-row').filter({
-    has: page.getByTestId('move-row-title').filter({ hasText: new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) }),
-  })
+const rows = (page: Page) => moveRow(page.locator('main'), new RegExp(`^${PAGED} \\d{2}$`))
+const rowTitled = (page: Page, title: string) => moveRow(page.locator('main'), title)
 const pageStatus = (page: Page) => page.getByTestId('pagination-status')
 
 test.describe.serial('Desglose de recibo, filtros y paginación', () => {
