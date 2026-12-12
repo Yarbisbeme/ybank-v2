@@ -20,8 +20,8 @@ let cardId = ''
 const cardRow = (page: Page) =>
   page
     .getByRole('region', { name: 'Crédito', exact: true })
-    .getByRole('listitem')
-    .filter({ hasText: CARD })
+    .locator(`[data-testid="credit-card-row"][data-account-id="${cardId}"]`)
+const cutoff = (page: Page) => cardRow(page).getByTestId('credit-card-cutoff')
 
 test.describe.serial('Inicio: salud de crédito', () => {
   test.beforeAll(() => {
@@ -42,27 +42,27 @@ test.describe.serial('Inicio: salud de crédito', () => {
     await signIn(page)
     // Desktop: the credit column of Inicio (phones: the quiet row, 53).
     const credit = page.getByRole('region', { name: 'Crédito', exact: true })
-    await expect(credit.getByText(/25% usado/)).toBeVisible()
-    await expect(credit.getByText('Óptimo', { exact: true })).toBeVisible()
+    await expect(credit.getByTestId('credit-usage')).toHaveAttribute('data-percent', '25')
+    await expect(credit.getByTestId('credit-badge')).toHaveAttribute('data-badge', 'optimal')
   })
 
   test('sin día de corte no inventa un aviso de corte', async ({ page }) => {
     sql(`update accounts set cutoff_day = null where id = '${cardId}'`)
     await signIn(page)
-    const row = cardRow(page)
-    await expect(row).toContainText('Sin día de corte')
-    await expect(row).not.toContainText(/Corte (hoy|mañana|en)/)
+    await expect(cutoff(page)).toHaveAttribute('data-kind', 'none')
+    await expect(cutoff(page)).not.toHaveAttribute('data-days', /.*/)
   })
 
   test('si el corte es hoy, dice "Corte hoy"', async ({ page }) => {
     sql(`update accounts set cutoff_day = extract(day from public.today_rd())::int where id = '${cardId}'`)
     await signIn(page)
-    await expect(cardRow(page)).toContainText('Corte hoy')
+    await expect(cutoff(page)).toHaveAttribute('data-kind', 'today')
   })
 
   test('si el corte es mañana, dice "Corte mañana"', async ({ page }) => {
     sql(`update accounts set cutoff_day = extract(day from public.today_rd() + 1)::int where id = '${cardId}'`)
     await signIn(page)
-    await expect(cardRow(page)).toContainText('Corte mañana')
+    await expect(cutoff(page)).toHaveAttribute('data-kind', 'days')
+    await expect(cutoff(page)).toHaveAttribute('data-days', '1')
   })
 })

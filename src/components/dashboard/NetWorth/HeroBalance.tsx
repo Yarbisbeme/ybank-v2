@@ -199,6 +199,8 @@ export default function HeroBalance() {
 
           <div className="flex flex-wrap items-center gap-2">
             <span
+              data-testid="home-total-detail"
+              data-kind={total.kind}
               className={
                 total.kind === 'separate'
                   ? 'small md:body text-pending font-medium tabular-nums'

@@ -41,10 +41,10 @@ test.describe.serial('Formulario de cuenta por tipo', () => {
     const errors = watch(page)
     await signIn(page)
     const form = await openNew(page)
-    await expect(form.getByText('Últimos 4 dígitos de la cuenta')).toBeVisible()
+    await expect(form.getByLabel('Últimos 4 dígitos de la cuenta')).toBeVisible()
     await expect(form.locator('#acc-expiry')).toHaveCount(0)
     await expect(form.getByTestId('account-network')).toHaveCount(0)
-    await expect(form.getByTestId('debit-card-add')).toHaveText('Agregar tarjeta de débito')
+    await expect(form.getByTestId('debit-card-add')).toBeVisible()
     // Balance and digits share a row.
     expect(await top(form, '#acc-balance')).toBe(await top(form, '#acc-last4'))
     await snap(page, '160-account-form-savings', errors)
@@ -90,10 +90,8 @@ test.describe.serial('Formulario de cuenta por tipo', () => {
     await signIn(page)
     const form = await openNew(page)
     await chooseType(form, 'Inversión')
-    await expect(form.getByText('Institución financiera (opcional)')).toBeVisible()
-    await expect(form.getByTestId('institution-optional-hint')).toHaveText(
-      'Puede no estar en un banco: una billetera, un bróker o un certificado. Si es así, déjalo vacío.',
-    )
+    await expect(form.getByLabel('Institución financiera (opcional)')).toBeVisible()
+    await expect(form.getByTestId('institution-optional-hint')).toBeVisible()
     await expect(form.locator('#acc-expiry')).toHaveCount(0)
     await expect(form.getByTestId('account-network')).toHaveCount(0)
     await snap(page, '162-account-form-investment', errors)

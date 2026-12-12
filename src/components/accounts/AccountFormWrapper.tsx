@@ -314,6 +314,7 @@ export default function AccountFormWrapper({
     removeCard.mutate(accountId, {
       onSuccess: () =>
         toast(t('debit.removed', { last4: saved.last4 }), {
+          testId: 'debit-card-removed',
           action: {
             label: t('debit.undo'),
             onClick: () =>
@@ -383,7 +384,7 @@ export default function AccountFormWrapper({
       ? { last4: cardToSave.last4, network: toDbNetwork(cardToSave.network), expiry: cardToSave.expiry || null }
       : null;
     const notifyPending = (pending: number) => {
-      if (pending > 0) toast(t('debit.pending', { count: pending }));
+      if (pending > 0) toast(t('debit.pending', { count: pending }), { testId: 'debit-pending-emails' });
     };
 
     const isCard = accountData.type === 'credit_card';
