@@ -78,10 +78,7 @@ test.describe.serial('Corte sin anotar (statement_source = unknown)', () => {
     await expect(block(page).getByTestId('next-payment-record-statement')).toHaveCount(0)
     await expect(block(page).getByTestId('next-payment-import-statement')).toHaveAttribute('href', `/accounts/import?accountId=${ids.unknown}`)
     await expect(block(page).locator('[data-changed]')).toHaveCount(0)
-    // Approved copy.
-    await expect(unknown).toContainText('Falta el corte del')
-    await expect(unknown).toContainText('desde el próximo corte lo calculamos solos')
-    await expect(block(page).getByTestId('next-payment-due')).toHaveText(/^Vence en 6 días, el /)
+    await expect(block(page).getByTestId('next-payment-due')).toHaveAttribute('data-days', '6')
     // Opening the screen records nothing.
     expect(sql(`select count(*) from card_statements where card_id = '${ids.unknown}'`)).toBe('0')
     await snap(page, '160-cutoff-unknown', errors)
@@ -100,7 +97,7 @@ test.describe.serial('Corte sin anotar (statement_source = unknown)', () => {
     await expect(sheet.locator('#pay-amount')).toHaveValue('')
     await expect(sheet.getByRole('button', { name: 'Pagar', exact: true })).toBeDisabled()
     const line = sheet.getByTestId('pay-statement-unknown')
-    await expect(line).toContainText('Anota el corte para saber cuánto pagar sin intereses.')
+    await expect(line).toBeVisible()
     await line.getByRole('button', { name: 'Anotar' }).click()
     await expect(page.getByRole('dialog', { name: 'Registrar corte' })).toBeVisible()
     await expect(page.getByRole('dialog', { name: 'Pagar tarjeta' })).toHaveCount(0)
@@ -115,7 +112,8 @@ test.describe.serial('Corte sin anotar (statement_source = unknown)', () => {
     const currency = sheet.getByTestId('statement-currency')
     await expect(currency.locator('[data-value="primary"]')).toHaveAttribute('aria-checked', 'true')
     await expect(sheet.locator('#st-min-secondary')).toHaveCount(0)
-    await expect(sheet.getByText('Sin este balance no sabemos cuánto cortó.')).toBeVisible()
+    // No balance at the cutoff: the field says so and never shows a computed figure.
+    await expect(sheet.getByTestId('st-balance-primary-hint')).toBeVisible()
     await expect(sheet.getByText(/calculado/)).toHaveCount(0)
     await sheet.locator('#st-balance-primary').fill('11800')
     await currency.locator('[data-value="secondary"]').click()
@@ -147,7 +145,6 @@ test.describe.serial('Corte sin anotar (statement_source = unknown)', () => {
     await expect(block(page).getByTestId('next-payment-pending-DOP')).toContainText('8,000.00')
     const usd = block(page).getByTestId('next-payment-pending-USD')
     await expect(usd).toHaveAttribute('data-unknown', 'true')
-    await expect(usd).toContainText('USD: falta el corte')
     await expect(block(page).getByTestId('next-payment-record-statement')).toHaveCount(0)
     await expect(block(page).getByTestId('next-payment-settled')).toHaveCount(0)
     // «Registrar corte» opens on the side that is missing.

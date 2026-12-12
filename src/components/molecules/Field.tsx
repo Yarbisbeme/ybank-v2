@@ -37,7 +37,9 @@ export function Field({
           {error}
         </p>
       ) : hint ? (
-        <p className="small text-ink-2">{hint}</p>
+        <p className="small text-ink-2" data-testid={htmlFor ? `${htmlFor}-hint` : undefined}>
+          {hint}
+        </p>
       ) : null}
     </div>
   );

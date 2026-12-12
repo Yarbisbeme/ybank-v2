@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { expectBalance, balanceOf, signIn } from './helpers'
+import { expectBalance, balanceOf, signIn, moveRow } from './helpers'
 
 // Lists only move when their content changes because of something the user did;
 // everything pressable responds on press. Requires 01–02 (audit user with
@@ -141,7 +141,7 @@ test.describe('Listas: solo se mueven cuando su contenido cambia por algo que hi
     await page.locator('button[type="submit"][form="tx-form"]').click()
 
     await expectBalance('Nómina', before - 100)
-    await expect(page.getByText('Lista gasto').first()).toBeVisible()
+    await expect(moveRow(page, 'Lista gasto').first()).toBeVisible()
     await page.waitForLoadState('networkidle')
 
     const animations = await rowAnimations(page)
@@ -157,11 +157,11 @@ test.describe('Listas: solo se mueven cuando su contenido cambia por algo que hi
 
   test('eliminar un movimiento lo pliega', async ({ page }) => {
     await signInOnInicio(page)
-    await expect(page.getByText('Lista gasto').first()).toBeVisible()
+    await expect(moveRow(page, 'Lista gasto').first()).toBeVisible()
     const before = balanceOf('Nómina')
     await resetRows(page)
 
-    await page.getByText('Lista gasto', { exact: true }).first().click()
+    await moveRow(page, 'Lista gasto').first().click()
     await page.getByRole('button', { name: /eliminar movimiento/i }).click()
     await expect(page.getByRole('dialog')).toHaveCount(1)
     const confirm = page.getByRole('group', { name: /eliminar movimiento/i })
@@ -169,7 +169,7 @@ test.describe('Listas: solo se mueven cuando su contenido cambia por algo que hi
     await confirm.getByRole('button', { name: /^eliminar$/i }).click()
 
     await expectBalance('Nómina', before + 100)
-    await expect(page.getByText('Lista gasto')).toHaveCount(0)
+    await expect(moveRow(page, 'Lista gasto')).toHaveCount(0)
     const animations = await rowAnimations(page)
     expect(animations.map((a) => a.name)).toEqual(['y2-row-collapse'])
     expect(animations[0].text).toContain('Lista gasto')

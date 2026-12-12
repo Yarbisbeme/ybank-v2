@@ -209,11 +209,11 @@ export default function PreferencesSection() {
       return;
     }
     if (!file.type.startsWith('image/')) {
-      toast.error(tp('toasts.invalidImage'));
+      toast.error(tp('toasts.invalidImage'), { testId: 'avatar-error-invalid' });
       return;
     }
     if (file.size > 2 * 1024 * 1024) {
-      toast.error(tp('toasts.imageTooBig'));
+      toast.error(tp('toasts.imageTooBig'), { testId: 'avatar-error-too-big' });
       return;
     }
 
@@ -278,7 +278,7 @@ export default function PreferencesSection() {
   const handleSaveGoal = () => {
     const numericGoal = Number(currentGoalInput);
     if (!Number.isFinite(numericGoal) || numericGoal < 0) {
-      toast.error(tp('toasts.goalInvalid'));
+      toast.error(tp('toasts.goalInvalid'), { testId: 'goal-error-invalid' });
       return;
     }
     updateProfile(

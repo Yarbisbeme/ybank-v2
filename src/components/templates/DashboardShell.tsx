@@ -261,7 +261,7 @@ export function DashboardShell({
                   </span>
 
                     <div className="flex flex-col min-w-0">
-                      <h1 className="title-s sm:title lg:title-l text-ink truncate">
+                      <h1 className="title-s sm:title lg:title-l text-ink truncate" data-testid="header-greeting" data-name={firstName}>
                         {t('header.greeting', { name: firstName })}
                       </h1>
                       <p className="hidden md:block small text-ink-2 capitalize truncate">
