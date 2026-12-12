@@ -154,7 +154,7 @@ export default function CreditRail() {
           </Button>
         </div>
       ) : mode === 'noCards' ? (
-        <div className="flex flex-col items-start gap-3">
+        <div className="flex flex-col items-start gap-3" data-testid="credit-no-cards">
           <p className="small text-ink-2">{t('noCardsBody')}</p>
           <Button variant="secondary" size="sm" onClick={() => openModal('account')}>
             {t('addCard')}
@@ -226,7 +226,7 @@ function CreditUsage({
     return <p className="small text-pending font-medium">{t('missingRateShort')}</p>;
   }
   if (mode === 'noLimit') {
-    return <p className="small text-ink-2">{t('badge.noLimit')}</p>;
+    return <p className="small text-ink-2" data-testid="credit-no-limit">{t('badge.noLimit')}</p>;
   }
   const health = computeCreditHealth({ totalLimit, totalUsed });
   return (
@@ -235,7 +235,7 @@ function CreditUsage({
         <span data-testid="credit-usage" data-percent={health.utilizationPercent} className="font-semibold text-ink">
           {health.utilizationPercent}% {t('usedSuffix')}
         </span>
-        <span className={cn('nav font-semibold', LEVEL_TEXT[health.level])}>
+        <span className={cn('nav font-semibold', LEVEL_TEXT[health.level])} data-testid="credit-badge" data-badge={health.badge}>
           {t(`badge.${health.badge}`)}
         </span>
       </p>

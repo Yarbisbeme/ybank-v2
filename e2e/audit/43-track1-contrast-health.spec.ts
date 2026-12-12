@@ -44,7 +44,7 @@ test.describe.serial('Track 1: contraste AA, toast oscuro y HealthMeter honesto'
     // Desktop: the credit column of Inicio (phones keep the quiet row).
     const section = page.getByRole('region', { name: 'Crédito', exact: true })
     await expect(section).toBeVisible()
-    await expect(section.getByText('Cuando agregues una tarjeta de crédito verás aquí tu porcentaje de uso.')).toBeVisible()
+    await expect(section.getByTestId('credit-no-cards')).toBeVisible()
     await expect(section.getByText('/ 100')).toHaveCount(0)
     await expect(section.getByRole('meter')).toHaveCount(0)
     await expect(section.getByRole('button', { name: /Agregar tarjeta/i })).toBeVisible()
@@ -59,9 +59,9 @@ test.describe.serial('Track 1: contraste AA, toast oscuro y HealthMeter honesto'
 
     await signIn(page)
     const section = page.getByRole('region', { name: 'Crédito', exact: true })
-    await expect(section.getByText('Sin límite', { exact: true })).toBeVisible()
+    await expect(section.getByTestId('credit-no-limit')).toBeVisible()
     await expect(section.getByText('/ 100')).toHaveCount(0)
-    await expect(section.getByText(/0% usado/)).toHaveCount(0)
+    await expect(section.getByTestId('credit-usage')).toHaveCount(0)
     await expect(section.getByRole('meter')).toHaveCount(0)
     expect(errors).toEqual([])
   })
@@ -72,8 +72,8 @@ test.describe.serial('Track 1: contraste AA, toast oscuro y HealthMeter honesto'
 
     await signIn(page)
     const section = page.getByRole('region', { name: 'Crédito', exact: true })
-    await expect(section.getByText('25% usado')).toBeVisible()
-    await expect(section.getByText('Óptimo', { exact: true })).toBeVisible()
+    await expect(section.getByTestId('credit-usage')).toHaveAttribute('data-percent', '25')
+    await expect(section.getByTestId('credit-badge')).toHaveAttribute('data-badge', 'optimal')
     await expect(section.getByRole('meter')).toHaveAttribute('aria-valuenow', '25')
 
     // Efectivo card has no institution: type label appears once in sentence case (not uppercase duplicated).
@@ -93,7 +93,7 @@ test.describe.serial('Track 1: contraste AA, toast oscuro y HealthMeter honesto'
     await snap(page, '43-track1-desktop-light', errors)
 
     await page.setViewportSize({ width: 390, height: 844 })
-    await expect(page.getByRole('region', { name: 'Salud financiera' }).getByText('25% usado')).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Salud financiera' }).getByTestId('credit-usage')).toHaveAttribute('data-percent', '25')
     await snap(page, '43-track1-mobile-light', errors)
     expect(errors).toEqual([])
   })
