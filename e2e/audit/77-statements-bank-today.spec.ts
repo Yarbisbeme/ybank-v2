@@ -112,13 +112,18 @@ test.describe.serial('El saldo que el banco muestra hoy', () => {
     await signIn(page)
     await upload(page, 'vieja')
     await expect(page.getByTestId('statement-review-step')).toBeVisible({ timeout: 20_000 })
-    const note = page.getByTestId('statement-bank-current')
-    await expect(note).toContainText('El banco dice que hoy tienes DOP 1,400.00 (al 5 dic).')
-    await expect(note).toContainText('Ajustar mi saldo a DOP 1,400.00')
+    // Found by id and checked by its data, not by its wording: a savings account says what it
+    // holds ("tienes", not "debes"), with the amount and the day the bank reported.
+    const note = page.getByTestId('statement-bank-current-note')
+    await expect(note).toHaveAttribute('data-kind', 'balance')
+    await expect(note).toHaveAttribute('data-amount', '1400.00')
+    await expect(note).toHaveAttribute('data-date', '2026-12-05')
+    const adjust = page.getByTestId('statement-bank-current-adjust')
     await snap(page, '195-bank-today-existing', errors)
     // The checkbox is off: nothing is adjusted until the person says so.
+    await expect(adjust).not.toBeChecked()
     expect(sql(`select current_balance from accounts where id = '${ids.existing}'`)).toBe('1300')
-    await note.locator('input[type="checkbox"]').check()
+    await adjust.check()
     await page.getByTestId('statement-apply-btn').click()
     await expect(page.getByTestId('statement-confirm')).toBeVisible({ timeout: 20_000 })
     expect(sql(`select current_balance from accounts where id = '${ids.existing}'`)).toBe('1400.00')
