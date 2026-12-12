@@ -73,9 +73,11 @@ test.describe.serial('El saldo que el banco muestra hoy', () => {
     await upload(page, 'nuevo')
     await expect(card(page)).toHaveAttribute('data-state', 'unborn', { timeout: 15_000 })
     const figure = page.getByTestId('statement-new-figure')
-    await expect(figure).toContainText('Saldo del banco al 5 dic')
+    await expect(figure.getByTestId('statement-new-bank-today-label')).toHaveAttribute('data-date', '2026-12-05')
     await expect(page.getByTestId('statement-new-bank-today')).toHaveText('DOP 1,400.00')
-    await expect(figure).toContainText('Al corte del período (30 nov): DOP 1,300.25')
+    const periodClosing = figure.getByTestId('statement-new-period-closing')
+    await expect(periodClosing).toHaveAttribute('data-date', '2026-11-30')
+    await expect(periodClosing).toContainText('DOP 1,300.25')
     // The balance the bank shows comes filled in; the person may change it.
     await expect(page.locator('#new-account-today')).toHaveValue('1400')
     await snap(page, '193-bank-today-both', errors)

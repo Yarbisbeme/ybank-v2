@@ -80,7 +80,7 @@ export function StatementNewAccountForm({
         <div className="mt-3 flex flex-col items-center gap-0.5" data-testid="statement-new-figure">
           {bankToday !== null ? (
             <>
-              <span className="label text-ink-2">
+              <span className="label text-ink-2" data-testid="statement-new-bank-today-label" data-date={bankTodayDate ?? undefined}>
                 {isCard
                   ? t('newTodayDebtAt', { date: bankTodayDate ? shortDate(bankTodayDate, locale) : '' })
                   : t('newTodayAt', { date: bankTodayDate ? shortDate(bankTodayDate, locale) : '' })}
@@ -89,7 +89,7 @@ export function StatementNewAccountForm({
                 {formatMoney(bankToday, { currency })}
               </span>
               {closing !== null ? (
-                <span className="small text-ink-2">
+                <span className="small text-ink-2" data-testid="statement-new-period-closing" data-date={periodEnd}>
                   {t('newPeriodAt', {
                     date: shortDate(periodEnd, locale),
                     amount: formatMoney(closing, { currency }),
@@ -106,7 +106,12 @@ export function StatementNewAccountForm({
             </>
           )}
           {opening ? (
-            <span className="small text-ink-2">
+            <span
+              className="small text-ink-2"
+              data-testid="statement-new-history"
+              data-start={periodStart}
+              data-count={linesCount}
+            >
               {proposal.openingComputed
                 ? t('newHistoryComputed', { date: shortDate(periodStart, locale), amount: opening, bank: proposal.bankName ?? '', count: linesCount })
                 : t('newHistory', { date: shortDate(periodStart, locale), amount: opening, count: linesCount })}

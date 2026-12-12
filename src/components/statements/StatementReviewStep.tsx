@@ -511,6 +511,8 @@ export function StatementReviewStep({
             <div
               role="status"
               data-testid="statement-reading-warning"
+              data-totals-mismatch={warningSummary.hasTotalsMismatch ? 'true' : 'false'}
+              data-unread={warningSummary.unreadableLineCount}
               className="flex items-start gap-2 py-2.5 text-pending"
             >
               <AlertTriangle size={15} strokeWidth={2} className="shrink-0 mt-0.5" aria-hidden="true" />

@@ -104,7 +104,7 @@ export function StatementConfirmStep({
 
       {/* A new account had nothing in YBank: "0 movimientos" would be noise. */}
       {created ? null : (
-        <div className="min-w-0">
+        <div className="min-w-0" data-testid="statement-confirm-already">
           <p className={cn('label', isReconciled ? 'ink-band-muted' : 'text-ink-2')}>
             {t('alreadyInYbankLabel')}
           </p>

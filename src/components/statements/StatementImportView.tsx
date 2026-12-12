@@ -911,7 +911,11 @@ export default function StatementImportView() {
                 ? t('door.dualBody', { bank: proposal.bankName ?? '', last4: proposal.last4 ?? '····' })
                 : t('door.unbornBody', { type: proposal.type, bank: proposal.bankName ?? '', currency: proposal.currency, last4: proposal.last4 ?? '····' })}
             </p>
-            <p className="small text-ink-2 mt-2 max-w-sm" data-testid="statement-cannot-create">
+            <p
+              className="small text-ink-2 mt-2 max-w-sm"
+              data-testid="statement-cannot-create"
+              data-kind={outcome === 'dual' ? 'dual' : 'noBalance'}
+            >
               {outcome === 'dual' ? t('door.dualByHand') : t('door.noBalanceByHand')}
             </p>
           </>

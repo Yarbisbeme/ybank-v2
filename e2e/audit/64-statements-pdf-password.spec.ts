@@ -225,8 +225,8 @@ test.describe.serial('Estados de cuenta Fase C (clave del PDF y avisos)', () => 
     await expect(page.getByTestId('statement-review-step')).toBeVisible({ timeout: 15_000 })
     const warning = page.getByTestId('statement-reading-warning')
     await expect(warning).toBeVisible()
-    await expect(warning).toContainText('Los movimientos leídos no cuadran con los totales del PDF')
-    await expect(warning).toContainText('no pudimos leer 1 línea')
+    await expect(warning).toHaveAttribute('data-totals-mismatch', 'true')
+    await expect(warning).toHaveAttribute('data-unread', '1')
     await expect(page.getByTestId('statement-no-opening-note')).toHaveCount(0)
 
     if (CAPTURE_DIR) {
