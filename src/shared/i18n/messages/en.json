@@ -1627,6 +1627,8 @@
       "adjustKeepsMissing": "The adjustment changes today's balance, but it does not add the {count, plural, one {# transaction} other {# transactions}} missing from the period.",
       "reconcilesExact": "Matches exactly",
       "gapLabel": "Difference {amount}",
+      "bankTodayLabel": "The bank says you have {amount} today ({date})",
+      "adjustToBankBalance": "Adjust my balance to the bank's balance ({amount})",
       "transfersSection": "Transfers to confirm ({count})",
       "transferToAccount": "Transfer to {account}",
       "transferFromAccount": "Transfer from {account}",

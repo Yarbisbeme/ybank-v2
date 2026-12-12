@@ -1627,6 +1627,8 @@
       "adjustKeepsMissing": "El ajuste cambia el saldo de hoy, pero no agrega los {count, plural, one {# movimiento} other {# movimientos}} que faltan del período.",
       "reconcilesExact": "Cuadra exacto",
       "gapLabel": "Diferencia {amount}",
+      "bankTodayLabel": "El banco dice que hoy tienes {amount} ({date})",
+      "adjustToBankBalance": "Ajustar mi saldo al balance del banco ({amount})",
       "transfersSection": "Transferencias por confirmar ({count})",
       "transferToAccount": "Transferencia a {account}",
       "transferFromAccount": "Transferencia desde {account}",

@@ -667,7 +667,7 @@ export default function StatementImportView() {
     })
     if (manualDigits && rememberDigits) decisions.rememberDigits = true
     if (emailId) decisions.inboundEmailId = emailId
-    // The person chose to set the balance to what the bank shows today (the PDF's generation date).
+    // The person chose to set the account's balance to what the bank shows today.
     if (adjustToBankBalance && lastStatement.currentBalance) {
       decisions.currentBalance = Number(lastStatement.currentBalance)
       if (lastStatement.currentBalanceDate) decisions.currentBalanceDate = lastStatement.currentBalanceDate

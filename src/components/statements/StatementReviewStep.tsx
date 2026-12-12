@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { AlertCircle, AlertTriangle, Check, ChevronDown } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import type { Account, CategoryTree } from '@/types'
@@ -127,12 +127,18 @@ export function StatementReviewStep({
     extra?: boolean
     matched?: boolean
   }>({})
+  const [localAdjustToBank, setLocalAdjustToBank] = useState(adjustToBankBalance)
 
   const view = useMemo(
     () => buildStatementReviewView(preview, selectedIndices, lineDecisions),
     [preview, selectedIndices, lineDecisions],
   )
   const warningSummary = useMemo(() => classifyStatementWarnings(warnings), [warnings])
+
+  // Keep local checkbox in sync with the controlled prop when it changes externally.
+  useEffect(() => {
+    setLocalAdjustToBank(adjustToBankBalance)
+  }, [adjustToBankBalance])
   const hasReadingWarning =
     warningSummary.hasTotalsMismatch || warningSummary.unreadableLineCount > 0
 
@@ -438,21 +444,29 @@ export function StatementReviewStep({
           className="border-y border-line py-3 flex flex-col gap-2"
         >
           <p className="small text-ink-2">
-            {isCreditCardAccount
-              ? t('bankTodayDebtNote', {
+            {bankCurrentBalanceDate
+              ? t('bankTodayLabel', {
                   amount: formatMoney(bankToday, { currency }),
-                  date: bankCurrentBalanceDate ? shortDate(bankCurrentBalanceDate, locale) : '',
+                  date: shortDate(bankCurrentBalanceDate, locale),
                 })
-              : t('bankTodayNote', {
-                  amount: formatMoney(bankToday, { currency }),
-                  date: bankCurrentBalanceDate ? shortDate(bankCurrentBalanceDate, locale) : '',
-                })}
+              : isCreditCardAccount
+                ? t('bankTodayDebtNote', {
+                    amount: formatMoney(bankToday, { currency }),
+                    date: bankCurrentBalanceDate ? shortDate(bankCurrentBalanceDate, locale) : '',
+                  })
+                : t('bankTodayNote', {
+                    amount: formatMoney(bankToday, { currency }),
+                    date: bankCurrentBalanceDate ? shortDate(bankCurrentBalanceDate, locale) : '',
+                  })}
           </p>
           <label className="flex items-start gap-2.5 small text-ink cursor-pointer self-start">
             <input
               type="checkbox"
-              checked={adjustToBankBalance}
-              onChange={(e) => onChangeAdjustToBankBalance(e.target.checked)}
+              checked={localAdjustToBank}
+              onChange={(e) => {
+                setLocalAdjustToBank(e.target.checked)
+                onChangeAdjustToBankBalance(e.target.checked)
+              }}
               className="h-4.5 w-4.5 accent-action cursor-pointer mt-0.5"
             />
             <span>
