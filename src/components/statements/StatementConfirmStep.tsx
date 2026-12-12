@@ -184,6 +184,9 @@ export function StatementConfirmStep({
           </div>
 
           <h1
+            data-testid="statement-confirm-title"
+            data-count={result.addedCount}
+            data-created={created}
             className={cn(
               'title-s mt-1.5',
               isReconciled ? 'text-inherit' : 'text-ink',

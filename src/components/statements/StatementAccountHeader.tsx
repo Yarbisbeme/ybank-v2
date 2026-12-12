@@ -272,7 +272,10 @@ export function StatementAccountHeader({
             </div>
 
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 small text-ink-2">
-              <span>
+              <span
+                data-testid="statement-header-sub"
+                data-kind={shown ? 'shown' : periodLabel ? 'period' : 'none'}
+              >
                 {shown
                   ? shown.sub
                   : periodLabel
@@ -280,7 +283,7 @@ export function StatementAccountHeader({
                     : t('headerSubtitle')}
               </span>
               {(shown ? shown.last4 : activeAccount.last_4_digits) ? (
-                <span className="font-mono text-xs tabular-nums">
+                <span data-testid="statement-header-last4" className="font-mono text-xs tabular-nums">
                   •••• {shown ? shown.last4 : activeAccount.last_4_digits}
                 </span>
               ) : null}
