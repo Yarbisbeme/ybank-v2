@@ -683,6 +683,7 @@ export default function TransactionForm({
               <Button
                 data-testid="tx-submit"
                 data-state={!isOnline ? 'offline' : isSubmitting ? 'saving' : 'ready'}
+                data-action={isEditing ? 'save' : paying ? 'pay' : 'create'}
                 type="submit"
                 form="tx-form"
                 variant="primary"

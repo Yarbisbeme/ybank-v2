@@ -293,7 +293,7 @@ export function YCard(props: YCardProps) {
                 className="h-5 w-auto max-w-24 object-contain object-left"
               />
             ) : header.leftLabel ? (
-              <span className="label truncate opacity-90">
+              <span className="label truncate opacity-90" data-testid={header.showRightType ? 'card-bank-name' : 'card-type'}>
                 {header.leftLabel}
               </span>
             ) : null}
@@ -301,7 +301,7 @@ export function YCard(props: YCardProps) {
 
           <div className="flex items-center gap-1.5 shrink-0">
             {header.showRightType && !bankOnly ? (
-              <span className={cn('nav', mutedInkClass)}>{typeLabel}</span>
+              <span className={cn('nav', mutedInkClass)} data-testid="card-type">{typeLabel}</span>
             ) : null}
 
             {onToggleFavorite ? (

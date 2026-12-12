@@ -164,6 +164,7 @@ export function StatementMappingStep({
         <div className="min-w-0">
           <h2
             data-testid="mapping-hero-title"
+            data-count={validCount}
             className="font-display text-[22px] sm:text-[26px] leading-[1.15] font-bold tracking-tight text-ink tabular-nums"
           >
             {heroTitle}
@@ -727,7 +728,7 @@ export function StatementMappingStep({
           </button>
 
           {validCount > 0 ? (
-            <span className="small text-ink-2">{t('rememberColumnsHint')}</span>
+            <span className="small text-ink-2" data-testid="mapping-remember-hint">{t('rememberColumnsHint')}</span>
           ) : null}
         </div>
 

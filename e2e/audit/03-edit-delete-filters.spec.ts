@@ -1,10 +1,10 @@
 import { test, expect, type Page } from '@playwright/test'
-import { auditUser, balanceOf, expectBalance, signIn, snap, sql, watch } from './helpers'
+import { auditUser, balanceOf, expectBalance, moveRow, signIn, snap, sql, watch } from './helpers'
 
 // Requires 01 and 02 (audit user with "Audit gasto/ingreso/traspaso").
 
 async function openRow(page: Page, text: string) {
-  await page.getByText(text, { exact: true }).first().click()
+  await moveRow(page, text).first().click()
   // Transfers open a read-only detail view first; editing is behind "Editar traspaso".
   const submit = page.locator('button[type="submit"][form="tx-form"]')
   const editTransfer = page.getByRole('button', { name: /editar traspaso/i })

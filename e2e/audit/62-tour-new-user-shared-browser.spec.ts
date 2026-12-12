@@ -30,7 +30,7 @@ test('un usuario nuevo en un navegador ya usado ve la guía y su propio perfil',
   await page.waitForURL(/dashboard/, { timeout: 30_000 })
 
   // B's own profile: B's name and B's tour.
-  await expect(page.getByText('Hola, Zoe')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByTestId('header-greeting')).toHaveAttribute('data-name', 'Zoe', { timeout: 15_000 })
   const skip = page.getByRole('button', { name: 'Saltar' })
   await expect(skip).toBeVisible({ timeout: 15_000 })
   await skip.click()

@@ -711,6 +711,7 @@ export default function InboxSheet() {
             ? t('toasts.statementRemoved')
             : t('toasts.noticeRemoved'),
         {
+          testId: `inbox-removed-${kind}`,
           duration: DISMISS_UNDO_MS,
           action: {
             label: t('toasts.undo'),
@@ -810,6 +811,7 @@ export default function InboxSheet() {
           chosen.kind === 'reactivate'
             ? t('missingAccount.reactivated', { name: chosen.accountName })
             : t('missingAccount.recording'),
+          { testId: `inbox-offer-done-${chosen.kind}` },
         );
         markClearedIfEmpty(1);
       } catch (error) {

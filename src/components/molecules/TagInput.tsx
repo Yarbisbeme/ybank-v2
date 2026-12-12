@@ -285,6 +285,7 @@ export function TagInput({
               id={`${listboxId}-opt-${filteredTags.length}`}
               role="option"
               aria-selected={false}
+              data-testid="tag-create-option"
               data-highlighted={safeHighlight === filteredTags.length || undefined}
               onMouseEnter={() => setHighlightedIndex(filteredTags.length)}
               onMouseDown={(e) => e.preventDefault()}

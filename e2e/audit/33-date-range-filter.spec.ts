@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { auditUser, signIn, snap, sql, watch } from './helpers'
+import { auditUser, signIn, snap, sql, watch, moveRow } from './helpers'
 
 // Doc 07, pending: the date range filter of Movimientos, and T8 (an income without category).
 //
@@ -53,7 +53,7 @@ function setup() {
     values ('${userId}', '${accountId}', 'income', 500, '${INCOME}', public.today_rd() - 1, null)`)
 }
 
-const row = (page: Page, label: string) => page.locator('main').getByRole('button').filter({ hasText: label })
+const row = (page: Page, label: string) => moveRow(page.locator('main'), label)
 
 async function openFilters(page: Page) {
   await signIn(page)
@@ -128,7 +128,7 @@ test.describe.serial('Movimientos: filtro por rango de fechas', () => {
     await pickDay(page, dayOf(40))
     await pickDay(page, dayOf(35))
 
-    await expect(page.getByText('No hay movimientos en este período')).toBeVisible()
+    await expect(page.getByTestId('movements-empty')).toHaveAttribute('data-kind', 'period')
     await expectOnly(page, [])
 
     await page.getByRole('button', { name: 'Limpiar', exact: true }).click()
@@ -147,7 +147,6 @@ test.describe.serial('Movimientos: filtro por rango de fechas', () => {
     await page.goto(`/transactions?accountId=${accountId}`)
     const income = row(page, INCOME)
     await expect(income).toBeVisible()
-    await expect(income).toContainText(/Movimiento/)
-    await expect(income).not.toContainText(/transferencia/i)
+    await expect(income).toHaveAttribute('data-subtitle', 'movement')
   })
 })

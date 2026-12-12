@@ -150,7 +150,7 @@ function ArchivedCardsSheet({ open, onClose }: { open: boolean; onClose: () => v
       // It is still active: say so, and give the card its colour back.
       update(card.id, { awake: true });
       leaveAfterUndo(card.id);
-      toast.error(t('undoFailed', { name: card.name }));
+      toast.error(t('undoFailed', { name: card.name }), { testId: 'account-undo-failed' });
     }
   };
 
