@@ -90,7 +90,8 @@ test.describe.serial('Formulario de cuenta por tipo', () => {
     await signIn(page)
     const form = await openNew(page)
     await chooseType(form, 'Inversión')
-    await expect(form.getByLabel('Institución financiera (opcional)')).toBeVisible()
+    // The hint only renders while the institution is optional.
+    await expect(form.locator('#acc-institution')).toBeVisible()
     await expect(form.getByTestId('institution-optional-hint')).toBeVisible()
     await expect(form.locator('#acc-expiry')).toHaveCount(0)
     await expect(form.getByTestId('account-network')).toHaveCount(0)
