@@ -39,7 +39,16 @@ function setup() {
   return { tag }
 }
 
-const rows = (page: Page) => page.locator('main').getByText(new RegExp(`^${PAGED} \\d{2}$`))
+// The paged movements, by their own seeded descriptions (test data, not UI copy).
+const rows = (page: Page) =>
+  page.locator('main').getByTestId('move-row').filter({
+    has: page.getByTestId('move-row-title').filter({ hasText: new RegExp(`^${PAGED} \\d{2}$`) }),
+  })
+const rowTitled = (page: Page, title: string) =>
+  page.locator('main').getByTestId('move-row').filter({
+    has: page.getByTestId('move-row-title').filter({ hasText: new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) }),
+  })
+const pageStatus = (page: Page) => page.getByTestId('pagination-status')
 
 test.describe.serial('Desglose de recibo, filtros y paginación', () => {
   let tagId = ''
@@ -87,19 +96,21 @@ test.describe.serial('Desglose de recibo, filtros y paginación', () => {
   test('la fila del desglose dice "Desglosado" y cuántos ítems tiene', async ({ page }) => {
     await signIn(page)
     await page.goto(`/transactions?search=${encodeURIComponent(SPLIT)}`)
-    const row = page.locator('main').getByText(SPLIT, { exact: true }).first()
+    const row = rowTitled(page, SPLIT).first()
     await expect(row).toBeVisible()
-    await expect(page.locator('main').getByText('Desglosado').first()).toBeVisible()
-    await expect(page.locator('main').getByText('2 ítems').first()).toBeVisible()
+    await expect(row).toHaveAttribute('data-subtitle', 'split')
+    await expect(row).toHaveAttribute('data-item-count', '2')
   })
 
   test('filtrar por categoría muestra solo el ítem de esa categoría, con su monto', async ({ page }) => {
     const errors = watch(page)
     await signIn(page)
     await page.goto(`/transactions?categoryId=${category('Mascotas')}`)
-    await expect(page.locator('main').getByText(`${SPLIT} ↳ Comida perro`)).toBeVisible()
-    await expect(page.locator('main').getByText(/Libro/)).toHaveCount(0)
-    await expect(page.locator('main').getByText(/600\.00/).first()).toBeVisible()
+    // One row per matching item, titled by the server as "<movement> ↳ <item>" (both test data).
+    const item = rowTitled(page, `${SPLIT} ↳ Comida perro`)
+    await expect(item).toBeVisible()
+    await expect(item).toHaveAttribute('data-amount', '600')
+    await expect(page.locator('main').getByTestId('move-row-title').filter({ hasText: 'Libro' })).toHaveCount(0)
     await snap(page, '96-filter-category', errors)
   })
 
@@ -107,15 +118,15 @@ test.describe.serial('Desglose de recibo, filtros y paginación', () => {
     await signIn(page)
     await page.goto('/transactions')
     await page.getByRole('textbox', { name: 'Buscar movimientos' }).filter({ visible: true }).first().fill(TAGGED)
-    await expect(page.locator('main').getByText(TAGGED, { exact: true }).first()).toBeVisible()
-    await expect(page.locator('main').getByText(SPLIT, { exact: true })).toHaveCount(0)
+    await expect(rowTitled(page, TAGGED).first()).toBeVisible()
+    await expect(rowTitled(page, SPLIT)).toHaveCount(0)
   })
 
   test('filtrar por etiqueta muestra solo los movimientos con esa etiqueta', async ({ page }) => {
     await signIn(page)
     await page.goto(`/transactions?tagId=${tagId}`)
-    await expect(page.locator('main').getByText(TAGGED, { exact: true }).first()).toBeVisible()
-    await expect(page.locator('main').getByText(SPLIT, { exact: true })).toHaveCount(0)
+    await expect(rowTitled(page, TAGGED).first()).toBeVisible()
+    await expect(rowTitled(page, SPLIT)).toHaveCount(0)
     await expect(rows(page)).toHaveCount(0)
   })
 
@@ -128,16 +139,16 @@ test.describe.serial('Desglose de recibo, filtros y paginación', () => {
       // ones arrive. Collect only the rows of the page the label says.
       await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0)
       await expect(rows(page).first()).toBeVisible()
-      for (const text of await rows(page).allInnerTexts()) seen.add(text)
+      for (const text of await rows(page).getByTestId('move-row-title').allInnerTexts()) seen.add(text)
     }
-    await expect(page.getByText('Página 1 de 3')).toBeVisible()
+    await expect(pageStatus(page)).toHaveAttribute('data-page', '1')
     await collect()
     expect(await rows(page).count()).toBe(10)
     await page.getByRole('button', { name: 'Siguiente' }).click()
-    await expect(page.getByText('Página 2 de 3')).toBeVisible()
+    await expect(pageStatus(page)).toHaveAttribute('data-page', '2')
     await collect()
     await page.getByRole('button', { name: 'Siguiente' }).click()
-    await expect(page.getByText('Página 3 de 3')).toBeVisible()
+    await expect(pageStatus(page)).toHaveAttribute('data-page', '3')
     await collect()
     expect(seen.size, 'every seeded movement shown exactly once').toBe(PAGED_COUNT)
   })
@@ -149,10 +160,10 @@ test.describe.serial('Desglose de recibo, filtros y paginación', () => {
     await signIn(page)
     await page.goto(`/transactions?accountId=${accountId}&categoryId=${cat}`)
     await expect(rows(page)).toHaveCount(10)
-    await expect(page.getByText('Página 1 de 3')).toBeVisible()
+    await expect(pageStatus(page)).toHaveAttribute('data-page', '1')
     await page.getByRole('button', { name: 'Siguiente' }).click()
     await page.getByRole('button', { name: 'Siguiente' }).click()
-    await expect(page.getByText('Página 3 de 3')).toBeVisible()
+    await expect(pageStatus(page)).toHaveAttribute('data-page', '3')
     await expect(rows(page)).toHaveCount(PAGED_COUNT - 20)
   })
 
@@ -165,7 +176,8 @@ test.describe.serial('Desglose de recibo, filtros y paginación', () => {
     await expect(previous).toBeDisabled()
     await expect(next).toBeEnabled()
     // No words on screen: the page status is only for screen readers, the labelled buttons are gone.
-    await expect(page.getByText('Página 1 de 3')).toHaveClass(/\bsr-only\b/)
+    await expect(pageStatus(page)).toHaveAttribute('data-pages', '3')
+    await expect(pageStatus(page)).toHaveClass(/\bsr-only\b/)
     await expect(page.getByRole('button', { name: 'Siguiente', exact: true })).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Anterior', exact: true })).toHaveCount(0)
     // Left arrow on the left edge, right arrow on the right one.
@@ -175,7 +187,7 @@ test.describe.serial('Desglose de recibo, filtros y paginación', () => {
     await snap(page, '19-mobile-pagination', [])
 
     await next.click()
-    await expect(page.getByText('Página 2 de 3')).toHaveCount(1)
+    await expect(pageStatus(page)).toHaveAttribute('data-page', '2')
     await expect(previous).toBeEnabled()
   })
 })

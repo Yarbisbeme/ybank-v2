@@ -336,7 +336,13 @@ export function TransactionTable({
           </span>
         ) : null}
 
-        <span aria-live="polite" className="sr-only md:not-sr-only small text-ink-2 tabular-nums">
+        <span
+          aria-live="polite"
+          data-testid="pagination-status"
+          data-page={page}
+          data-pages={totalPages}
+          className="sr-only md:not-sr-only small text-ink-2 tabular-nums"
+        >
           {typeof totalCount === 'number'
             ? t('pageTotal', { page, total: totalPages, count: totalCount })
             : t('page', { page, total: totalPages })}
