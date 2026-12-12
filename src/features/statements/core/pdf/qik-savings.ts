@@ -1,5 +1,5 @@
 import type { NormalizedStatement, StatementCurrency, StatementLine } from '../types.ts'
-import { rowText, type PdfRow } from './text-rows.ts'
+import { rowText, type PdfRow, mergeCells } from './text-rows.ts'
 import {
   amountCents,
   amountFromCents,
@@ -31,9 +31,20 @@ export function isQikSavings(rows: readonly PdfRow[]): boolean {
 }
 
 function monthPeriod(raw: string): { start: string; end: string } | null {
-  const match = raw.trim().match(/^Per[ií]odo:\s+([a-záéíóú]+)\s+(\d{4})$/i)
-  if (!match) return null
-  const start = parseSpanishDate(`1 ${match[1]} ${match[2]}`)
+  // Rango: "Período: Octubre 2026 - Noviembre 2026"
+  const range = raw.trim().match(/^Per[ií]odo\s*:\s*([a-záéíóú]{3,})\s+(\d{4})\s*-\s*([a-záéíóú]{3,})\s+(\d{4})/i)
+  if (range) {
+    const start = parseSpanishDate(`1 ${range[1]} ${range[2]}`)
+    const endMatch = parseSpanishDate(`1 ${range[3]} ${range[4]}`)
+    if (!start || !endMatch) return null
+    const [endYear, endMonth] = endMatch.split('-').map(Number)
+    const end = new Date(Date.UTC(endYear, endMonth, 0)).toISOString().slice(0, 10)
+    return { start, end }
+  }
+  // Mes simple: "Período: Noviembre 2026"
+  const single = raw.trim().match(/^Per[ií]odo\s*:\s*([a-záéíóú]+)\s+(\d{4})$/i)
+  if (!single) return null
+  const start = parseSpanishDate(`1 ${single[1]} ${single[2]}`)
   if (!start) return null
   const [year, month] = start.split('-').map(Number)
   const end = new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10)
@@ -67,6 +78,8 @@ function generationDate(raw: string): string | null {
 
 export function readQikSavings(rows: readonly PdfRow[]): NormalizedStatement[] {
   const warnings: string[] = []
+  // pdf.js da cada palabra/símbolo como celda aparte: fusiona celdas adyacentes con poco hueco
+  const mergedRows = rows.map((r) => mergeCells(r))
   let period: { start: string; end: string } | null = null
   let last4: string | null = null
   let currency: StatementCurrency | null = null
@@ -76,11 +89,10 @@ export function readQikSavings(rows: readonly PdfRow[]): NormalizedStatement[] {
   let inMovements = false
   const movements: Movement[] = []
 
-  for (const row of rows) {
+  for (const row of mergedRows) {
     const text = rowText(row)
     if (!period) {
-      const cell = row.cells.find((c) => /^Per[ií]odo:/i.test(c.text))
-      if (cell) period = monthPeriod(cell.text)
+      if (/^Per[ií]odo\s*:/i.test(text)) period = monthPeriod(text)
     }
     if (!currency) {
       if (/Cuenta en pesos/i.test(text)) currency = 'DOP'
@@ -94,15 +106,32 @@ export function readQikSavings(rows: readonly PdfRow[]): NormalizedStatement[] {
     // The summary row names its figures ("Balance al 11-12-2026", "Rendimiento obtenido",
     // "Créditos", "Débitos"); the row below holds the amounts, each under its own label.
     if (!summaryX && /Rendimiento obtenido/i.test(text) && /Cr[eé]ditos/i.test(text) && /D[eé]bitos/i.test(text)) {
-      const balance = row.cells.find((c) => /^Balance al\b/i.test(c.text))
+      const balance = row.cells.find((c) => /^Balance\b/i.test(c.text))
       summaryX = {
         balance: balance?.x ?? null,
-        interest: row.cells.find((c) => /^Rendimiento obtenido$/i.test(c.text))?.x ?? null,
-        credits: row.cells.find((c) => /^Cr[eé]ditos$/i.test(c.text))?.x ?? null,
-        debits: row.cells.find((c) => /^D[eé]bitos$/i.test(c.text))?.x ?? null,
+        interest: row.cells.find((c) => /Rendimiento/i.test(c.text))?.x ?? null,
+        credits: row.cells.find((c) => /Cr[eé]dito/i.test(c.text))?.x ?? null,
+        debits: row.cells.find((c) => /D[eé]bito/i.test(c.text))?.x ?? null,
       }
       summaryHeader = row
-      if (balance) summary.balanceDate = generationDate(balance.text)
+      if (balance) {
+        const d = generationDate(balance.text)
+        if (d) {
+          summary.balanceDate = d
+        } else {
+          // La celda puede ser solo "Balance"; concatena con las siguientes para obtener la fecha
+          const balIdx = row.cells.indexOf(balance)
+          let dateText = balance.text
+          for (let i = balIdx + 1; i < row.cells.length; i++) {
+            dateText += ' ' + row.cells[i].text
+            const d2 = generationDate(dateText)
+            if (d2) {
+              summary.balanceDate = d2
+              break
+            }
+          }
+        }
+      }
       continue
     }
     if (summaryX) {
@@ -125,20 +154,67 @@ export function readQikSavings(rows: readonly PdfRow[]): NormalizedStatement[] {
 
     const date = parseDayMonthYear(row.cells[0]?.text ?? '')
     if (!date || row.cells.length < 4) continue
-    const amountCell = row.cells[row.cells.length - 2]
-    const balanceCell = row.cells[row.cells.length - 1]
-    const amount = parseAmount(amountCell.text)
-    const balanceAfter = signedAmount(balanceCell.text)
-    if (!amount || balanceAfter === null) {
+
+    // Balance: probar cada celda individual desde el final, luego concatenar hacia atrás
+    let balanceAfter: string | null = null
+    let balanceStartIdx = -1
+    for (let i = row.cells.length - 1; i >= 0; i--) {
+      const parsed = signedAmount(row.cells[i].text)
+      if (parsed !== null) {
+        balanceAfter = parsed
+        balanceStartIdx = i
+        break
+      }
+    }
+    if (balanceAfter === null) {
+      let balanceText = ''
+      for (let i = row.cells.length - 1; i >= 0; i--) {
+        balanceText = row.cells[i].text + (balanceText ? ' ' + balanceText : '')
+        const parsed = signedAmount(balanceText)
+        if (parsed !== null) {
+          balanceAfter = parsed
+          balanceStartIdx = i
+          break
+        }
+      }
+    }
+    if (balanceAfter === null) {
       warnings.push(`unreadable_line:${text}`)
       continue
     }
+
+    // Monto: probar cada celda individual hacia atrás, luego concatenar
+    let amount: ParsedAmount | null = null
+    let amountStartIdx = -1
+    for (let i = balanceStartIdx - 1; i >= 0; i--) {
+      amount = parseAmount(row.cells[i].text)
+      if (amount) {
+        amountStartIdx = i
+        break
+      }
+    }
+    if (!amount) {
+      let amountText = ''
+      for (let i = balanceStartIdx - 1; i >= 0; i--) {
+        amountText = row.cells[i].text + (amountText ? ' ' + amountText : '')
+        amount = parseAmount(amountText)
+        if (amount) {
+          amountStartIdx = i
+          break
+        }
+      }
+    }
+    if (!amount) {
+      warnings.push(`unreadable_line:${text}`)
+      continue
+    }
+
     movements.push({
       index: movements.length,
       date,
       amount: amount.amount,
       direction: amount.negative ? 'debit' : 'credit',
-      description: row.cells.slice(1, -2).map((c) => c.text).join(' ').trim(),
+      description: row.cells.slice(1, amountStartIdx).map((c) => c.text).join(' ').trim(),
       reference: null,
       balanceAfter,
     })
