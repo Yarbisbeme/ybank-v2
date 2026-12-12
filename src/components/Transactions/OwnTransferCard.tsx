@@ -48,7 +48,7 @@ export function OwnTransferCard({
     confirm.mutate(emailId, {
       onSuccess: () => {
         onResolved?.(isWaitingOutgoing ? 2 : 1);
-        toast.success(t(copy.saved, names));
+        toast.success(t(copy.saved, names), { testId: `own-transfer-saved-${confirmation.sourceKind}` });
       },
       onError: (error) => toast.error(error.message),
     });
@@ -67,9 +67,9 @@ export function OwnTransferCard({
       <div className="flex flex-col gap-1">
         <Money value={confirmation.amount} currency={confirmation.currency as CurrencyCode} size="l" tone="default" />
         <p className="title-s text-ink flex items-center gap-2 min-w-0">
-          <span className="truncate">{confirmation.sourceAccountName}</span>
+          <span data-testid="own-transfer-source" className="truncate">{confirmation.sourceAccountName}</span>
           <ArrowRight size={16} strokeWidth={2} className="shrink-0 text-ink-2" aria-hidden="true" />
-          <span className="truncate">{confirmation.destinationAccountName}</span>
+          <span data-testid="own-transfer-destination" className="truncate">{confirmation.destinationAccountName}</span>
         </p>
         <p className="small text-ink-2">
           {t('ownTransfer.sentOn', { date: shortDate(confirmation.sentDate, locale) })}
@@ -81,7 +81,7 @@ export function OwnTransferCard({
           <p className="body-strong text-ink">
             {t('ownTransfer.question', { source: confirmation.sourceAccountName })}
           </p>
-          <p className="small text-ink-2">
+          <p data-testid="own-transfer-hint" data-source-kind={confirmation.sourceKind} className="small text-ink-2">
             {t(copy.hint, names)}
           </p>
         </div>
