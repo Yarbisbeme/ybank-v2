@@ -437,7 +437,13 @@ export function StatementReviewStep({
           data-testid="statement-bank-current"
           className="border-y border-line py-3 flex flex-col gap-2"
         >
-          <p className="small text-ink-2">
+          <p
+            data-testid="statement-bank-current-note"
+            data-kind={isCreditCardAccount ? 'debt' : 'balance'}
+            data-amount={bankCurrentBalance ?? undefined}
+            data-date={bankCurrentBalanceDate ?? undefined}
+            className="small text-ink-2"
+          >
             {isCreditCardAccount
               ? t('bankTodayDebtNote', {
                   amount: formatMoney(bankToday, { currency }),
@@ -451,6 +457,7 @@ export function StatementReviewStep({
           <label className="flex items-start gap-2.5 small text-ink cursor-pointer self-start">
             <input
               type="checkbox"
+              data-testid="statement-bank-current-adjust"
               checked={adjustToBankBalance}
               onChange={(e) => onChangeAdjustToBankBalance(e.target.checked)}
               className="h-4.5 w-4.5 accent-action cursor-pointer mt-0.5"
