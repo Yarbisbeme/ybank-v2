@@ -55,8 +55,8 @@ test.describe.serial('Track 2C: Apariencia y Tour guiado', () => {
     await group.getByRole('radio', { name: 'Automático' }).click()
     await expect(group.getByRole('radio', { name: 'Automático' })).toHaveAttribute('aria-checked', 'true')
     await expect(page.locator('html')).not.toHaveClass(/y2-theme-transition/)
-    await expect(panel.getByText('Día', { exact: true })).toBeVisible()
-    await expect(panel.getByText('Noche', { exact: true })).toBeVisible()
+    await expect(panel.locator('[data-testid="preview-frame-badge"][data-theme="light"]')).toBeVisible()
+    await expect(panel.locator('[data-testid="preview-frame-badge"][data-theme="dark"]')).toBeVisible()
     await expect(panel.getByRole('button', { name: /Cambiar apariencia/ })).toHaveCount(0)
     await snap(page, '107-appearance-auto', errors)
 
@@ -94,7 +94,8 @@ test.describe.serial('Track 2C: Apariencia y Tour guiado', () => {
 
     const dialog = page.getByRole('dialog', { name: 'Tu cifra' })
     await expect(dialog).toBeVisible()
-    await expect(dialog.getByText('Paso 1 de 3')).toBeVisible()
+    await expect(dialog.getByTestId('tour-progress')).toHaveAttribute('data-step', '1')
+    await expect(dialog.getByTestId('tour-progress')).toHaveAttribute('data-total', '3')
     await expect(dialog.locator('svg.y2-ymark')).toBeVisible()
 
     // Focused spotlight frame is solid border-2 border-action without ring/halo or backdrop-blur.

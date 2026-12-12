@@ -404,12 +404,12 @@ function CreditFaceAmounts({ face, mutedInkClass }: { face: CreditFace; mutedInk
       : null;
 
   return (
-    <div className="flex flex-col gap-0.5 min-w-0">
+    <div className="flex flex-col gap-0.5 min-w-0" data-testid="card-face-lead" data-kind={face.kind}>
       <span className={cn('nav', mutedInkClass)}>{lead.label}</span>
       <Money value={lead.value} currency={lead.currency} size="card" className="text-inherit block truncate" />
       {detail ? <span className={cn('nav truncate', mutedInkClass)}>{detail}</span> : null}
       {favors.length > 0 ? (
-        <span className={cn('nav truncate', mutedInkClass)}>{t('inFavor', { amounts: favors.join(' · ') })}</span>
+        <span className={cn('nav truncate', mutedInkClass)} data-testid="card-face-favor">{t('inFavor', { amounts: favors.join(' · ') })}</span>
       ) : null}
     </div>
   );

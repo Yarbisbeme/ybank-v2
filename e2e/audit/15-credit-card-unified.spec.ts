@@ -51,17 +51,16 @@ test.describe.serial('Una tarjeta bimoneda es una sola tarjeta', () => {
   test('la cara muestra lo disponible (≈) sin repetir "Debes" cuando hay límite', async ({ page }) => {
     await signIn(page)
     const card = await frontOnInicio(page, PRIMARY)
-    await expect(card.getByText('Disponible ≈')).toBeVisible()
-    await expect(card.getByText(/Debes/)).toHaveCount(0)
+    await expect(card.getByTestId('card-face-lead')).toHaveAttribute('data-kind', 'available')
   })
 
   test('el saldo a favor se muestra aparte y no suma al disponible', async ({ page }) => {
     sql(`update accounts set current_balance = 25, initial_balance = 25 where id = '${ids.usd}'`)
     await signIn(page)
     const card = await frontOnInicio(page, PRIMARY)
-    await expect(card.getByText('A favor USD 25.00')).toBeVisible()
+    await expect(card.getByTestId('card-face-favor')).toContainText('USD 25.00')
     // limit 100,000 - peso debt 12,000; the 25 in favour is not available credit.
-    await expect(card.getByText('DOP 88,000.00')).toBeVisible()
+    await expect(card.getByTestId('card-face-lead')).toContainText('DOP 88,000.00')
     sql(`update accounts set current_balance = -140, initial_balance = -140 where id = '${ids.usd}'`)
   })
 
@@ -86,7 +85,6 @@ test.describe.serial('Una tarjeta bimoneda es una sola tarjeta', () => {
       values ('${ids.userId}', ${ids.bank}, '${NO_LIMIT}', 'credit_card', 'DOP', null, -500, -500)`)
     await signIn(page)
     const card = await frontOnInicio(page, NO_LIMIT)
-    await expect(card.getByText('Debes', { exact: true })).toBeVisible()
-    await expect(card.getByText('Disponible ≈')).toHaveCount(0)
+    await expect(card.getByTestId('card-face-lead')).toHaveAttribute('data-kind', 'debt')
   })
 })

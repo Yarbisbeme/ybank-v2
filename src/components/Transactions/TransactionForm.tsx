@@ -540,7 +540,10 @@ export default function TransactionForm({
                   placeholder={t('searchCategory')}
                 />
               ) : (
-                <div className="flex h-10 items-center rounded-control border border-line bg-surface-sunk px-3 small text-ink-2">
+                <div
+                  className="flex h-10 items-center rounded-control border border-line bg-surface-sunk px-3 small text-ink-2"
+                  data-testid="split-categories-notice"
+                >
                   {t('splitCategoriesBelow')}
                 </div>
               )}

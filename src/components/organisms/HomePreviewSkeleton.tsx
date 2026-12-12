@@ -54,7 +54,11 @@ function HomeSkeletonFrame({
 
         <div className="flex items-center gap-2">
           {badgeLabel ? (
-            <span className="rounded-chip border border-line-strong bg-surface px-2 py-0.5 label text-ink">
+            <span
+              className="rounded-chip border border-line-strong bg-surface px-2 py-0.5 label text-ink"
+              data-testid="preview-frame-badge"
+              data-theme={theme}
+            >
               {badgeLabel}
             </span>
           ) : null}

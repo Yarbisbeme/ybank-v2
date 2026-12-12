@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { auditUser, signIn, snap, sql, watch } from './helpers'
+import { auditUser, signIn, snap, sql, watch, moveRow } from './helpers'
 
 // Track 3A (2026-12-03):
 // - T3.1: Single-layer inline delete confirmation inside TransactionForm & ArchivedAccounts (zero Sheet over Sheet)
@@ -75,8 +75,8 @@ test.describe.serial('Track 3A: Una sola capa, Cero rojo benigno y Jerarquía', 
     await page.goto('/transactions')
 
     // T3.3: Expand split row, "Editar" is ink-2 (not text-action) and opens #tx-form directly.
-    await expect(page.getByText(SPLIT_DESC).first()).toBeVisible()
-    const splitRowContainer = page.locator('div').filter({ has: page.getByText(SPLIT_DESC, { exact: true }) }).filter({ has: page.locator('button[aria-expanded]') }).last()
+    const splitRowContainer = moveRow(page, SPLIT_DESC).first()
+    await expect(splitRowContainer).toBeVisible()
     await splitRowContainer.locator('button[aria-expanded]').click()
     const editBtn = page.getByRole('button', { name: /^Editar$/i }).first()
     await expect(editBtn).toBeVisible()
@@ -87,8 +87,8 @@ test.describe.serial('Track 3A: Una sola capa, Cero rojo benigno y Jerarquía', 
     await expect(page.getByRole('dialog')).toHaveCount(1)
     const form = page.locator('#tx-form')
     await expect(form).toBeVisible()
-    await expect(form.getByText('Las categorías se asignan por ítem abajo')).toBeVisible()
-    const passiveNotice = form.getByText('Las categorías se asignan por ítem abajo')
+    const passiveNotice = form.getByTestId('split-categories-notice')
+    await expect(passiveNotice).toBeVisible()
     await expect(passiveNotice).not.toHaveClass(/text-action/)
     await expect(passiveNotice).not.toHaveClass(/bg-action-wash/)
     await expect(form.getByRole('button', { name: /Añadir ítem/i })).toBeVisible()
@@ -120,11 +120,7 @@ test.describe.serial('Track 3A: Una sola capa, Cero rojo benigno y Jerarquía', 
     sql(`update profiles set theme_preference = 'dark' where id = '${userId}'`)
     await page.reload()
     await expect(page.locator('html')).toHaveClass(/\bdark\b/)
-    const darkSplitRow = page
-      .locator('div')
-      .filter({ has: page.getByText(SPLIT_DESC, { exact: true }) })
-      .filter({ has: page.locator('button[aria-expanded]') })
-      .last()
+    const darkSplitRow = moveRow(page, SPLIT_DESC).first()
     await darkSplitRow.locator('button[aria-expanded]').click()
     await page.getByRole('button', { name: /^Editar$/i }).first().click()
     await page.locator('#tx-form').getByRole('button', { name: /Eliminar movimiento/i }).click()
