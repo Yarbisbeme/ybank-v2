@@ -211,6 +211,15 @@ export default function ClientTransactionTable({
   // result may be incomplete instead of presenting it as the whole history.
   const isOfflineView =
     hasActiveFilters && Boolean((data as { offline?: boolean } | undefined)?.offline) && !isPlaceholderData;
+  const emptyKind = isOfflineView
+    ? 'offline'
+    : hasActiveFilters
+      ? hasDateFilter
+        ? 'period'
+        : 'filtered'
+      : urlAccountId
+        ? 'account'
+        : 'none';
   const emptyTitle = isOfflineView
     ? t('empty.offline')
     : hasActiveFilters
@@ -263,6 +272,7 @@ export default function ClientTransactionTable({
       totalCount={totalItems}
       onPageChange={setCurrentPage}
       emptyTitle={emptyTitle}
+      emptyKind={emptyKind}
       emptyDescription={emptyDescription}
       emptyAction={emptyAction}
       bare={bare}
@@ -275,7 +285,7 @@ export default function ClientTransactionTable({
   return (
     <div className={cn('relative flex flex-col gap-4', bare && groupByDay && 'flex-1')}>
       {isOfflineView ? (
-        <p role="status" className="small text-ink-2">
+        <p role="status" data-testid="offline-filtering" className="small text-ink-2">
           {t('offlineFiltering')}
         </p>
       ) : null}
@@ -336,6 +346,7 @@ export default function ClientTransactionTable({
           totalPages={1}
           totalCount={Math.min(totalItems, fixedLimit)}
           emptyTitle={emptyTitle}
+          emptyKind={emptyKind}
           emptyDescription={emptyDescription}
           emptyAction={emptyAction}
           bare={bare}
@@ -361,6 +372,7 @@ export default function ClientTransactionTable({
               totalPages={1}
               totalCount={Math.min(totalItems, compactMobileLimit)}
               emptyTitle={emptyTitle}
+              emptyKind={emptyKind}
               emptyDescription={emptyDescription}
               emptyAction={emptyAction}
               bare={bare}

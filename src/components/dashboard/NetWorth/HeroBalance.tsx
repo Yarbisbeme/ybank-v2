@@ -144,7 +144,11 @@ export default function HeroBalance() {
       <div className="flex flex-col gap-1.5">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-2">
-            <span className="small md:body text-ink-2">
+            <span
+              data-testid="home-total-label"
+              data-mode={includeCredit ? 'net' : 'total'}
+              className="small md:body text-ink-2"
+            >
               {includeCredit ? tr('net') : tr('total')}
             </span>
             {isCalculatingRate ? (

@@ -681,6 +681,7 @@ export default function TransactionForm({
             <div className="flex flex-col gap-2.5">
               <Button
                 data-testid="tx-submit"
+                data-state={!isOnline ? 'offline' : isSubmitting ? 'saving' : 'ready'}
                 type="submit"
                 form="tx-form"
                 variant="primary"
@@ -716,7 +717,7 @@ export default function TransactionForm({
           )}
         </div>
         {!isOnline ? (
-          <p id="tx-form-offline" role="status" className="small text-ink-2 -mt-2">
+          <p id="tx-form-offline" data-testid="tx-form-offline" role="status" className="small text-ink-2 -mt-2">
             {t('offlineHint')}
           </p>
         ) : null}
