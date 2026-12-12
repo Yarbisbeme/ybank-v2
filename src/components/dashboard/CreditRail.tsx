@@ -138,6 +138,7 @@ export default function CreditRail() {
       ) : mode === 'error' ? (
         <div
           role="alert"
+          data-testid="credit-error"
           className="rounded-panel border border-line bg-surface px-4 py-3 flex items-center justify-between gap-3 small text-debit"
         >
           <span>{t('errorTitle')}</span>
@@ -169,7 +170,12 @@ export default function CreditRail() {
 
           <ul aria-label={t('cardsRegion')} className="flex flex-col">
             {rows.map((row) => (
-              <li key={row.id} className="border-b border-line last:border-b-0">
+              <li
+                key={row.id}
+                data-testid="credit-card-row"
+                data-account-id={row.id}
+                className="border-b border-line last:border-b-0"
+              >
                 <Link
                   href={`/accounts?accountId=${row.id}`}
                   className="grid grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 py-3 rounded-control hover:bg-surface-sunk/60 transition-colors focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
@@ -180,8 +186,19 @@ export default function CreditRail() {
                     style={{ backgroundColor: row.color ?? 'var(--ink-3)' }}
                   />
                   <span className="small font-semibold text-ink truncate">{row.name}</span>
-                  <span className="nav text-ink-2 whitespace-nowrap">{cutoffText(row)}</span>
-                  <span className="col-start-2 col-span-2 nav text-ink-2 tabular-nums">
+                  <span
+                    data-testid="credit-card-cutoff"
+                    data-kind={row.cutoff.kind}
+                    data-days={row.cutoff.kind === 'days' ? row.cutoff.days : row.cutoff.kind === 'today' ? 0 : undefined}
+                    className="nav text-ink-2 whitespace-nowrap"
+                  >
+                    {cutoffText(row)}
+                  </span>
+                  <span
+                    data-testid="credit-card-debt"
+                    data-has-debt={row.debts.length > 0 ? 'true' : 'false'}
+                    className="col-start-2 col-span-2 nav text-ink-2 tabular-nums"
+                  >
                     {debtText(row)}
                   </span>
                 </Link>
@@ -215,7 +232,7 @@ function CreditUsage({
   return (
     <div className="flex flex-col gap-2">
       <p className="flex items-baseline gap-2 small tabular-nums">
-        <span className="font-semibold text-ink">
+        <span data-testid="credit-usage" data-percent={health.utilizationPercent} className="font-semibold text-ink">
           {health.utilizationPercent}% {t('usedSuffix')}
         </span>
         <span className={cn('nav font-semibold', LEVEL_TEXT[health.level])}>

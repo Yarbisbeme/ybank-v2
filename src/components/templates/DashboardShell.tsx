@@ -323,6 +323,7 @@ export function DashboardShell({
                         size="md"
                         leftIcon={<Plus size={16} strokeWidth={2.2} />}
                         aria-label={t('actions.newMovement')}
+                        data-testid="header-register"
                         onClick={() => openModal('transaction')}
                         className="hidden md:inline-flex lg:hidden"
                       >

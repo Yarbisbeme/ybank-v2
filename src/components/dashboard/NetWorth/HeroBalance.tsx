@@ -218,11 +218,11 @@ export default function HeroBalance() {
 
       {/* Desktop only, inside the tinted block: what the total is made of. */}
       <dl className="hidden lg:flex gap-10 border-t border-line-strong pt-4">
-        <div className="flex flex-col gap-0.5">
+        <div data-testid="home-total-savings" className="flex flex-col gap-0.5">
           <dt className="label text-ink-2 whitespace-nowrap">{tr('savingsAccounts')}</dt>
           <dd className="title text-ink tabular-nums">{savingsCount}</dd>
         </div>
-        <div className="flex flex-col gap-0.5">
+        <div data-testid="home-total-checking-cash" className="flex flex-col gap-0.5">
           <dt className="label text-ink-2 whitespace-nowrap">{tr('checkingCash')}</dt>
           <dd className="title text-ink tabular-nums">{checkingCashCount}</dd>
         </div>

@@ -55,21 +55,23 @@ export default function PendingReviewPreview() {
           <ArrowRight size={13} strokeWidth={2} aria-hidden="true" />
         </button>
       </div>
-      <p className="nav text-pending font-medium">{t('reviewNote')}</p>
+      <p data-testid="review-note" className="nav text-pending font-medium">{t('reviewNote')}</p>
 
       <ul className="flex flex-col">
         {items.map((item) => (
           <li
             key={item.id}
+            data-testid="review-item"
+            data-direction={item.direction ?? undefined}
             className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 py-3 border-b border-line last:border-b-0"
           >
-            <span className="small font-semibold text-ink truncate">
+            <span data-testid="review-item-title" className="small font-semibold text-ink truncate">
               {item.title ?? t('reviewUntitled')}
             </span>
-            <span className="small text-ink-2 tabular-nums whitespace-nowrap text-right">
+            <span data-testid="review-item-amount" className="small text-ink-2 tabular-nums whitespace-nowrap text-right">
               {amountText(item)}
             </span>
-            <span className="col-span-2 nav text-ink-2">
+            <span data-testid="review-item-from" data-bank={item.bankName ?? undefined} data-date={item.date ?? undefined} className="col-span-2 nav text-ink-2">
               {item.bankName
                 ? t('reviewFrom', { bank: item.bankName, when: when(item.date) })
                 : t('reviewFromUnknown', { when: when(item.date) })}
