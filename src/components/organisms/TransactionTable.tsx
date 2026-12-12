@@ -336,7 +336,12 @@ export function TransactionTable({
         </IconButton>
 
         {bare && groupByDay ? (
-          <span className="md:hidden small text-ink-2 tabular-nums">
+          <span
+            data-testid="pagination-compact"
+            data-page={page}
+            data-pages={totalPages}
+            className="md:hidden small text-ink-2 tabular-nums"
+          >
             {page} / {totalPages}
           </span>
         ) : null}

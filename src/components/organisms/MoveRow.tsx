@@ -91,6 +91,7 @@ export function MoveRow({
         data-transaction-id={transaction.id}
         data-amount={presentation.displayAmount}
         data-subtitle={subtitle.key}
+        data-sign={presentation.sign}
         data-item-count={itemCount}
         className={cn(
           'border-b border-line transition-colors duration-150',
@@ -176,7 +177,7 @@ export function MoveRow({
             <p data-testid="move-row-title" className="body-strong text-ink truncate">
               {transaction.description || t('row.movement')}
             </p>
-            <p className="small text-ink-2 truncate">{subtitleText}</p>
+            <p data-testid="move-row-subtitle" className="small text-ink-2 truncate">{subtitleText}</p>
           </div>
 
           <Money
