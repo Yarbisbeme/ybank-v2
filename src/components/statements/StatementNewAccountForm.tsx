@@ -52,9 +52,15 @@ export function StatementNewAccountForm({
   const locale = isLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE
   const currency = proposal.currency as CurrencyCode
   const isCard = type === 'credit_card'
+  // What the bank shows at the generation date, when the PDF prints it. It is the balance the
+  // account will really have; the period's closing balance only explains the history.
+  const bankToday = proposal.currentBalance != null ? Number(proposal.currentBalance) : null
+  const bankTodayDate = proposal.currentBalanceDate ?? null
   const [creditLimit, setCreditLimit] = useState('')
-  const [currentBalance, setCurrentBalance] = useState('')
-  const [showToday, setShowToday] = useState(false)
+  const [currentBalance, setCurrentBalance] = useState(() =>
+    bankToday != null ? String(bankToday) : '',
+  )
+  const [showToday, setShowToday] = useState(bankToday != null)
   const errorRef = useRef<HTMLParagraphElement>(null)
 
   // The refusal is said next to the button and brought into view (on a phone it sat under the nav).
@@ -70,12 +76,35 @@ export function StatementNewAccountForm({
         {t('unbornBody', { type, bank: proposal.bankName ?? '', currency: proposal.currency, last4: proposal.last4 ?? '····' })}
       </p>
 
-      {closing !== null ? (
+      {closing !== null || bankToday !== null ? (
         <div className="mt-3 flex flex-col items-center gap-0.5" data-testid="statement-new-figure">
-          <span className="label text-ink-2">
-            {isCard ? t('newDebtAt', { date: shortDate(periodEnd, locale) }) : t('newBalanceAt', { date: shortDate(periodEnd, locale) })}
-          </span>
-          <span className="money-l text-ink tabular-nums">{formatMoney(closing, { currency })}</span>
+          {bankToday !== null ? (
+            <>
+              <span className="label text-ink-2">
+                {isCard
+                  ? t('newTodayDebtAt', { date: bankTodayDate ? shortDate(bankTodayDate, locale) : '' })
+                  : t('newTodayAt', { date: bankTodayDate ? shortDate(bankTodayDate, locale) : '' })}
+              </span>
+              <span className="money-l text-ink tabular-nums" data-testid="statement-new-bank-today">
+                {formatMoney(bankToday, { currency })}
+              </span>
+              {closing !== null ? (
+                <span className="small text-ink-2">
+                  {t('newPeriodAt', {
+                    date: shortDate(periodEnd, locale),
+                    amount: formatMoney(closing, { currency }),
+                  })}
+                </span>
+              ) : null}
+            </>
+          ) : (
+            <>
+              <span className="label text-ink-2">
+                {isCard ? t('newDebtAt', { date: shortDate(periodEnd, locale) }) : t('newBalanceAt', { date: shortDate(periodEnd, locale) })}
+              </span>
+              <span className="money-l text-ink tabular-nums">{formatMoney(closing ?? 0, { currency })}</span>
+            </>
+          )}
           {opening ? (
             <span className="small text-ink-2">
               {proposal.openingComputed
@@ -111,7 +140,11 @@ export function StatementNewAccountForm({
           </Field>
         ) : null}
         {showToday ? (
-          <Field label={isCard ? t('todayDebt') : t('todayBalance')} htmlFor="new-account-today" hint={t('todayHint')}>
+          <Field
+            label={isCard ? t('todayDebt') : t('todayBalance')}
+            htmlFor="new-account-today"
+            hint={bankToday !== null ? t('todayPrefilledHint') : t('todayHint')}
+          >
             <AmountInput id="new-account-today" currency={currency} value={currentBalance} onChange={setCurrentBalance} />
           </Field>
         ) : (

@@ -44,6 +44,15 @@ export interface StatementReviewStepProps {
   onChangeCategory: (index: number, categoryId: string | null) => void
   onChangeDescription: (index: number, description: string) => void
   onAdjustColumns: () => void
+  /**
+   * What the bank shows at the statement's generation date, when the PDF prints it. It is not the
+   * period's closing balance: the account may hold something else today.
+   */
+  bankCurrentBalance?: string | null
+  bankCurrentBalanceDate?: string | null
+  /** The person chose to set the account's balance to what the bank shows today. */
+  adjustToBankBalance: boolean
+  onChangeAdjustToBankBalance: (next: boolean) => void
   /** Absent for a statement by email: the person did not choose the file (phase F). */
   onChangeFile?: () => void
   /**
@@ -54,13 +63,6 @@ export interface StatementReviewStepProps {
   onApply: () => void
   isApplying: boolean
   applyError: string | null
-  /** What the bank shows at the statement's generation date (separate from period closing). */
-  bankCurrentBalance?: string | null
-  /** The day the bank reported currentBalance. The adjustment itself is always dated today. */
-  bankCurrentBalanceDate?: string | null
-  /** Whether the person asked to set the account to today's balance. */
-  adjustToBankBalance: boolean
-  onChangeAdjustToBankBalance: (v: boolean) => void
 }
 
 function accountSwatchHex(account: Account): string {
@@ -104,15 +106,15 @@ export function StatementReviewStep({
   onChangeCategory,
   onChangeDescription,
   onAdjustColumns,
+  bankCurrentBalance = null,
+  bankCurrentBalanceDate = null,
+  adjustToBankBalance,
+  onChangeAdjustToBankBalance,
   onChangeFile,
   doneAction,
   onApply,
   isApplying,
   applyError,
-  bankCurrentBalance,
-  bankCurrentBalanceDate,
-  adjustToBankBalance,
-  onChangeAdjustToBankBalance,
 }: StatementReviewStepProps) {
   const t = useTranslations('statements.review')
   const rawLocale = useLocale()
@@ -339,6 +341,8 @@ export function StatementReviewStep({
 
   const actionableTotal = view.transferLines.length + view.regularMissingLines.length
   const showNotices = autoMapped || preview.alreadyImported || hasReadingWarning || warningSummary.hasNoOpeningBalance
+  const bankToday = bankCurrentBalance != null ? Number(bankCurrentBalance) : 0
+  const isCreditCardAccount = accounts.find((a) => a.id === activeAccountId)?.type === 'credit_card'
 
   return (
     <div
@@ -434,9 +438,28 @@ export function StatementReviewStep({
         </div>
       ) : null}
 
-      {bankCurrentBalance !== null && bankCurrentBalanceDate ? (
-        <div className="flex items-start gap-2 py-2.5 border-y border-line divide-y divide-line">
-          <span className="shrink-0 mt-0.5">
+      {bankCurrentBalance !== null ? (
+        <div
+          data-testid="statement-bank-current"
+          className="border-y border-line py-3 flex flex-col gap-2"
+        >
+          <p className="small text-ink-2">
+            {bankCurrentBalanceDate
+              ? t('bankTodayLabel', {
+                  amount: formatMoney(bankToday, { currency }),
+                  date: shortDate(bankCurrentBalanceDate, locale),
+                })
+              : isCreditCardAccount
+                ? t('bankTodayDebtNote', {
+                    amount: formatMoney(bankToday, { currency }),
+                    date: bankCurrentBalanceDate ? shortDate(bankCurrentBalanceDate, locale) : '',
+                  })
+                : t('bankTodayNote', {
+                    amount: formatMoney(bankToday, { currency }),
+                    date: bankCurrentBalanceDate ? shortDate(bankCurrentBalanceDate, locale) : '',
+                  })}
+          </p>
+          <label className="flex items-start gap-2.5 small text-ink cursor-pointer self-start">
             <input
               type="checkbox"
               checked={localAdjustToBank}
@@ -444,34 +467,19 @@ export function StatementReviewStep({
                 setLocalAdjustToBank(e.target.checked)
                 onChangeAdjustToBankBalance(e.target.checked)
               }}
-              className="h-4.5 w-4.5 accent-action cursor-pointer"
+              className="h-4.5 w-4.5 accent-action cursor-pointer mt-0.5"
             />
-          </span>
-          <div className="min-w-0 flex flex-col gap-0.5">
-            <p className="small text-ink-2">
-              {t('bankTodayLabel', {
-                amount: formatMoney(Number(bankCurrentBalance), { currency }),
-                date: shortDate(bankCurrentBalanceDate, locale),
-              })}
+            <span>
+              {isCreditCardAccount
+                ? t('adjustToBankDebtToday', { amount: formatMoney(bankToday, { currency }) })
+                : t('adjustToBankToday', { amount: formatMoney(bankToday, { currency }) })}
+            </span>
+          </label>
+          {actionableTotal > 0 ? (
+            <p className="small text-pending">
+              {t('adjustKeepsMissing', { count: actionableTotal })}
             </p>
-            <label className="small font-medium text-ink cursor-pointer">
-              <input
-                type="checkbox"
-                checked={localAdjustToBank}
-                onChange={(e) => {
-                  setLocalAdjustToBank(e.target.checked)
-                  onChangeAdjustToBankBalance(e.target.checked)
-                }}
-                className="sr-only peer"
-                aria-hidden="true"
-              />
-              <span className="peer-checked:text-action peer-checked:underline peer-checked:decoration-action peer-checked:decoration-2">
-                {t('adjustToBankBalance', {
-                  amount: formatMoney(Number(bankCurrentBalance), { currency }),
-                })}
-              </span>
-            </label>
-          </div>
+          ) : null}
         </div>
       ) : null}
 

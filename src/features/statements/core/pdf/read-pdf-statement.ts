@@ -13,6 +13,7 @@ const READERS = [
   { bankId: 'lafise', matches: isLafiseCard, read: readLafiseCard },
   { bankId: 'qik', matches: isQikSavings, read: readQikSavings },
   { bankId: 'qik', matches: isQikCard, read: readQikCard },
+  { bankId: 'qik', matches: isQikSavings, read: readQikSavings },
   { bankId: 'scotiabank', matches: isScotiabankAccount, read: readScotiabankAccount },
   { bankId: 'apap', matches: isApapSavings, read: readApapSavings },
   { bankId: 'bhd', matches: isBhdSavings, read: readBhdSavings },

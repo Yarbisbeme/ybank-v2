@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  amountFromCents,
   checkTotals,
   cycleStart,
   parseAmount,
@@ -36,6 +37,7 @@ describe('dates', () => {
   it('reads day-first dates with two- or four-digit years', () => {
     expect(parseDayMonthYear('7/12/26')).toBe('2026-12-07')
     expect(parseDayMonthYear('10/11/2026')).toBe('2026-11-10')
+    expect(parseDayMonthYear('11-12-2026')).toBe('2026-12-11')
     expect(parseDayMonthYear('31/02/2026')).toBeNull()
   })
 
@@ -66,6 +68,14 @@ describe('checkTotals', () => {
     expect(checkTotals({ opening: '10.00', closing: '5.30', lines })).toBe(true)
     expect(checkTotals({ opening: '10.00', closing: '5.31', lines })).toBe(false)
     expect(checkTotals({ opening: '-0.30', closing: '0.00', lines: [lines[0], lines[1]] })).toBe(true)
+  })
+})
+
+describe('amountFromCents', () => {
+  it('formats positive, negative and zero cents without floating-point arithmetic', () => {
+    expect(amountFromCents(BigInt(130025))).toBe('1300.25')
+    expect(amountFromCents(BigInt(-505))).toBe('-5.05')
+    expect(amountFromCents(BigInt(0))).toBe('0.00')
   })
 })
 

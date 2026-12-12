@@ -94,7 +94,7 @@ export const QIK_CARD: PdfTextItem[] = [
 ]
 
 // QIK savings account, newest movements first. Its generation-date balance (1,400.00) is later
-// than the period end and deliberately differs from the closing running balance (1,300.25).
+// than the period and deliberately differs from the closing running balance (1,300.25).
 export const QIK_SAVINGS: PdfTextItem[] = [
   ...page(1, [
     [762, [[505, 'Período: Noviembre 2026']]],

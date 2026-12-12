@@ -45,9 +45,12 @@ export interface NormalizedStatement {
   periodEnd: string
   openingBalance?: string | null
   closingBalance?: string | null
-  /** What the bank shows at the statement's generation date (separate from period closing). */
+  /**
+   * What the bank shows at the statement's generation date ("Balance al 11-12-2026"), when the PDF
+   * prints it. It is not the period's closing balance: money moved in or out after the period ends.
+   */
   currentBalance?: string | null
-  /** The day the bank reported currentBalance. The adjustment itself is always dated today. */
+  /** The day that currentBalance belongs to (the PDF's generation date). */
   currentBalanceDate?: string | null
   cardStatement?: StatementCardMetadata | null
   lines: StatementLine[]
@@ -160,6 +163,10 @@ export interface StatementNewAccountProposal {
   /** Dual-currency cards cannot be created from a statement yet. */
   isDualCard: boolean
   canCreate: boolean
+  /** What the bank shows at the statement's generation date, when the PDF prints it. */
+  currentBalance?: string | null
+  /** The day that currentBalance belongs to. */
+  currentBalanceDate?: string | null
 }
 
 /** An archived account the statement's digits belong to (#274): reactivate it, never a duplicate. */
@@ -206,9 +213,12 @@ export interface StatementApplyDecisions {
   acceptLines: StatementAcceptLine[]
   /** No account matched: create it from the statement (every line becomes its history when acceptLines is empty). */
   createAccount?: { name?: string; type?: 'savings' | 'checking' | 'credit_card'; creditLimit?: string | number }
-  /** With createAccount: what the bank shows today (a card: its debt); becomes today's balance adjustment. */
+  /**
+   * What the bank shows today (a card: its debt); becomes today's balance adjustment. With a new
+   * account it is applied right after its history; with an existing one, after the imported lines.
+   */
   currentBalance?: string | number
-  /** The day the bank reported currentBalance. The adjustment itself is always dated today. */
+  /** The day the bank reported that currentBalance; the adjustment is always dated today. */
   currentBalanceDate?: string
   /** The statement came by email (phase F): its inbox notice is resolved with the import. */
   inboundEmailId?: string
@@ -226,6 +236,8 @@ export interface StatementApplyResult {
   addedCount: number
   transactionIds: string[]
   balanceAfter: number
+  /** What the account holds now, after today's adjustment when there was one. */
+  balanceNow?: number | null
   /** rememberDigits: the digits kept as an alias, or NULL when nothing was kept (#274). */
   rememberedDigits?: string | null
   /** Bank emails still in the inbox with those digits (they are not recorded on their own). */

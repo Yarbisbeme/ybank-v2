@@ -133,6 +133,73 @@ describe('QIK credit card statement', () => {
   })
 })
 
+describe('QIK savings statement', () => {
+  it('reads the monthly period, account and newest-first movements across pages', () => {
+    const result = read(QIK_SAVINGS)
+    expect(result.bankId).toBe('qik')
+    const [s] = result.statements
+    expect(s).toMatchObject({
+      bankId: 'qik', product: 'account', last4: '7890', currency: 'DOP',
+      periodStart: '2026-11-01', periodEnd: '2026-11-30',
+      openingBalance: '800.00', closingBalance: '1300.25', confidence: 0.95, warnings: [],
+    })
+    expect(s.lines.map((l) => `${l.date} ${l.direction} ${l.amount} ${l.description}`)).toEqual([
+      '2026-11-30 credit 0.25 Interés pagado',
+      '2026-11-30 debit 200.00 Pago Tarjeta de Crédito Qik',
+      '2026-11-26 credit 500.00 Crédito a cuenta',
+      '2026-11-02 credit 300.00 Depósito Demo',
+      '2026-11-02 debit 100.00 Retiro Demo',
+    ])
+  })
+
+  it('takes closing from the newest running balance, never the generation-date balance', () => {
+    const generatedLater = QIK_SAVINGS.map((i) => i.text === 'RD$ 1,400.00' ? { ...i, text: 'RD$ 9,999.99' } : i)
+    const [s] = read(generatedLater).statements
+    expect(s.openingBalance).toBe('800.00')
+    expect(s.closingBalance).toBe('1300.25')
+    expect(s.warnings).toEqual([])
+  })
+
+  it('keeps the balance the bank shows today apart from the period closing balance', () => {
+    const [s] = read(QIK_SAVINGS).statements
+    expect(s.currentBalance).toBe('1400.00')
+    expect(s.currentBalanceDate).toBe('2026-12-05')
+    expect(s.closingBalance).toBe('1300.25')
+  })
+
+  it('reads a negative generation-date balance with its sign', () => {
+    const overdrawn = QIK_SAVINGS.map((i) => i.text === 'RD$ 1,400.00' ? { ...i, text: 'RD$ -250.00' } : i)
+    const [s] = read(overdrawn).statements
+    expect(s.currentBalance).toBe('-250.00')
+  })
+
+  it('leaves the current balance empty when the PDF does not print one', () => {
+    const withoutBalance = QIK_SAVINGS.filter((i) => !/^Balance al\b/.test(i.text))
+    const [s] = read(withoutBalance).statements
+    expect(s.currentBalance).toBeNull()
+    expect(s.currentBalanceDate).toBeNull()
+  })
+
+  it('rejects a statement without movements instead of using its generation-date balance as closing', () => {
+    const withoutMovements = QIK_SAVINGS.filter((i) => !/^\d{2}\/\d{2}\/\d{4}$/.test(i.text))
+    expect(readPdfStatement(withoutMovements)).toEqual({ ok: false, reason: 'unreadable' })
+  })
+
+  it('flags a summary that does not equal the movement totals', () => {
+    const wrongSummary = QIK_SAVINGS.map((i) => i.text === 'RD$ 800.00' ? { ...i, text: 'RD$ 801.00' } : i)
+    const [s] = read(wrongSummary).statements
+    expect(s.warnings).toEqual(['summary_mismatch'])
+    expect(s.confidence).toBe(0.6)
+  })
+
+  it('checks every running balance, including movements between the endpoints', () => {
+    const wrongRunningBalance = QIK_SAVINGS.map((i) => i.text === 'RD$ 1,000.00' ? { ...i, text: 'RD$ 999.00' } : i)
+    const [s] = read(wrongRunningBalance).statements
+    expect(s.warnings).toEqual(['totals_mismatch'])
+    expect(s.confidence).toBe(0.6)
+  })
+})
+
 describe('readPdfStatement', () => {
   it('says when no reader knows the bank', () => {
     const other: PdfTextItem[] = [{ page: 1, x: 10, y: 700, text: 'Estado de cuenta de Otro Banco' }]
