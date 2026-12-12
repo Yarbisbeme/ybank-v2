@@ -56,14 +56,14 @@ test.describe.serial('Track 2A: Buscador, Comprobante y Desglose', () => {
     await page.getByRole('button', { name: /registrar movimiento/i }).first().click()
     const form = page.locator('#tx-form')
     await page.getByRole('radio', { name: 'Salida', exact: true }).click()
-    await form.getByPlaceholder('0.00').first().fill('1000')
+    await form.locator('#tx-amount').first().fill('1000')
 
     const account = form.getByRole('combobox', { name: 'Seleccionar cuenta...' })
     await account.click()
     await account.fill('Nómina')
     await page.getByRole('option').first().click()
 
-    await form.getByPlaceholder('Nota u observación...').fill(SPLIT_DESC)
+    await form.locator('#tx-note').fill(SPLIT_DESC)
 
     // Add tag so it displays in TransactionDetailView too.
     const tagInput = form.locator('#tx-tags')

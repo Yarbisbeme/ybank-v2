@@ -41,12 +41,12 @@ async function fillExpense(page: Page, amount: string, description: string) {
   await page.getByRole('button', { name: /registrar movimiento/i }).first().click()
   const form = page.locator('#tx-form')
   await page.getByRole('radio', { name: 'Salida', exact: true }).click()
-  await form.getByPlaceholder('0.00').first().fill(amount)
+  await form.locator('#tx-amount').first().fill(amount)
   const account = form.getByRole('combobox', { name: 'Seleccionar cuenta...' })
   await account.click()
   await account.fill(ACCOUNT)
   await page.getByRole('option').filter({ hasText: ACCOUNT }).first().click()
-  await form.getByPlaceholder('Nota u observación...').fill(description)
+  await form.locator('#tx-note').fill(description)
   return form
 }
 
@@ -87,8 +87,8 @@ test.describe.serial('Movimientos sin conexión', () => {
 
     await expect(submit(page)).toHaveAttribute('data-state', 'offline')
     await expect(submit(page)).toBeDisabled()
-    await form.getByPlaceholder('Nota u observación...').press('Enter')
-    await expect(form.getByPlaceholder('Nota u observación...')).toHaveValue('Gasto sin red QA')
+    await form.locator('#tx-note').press('Enter')
+    await expect(form.locator('#tx-note')).toHaveValue('Gasto sin red QA')
     expect(savedCount('Gasto sin red QA'), 'offline nothing reaches the database').toBe(0)
 
     await page.context().setOffline(false)
@@ -122,7 +122,7 @@ test.describe.serial('Movimientos sin conexión', () => {
   test('sin conexión, si nada guardado cumple el filtro, lo dice así', async ({ page }) => {
     await openList(page)
     await page.context().setOffline(true)
-    await page.locator('main').getByPlaceholder('Buscar...').fill('zzz sin resultado')
+    await page.locator('main').getByTestId('filter-search').fill('zzz sin resultado')
     await expect(page.getByTestId('movements-empty')).toHaveAttribute('data-kind', 'offline')
   })
 })

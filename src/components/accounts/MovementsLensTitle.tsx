@@ -31,7 +31,7 @@ export function useMovementsLensTitle(fallback: string): React.ReactNode {
   if (!lens) return fallback;
   const key = isCard && lens === 'expense' ? 'cardExpense' : lens;
   return (
-    <span data-testid="accounts-movements-title" data-lens={lens}>
+    <span data-testid="accounts-movements-title" data-lens={lens} data-kind={key}>
       <span className="max-[359px]:hidden">{t(`lensTitle.${key}`, { month: monthName(new Date().getMonth(), locale) })}</span>
       <span className="hidden max-[359px]:inline">{t(`lensTitleShort.${key}`)}</span>
     </span>

@@ -132,12 +132,12 @@ test.describe('Listas: solo se mueven cuando su contenido cambia por algo que hi
 
     await page.getByRole('button', { name: /registrar movimiento/i }).first().click()
     await page.getByRole('radio', { name: 'Salida', exact: true }).click()
-    await page.getByPlaceholder('0.00').last().fill('100')
+    await page.locator('#tx-amount').last().fill('100')
     const account = page.getByRole('combobox', { name: 'Seleccionar cuenta...' }).last()
     await account.click()
     await account.fill('Nómina')
     await page.getByRole('option').filter({ hasText: 'Nómina' }).first().click()
-    await page.getByPlaceholder('Nota u observación...').fill('Lista gasto')
+    await page.locator('#tx-note').fill('Lista gasto')
     await page.locator('button[type="submit"][form="tx-form"]').click()
 
     await expectBalance('Nómina', before - 100)

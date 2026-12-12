@@ -92,7 +92,7 @@ test.describe.serial('Movimientos → Buzón global', () => {
     await expect(dialog).toBeVisible()
     await expect(dialog.locator('#tx-amount')).toHaveValue(/^850/)
     await expect(dialog.getByRole('combobox', { name: 'Seleccionar cuenta...' })).toHaveValue(ACCOUNT)
-    await expect(dialog.getByPlaceholder('Nota u observación...')).toHaveValue('FARMACIA QA')
+    await expect(dialog.locator('#tx-note')).toHaveValue('FARMACIA QA')
     await snap(page, '99-review-prefilled', errors)
     await dialog.locator('button[type="submit"][form="tx-form"]').click()
 

@@ -56,12 +56,12 @@ test.describe.serial('Desglose de recibo, filtros y paginación', () => {
     await page.getByRole('button', { name: /registrar movimiento/i }).first().click()
     const form = page.locator('#tx-form')
     await page.getByRole('radio', { name: 'Salida', exact: true }).click()
-    await form.getByPlaceholder('0.00').first().fill('1000')
+    await form.locator('#tx-amount').first().fill('1000')
     const account = form.getByRole('combobox', { name: 'Seleccionar cuenta...' })
     await account.click()
     await account.fill(ACCOUNT)
     await page.getByRole('option').filter({ hasText: ACCOUNT }).first().click()
-    await form.getByPlaceholder('Nota u observación...').fill(SPLIT)
+    await form.locator('#tx-note').fill(SPLIT)
     await form.getByRole('button', { name: 'Desglosar recibo' }).click()
 
     const fillItem = async (index: number, name: string, cat: string, amount: string) => {

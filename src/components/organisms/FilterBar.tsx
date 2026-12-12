@@ -124,6 +124,7 @@ export function FilterBar({
                 value={search ?? ''}
                 placeholder={t('search')}
                 aria-label={t('searchLabel')}
+                data-testid="filter-search"
                 onChange={(e) => onSearchChange(e.target.value)}
                 className="pl-9"
               />
