@@ -102,7 +102,7 @@ export function MonthLedgerPanel({ account, row, metrics, status, onRetry }: Mon
   if (view.kind === 'empty') {
     const last = metrics?.lastTransaction?.date;
     return (
-      <div className={LEAD} data-testid="month-ledger-empty">
+      <div className={LEAD} data-testid="month-ledger-empty" data-last-date={last ?? undefined}>
         {head}
         <p className="title text-ink mt-1">{t('ledger.emptyTitle')}</p>
         <p className="small text-ink-2">
@@ -173,6 +173,8 @@ export function MonthLedgerPanel({ account, row, metrics, status, onRetry }: Mon
               view.spendDeltaPct !== null ? (
                 <AchievementBadge
                   className="shrink-0"
+                  data-testid="month-ledger-spend-delta"
+                  data-percent={view.spendDeltaPct}
                   label={
                     <>
                       <span className="@max-[300px]:hidden">
