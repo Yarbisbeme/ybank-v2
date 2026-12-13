@@ -123,12 +123,12 @@ export function WorkshopTabPanel() {
               style={RULED_PAPER}
             >
               <h3 className="font-mono text-[11px] tracking-[0.12em] text-ink-3">{t('workshop.back').toUpperCase()}</h3>
-              <IdeaNotesList suggestionId={card.id} />
+              <IdeaNotesList suggestionId={card.id} seat="workshop" />
               <IdeaNoteForm
                 key={card.id}
                 suggestionId={card.id}
                 testIdPrefix="workshop-note"
-                allowInternal
+                seat="workshop"
                 label={t('workshop.noteLabel')}
                 placeholder={t('workshop.notePlaceholder')}
                 internalLabel={t('workshop.internal')}
@@ -164,7 +164,7 @@ function WorkshopBench({ card, pileLabel, position, total, onMove }: WorkshopBen
   // Reading a card on the bench clears its unread notes for the workshop.
   const hasUnread = card.unreadCount > 0;
   useEffect(() => {
-    if (hasUnread) markRead(card.id);
+    if (hasUnread) markRead({ suggestionId: card.id, seat: 'workshop' });
   }, [card.id, hasUnread, markRead]);
 
   const stampNext = () => {

@@ -194,7 +194,7 @@ $$;
 
 -- The notes on the back of a card, oldest first. Admin notes are signed with the admin's first
 -- name (the author cannot read the admin's profile). Internal notes only reach the admin.
-CREATE FUNCTION public.suggestion_notes(p_suggestion_id uuid)
+CREATE FUNCTION public.suggestion_notes(p_suggestion_id uuid, p_workshop boolean DEFAULT false)
 RETURNS TABLE (id uuid, author_role text, author_name text, is_mine boolean, internal boolean, body text, created_at timestamptz)
 LANGUAGE plpgsql
 STABLE
@@ -203,11 +203,16 @@ SET search_path = ''
 AS $$
 DECLARE
   v_user uuid := auth.uid();
-  v_admin boolean := public.is_app_admin();
+  v_workshop boolean := coalesce(p_workshop, false);
   v_owner uuid;
 BEGIN
+  -- Two seats: the author reads their card from the deck, the admin reads any card from the
+  -- workshop. An admin who handed in a card sits in each seat in turn, never in both at once.
+  IF v_workshop AND NOT public.is_app_admin() THEN
+    PERFORM public.app_error('ybank.suggestion_not_admin', 'Solo el taller de YBank puede hacer eso', '{}'::jsonb, 'insufficient_privilege');
+  END IF;
   SELECT s.user_id INTO v_owner FROM public.suggestions s WHERE s.id = p_suggestion_id AND s.status <> 'withdrawn';
-  IF v_owner IS NULL OR (v_owner <> v_user AND NOT v_admin) THEN
+  IF v_owner IS NULL OR (NOT v_workshop AND v_owner <> v_user) THEN
     PERFORM public.app_error('ybank.suggestion_not_found', 'No encontramos esa ficha', '{}'::jsonb, 'no_data_found');
   END IF;
 
@@ -215,18 +220,18 @@ BEGIN
   SELECT m.id, m.author_role,
     CASE WHEN m.author_role = 'admin'
       THEN nullif(split_part(btrim(coalesce(p.full_name, '')), ' ', 1), '') END,
-    m.author_id IS NOT DISTINCT FROM v_user,
+    m.author_id IS NOT DISTINCT FROM v_user AND m.author_role = CASE WHEN v_workshop THEN 'admin' ELSE 'user' END,
     NOT m.visible_to_author,
     m.body, m.created_at
   FROM public.suggestion_messages m
   LEFT JOIN public.profiles p ON p.id = m.author_id
-  WHERE m.suggestion_id = p_suggestion_id AND (v_admin OR m.visible_to_author)
+  WHERE m.suggestion_id = p_suggestion_id AND (v_workshop OR m.visible_to_author)
   ORDER BY m.created_at, m.id;
 END $$;
 
 -- A note on the back. The role comes from who calls, never from the client; only the admin can
 -- leave an internal note. Withdrawn cards take no notes.
-CREATE FUNCTION public.post_suggestion_message(p_suggestion_id uuid, p_body text, p_internal boolean DEFAULT false)
+CREATE FUNCTION public.post_suggestion_message(p_suggestion_id uuid, p_body text, p_internal boolean DEFAULT false, p_workshop boolean DEFAULT false)
 RETURNS uuid
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -234,43 +239,46 @@ SET search_path = ''
 AS $$
 DECLARE
   v_user uuid := auth.uid();
-  v_admin boolean := public.is_app_admin();
+  v_workshop boolean := coalesce(p_workshop, false);
+  v_internal boolean := coalesce(p_internal, false);
   v_body text := btrim(coalesce(p_body, ''));
   v_s public.suggestions;
-  v_role text;
   v_id uuid;
 BEGIN
   IF v_user IS NULL THEN
     PERFORM public.app_error('ybank.not_authenticated', 'Inicia sesión para continuar', '{}'::jsonb, 'insufficient_privilege');
   END IF;
-  SELECT * INTO v_s FROM public.suggestions s WHERE s.id = p_suggestion_id AND s.status <> 'withdrawn';
-  IF v_s.id IS NULL OR (v_s.user_id <> v_user AND NOT v_admin) THEN
-    PERFORM public.app_error('ybank.suggestion_not_found', 'No encontramos esa ficha', '{}'::jsonb, 'no_data_found');
-  END IF;
-  IF coalesce(p_internal, false) AND NOT v_admin THEN
+  -- The seat decides the voice: from the workshop the admin signs as YBank, from the deck the
+  -- author answers as themselves, also when the admin answers a card they handed in.
+  IF (v_workshop OR v_internal) AND NOT public.is_app_admin() THEN
     PERFORM public.app_error('ybank.suggestion_not_admin', 'Solo el taller de YBank puede hacer eso', '{}'::jsonb, 'insufficient_privilege');
+  END IF;
+  IF v_internal AND NOT v_workshop THEN
+    PERFORM public.app_error('ybank.suggestion_not_admin', 'Solo el taller de YBank puede hacer eso', '{}'::jsonb, 'insufficient_privilege');
+  END IF;
+  SELECT * INTO v_s FROM public.suggestions s WHERE s.id = p_suggestion_id AND s.status <> 'withdrawn';
+  IF v_s.id IS NULL OR (NOT v_workshop AND v_s.user_id <> v_user) THEN
+    PERFORM public.app_error('ybank.suggestion_not_found', 'No encontramos esa ficha', '{}'::jsonb, 'no_data_found');
   END IF;
   IF v_body = '' OR char_length(v_body) > 2000 THEN
     PERFORM public.app_error('ybank.suggestion_note_invalid', 'Escribe una nota de hasta 2000 caracteres', '{"max": 2000}'::jsonb, 'check_violation');
   END IF;
 
-  -- The admin answering their own card writes as the author; anyone else's card, as the admin.
-  v_role := CASE WHEN v_s.user_id = v_user THEN 'user' ELSE 'admin' END;
   INSERT INTO public.suggestion_messages (suggestion_id, author_id, author_role, body, visible_to_author)
-  VALUES (p_suggestion_id, v_user, v_role, v_body, NOT (coalesce(p_internal, false) AND v_role = 'admin'))
+  VALUES (p_suggestion_id, v_user, CASE WHEN v_workshop THEN 'admin' ELSE 'user' END, v_body, NOT v_internal)
   RETURNING id INTO v_id;
 
-  -- Writing a note means the writer has read the card up to now.
-  IF v_role = 'user' THEN
-    UPDATE public.suggestions SET author_last_read_at = clock_timestamp(), updated_at = now() WHERE id = p_suggestion_id;
-  ELSE
+  -- Writing a note means the writer has read the card up to now, in the seat they wrote from.
+  IF v_workshop THEN
     UPDATE public.suggestions SET admin_last_read_at = clock_timestamp(), updated_at = now() WHERE id = p_suggestion_id;
+  ELSE
+    UPDATE public.suggestions SET author_last_read_at = clock_timestamp(), updated_at = now() WHERE id = p_suggestion_id;
   END IF;
   RETURN v_id;
 END $$;
 
 -- Opening the back of a card clears its unread mark, on the caller's side.
-CREATE FUNCTION public.mark_suggestion_read(p_suggestion_id uuid)
+CREATE FUNCTION public.mark_suggestion_read(p_suggestion_id uuid, p_workshop boolean DEFAULT false)
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -278,16 +286,20 @@ SET search_path = ''
 AS $$
 DECLARE
   v_user uuid := auth.uid();
-  v_admin boolean := public.is_app_admin();
+  v_workshop boolean := coalesce(p_workshop, false);
   v_owner uuid;
 BEGIN
+  IF v_workshop AND NOT public.is_app_admin() THEN
+    PERFORM public.app_error('ybank.suggestion_not_admin', 'Solo el taller de YBank puede hacer eso', '{}'::jsonb, 'insufficient_privilege');
+  END IF;
   SELECT s.user_id INTO v_owner FROM public.suggestions s WHERE s.id = p_suggestion_id AND s.status <> 'withdrawn';
-  IF v_owner IS NULL OR (v_owner <> v_user AND NOT v_admin) THEN
+  IF v_owner IS NULL OR (NOT v_workshop AND v_owner <> v_user) THEN
     PERFORM public.app_error('ybank.suggestion_not_found', 'No encontramos esa ficha', '{}'::jsonb, 'no_data_found');
   END IF;
+  -- Reading in one seat leaves the other seat's unread notes as they were.
   UPDATE public.suggestions SET
-    author_last_read_at = CASE WHEN v_owner = v_user THEN clock_timestamp() ELSE author_last_read_at END,
-    admin_last_read_at = CASE WHEN v_admin THEN clock_timestamp() ELSE admin_last_read_at END
+    author_last_read_at = CASE WHEN v_workshop THEN author_last_read_at ELSE clock_timestamp() END,
+    admin_last_read_at = CASE WHEN v_workshop THEN clock_timestamp() ELSE admin_last_read_at END
   WHERE id = p_suggestion_id;
 END $$;
 
@@ -410,12 +422,12 @@ REVOKE ALL ON FUNCTION public.submit_suggestion(text, text, text, uuid) FROM PUB
 GRANT EXECUTE ON FUNCTION public.submit_suggestion(text, text, text, uuid) TO authenticated;
 REVOKE ALL ON FUNCTION public.my_suggestions() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.my_suggestions() TO authenticated;
-REVOKE ALL ON FUNCTION public.suggestion_notes(uuid) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.suggestion_notes(uuid) TO authenticated;
-REVOKE ALL ON FUNCTION public.post_suggestion_message(uuid, text, boolean) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.post_suggestion_message(uuid, text, boolean) TO authenticated;
-REVOKE ALL ON FUNCTION public.mark_suggestion_read(uuid) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.mark_suggestion_read(uuid) TO authenticated;
+REVOKE ALL ON FUNCTION public.suggestion_notes(uuid, boolean) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.suggestion_notes(uuid, boolean) TO authenticated;
+REVOKE ALL ON FUNCTION public.post_suggestion_message(uuid, text, boolean, boolean) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.post_suggestion_message(uuid, text, boolean, boolean) TO authenticated;
+REVOKE ALL ON FUNCTION public.mark_suggestion_read(uuid, boolean) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.mark_suggestion_read(uuid, boolean) TO authenticated;
 REVOKE ALL ON FUNCTION public.mark_suggestions_seen() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.mark_suggestions_seen() TO authenticated;
 REVOKE ALL ON FUNCTION public.withdraw_suggestion(uuid) FROM PUBLIC, anon;

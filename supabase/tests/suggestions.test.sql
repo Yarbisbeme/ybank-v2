@@ -94,6 +94,10 @@ SELECT pg_temp.eq(pg_temp.code_of($q$SELECT public.admin_list_suggestions()$q$),
   'ybank.suggestion_not_admin', 'W6 a person cannot open the workshop');
 SELECT pg_temp.eq(pg_temp.code_of($q$SELECT public.post_suggestion_message((SELECT id FROM public.suggestions LIMIT 1), 'Nota', true)$q$),
   'ybank.suggestion_not_admin', 'W7 a person cannot leave an internal note');
+SELECT pg_temp.eq(pg_temp.code_of($q$SELECT public.post_suggestion_message((SELECT id FROM public.suggestions LIMIT 1), 'Nota', false, true)$q$),
+  'ybank.suggestion_not_admin', 'W8 a person cannot write as the workshop');
+SELECT pg_temp.eq(pg_temp.code_of($q$SELECT * FROM public.suggestion_notes((SELECT id FROM public.suggestions LIMIT 1), true)$q$),
+  'ybank.suggestion_not_admin', 'W9 a person cannot read the workshop''s side');
 
 -- B sees nothing of A's.
 SELECT pg_temp.as_user('00000000-0000-0000-0000-0000000005b1');
@@ -134,9 +138,13 @@ BEGIN
     'ybank.suggestion_reason_required', 'A3 declining needs a reason');
   PERFORM public.set_suggestion_status(v_other, 'declined', 'YBank no mueve dinero entre bancos');
 
-  PERFORM public.post_suggestion_message(v, 'Me gusta, la empiezo pronto.');
-  PERFORM public.post_suggestion_message(v, 'Revisar con el reporte mensual', true);
-  PERFORM pg_temp.eq((SELECT count(*) FROM public.suggestion_notes(v)), 2::bigint, 'A4 the admin sees both notes');
+  PERFORM public.post_suggestion_message(v, 'Me gusta, la empiezo pronto.', false, true);
+  PERFORM public.post_suggestion_message(v, 'Revisar con el reporte mensual', true, true);
+  PERFORM pg_temp.eq((SELECT count(*) FROM public.suggestion_notes(v, true)), 2::bigint, 'A4 the admin sees both notes');
+  PERFORM pg_temp.eq(pg_temp.code_of(format($q$SELECT public.post_suggestion_message(%L, 'Hola')$q$, v)),
+    'ybank.suggestion_not_found', 'A4 outside the workshop the admin cannot write on someone else''s card');
+  PERFORM pg_temp.eq(pg_temp.code_of(format($q$SELECT public.post_suggestion_message(%L, 'Hola', true)$q$, v)),
+    'ybank.suggestion_not_admin', 'A4 an internal note is only written from the workshop');
 END $$;
 
 -- A sees the new stages once, the visible note and the reason; never the internal note.
@@ -180,6 +188,24 @@ BEGIN
   PERFORM public.set_suggestion_status(v, 'done', NULL, '/settings?tab=goals');
   PERFORM pg_temp.eq(pg_temp.code_of(format($q$SELECT public.set_suggestion_status(%L, 'declined', 'Otra razón')$q$, v)),
     'ybank.suggestion_closed', 'A7 a card in YBank stays there');
+END $$;
+
+-- The admin hands in a card of their own: the workshop and the deck stay two seats.
+SELECT pg_temp.as_user('00000000-0000-0000-0000-0000000005ad');
+DO $$
+DECLARE v uuid;
+BEGIN
+  v := public.submit_suggestion('idea', 'Mi propia ficha QA', '', '5a000000-0000-0000-0000-0000000000ad');
+  PERFORM public.post_suggestion_message(v, 'La miro en el taller', false, true);
+  PERFORM public.post_suggestion_message(v, 'Solo para el taller', true, true);
+  PERFORM pg_temp.eq((SELECT count(*) FROM public.suggestion_notes(v)), 1::bigint, 'S1 from the deck the internal note stays in the workshop');
+  PERFORM pg_temp.eq((SELECT author_role || '/' || is_mine::text FROM public.suggestion_notes(v)), 'admin/false', 'S1 and the workshop''s note reads as YBank''s');
+  PERFORM pg_temp.eq((SELECT unread_count FROM public.my_suggestions() WHERE id = v), 1, 'S2 unread in the deck');
+  PERFORM public.mark_suggestion_read(v, true);
+  PERFORM pg_temp.eq((SELECT unread_count FROM public.my_suggestions() WHERE id = v), 1, 'S2 reading on the bench leaves the deck''s mark');
+  PERFORM public.post_suggestion_message(v, 'Respondo como autor');
+  PERFORM pg_temp.eq((SELECT unread_count FROM public.admin_list_suggestions() WHERE id = v), 1, 'S3 the reply from the deck is unread in the workshop');
+  PERFORM pg_temp.eq((SELECT author_role || '/' || is_mine::text FROM public.suggestion_notes(v, true) ORDER BY created_at DESC, id LIMIT 1), 'user/false', 'S3 and on the bench it reads as the author''s');
 END $$;
 
 SELECT pg_temp.as_user('00000000-0000-0000-0000-0000000005a1');

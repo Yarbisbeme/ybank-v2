@@ -7,7 +7,7 @@ import { Button, Skeleton } from '@/components/atoms';
 import { useIdeaNotes, usePostIdeaNote } from '@/hooks/useSuggestions';
 import { useIsOnline } from '@/hooks/useIsOnline';
 import { cn } from '@/lib/utils';
-import { IDEA_NOTE_MAX, type IdeaNote } from '@/features/suggestions/core/ideas';
+import { IDEA_NOTE_MAX, type IdeaNote, type IdeaSeat } from '@/features/suggestions/core/ideas';
 import { useStampDate } from './IdeaCard';
 
 /** Ruled paper: the back of the card is where people write to each other. */
@@ -35,13 +35,14 @@ function useNoteHeader() {
 
 export interface IdeaNotesListProps {
   suggestionId: string;
+  seat: IdeaSeat;
 }
 
 /** The notes on the back of a card, oldest first. Internal notes only reach the workshop. */
-export function IdeaNotesList({ suggestionId }: IdeaNotesListProps) {
+export function IdeaNotesList({ suggestionId, seat }: IdeaNotesListProps) {
   const t = useTranslations('ideas.notes');
   const header = useNoteHeader();
-  const { data: notes, isLoading, isError } = useIdeaNotes(suggestionId);
+  const { data: notes, isLoading, isError } = useIdeaNotes(suggestionId, seat);
 
   if (isLoading) {
     return (
@@ -96,8 +97,8 @@ export function IdeaNotesList({ suggestionId }: IdeaNotesListProps) {
 
 export interface IdeaNoteFormProps {
   suggestionId: string;
-  /** The workshop can keep a note to itself. */
-  allowInternal?: boolean;
+  /** The workshop signs as YBank and can keep a note to itself. */
+  seat: IdeaSeat;
   testIdPrefix: 'idea-reply' | 'workshop-note';
   label: string;
   placeholder: string;
@@ -107,7 +108,7 @@ export interface IdeaNoteFormProps {
 /** Writes the next line on the back of a card. */
 export function IdeaNoteForm({
   suggestionId,
-  allowInternal = false,
+  seat,
   testIdPrefix,
   label,
   placeholder,
@@ -117,6 +118,7 @@ export function IdeaNoteForm({
   const isOnline = useIsOnline();
   const [body, setBody] = useState('');
   const [internal, setInternal] = useState(false);
+  const allowInternal = seat === 'workshop';
   const { mutate, isPending, error, reset } = usePostIdeaNote();
   const fieldId = `${testIdPrefix}-${suggestionId}`;
   const canSend = body.trim().length > 0 && isOnline && !isPending;
@@ -128,7 +130,7 @@ export function IdeaNoteForm({
         event.preventDefault();
         if (!canSend) return;
         mutate(
-          { suggestionId, body: body.trim(), internal: allowInternal && internal },
+          { suggestionId, seat, body: body.trim(), internal: allowInternal && internal },
           {
             onSuccess: () => {
               setBody('');

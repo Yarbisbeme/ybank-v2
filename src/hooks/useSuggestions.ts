@@ -11,6 +11,7 @@ import {
   type Idea,
   type IdeaKind,
   type IdeaNote,
+  type IdeaSeat,
   type IdeaStatus,
 } from '@/features/suggestions/core/ideas';
 
@@ -78,14 +79,17 @@ export function useWorkshopIdeas(enabled: boolean) {
   });
 }
 
-export function useIdeaNotes(suggestionId: string | null) {
+export function useIdeaNotes(suggestionId: string | null, seat: IdeaSeat) {
   const { dbError } = useErrorText();
   return useQuery({
-    queryKey: suggestionKeys.notes(suggestionId ?? ''),
+    queryKey: suggestionKeys.notes(suggestionId ?? '', seat),
     enabled: Boolean(suggestionId),
     staleTime: 0,
     queryFn: async (): Promise<IdeaNote[]> => {
-      const { data, error } = await rpc('suggestion_notes', { p_suggestion_id: suggestionId });
+      const { data, error } = await rpc('suggestion_notes', {
+        p_suggestion_id: suggestionId,
+        p_workshop: seat === 'workshop',
+      });
       if (error) throw dbError(error);
       return parseNoteRows(data);
     },
@@ -122,16 +126,17 @@ export function usePostIdeaNote() {
   const queryClient = useQueryClient();
   const { dbError } = useErrorText();
   return useMutation({
-    mutationFn: async (input: { suggestionId: string; body: string; internal?: boolean }) => {
+    mutationFn: async (input: { suggestionId: string; seat: IdeaSeat; body: string; internal?: boolean }) => {
       const { error } = await rpc('post_suggestion_message', {
         p_suggestion_id: input.suggestionId,
         p_body: input.body,
         p_internal: input.internal ?? false,
+        p_workshop: input.seat === 'workshop',
       });
       if (error) throw dbError(error);
     },
     onSuccess: (_data, input) => {
-      void queryClient.invalidateQueries({ queryKey: suggestionKeys.notes(input.suggestionId) });
+      void queryClient.invalidateQueries({ queryKey: suggestionKeys.notes(input.suggestionId, input.seat) });
       void queryClient.invalidateQueries({ queryKey: suggestionKeys.all });
     },
   });
@@ -142,16 +147,19 @@ export function useMarkIdeaRead() {
   const queryClient = useQueryClient();
   const userId = useUserId();
   return useMutation({
-    mutationFn: async (suggestionId: string) => {
-      const { error } = await rpc('mark_suggestion_read', { p_suggestion_id: suggestionId });
+    mutationFn: async ({ suggestionId, seat }: { suggestionId: string; seat: IdeaSeat }) => {
+      const { error } = await rpc('mark_suggestion_read', {
+        p_suggestion_id: suggestionId,
+        p_workshop: seat === 'workshop',
+      });
       if (error) throw new Error(error.message ?? 'mark_suggestion_read');
     },
-    onMutate: (suggestionId) => {
-      for (const key of [suggestionKeys.mine(userId), suggestionKeys.workshop(userId)]) {
-        queryClient.setQueryData<Idea[]>(key, (list) =>
-          list?.map((i) => (i.id === suggestionId ? { ...i, unreadCount: 0 } : i)),
-        );
-      }
+    onMutate: ({ suggestionId, seat }) => {
+      // Only the seat that read the card loses its mark.
+      const key = seat === 'workshop' ? suggestionKeys.workshop(userId) : suggestionKeys.mine(userId);
+      queryClient.setQueryData<Idea[]>(key, (list) =>
+        list?.map((i) => (i.id === suggestionId ? { ...i, unreadCount: 0 } : i)),
+      );
     },
     onError: () => queryClient.invalidateQueries({ queryKey: suggestionKeys.all }),
   });

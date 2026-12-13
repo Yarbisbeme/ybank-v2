@@ -115,7 +115,7 @@ function IdeaDeck({ ideas, position, onMove, ref }: IdeaDeckProps) {
     }
     setFlippedId(idea.id);
     setConfirmingId(null);
-    if (idea.unreadCount > 0) markRead(idea.id);
+    if (idea.unreadCount > 0) markRead({ suggestionId: idea.id, seat: 'author' });
   };
 
   return (
@@ -372,9 +372,10 @@ function IdeaBack({ idea, onFlipBack }: { idea: Idea; onFlipBack: () => void }) 
 
       <div className="flex flex-col gap-5 px-5 pt-4 pb-5" style={RULED_PAPER}>
         <p className="font-display text-[16px] font-bold text-ink break-words">{idea.title}</p>
-        <IdeaNotesList suggestionId={idea.id} />
+        <IdeaNotesList suggestionId={idea.id} seat="author" />
         <IdeaNoteForm
           suggestionId={idea.id}
+          seat="author"
           testIdPrefix="idea-reply"
           label={t('notes.replyLabel')}
           placeholder={t('notes.replyPlaceholder')}

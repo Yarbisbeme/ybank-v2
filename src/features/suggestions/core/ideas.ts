@@ -12,6 +12,12 @@ export const IDEA_STAGES = ['new', 'reviewing', 'planned', 'in_progress', 'done'
 export type IdeaStage = (typeof IDEA_STAGES)[number]
 export type IdeaStatus = IdeaStage | 'declined'
 
+/**
+ * Where a card is read from: the author's deck or the admin's workshop. An admin who hands in a
+ * card sits in each seat in turn, so the seat (not who owns the card) decides the voice of a note.
+ */
+export type IdeaSeat = 'author' | 'workshop'
+
 export const IDEA_TITLE_MIN = 3
 export const IDEA_TITLE_MAX = 120
 export const IDEA_BODY_MAX = 2000
