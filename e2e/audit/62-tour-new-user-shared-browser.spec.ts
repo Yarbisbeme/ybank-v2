@@ -5,12 +5,41 @@ import { newAuditEmail, signIn, sql } from './helpers'
 // The offline cache (IndexedDB) restored the previous user's profile ("tour already seen").
 // The cache now belongs to its owner and is thrown away for anyone else. Requires 01 (audit user).
 
+// True once idb-keyval's store holds a persisted cache with the profile query in it.
+// It never opens a database that does not exist yet: opening one would create it
+// without its object store and break idb-keyval for the rest of the run.
+async function persistedProfile(): Promise<boolean> {
+  const dbs = await indexedDB.databases()
+  if (!dbs.some((db) => db.name === 'keyval-store')) return false
+  return new Promise((resolve) => {
+    const open = indexedDB.open('keyval-store')
+    open.onerror = () => resolve(false)
+    open.onsuccess = () => {
+      const db = open.result
+      if (!db.objectStoreNames.contains('keyval')) {
+        db.close()
+        resolve(false)
+        return
+      }
+      const all = db.transaction('keyval').objectStore('keyval').getAll()
+      all.onsuccess = () => {
+        db.close()
+        resolve(all.result.some((value) => typeof value === 'string' && value.includes('user-profile')))
+      }
+      all.onerror = () => {
+        db.close()
+        resolve(false)
+      }
+    }
+  })
+}
+
 test('un usuario nuevo en un navegador ya usado ve la guía y su propio perfil', async ({ page, context }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await signIn(page) // user A: tour already seen
   await expect(page.locator('[data-tour="hero-balance"]').first()).toBeVisible()
-  // Let the persister write A's cache to IndexedDB (it throttles writes).
-  await page.waitForTimeout(2500)
+  // Wait until the persister (which throttles writes) has stored A's profile in IndexedDB.
+  await expect.poll(() => page.evaluate(persistedProfile), { timeout: 15_000 }).toBe(true)
 
   // A's session ends without signing out in this tab (expired or replaced cookies).
   await context.clearCookies()

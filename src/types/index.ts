@@ -5,7 +5,7 @@ import { ReactNode } from "react";
 // 1. VALORES FIJOS Y TIPOS GLOBALES
 // ==========================================
 
-// 🎯 Enums sincronizados con Supabase (ver migración add_missing_enums)
+// Enums kept in sync with Supabase (see the add_missing_enums migration).
 
 export const TransactionType = {
   INCOME: 'income',
@@ -101,7 +101,7 @@ export interface Institution {
   exchange_rate_buy_adjustment: number; // Margen Compra (-)
   created_at: string;
 
-  brand_color_primary: string; // 💡 Corrección: punto y coma
+  brand_color_primary: string;
   brand_color_secondary?: string;
   /** The ingestion adapter's code (BankEvent.bankId), to tell which account a bank email is from. */
   bank_code?: string | null;
@@ -118,7 +118,6 @@ export interface Account {
   type: AccountType;
   currency: CurrencyCode;
 
-  // 💡 Corrección: punto y coma y tipos estrictos
   color: string;
   color_secondary: string | null; // second card colour for gradients; null = derived by the UI
   card_base: CardBaseValue;
@@ -152,7 +151,7 @@ export interface Account {
   institution: Institution; 
 }
 
-// 💡 Corrección: Categoría unificada
+// Unified category shape for system and user categories.
 export interface Category {
   id: string;
   user_id: string | null;
@@ -286,7 +285,7 @@ export interface CreateAccountInput {
   card_shape_intensity?: CardShapeIntensityValue;
   card_finish?: CardFinishValue;
   network?: CardNetworkValue | null;
-  custom_pattern?: CustomPattern; // 💡 Seguridad estricta
+  custom_pattern?: CustomPattern;
   custom_text_theme?: CustomTextTheme;
 
   expiry_date?:string;
@@ -308,7 +307,7 @@ export interface UpdateAccountInput {
   card_shape_intensity?: CardShapeIntensityValue;
   card_finish?: CardFinishValue;
   network?: CardNetworkValue | null;
-  custom_pattern?: CustomPattern; // 💡 Seguridad estricta
+  custom_pattern?: CustomPattern;
   custom_text_theme?: CustomTextTheme;
 }
 
