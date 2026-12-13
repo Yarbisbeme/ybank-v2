@@ -14,7 +14,9 @@ const MAX_AGE = 1000 * 60 * 60 * 24 * 7
 // Only data the app needs offline is written to IndexedDB. Search previews are
 // throwaway; failed or pending queries carry nothing worth restoring.
 // A bank email's text is read on demand and never kept on the device.
-const NOT_PERSISTED = new Set(['global-search', 'inbound-email-body'])
+// Idea cards are a conversation with the workshop: a restored copy would show an old stage or an
+// old note until it went stale, so they are always read fresh.
+const NOT_PERSISTED = new Set(['global-search', 'inbound-email-body', 'suggestions'])
 // An account's card digits (its debit card) are small and must be what the DB has: a restored copy
 // brought back the old card after saving and reloading, until it went stale an hour later.
 const NOT_PERSISTED_KEYS = new Set(['ingestion/digit-aliases'])
