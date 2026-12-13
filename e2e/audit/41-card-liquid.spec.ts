@@ -83,7 +83,7 @@ async function createAccount(page: Page, name: string) {
   await page.getByTestId('accounts-new').click()
   const editor = page.getByRole('dialog')
   await editor.locator('#acc-name').fill(name)
-  const bank = editor.getByRole('combobox', { name: 'Buscar banco...' })
+  const bank = editor.locator('#acc-institution')
   await bank.click()
   await bank.fill('Banco Popular')
   await page.getByRole('option').filter({ hasText: 'Banco Popular' }).first().click()

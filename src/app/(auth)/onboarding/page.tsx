@@ -4,6 +4,9 @@ import { getInstitutions } from '@/lib/actions/institutions';
 import { createSupabaseClient } from '@/lib/supabase/createServerClient';
 import { YMark } from '@/components/atoms';
 import OnboardingForm from '@/components/dashboard/OnboardingForm';
+import { pageTitle } from '@/shared/i18n/page-title';
+
+export const generateMetadata = pageTitle('onboarding');
 
 export default async function OnboardingPage() {
   const supabase = await createSupabaseClient();

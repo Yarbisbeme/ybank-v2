@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Check, ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { describedBy, useFieldControl } from './Field';
 import {
   filterSelectOptions,
   getNextEnabledIndex,
@@ -42,6 +43,9 @@ export function SearchSelect({
 
   const tc = useTranslations('common');
   const placeholder = placeholderProp ?? tc('selectOption');
+  // Inside a Field the visible label names the field; the placeholder is only a fallback.
+  const field = useFieldControl(inputId);
+  const ownLabel = ariaLabel ?? (field ? undefined : placeholder);
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
@@ -202,7 +206,7 @@ export function SearchSelect({
           type="text"
           role="combobox"
           disabled={disabled}
-          aria-label={ariaLabel ?? placeholder}
+          aria-label={ownLabel}
           aria-expanded={isOpen}
           aria-controls={listboxId}
           aria-haspopup="listbox"
@@ -211,6 +215,8 @@ export function SearchSelect({
             activeOption ? `${listboxId}-opt-${activeOption.id}` : undefined
           }
           aria-invalid={invalid || undefined}
+          aria-required={field?.required || undefined}
+          aria-describedby={describedBy(field?.messageId)}
           placeholder={isOpen && selectedOption ? selectedOption.label : placeholder}
           value={isOpen ? query : selectedOption?.label ?? ''}
           onFocus={openMenu}
@@ -270,7 +276,8 @@ export function SearchSelect({
           ref={listRef}
           id={listboxId}
           role="listbox"
-          aria-label={ariaLabel ?? placeholder}
+          aria-label={ownLabel}
+          aria-labelledby={ownLabel ? undefined : field?.labelId}
           className="absolute left-0 top-full mt-1.5 w-full max-h-60 overflow-y-auto rounded-panel border border-line-strong bg-surface-raised py-1 shadow-overlay z-dropdown"
         >
           {filteredOptions.length === 0 ? (

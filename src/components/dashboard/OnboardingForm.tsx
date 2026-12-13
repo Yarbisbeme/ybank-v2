@@ -195,6 +195,7 @@ export default function OnboardingForm({
             <Field label={t('account.institution')} htmlFor="institution" required>
               <select
                 id="institution"
+                aria-required="true"
                 value={formData.institutionId}
                 onChange={(e) =>
                   setFormData((prev) => ({

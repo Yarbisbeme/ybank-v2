@@ -11,7 +11,7 @@ test('se puede crear una cuenta en dólares y ver su saldo junto a las de pesos'
   await page.getByRole('button', { name: 'Diseñar nueva tarjeta' }).first().click()
   const editor = page.getByRole('dialog')
   await editor.locator('#acc-name').fill('Ahorro USD')
-  const bank = editor.getByRole('combobox', { name: 'Buscar banco...' })
+  const bank = editor.locator('#acc-institution')
   await bank.click()
   await bank.fill('Banco Popular')
   await page.getByRole('option').filter({ hasText: 'Banco Popular' }).first().click()

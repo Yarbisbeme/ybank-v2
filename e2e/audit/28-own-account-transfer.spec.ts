@@ -57,7 +57,7 @@ test.describe.serial('Buzón → ¿Es tu cuenta?', () => {
     await expect(card.getByTestId('own-account-question')).toHaveAttribute('data-bank', 'Asociación Popular (APAP)')
     // The source is deduced (the only account at the sending bank), so it is not asked.
     await expect(card.getByLabel('Desde')).toHaveCount(0)
-    await expect(card.getByRole('combobox', { name: 'Elige la cuenta' })).toHaveValue(DEST)
+    await expect(card.getByRole('combobox')).toHaveValue(DEST)
     await snap(page, '28-own-account-card', [])
 
     await card.getByRole('button', { name: 'Sí, es mía' }).click()
