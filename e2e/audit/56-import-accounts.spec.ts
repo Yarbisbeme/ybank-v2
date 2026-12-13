@@ -148,10 +148,14 @@ test.describe.serial('Ajustes → Importar cuentas', () => {
     ])
 
     await setUploadedWorkbook(page, 'mis-cuentas-qa.xlsx', workbook)
-    await expect(page.getByRole('heading', { name: '6 cuentas listas para crear' })).toBeVisible({ timeout: 15_000 })
-    await expect(page.getByText('Débito asociada •••• 8812')).toBeVisible()
-    await expect(page.getByText('DOP 101,000.00')).toBeVisible()
-    await expect(page.getByText('Límite DOP 120,000.00, corte día 15, pago día 28')).toBeVisible()
+    await expect(page.getByTestId('import-ready-title')).toHaveAttribute('data-count', '6', { timeout: 15_000 })
+    // Row 3 is the USD savings with a debit card; row 4 the credit card (the file's own values).
+    await expect(page.getByTestId('import-preview-row-3').getByTestId('import-row-debit')).toContainText('8812')
+    const credit = page.getByTestId('import-preview-row-4')
+    await expect(credit.getByTestId('import-row-available')).toHaveAttribute('data-amount', /^101000(\.0+)?$/)
+    await expect(credit.getByTestId('import-row-credit')).toHaveAttribute('data-limit', /^120000(\.0+)?$/)
+    await expect(credit.getByTestId('import-row-credit')).toHaveAttribute('data-cutoff', '15')
+    await expect(credit.getByTestId('import-row-credit')).toHaveAttribute('data-payoff', '28')
 
     // Dry run must write 0 rows in Postgres before user confirmation
     expect(sql(`select count(*) from accounts where user_id = '${userId}' and name like '${PREFIX} %'`)).toBe('0')
@@ -170,8 +174,7 @@ test.describe.serial('Ajustes → Importar cuentas', () => {
     }
 
     await page.getByRole('button', { name: 'Crear 6 cuentas' }).click()
-    await expect(page.getByText('6 cuentas importadas')).toBeVisible({ timeout: 15_000 })
-    await expect(page.getByRole('heading', { name: 'Tus cuentas ya están listas' })).toBeVisible()
+    await expect(page.getByTestId('import-done')).toHaveAttribute('data-count', '6', { timeout: 15_000 })
 
     if (CAPTURE_DIR) {
       await page.getByRole('button', { name: 'Importar otro archivo' }).scrollIntoViewIfNeeded()
@@ -201,8 +204,8 @@ test.describe.serial('Ajustes → Importar cuentas', () => {
     // Re-uploading the exact same file flags every row as existing and creates nothing
     await page.getByRole('button', { name: 'Importar otro archivo' }).click()
     await setUploadedWorkbook(page, 'mis-cuentas-qa.xlsx', workbook)
-    await expect(page.getByRole('heading', { name: '6 filas tienen errores' })).toBeVisible({ timeout: 15_000 })
-    await expect(page.getByText('Ya tienes esta cuenta en YBank')).toHaveCount(6)
+    await expect(page.getByTestId('import-errors-title')).toHaveAttribute('data-count', '6', { timeout: 15_000 })
+    await expect(page.locator('[data-testid="import-row-error"][data-code="import_account_exists"]')).toHaveCount(6)
     await expect(page.getByRole('button', { name: 'Crear 6 cuentas' })).toBeDisabled()
     expect(sql(`select count(*) from accounts where user_id = '${userId}' and name like '${PREFIX} %'`)).toBe('6')
     expect(errors).toEqual([])
@@ -217,7 +220,7 @@ test.describe.serial('Ajustes → Importar cuentas', () => {
     // Empty rows workbook
     const emptyWb = await makeWorkbookBuffer([])
     await setUploadedWorkbook(page, 'vacio.xlsx', emptyWb)
-    await expect(page.getByText('El archivo no tiene filas para importar.')).toBeVisible({ timeout: 10_000 })
+    await expect(page.getByTestId('import-file-error')).toHaveAttribute('data-code', 'empty_rows', { timeout: 10_000 })
 
     // Invalid rows (row 3 unknown bank, row 4 missing credit_limit)
     const invalidWb = await makeWorkbookBuffer([
@@ -226,14 +229,17 @@ test.describe.serial('Ajustes → Importar cuentas', () => {
       [`${PREFIX} Sin Límite`, 'Tarjeta de crédito', 'Banreservas', 'DOP', '8823', '', '', 40000, 10, 25, ''],
     ])
     await setUploadedWorkbook(page, 'con-errores.xlsx', invalidWb)
-    await expect(page.getByRole('heading', { name: '2 filas tienen errores' })).toBeVisible({ timeout: 15_000 })
-    await expect(page.getByText(/Fila 3, columna Banco:.*Banco Inventado/)).toBeVisible()
-    await expect(page.getByText(/Fila 4, columna Límite de crédito:/)).toBeVisible()
+    await expect(page.getByTestId('import-errors-title')).toHaveAttribute('data-count', '2', { timeout: 15_000 })
+    const bankError = page.getByTestId('import-preview-row-3').locator('[data-testid="import-row-error"][data-field="institution"]')
+    await expect(bankError).toBeVisible()
+    await expect(bankError).toContainText('Banco Inventado')
+    const limitError = page.getByTestId('import-preview-row-4').locator('[data-testid="import-row-error"][data-field="credit_limit"]')
+    await expect(limitError).toBeVisible()
     await expect(page.getByRole('button', { name: 'Crear 3 cuentas' })).toBeDisabled()
 
     if (CAPTURE_DIR) {
       await page.setViewportSize({ width: 390, height: 844 })
-      await page.getByText(/Fila 4, columna Límite de crédito:/).scrollIntoViewIfNeeded()
+      await limitError.scrollIntoViewIfNeeded()
       await saveCapture(page, '03-mobile-390-light-errors.png')
       await page.setViewportSize({ width: 1440, height: 900 })
     }
@@ -248,7 +254,7 @@ test.describe.serial('Ajustes → Importar cuentas', () => {
       [`${PREFIX} Recuperada`, 'Ahorro', 'Banco Popular', 'DOP', '8831', 9000, '', '', '', '', ''],
     ])
     await setUploadedWorkbook(page, 'corregido.xlsx', fixedWb)
-    await expect(page.getByRole('heading', { name: '1 cuenta lista para crear' })).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByTestId('import-ready-title')).toHaveAttribute('data-count', '1', { timeout: 15_000 })
 
     let failOnce = true
     expect(errors).toEqual([])
@@ -261,12 +267,12 @@ test.describe.serial('Ajustes → Importar cuentas', () => {
     })
 
     await page.getByRole('button', { name: 'Crear 1 cuenta' }).click()
-    await expect(page.getByRole('heading', { name: 'No pudimos crear las cuentas' })).toBeVisible({ timeout: 10_000 })
+    await expect(page.getByTestId('import-network-error')).toBeVisible({ timeout: 10_000 })
     await expect(page.getByTestId('import-preview-row-2')).toBeVisible()
     expect(sql(`select count(*) from accounts where user_id = '${userId}' and name = '${PREFIX} Recuperada'`)).toBe('0')
 
     await page.getByRole('button', { name: 'Reintentar' }).click()
-    await expect(page.getByText('1 cuenta importada')).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByTestId('import-done')).toHaveAttribute('data-count', '1', { timeout: 15_000 })
     expect(sql(`select count(*) from accounts where user_id = '${userId}' and name = '${PREFIX} Recuperada'`)).toBe('1')
     expect(errors.filter((e) => !e.includes('net::ERR_FAILED'))).toEqual([])
   })

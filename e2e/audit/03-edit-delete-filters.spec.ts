@@ -1,10 +1,10 @@
 import { test, expect, type Page } from '@playwright/test'
-import { auditUser, balanceOf, expectBalance, signIn, snap, sql, watch } from './helpers'
+import { auditUser, balanceOf, expectBalance, moveRow, signIn, snap, sql, watch } from './helpers'
 
 // Requires 01 and 02 (audit user with "Audit gasto/ingreso/traspaso").
 
 async function openRow(page: Page, text: string) {
-  await page.getByText(text, { exact: true }).first().click()
+  await moveRow(page, text).first().click()
   // Transfers open a read-only detail view first; editing is behind "Editar traspaso".
   const submit = page.locator('button[type="submit"][form="tx-form"]')
   const editTransfer = page.getByRole('button', { name: /editar traspaso/i })
@@ -24,7 +24,7 @@ test('edit expense amount updates balance', async ({ page }) => {
   const before = balanceOf('Nómina')
   await openRow(page, 'Audit gasto')
   await snap(page, '20-edit-expense-modal', errors)
-  await page.getByPlaceholder('0.00').last().fill('2000') // was 1500
+  await page.locator('#tx-amount').last().fill('2000') // was 1500
   await page.locator('button[type="submit"][form="tx-form"]').click()
   await expectBalance('Nómina', before - 500)
   await snap(page, '21-after-edit-expense', errors)
@@ -34,7 +34,7 @@ test('edit transfer amount updates the destination', async ({ page }) => {
   const errors = watch(page)
   await signIn(page)
   await openRow(page, 'Audit traspaso')
-  await page.getByPlaceholder('0.00').last().fill('2000') // was 1000
+  await page.locator('#tx-amount').last().fill('2000') // was 1000
   await page.locator('button[type="submit"][form="tx-form"]').click()
   await expectBalance('Efectivo', 2000)
   await snap(page, '22-after-edit-transfer', errors)

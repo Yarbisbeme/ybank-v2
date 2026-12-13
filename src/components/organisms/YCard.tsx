@@ -293,7 +293,7 @@ export function YCard(props: YCardProps) {
                 className="h-5 w-auto max-w-24 object-contain object-left"
               />
             ) : header.leftLabel ? (
-              <span className="label truncate opacity-90">
+              <span className="label truncate opacity-90" data-testid={header.showRightType ? 'card-bank-name' : 'card-type'}>
                 {header.leftLabel}
               </span>
             ) : null}
@@ -301,7 +301,7 @@ export function YCard(props: YCardProps) {
 
           <div className="flex items-center gap-1.5 shrink-0">
             {header.showRightType && !bankOnly ? (
-              <span className={cn('nav', mutedInkClass)}>{typeLabel}</span>
+              <span className={cn('nav', mutedInkClass)} data-testid="card-type">{typeLabel}</span>
             ) : null}
 
             {onToggleFavorite ? (
@@ -404,12 +404,12 @@ function CreditFaceAmounts({ face, mutedInkClass }: { face: CreditFace; mutedInk
       : null;
 
   return (
-    <div className="flex flex-col gap-0.5 min-w-0">
+    <div className="flex flex-col gap-0.5 min-w-0" data-testid="card-face-lead" data-kind={face.kind}>
       <span className={cn('nav', mutedInkClass)}>{lead.label}</span>
       <Money value={lead.value} currency={lead.currency} size="card" className="text-inherit block truncate" />
       {detail ? <span className={cn('nav truncate', mutedInkClass)}>{detail}</span> : null}
       {favors.length > 0 ? (
-        <span className={cn('nav truncate', mutedInkClass)}>{t('inFavor', { amounts: favors.join(' · ') })}</span>
+        <span className={cn('nav truncate', mutedInkClass)} data-testid="card-face-favor">{t('inFavor', { amounts: favors.join(' · ') })}</span>
       ) : null}
     </div>
   );

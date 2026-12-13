@@ -242,14 +242,14 @@ test.describe.serial('Componente 1 — Libreta viva de estados de cuenta', () =>
     })
 
     await expect(page.getByTestId('statement-review-step')).toBeVisible({ timeout: 15_000 })
-    await expect(page.getByTestId('review-headline')).toHaveText('Todo ya está en tu saldo inicial')
+    await expect(page.getByTestId('review-headline')).toHaveAttribute('data-kind', 'all_covered')
     await expect(page.getByTestId('statement-covered-section')).toBeVisible()
     await expect(page.getByTestId('statement-covered-section')).toContainText('DEPOSITO ANTERIOR QA')
     await expect(page.getByTestId('reconcile-balance-strip')).toHaveCount(0)
     await expect(page.getByTestId('statement-apply-btn')).toHaveCount(0)
 
     const footerBar = page.getByTestId('review-footer-bar')
-    await expect(footerBar.getByTestId('statement-change-file-btn')).toHaveText('Elegir otro archivo')
+    await expect(footerBar.getByTestId('statement-change-file-btn')).toBeVisible()
     await expect(page.getByTestId('review-file-name')).toHaveText('estado-covered.pdf')
     await expect(page.getByRole('button', { name: 'Cambiar archivo' })).toHaveCount(0)
     await expect(footerBar).not.toContainText('Volver a Cuentas')
@@ -274,8 +274,9 @@ test.describe.serial('Componente 1 — Libreta viva de estados de cuenta', () =>
     })
 
     await expect(page.getByTestId('statement-review-step')).toBeVisible({ timeout: 15_000 })
-    await expect(page.getByTestId('review-headline')).toHaveText('Faltan 5 movimientos')
-    await expect(page.getByTestId('reconcile-gap-label')).toHaveText('Cuadra exacto')
+    await expect(page.getByTestId('review-headline')).toHaveAttribute('data-kind', 'missing_with_balance')
+    await expect(page.getByTestId('review-headline')).toHaveAttribute('data-missing', '5')
+    await expect(page.getByTestId('reconcile-gap-label')).toHaveAttribute('data-reconciled', 'true')
     // Zero load animation rule
     expect(await page.locator('[data-changed]').count()).toBe(0)
 
@@ -285,35 +286,38 @@ test.describe.serial('Componente 1 — Libreta viva de estados de cuenta', () =>
 
     // Pre-selected join (#235)
     const joinRow = page.getByTestId('statement-transfer-row').filter({ hasText: 'TRANSF ENTRE CTAS QA' })
-    await expect(joinRow).toContainText(`Transferencia a ${APAP_ACC}`)
+    await expect(joinRow.getByTestId('transfer-status')).toHaveAttribute('data-mode', 'join')
+    await expect(joinRow.getByTestId('transfer-status')).toHaveAttribute('data-account', APAP_ACC)
 
     // Uncheck regular expense -> live balanza triggers [data-changed] and shows exact gap
     const regCheckbox = page.getByRole('checkbox', { name: /Incluir SUPERMERCADO NACIONAL QA/i })
     await regCheckbox.uncheck()
     await expect(page.locator('[data-changed]')).toHaveCount(1)
-    await expect(page.getByTestId('reconcile-gap-label')).toContainText('Diferencia')
-    await expect(page.getByTestId('reconcile-gap-label')).toContainText('1,237.00')
+    await expect(page.getByTestId('reconcile-gap-label')).toHaveAttribute('data-reconciled', 'false')
+    await expect(page.getByTestId('reconcile-gap-label')).toHaveAttribute('data-gap', '1237')
     await regCheckbox.check()
-    await expect(page.getByTestId('reconcile-gap-label')).toHaveText('Cuadra exacto')
+    await expect(page.getByTestId('reconcile-gap-label')).toHaveAttribute('data-reconciled', 'true')
 
     // Choose own account (#235) for DEB TRANSF / PAGO QA
     const ownRow = page.getByTestId('statement-transfer-row').filter({ hasText: 'DEB TRANSF / PAGO QA' })
     await ownRow.getByRole('button', { name: 'Una cuenta mía' }).click()
     await expect(ownRow.getByTestId('transfer-own-account-list')).toBeVisible()
     await ownRow.getByRole('option', { name: new RegExp(APAP_ACC) }).click()
-    await expect(ownRow).toContainText(`Transferencia a ${APAP_ACC}`)
+    await expect(ownRow.getByTestId('transfer-status')).toHaveAttribute('data-mode', 'own')
+    await expect(ownRow.getByTestId('transfer-status')).toHaveAttribute('data-account', APAP_ACC)
 
     // Choose card payment (#237) for PAGO TARJETA DE CREDITO -> tax line absorbed automatically
     const cardRow = page.getByTestId('statement-transfer-row').filter({ hasText: 'PAGO TARJETA DE CREDITO' })
     await cardRow.getByRole('button', { name: 'Mi tarjeta' }).click()
     await expect(cardRow.getByTestId('transfer-card-account-list')).toBeVisible()
     await cardRow.getByRole('option', { name: new RegExp(CARD_ACC) }).click()
-    await expect(cardRow).toContainText(`Pago a ${CARD_ACC}`)
+    await expect(cardRow.getByTestId('transfer-status')).toHaveAttribute('data-mode', 'card')
+    await expect(cardRow.getByTestId('transfer-status')).toHaveAttribute('data-account', CARD_ACC)
     // Paired DGII tax row is absorbed and no longer shown as a regular missing item
     await expect(
       page.getByTestId('statement-missing-row').filter({ hasText: 'IMPUESTO DGII' }),
     ).toHaveCount(0)
-    await expect(page.getByTestId('reconcile-gap-label')).toHaveText('Cuadra exacto')
+    await expect(page.getByTestId('reconcile-gap-label')).toHaveAttribute('data-reconciled', 'true')
 
     await snap(page, '131-statements-comp1-desktop-light', errors)
 

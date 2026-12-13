@@ -41,7 +41,7 @@ export default function DashboardError({
       </div>
       {detail ? (
         <p className="small text-ink-2 break-all select-all">
-          {t('detail')}: <code className="font-mono">{detail}</code>
+          {t('detail')}: <code className="font-mono" data-testid="error-detail">{detail}</code>
         </p>
       ) : null}
     </section>

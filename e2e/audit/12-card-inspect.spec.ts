@@ -120,7 +120,7 @@ test.describe('Inspeccionar una tarjeta en el móvil', () => {
     // Where the type label sits across the card, as a fraction of its width.
     const labelPosition = async (article: ReturnType<Page['locator']>) => {
       const card = (await article.boundingBox())!
-      const label = (await article.getByText('Ahorro', { exact: true }).boundingBox())!
+      const label = (await article.getByTestId('card-type').boundingBox())!
       return (label.x - card.x) / card.width
     }
     const source = openableCard(page).locator('xpath=ancestor::article[1]')

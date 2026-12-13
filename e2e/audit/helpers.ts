@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import path from 'node:path'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 
 export const OUT = 'e2e/.audit'
 mkdirSync(OUT, { recursive: true })
@@ -72,4 +72,17 @@ export function balanceOf(accountName: string): number {
 /** Waits until the DB shows the expected balance, instead of sleeping a fixed time after a save. */
 export async function expectBalance(accountName: string, expected: number, message?: string) {
   await expect.poll(() => balanceOf(accountName), { message, timeout: 15_000 }).toBe(expected)
+}
+
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/**
+ * A movement row found by its own description. The description is test data that the spec wrote,
+ * never UI copy, so matching it exactly inside the row's title element is still a lookup by id.
+ */
+export function moveRow(scope: Page | Locator, description: string | RegExp): Locator {
+  const title = typeof description === 'string' ? new RegExp(`^${escapeRegExp(description)}$`) : description
+  // The inner locator of `has` is matched from each row, so it must start at the page, not at scope.
+  const page = 'page' in scope ? scope.page() : scope
+  return scope.getByTestId('move-row').filter({ has: page.getByTestId('move-row-title').filter({ hasText: title }) })
 }

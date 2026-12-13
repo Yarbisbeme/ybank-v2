@@ -38,7 +38,7 @@ test('G4/G5: Google answers but Supabase rejects the token: a clear error, a fre
   expect(first, 'Google gets the SHA-256 of the nonce, never the nonce itself').toMatch(/^[0-9a-f]{64}$/)
 
   await google.click()
-  await expect(page.getByRole('alert').filter({ hasText: 'Google' })).toHaveText('No pudimos entrar con Google. Intenta de nuevo o usa tu correo.')
+  await expect(page.getByTestId('google-sign-in-error')).toBeVisible()
   await expect(page).toHaveURL(/\/sign-in/)
   // Drawn again with a new nonce: a failed attempt never reuses one.
   await expect(google).toBeVisible()

@@ -224,7 +224,7 @@ function PriorImportsList({
     >
       <h2 className="title-s text-ink">{ts('historyTitle')}</h2>
       {importsHistory.length === 0 ? (
-        <p className="small text-ink-2">
+        <p data-testid="statement-history-empty" className="small text-ink-2">
           {ts('historyEmpty', { account: accountName })}
         </p>
       ) : (
@@ -303,6 +303,7 @@ export function StatementFileStep({
         ) : (
           <div
             data-testid="statement-dropzone"
+            data-format={supportsPdf ? 'pdf' : 'spreadsheet'}
             onDragOver={(e) => {
               e.preventDefault()
               setIsDragging(true)
@@ -331,7 +332,7 @@ export function StatementFileStep({
                   ? t('choosePdfTitle')
                   : t('chooseSpreadsheetTitle')}
               </h2>
-              <p className="small text-ink-2 mt-1.5">
+              <p data-testid="statement-dropzone-note" className="small text-ink-2 mt-1.5">
                 {supportsPdf
                   ? t('choosePdfBody')
                   : t('chooseSpreadsheetBody')}
@@ -361,7 +362,7 @@ export function StatementFileStep({
               >
                 {errorMessage ? t('chooseAnotherFile') : t('selectFileShort')}
               </Button>
-              <span className="hidden sm:inline small text-ink-2">
+              <span data-testid="statement-drag-hint" className="hidden sm:inline small text-ink-2">
                 {t('dragHereHint')}
               </span>
             </div>

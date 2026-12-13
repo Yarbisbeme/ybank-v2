@@ -158,7 +158,7 @@ test.describe.serial('La tarjeta se llena de su color', () => {
     await failActions(page)
     await page.getByRole('button', { name: 'Deshacer' }).click()
 
-    await expect(page.getByText(`No pudimos deshacerlo: ${ONE} sigue en tus cuentas.`)).toBeVisible()
+    await expect(page.getByTestId('account-undo-failed')).toContainText(ONE)
     await expect(liquid(page, ONE)).toHaveAttribute('data-awake', 'true')
     expect(isActive(ONE)).toBe('true')
   })

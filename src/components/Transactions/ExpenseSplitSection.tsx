@@ -142,17 +142,17 @@ export default function ExpenseSplitSection({
           </span>
 
           {summary.status === 'balanced' ? (
-            <span className="inline-flex items-center gap-1 small text-credit">
+            <span data-testid="split-status" data-state={summary.status} data-remaining={summary.remaining} className="inline-flex items-center gap-1 small text-credit">
               <CheckCircle2 size={14} strokeWidth={2} />
               {t('balanced')}
             </span>
           ) : summary.status === 'over' ? (
-            <span className="inline-flex items-center gap-1 small text-debit">
+            <span data-testid="split-status" data-state={summary.status} data-remaining={summary.remaining} className="inline-flex items-center gap-1 small text-debit">
               <AlertCircle size={14} strokeWidth={2} />
               {differenceLabel}
             </span>
           ) : (
-            <span className="small text-pending tabular-nums">
+            <span data-testid="split-status" data-state={summary.status} data-remaining={summary.remaining} className="small text-pending tabular-nums">
               {differenceLabel}
             </span>
           )}

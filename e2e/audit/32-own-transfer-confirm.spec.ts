@@ -90,13 +90,14 @@ test.describe.serial('Buzón → Transferencias propias ACH (E1-E5)', () => {
 
     await openInbox(page)
     const card = inbox(page).locator(`[data-review-id="${inEmailId}"]`)
-    await expect(card.getByText(SOURCE, { exact: true })).toBeVisible()
-    await expect(card.getByText(DEST, { exact: true })).toBeVisible()
-    await expect(card.getByText(/resolveremos también el correo de salida/)).toBeVisible()
+    await expect(card.getByTestId('own-transfer-source')).toHaveText(SOURCE)
+    await expect(card.getByTestId('own-transfer-destination')).toHaveText(DEST)
+    // The hint for an outgoing email still waiting: confirming resolves both emails.
+    await expect(card.getByTestId('own-transfer-hint')).toHaveAttribute('data-source-kind', 'outgoing_email')
     await snap(page, '32-own-transfer-e2', [])
 
     await card.getByRole('button', { name: 'Sí, es mi transferencia' }).click()
-    await expect(page.getByText('Confirmado: un traspaso entre tus cuentas y ambos correos al día.')).toBeVisible()
+    await expect(page.getByTestId('own-transfer-saved-outgoing_email')).toBeVisible()
 
     await expect.poll(() => sql(`select status from inbound_emails where id = '${inEmailId}'`)).toBe('recorded')
     expect(sql(`select status from inbound_emails where id = '${outEmailId}'`)).toBe('recorded')
@@ -124,9 +125,9 @@ test.describe.serial('Buzón → Transferencias propias ACH (E1-E5)', () => {
     const inEmailId = seedOwnTransferToConfirm('5000.00', '2026-11-29', '2026-12-01', { transactionId: thirdPartyTxId })
     await openInbox(page)
     const card = inbox(page).locator(`[data-review-id="${inEmailId}"]`)
-    await expect(card.getByText(/recuperas el impuesto DGII/)).toBeVisible()
+    await expect(card.getByTestId('own-transfer-hint')).toHaveAttribute('data-source-kind', 'transaction')
     await card.getByRole('button', { name: 'Sí, es mi transferencia' }).click()
-    await expect(page.getByText('Confirmado: pasó a traspaso propio y recuperaste el impuesto DGII.')).toBeVisible()
+    await expect(page.getByTestId('own-transfer-saved-transaction')).toBeVisible()
 
     await expect.poll(() => sql(`select status from inbound_emails where id = '${inEmailId}'`)).toBe('recorded')
     expect(sql(`select transfer_to_account_id from transactions where id = '${thirdPartyTxId}'`)).toBe(destId)
@@ -156,12 +157,14 @@ test.describe.serial('Buzón → Transferencias propias ACH (E1-E5)', () => {
     const inEmailId = seedOwnTransferToConfirm('2500.00', '2026-11-26', '2026-11-29', { transactionId: transferId, linked: true })
     await openInbox(page)
     const card = inbox(page).locator(`[data-review-id="${inEmailId}"]`)
-    await expect(card.getByText(`Ya está anotada como traspaso de ${SOURCE} a ${DEST}.`, { exact: false })).toBeVisible()
-    await expect(card.getByText(/recuperas el impuesto DGII/)).toHaveCount(0)
+    // Already linked: the hint says so (no DGII refund to offer), naming both accounts.
+    await expect(card.getByTestId('own-transfer-hint')).toHaveAttribute('data-source-kind', 'linked_transfer')
+    await expect(card.getByTestId('own-transfer-source')).toHaveText(SOURCE)
+    await expect(card.getByTestId('own-transfer-destination')).toHaveText(DEST)
     await snap(page, '32-own-transfer-linked', [])
 
     await card.getByRole('button', { name: 'Sí, es mi transferencia' }).click()
-    await expect(page.getByText('Confirmado: el correo quedó unido a ese traspaso.')).toBeVisible()
+    await expect(page.getByTestId('own-transfer-saved-linked_transfer')).toBeVisible()
 
     await expect.poll(() => sql(`select status from inbound_emails where id = '${inEmailId}'`)).toBe('recorded')
     expect(sql(`select transaction_id from inbound_emails where id = '${inEmailId}'`)).toBe(transferId)
@@ -190,9 +193,9 @@ test.describe.serial('Buzón → Transferencias propias ACH (E1-E5)', () => {
     await openInbox(page)
     const card = inbox(page).locator(`[data-review-id="${outEmailId}"]`)
     await expect(card.getByRole('button', { name: 'A mi cuenta' })).toBeDisabled()
-    await expect(card.getByTestId('destination-heading')).toHaveText('?')
+    await expect(card.getByTestId('destination-question')).toHaveAttribute('data-mode', 'none')
     await card.getByRole('button', { name: 'A otra persona' }).click()
-    await expect(page.getByText('Anotado como transferencia a tercero (con impuesto DGII).')).toBeVisible()
+    await expect(page.getByTestId('destination-saved-other')).toBeVisible()
 
     await expect.poll(() => sql(`select status from inbound_emails where id = '${outEmailId}'`)).toBe('recorded')
     const txId = sql(`select transaction_id from inbound_emails where id = '${outEmailId}'`)
@@ -207,7 +210,9 @@ test.describe.serial('Buzón → Transferencias propias ACH (E1-E5)', () => {
     const outEmailId = seedUnknownDestination('700.00', '2026-12-01', { suggestedAccountId: destId, suggestedAccountName: DEST })
     await openInbox(page)
     const card = inbox(page).locator(`[data-review-id="${outEmailId}"]`)
-    await expect(card.getByText(`¿A tu cuenta ${DEST}?`)).toBeVisible()
+    const question = card.getByTestId('destination-question')
+    await expect(question).toHaveAttribute('data-mode', 'suggested')
+    await expect(question).toHaveAttribute('data-account', DEST)
     await expect(card.getByRole('combobox')).toHaveValue(new RegExp(DEST))
     // The whole card asks the same thing: the heading names the suggested account too.
     await expect(card.getByTestId('destination-heading')).toHaveText(`${DEST}?`)
@@ -215,7 +220,7 @@ test.describe.serial('Buzón → Transferencias propias ACH (E1-E5)', () => {
     expect(sql(`select status from inbound_emails where id = '${outEmailId}'`), 'only a suggestion').toBe('needs_review')
 
     await card.getByRole('button', { name: 'A mi cuenta' }).click()
-    await expect(page.getByText('Anotado como traspaso entre tus cuentas.')).toBeVisible()
+    await expect(page.getByTestId('destination-saved-own')).toBeVisible()
     await expect.poll(() => sql(`select status from inbound_emails where id = '${outEmailId}'`)).toBe('recorded')
     const txId = sql(`select transaction_id from inbound_emails where id = '${outEmailId}'`)
     expect(sql(`select transfer_to_account_id from transactions where id = '${txId}'`)).toBe(destId)
@@ -235,7 +240,8 @@ test.describe.serial('Buzón → Transferencias propias ACH (E1-E5)', () => {
       await select.fill('Popular QA')
       await page.getByRole('option').filter({ hasText: 'Popular QA ach' }).first().click()
       await expect(card.getByTestId('destination-heading')).toHaveText('Popular QA ach?')
-      await expect(card.getByText(`¿A tu cuenta ${DEST}?`)).toHaveCount(0)
+      await expect(card.getByTestId('destination-question')).toHaveAttribute('data-mode', 'chosen')
+      await expect(card.getByTestId('destination-question')).toHaveAttribute('data-account', 'Popular QA ach')
       await card.getByRole('button', { name: 'A mi cuenta' }).click()
 
       await expect.poll(() => sql(`select status from inbound_emails where id = '${outEmailId}'`)).toBe('recorded')

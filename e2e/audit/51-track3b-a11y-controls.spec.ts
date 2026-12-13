@@ -270,8 +270,8 @@ test.describe.serial('Track 3B: accesibilidad de tarjetas, drawer tablet y contr
     const tagListbox = txSheet.locator('#tx-tags-listbox')
     await expect(tagListbox).toBeVisible()
     await expect(tagListbox).toHaveAttribute('aria-multiselectable', 'true')
-    await expect(tagListbox.getByText('Café', { exact: true })).toBeVisible()
-    await expect(tagListbox).not.toContainText(/Crear etiqueta/i)
+    await expect(tagListbox.getByRole('option', { name: 'Café', exact: true })).toBeVisible()
+    await expect(tagListbox.getByTestId('tag-create-option')).toHaveCount(0)
     await expect(
       tagListbox.locator('[role="option"]').first(),
     ).toHaveAttribute('aria-selected', 'false')

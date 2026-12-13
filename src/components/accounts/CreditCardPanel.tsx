@@ -94,7 +94,7 @@ export function CreditCardPanel({ card, secondary, summary, metrics, secondarySp
           style={{ width: `${metrics.creditPercent}%` }}
         />
       </div>
-      <span className="small text-ink-2 tabular-nums">
+      <span className="small text-ink-2 tabular-nums" data-testid="credit-used-of">
         {t.rich('summary.usedOf', {
           approx,
           used: money(metrics.creditUsed, card.currency),

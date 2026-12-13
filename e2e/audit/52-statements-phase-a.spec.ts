@@ -140,8 +140,8 @@ test.describe.serial('Estados de cuenta Fase A (navegador Excel/CSV y revisión)
     await page.waitForURL(new RegExp(`/accounts/import\\?accountId=${accountId}`))
     await expect(page.getByTestId('statement-header-title')).toHaveText(IMPORT_ACCOUNT)
     await expect(page.getByText(/Volver a Cuentas/i)).toHaveCount(0)
-    await expect(page.getByText(/nunca se sube al servidor/i)).toBeVisible()
-    await expect(page.getByRole('main').getByRole('alert')).toContainText(/No pudimos abrir ese archivo/i)
+    await expect(page.getByTestId('statement-dropzone-note')).toBeVisible()
+    await expect(page.getByTestId('statement-file-error')).toBeVisible()
     expect(previewCalled).toBe(false)
     await page.unroute('**/rest/v1/rpc/statement_preview')
 
@@ -154,28 +154,30 @@ test.describe.serial('Estados de cuenta Fase A (navegador Excel/CSV y revisión)
 
     await expect(page.getByTestId('statement-mapping')).toBeVisible()
     await expect(page.getByTestId('mapping-column-rail')).toBeVisible()
-    await expect(page.getByText('1 fila no se pudo leer y se omitirá')).toBeVisible()
+    await expect(page.getByTestId('mapping-skipped-warning')).toHaveAttribute('data-count', '1')
     await page.getByTestId('mapping-skipped-toggle').click()
-    await expect(page.getByText(/TOTAL DEL PERIODO/)).toBeVisible()
+    // The skipped row is the CSV's own total line (test data).
+    await expect(page.getByTestId('mapping-skipped-row')).toHaveCount(1)
+    await expect(page.getByTestId('mapping-skipped-row')).toContainText('TOTAL DEL PERIODO')
     await expect(page.getByTestId('statement-mapping-row')).toHaveCount(5)
     await snap(page, '125-statements-mapping-desktop-light', errors)
 
     // S3: Compare -> never says "Cuadra", zero [data-changed] on load, matched_tax has 0 checkboxes
     await page.getByTestId('mapping-compare-btn').click()
-    await expect(page.getByRole('heading', { name: 'Faltan 2 movimientos' })).toBeVisible()
-    await expect(
-      page.getByText('Esta hoja no incluye saldo final; solo comparamos movimientos.'),
-    ).toBeVisible()
-    await expect(page.getByRole('main')).not.toContainText(/\bCuadra\b/)
+    // A sheet with no closing balance: only movements are compared, so it never claims to reconcile.
+    const headline = page.getByTestId('review-headline')
+    await expect(headline).toHaveAttribute('data-kind', 'missing_no_balance')
+    await expect(headline).toHaveAttribute('data-missing', '2')
+    await expect(page.getByTestId('reconcile-balance-strip')).toHaveCount(0)
     expect(await page.locator('[data-changed]').count()).toBe(0)
 
     await expect(page.getByTestId('statement-extra-section')).toBeVisible()
     await page.getByTestId('statement-extra-section').getByRole('button').click()
-    await expect(page.getByText('Pago parqueo efectivo QA')).toBeVisible()
+    await expect(page.getByTestId('statement-extra-section')).toContainText('Pago parqueo efectivo QA')
 
     // Expand Ya en YBank -> verify DGII matched_tax has NO checkbox
     await page.getByTestId('statement-matched-section').getByRole('button').click()
-    await expect(page.getByText('Impuesto DGII incluido en transferencia')).toBeVisible()
+    await expect(page.getByTestId('statement-matched-section').getByTestId('statement-matched-tax')).toHaveCount(1)
     await expect(page.locator('main input[type="checkbox"]')).toHaveCount(2)
     await snap(page, '126-statements-review-desktop-light', errors)
 
@@ -184,7 +186,7 @@ test.describe.serial('Estados de cuenta Fase A (navegador Excel/CSV y revisión)
       name: /REEMBOLSO VIATICOS OFICINA/i,
     })
     await secondCheckbox.uncheck()
-    await expect(page.getByTestId('statement-apply-btn')).toHaveText('Agregar 1 movimiento')
+    await expect(page.getByTestId('statement-apply-btn')).toHaveAttribute('data-count', '1')
 
     await page
       .getByRole('button', { name: /Editar SUPERMERCADO NACIONAL LOPEZ DE VEGA/i })
@@ -214,9 +216,9 @@ test.describe.serial('Estados de cuenta Fase A (navegador Excel/CSV y revisión)
 
     // Retry succeeds cleanly and verifies Postgres state
     await page.getByTestId('statement-apply-btn').click()
-    await expect(
-      page.getByText(new RegExp(`Se agregó 1 movimiento a ${IMPORT_ACCOUNT}`)),
-    ).toBeVisible()
+    const confirmTitle = page.getByTestId('statement-confirm-title')
+    await expect(confirmTitle).toHaveAttribute('data-count', '1')
+    await expect(confirmTitle).toContainText(IMPORT_ACCOUNT)
     await snap(page, '129-statements-confirm-desktop-light', errors)
 
     const addedCount = Number(
@@ -253,11 +255,9 @@ test.describe.serial('Estados de cuenta Fase A (navegador Excel/CSV y revisión)
       buffer: buildBankCsv(),
     })
 
-    await expect(page.getByRole('heading', { name: 'Falta 1 movimiento' })).toBeVisible()
-    await expect(
-      page.getByText('Columnas aplicadas automáticamente por coincidencia previa.'),
-    ).toBeVisible()
-    await expect(page.getByText(/ya se había importado/i)).toBeVisible()
+    await expect(page.getByTestId('review-headline')).toHaveAttribute('data-missing', '1')
+    await expect(page.getByTestId('statement-auto-mapped')).toBeVisible()
+    await expect(page.getByTestId('statement-already-imported-notice')).toBeVisible()
 
     // Check mobile 390px light & dark with zero horizontal overflow
     await page.setViewportSize({ width: 390, height: 844 })
@@ -275,7 +275,7 @@ test.describe.serial('Estados de cuenta Fase A (navegador Excel/CSV y revisión)
       mimeType: 'text/csv',
       buffer: buildBankCsv(),
     })
-    await expect(page.getByRole('heading', { name: 'Falta 1 movimiento' })).toBeVisible()
+    await expect(page.getByTestId('review-headline')).toHaveAttribute('data-missing', '1')
     const overflowDark = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     )

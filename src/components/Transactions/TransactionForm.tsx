@@ -540,7 +540,10 @@ export default function TransactionForm({
                   placeholder={t('searchCategory')}
                 />
               ) : (
-                <div className="flex h-10 items-center rounded-control border border-line bg-surface-sunk px-3 small text-ink-2">
+                <div
+                  className="flex h-10 items-center rounded-control border border-line bg-surface-sunk px-3 small text-ink-2"
+                  data-testid="split-categories-notice"
+                >
                   {t('splitCategoriesBelow')}
                 </div>
               )}
@@ -568,7 +571,7 @@ export default function TransactionForm({
           {isTransfer && (arriving !== null || leaves !== null || taxKnown) ? (
             <div className="md:col-span-2 flex flex-col gap-1 small text-ink-2" aria-live="polite">
               {arriving !== null && targetAccount ? (
-                <span>
+                <span data-testid="transfer-arrives">
                   {t.rich('arrives', {
                     amount: formatMoney(arriving, { currency: targetAccount.currency as CurrencyCode }),
                     account: targetAccount.name,
@@ -577,7 +580,7 @@ export default function TransactionForm({
                 </span>
               ) : null}
               {leaves !== null && selectedAccount ? (
-                <span>
+                <span data-testid="transfer-leaves">
                   {tPay.rich('leaves', {
                     amount: formatMoney(leaves, { currency: selectedAccount.currency as CurrencyCode }),
                     account: selectedAccount.name,
@@ -586,11 +589,9 @@ export default function TransactionForm({
                 </span>
               ) : null}
               {taxKnown ? (
-                taxRate ? (
-                  <span>{t('taxRate', { rate: (taxRate * 100).toFixed(2) })}</span>
-                ) : (
-                  <span>{t('noTax')}</span>
-                )
+                <span data-testid="transfer-tax" data-rate={taxRate ? (taxRate * 100).toFixed(2) : '0'}>
+                  {taxRate ? t('taxRate', { rate: (taxRate * 100).toFixed(2) }) : t('noTax')}
+                </span>
               ) : null}
             </div>
           ) : null}
@@ -681,6 +682,8 @@ export default function TransactionForm({
             <div className="flex flex-col gap-2.5">
               <Button
                 data-testid="tx-submit"
+                data-state={!isOnline ? 'offline' : isSubmitting ? 'saving' : 'ready'}
+                data-action={isEditing ? 'save' : paying ? 'pay' : 'create'}
                 type="submit"
                 form="tx-form"
                 variant="primary"
@@ -716,7 +719,7 @@ export default function TransactionForm({
           )}
         </div>
         {!isOnline ? (
-          <p id="tx-form-offline" role="status" className="small text-ink-2 -mt-2">
+          <p id="tx-form-offline" data-testid="tx-form-offline" role="status" className="small text-ink-2 -mt-2">
             {t('offlineHint')}
           </p>
         ) : null}

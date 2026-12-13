@@ -23,14 +23,14 @@ test('un usuario nuevo en un navegador ya usado ve la guía y su propio perfil',
   await page.locator('form button[type="submit"]').first().click()
   await page.waitForURL(/onboarding|dashboard/, { timeout: 20_000 })
   await page.locator('select').first().selectOption({ label: 'Banco Popular' })
-  await page.getByPlaceholder('Ej. Nómina').fill('Nómina')
-  await page.getByPlaceholder('0.00').fill('25000')
+  await page.locator('#accountName').fill('Nómina')
+  await page.locator('#initialBalance').fill('25000')
   await page.getByRole('button', { name: /guardar cuenta/i }).click()
   await page.getByRole('button', { name: /entrar a ybank/i }).click()
   await page.waitForURL(/dashboard/, { timeout: 30_000 })
 
   // B's own profile: B's name and B's tour.
-  await expect(page.getByText('Hola, Zoe')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByTestId('header-greeting')).toHaveAttribute('data-name', 'Zoe', { timeout: 15_000 })
   const skip = page.getByRole('button', { name: 'Saltar' })
   await expect(skip).toBeVisible({ timeout: 15_000 })
   await skip.click()

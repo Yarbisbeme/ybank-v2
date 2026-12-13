@@ -60,7 +60,7 @@ test.describe.serial('Buzón → cuenta que YBank no tiene activa', () => {
     await page.getByRole('button', { name: /^Abrir buzón, / }).click()
     await expect(inbox(page)).toBeVisible()
 
-    await expect(action(page)).toHaveText(`Reactivar ${ARCHIVED} y registrar`)
+    await expect(action(page)).toContainText(ARCHIVED)
     await expect(action(page)).toHaveAttribute('data-offer', 'reactivate')
     // Nothing happens on its own.
     expect(sql(`select is_active from accounts where id = '${archivedId}'`)).toBe('f')
@@ -75,7 +75,7 @@ test.describe.serial('Buzón → cuenta que YBank no tiene activa', () => {
     await action(page).click()
     await expect.poll(() => sql(`select is_active from accounts where id = '${archivedId}'`)).toBe('t')
     await expect.poll(() => sql(`select status from inbound_emails where id = '${reactivateEmail}'`)).toBe('queued')
-    await expect(page.getByText(`Reactivamos ${ARCHIVED}.`, { exact: false })).toBeVisible()
+    await expect(page.getByTestId('inbox-offer-done-reactivate')).toContainText(ARCHIVED)
     expect(errors).toEqual([])
   })
 
@@ -90,7 +90,8 @@ test.describe.serial('Buzón → cuenta que YBank no tiene activa', () => {
     await page.getByRole('button', { name: /^Abrir buzón, / }).click()
     await expect(inbox(page)).toBeVisible()
 
-    await expect(action(page)).toHaveText('Crear cuenta Banreservas …4321')
+    await expect(action(page)).toHaveAttribute('data-offer', 'create')
+    await expect(action(page)).toContainText('4321')
     await snap(page, '161-inbox-create-dark', errors)
     sql(`update profiles set theme_preference = ${theme ? `'${theme}'` : 'null'} where id = '${userId}'`)
     await action(page).click()

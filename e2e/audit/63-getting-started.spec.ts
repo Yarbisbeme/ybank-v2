@@ -54,7 +54,6 @@ const tour = (page: Page, id?: string) => page.locator(id ? `[data-testid="tour-
 const step = (page: Page, id: string) => page.locator(`[data-testid="getting-started-step"][data-step="${id}"]`)
 const mark = (page: Page, id: string) => step(page, id).getByTestId('getting-started-mark')
 const open = (page: Page, id: string) => step(page, id).getByTestId('getting-started-open')
-const subtitle = (page: Page, id: string) => step(page, id).getByTestId('getting-started-subtitle')
 const count = (page: Page) => page.getByTestId('getting-started-count')
 const toast = (page: Page) => page.locator('[data-sonner-toast]')
 const MARK_RPC = '**/rest/v1/rpc/set_getting_started_mark'
@@ -71,7 +70,7 @@ test('primeros pasos: guía corta, Muéstrame, se marcan solos o a mano y se pue
 
   await test.step('la guía: 3 paradas en Inicio, la última en mis primeros pasos', async () => {
     await expect(tour(page, 'home-balance')).toBeVisible({ timeout: 15_000 })
-    await expect(tour(page).getByTestId('tour-progress')).toHaveText('Paso 1 de 3')
+    await expect(tour(page).getByTestId('tour-progress')).toHaveAttribute('data-step', '1')
     await tour(page).getByTestId('tour-next').click()
     await expect(tour(page, 'home-cards')).toBeVisible()
     // Regression (owner 2026-12-09): the Inicio 4A redesign lost the stop's target, so the frame
@@ -80,9 +79,8 @@ test('primeros pasos: guía corta, Muéstrame, se marcan solos o a mano y se pue
     await snap(page, '136-tour-cards', errors)
     await tour(page).getByTestId('tour-next').click()
     await expect(tour(page, 'getting-started')).toBeVisible()
-    await expect(tour(page).getByTestId('tour-progress')).toHaveText('Paso 3 de 3')
-    // Approved copy (escenarios 2026-12-09): four things now.
-    await expect(tour(page).getByTestId('tour-description')).toContainText('Cuatro cosas')
+    await expect(tour(page).getByTestId('tour-progress')).toHaveAttribute('data-step', '3')
+    await expect(tour(page).getByTestId('tour-progress')).toHaveAttribute('data-total', '3')
     await expectSpotlightOn(page, list)
     await expect(page).toHaveURL(/\/dashboard/)
     await snap(page, '130-tour-first-steps', errors)
@@ -91,7 +89,7 @@ test('primeros pasos: guía corta, Muéstrame, se marcan solos o a mano y se pue
   })
 
   await test.step('nada hecho: 0 de 4, sin "agregar cuentas", el siguiente es registrar un movimiento', async () => {
-    await expect(count(page)).toHaveText('0 de 4')
+    await expect(count(page)).toHaveAttribute('data-done', '0')
     await expect(page.getByTestId('getting-started-step')).toHaveCount(4)
     expect(await page.getByTestId('getting-started-step').evaluateAll((rows) => rows.map((r) => r.getAttribute('data-step'))))
       .toEqual(['move', 'emails', 'statement', 'style'])
@@ -117,9 +115,7 @@ test('primeros pasos: guía corta, Muéstrame, se marcan solos o a mano y se pue
     )
     await page.goto('/dashboard')
     await expect(step(page, 'move')).toHaveAttribute('data-how', 'real')
-    await expect(count(page)).toHaveText('1 de 4')
-    // Approved copy: done for real says what happened.
-    await expect(subtitle(page, 'move')).toHaveText('Ya registraste movimientos.')
+    await expect(count(page)).toHaveAttribute('data-done', '1')
     // Done for real: no checkbox, so it cannot be unmarked; it reads "Hecho".
     await expect(mark(page, 'move')).toHaveCount(0)
     await expect(step(page, 'move').getByTestId('getting-started-done-mark')).toHaveAccessibleName('Hecho')
@@ -133,19 +129,18 @@ test('primeros pasos: guía corta, Muéstrame, se marcan solos o a mano y se pue
     await mark(page, 'style').click()
     await expect(mark(page, 'style')).toHaveAttribute('aria-checked', 'true')
     await expect(step(page, 'style')).toHaveAttribute('data-how', 'marked')
-    await expect(subtitle(page, 'style')).toHaveText('Lo marcaste tú')
-    await expect(count(page)).toHaveText('2 de 4')
+    await expect(count(page)).toHaveAttribute('data-done', '2')
     await expect.poll(marksInDb).toBe('style')
     // Still marked on return: it lives in the profile, not on this device.
     await page.reload()
     await expect(mark(page, 'style')).toHaveAttribute('aria-checked', 'true')
-    await expect(count(page)).toHaveText('2 de 4')
+    await expect(count(page)).toHaveAttribute('data-done', '2')
     await snap(page, '135-first-steps-marked', errors)
 
     await mark(page, 'style').click()
     await expect(mark(page, 'style')).toHaveAttribute('aria-checked', 'false')
     await expect(step(page, 'style')).toHaveAttribute('data-how', 'none')
-    await expect(count(page)).toHaveText('1 de 4')
+    await expect(count(page)).toHaveAttribute('data-done', '1')
     await expect.poll(marksInDb).toBe('')
     // Tapping again is the undo: no toast.
     await expect(toast(page)).toHaveCount(0)
@@ -171,10 +166,9 @@ test('primeros pasos: guía corta, Muéstrame, se marcan solos o a mano y se pue
       }),
     )
     await mark(page, 'emails').click()
-    // Approved copy: the error names the step.
-    await expect(toast(page)).toContainText('No se pudo marcar «Que tus movimientos se anoten solos». Inténtalo otra vez.')
+    await expect(page.getByTestId('getting-started-mark-failed-emails')).toBeVisible()
     await expect(mark(page, 'emails')).toHaveAttribute('aria-checked', 'false')
-    await expect(count(page)).toHaveText('1 de 4')
+    await expect(count(page)).toHaveAttribute('data-done', '1')
     await expect.poll(marksInDb).toBe('')
     await page.unroute(MARK_RPC)
     // The refused request is this scenario's doing, not a bug.

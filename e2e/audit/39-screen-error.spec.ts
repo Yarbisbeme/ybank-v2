@@ -24,7 +24,7 @@ test('si una pantalla falla al dibujarse, YBank lo dice con el detalle y ofrece 
   await page.goto('/accounts')
 
   await expect(page.getByRole('heading', { name: 'No pudimos abrir esta pantalla' })).toBeVisible()
-  await expect(page.getByText(/Detalle: .*QA formato roto/)).toBeVisible()
+  await expect(page.getByTestId('error-detail')).toContainText('QA formato roto')
   await expect(page.getByRole('button', { name: 'Reintentar' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Ir al Inicio' })).toHaveAttribute('href', '/dashboard')
   await expect(page.getByText("This page couldn't load")).toHaveCount(0)

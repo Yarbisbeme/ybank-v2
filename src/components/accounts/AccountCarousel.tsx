@@ -101,6 +101,7 @@ function StageIconAction({
       </IconButton>
       <span
         aria-hidden
+        data-testid={`${testId}-tooltip`}
         className="pointer-events-none absolute right-0 top-[calc(100%+6px)] z-20 hidden whitespace-nowrap rounded-chip bg-ink px-2 py-1 small text-canvas group-hover:block group-focus-within:block"
       >
         {label}

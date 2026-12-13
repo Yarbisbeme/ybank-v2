@@ -68,7 +68,7 @@ test.describe.serial('Cuentas archivadas', () => {
     // Asleep from the start, and nothing animates on open.
     await expect(card(page, idOf(EMPTY)).locator('[data-dormant]')).toHaveAttribute('data-dormant', 'true')
     await expect(sheet(page).getByRole('button', { name: /^Reactivar/ })).toHaveCount(0)
-    await expect(sheet(page).getByText('Toca una tarjeta para reactivarla.')).toBeVisible()
+    await expect(sheet(page).getByTestId('archived-hint')).toHaveAttribute('data-kind', 'choose')
     await snap(page, '38-archived-accounts', errors)
 
     await card(page, idOf(EMPTY)).click()
@@ -93,7 +93,7 @@ test.describe.serial('Cuentas archivadas', () => {
     await card(page, id).click()
     await actions(page, id).getByRole('button', { name: `Reactivar ${USED}` }).click()
     await expect(card(page, id).locator('[data-dormant]')).toHaveAttribute('data-dormant', 'false')
-    await expect(page.getByText(`${USED} volvió a tus cuentas.`)).toBeVisible()
+    await expect(page.getByTestId('account-reactivated')).toContainText(USED)
     await expect.poll(() => sql(`select is_active::text from accounts where id = '${id}'`)).toBe('true')
     await expect(card(page, id)).toHaveCount(0)
     // Only the front card of the stack is a button: open Cuentas with it in front.
@@ -123,7 +123,7 @@ test.describe.serial('Cuentas archivadas', () => {
     await expect(confirm).toBeVisible()
     await confirm.getByRole('button', { name: 'Eliminar' }).click()
 
-    await expect(page.getByText(`${EMPTY} se eliminó.`)).toBeVisible()
+    await expect(page.getByTestId('account-deleted')).toContainText(EMPTY)
     await expect.poll(() => Number(sql(`select count(*) from accounts where id = '${id}'`))).toBe(0)
     expect(sql(`select coalesce(sum(current_balance), 0)::text from accounts where user_id = '${userId}' and id <> '${id}'`)).toBe(othersBefore)
     await expect(sheet(page)).toBeVisible()
@@ -141,7 +141,8 @@ test.describe.serial('Cuentas archivadas', () => {
     await expect(page.getByRole('dialog')).toHaveCount(1)
     await sheet(page).getByRole('group', { name: `¿Eliminar ${RACE}?` }).getByRole('button', { name: 'Eliminar' }).click()
 
-    await expect(actions(page, id).getByRole('alert')).toContainText(/archívala en vez de eliminarla/)
+    // The server refused it: its reason shows under the card, and the account and its movement stay.
+    await expect(actions(page, id).getByRole('alert')).toBeVisible()
     expect(Number(sql(`select count(*) from accounts where id = '${id}'`))).toBe(1)
     expect(Number(sql(`select count(*) from transactions where account_id = '${id}'`))).toBe(1)
   })

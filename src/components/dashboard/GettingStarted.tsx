@@ -63,6 +63,7 @@ export function GettingStarted() {
       setToggled(null);
       toast.error(t(on ? 'markFailed' : 'unmarkFailed', { title: t(`steps.${id}.title`) }), {
         description: error instanceof Error ? error.message : undefined,
+        testId: `getting-started-${on ? 'mark' : 'unmark'}-failed-${id}`,
       });
     });
   };
@@ -81,6 +82,8 @@ export function GettingStarted() {
           <span
             key={toggled?.on ? toggled.n : 'count'}
             data-testid="getting-started-count"
+            data-done={view.doneCount}
+            data-total={view.total}
             className={cn(
               'label text-ink tabular-nums rounded-chip',
               (view.justDone.length > 0 || toggled?.on) && 'motion-safe:animate-[y2-count-flash_900ms_var(--ease-standard)]',

@@ -184,6 +184,8 @@ export function NextPaymentBlock({ card, summary, secondaryCurrency }: NextPayme
     <p
       data-urgent={view.urgent ? '' : undefined}
       data-testid="next-payment-due"
+      data-days={view.daysToDue}
+      data-date={view.dueDate}
       className={cn('small flex items-center gap-1.5', DUE_TONE_CLASSES[tone])}
     >
       {view.urgent ? <span aria-hidden className="size-1.5 rounded-full bg-current" /> : null}

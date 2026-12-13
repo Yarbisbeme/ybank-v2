@@ -78,27 +78,31 @@ test.describe.serial('Traspaso a una tarjeta = pagarla', () => {
     await expect(option(page, 'statement')).toHaveAttribute('aria-checked', 'true')
     await expect(amount(page)).toHaveValue(/^12,?000/)
     await expect(page.getByTestId('tx-amount-figure')).toHaveAttribute('data-changed', 'true')
-    // Approved copy: the sheet's title and the button say it is a payment.
+    // The sheet's title and the button say it is a payment.
     await expect(sheet(page)).toHaveAccessibleName('Pagar tarjeta')
-    await expect(page.getByTestId('tx-submit')).toHaveText('Pagar DOP 12,000.00')
+    await expect(page.getByTestId('tx-submit')).toHaveAttribute('data-action', 'pay')
+    await expect(page.getByTestId('tx-submit')).toContainText('DOP 12,000.00')
     // Each chosen account carries its card's colour, as in the search.
     await expect(page.getByTestId('search-select-swatch')).toHaveCount(2)
     await snap(page, '150-transfer-pays-card', errors)
 
     await option(page, 'minimum').click()
     await expect(amount(page)).toHaveValue('600')
-    await expect(page.getByTestId('tx-submit')).toHaveText('Pagar DOP 600.00')
+    await expect(page.getByTestId('tx-submit')).toHaveAttribute('data-action', 'pay')
+    await expect(page.getByTestId('tx-submit')).toContainText('DOP 600.00')
 
     // A typed amount marks no option.
     await amount(page).fill('700')
     await expect(page.getByTestId('tx-pay-options').locator('[aria-checked="true"]')).toHaveCount(0)
-    await expect(page.getByTestId('tx-submit')).toHaveText('Pagar DOP 700.00')
+    await expect(page.getByTestId('tx-submit')).toHaveAttribute('data-action', 'pay')
+    await expect(page.getByTestId('tx-submit')).toContainText('DOP 700.00')
 
     // The dollar side: the options are its own.
     await page.getByTestId('tx-destination-side').locator('[data-value="secondary"]').click()
     await expect(option(page, 'statement')).toHaveAttribute('aria-checked', 'true')
     await expect(amount(page)).toHaveValue('140')
-    await expect(page.getByTestId('tx-submit')).toHaveText('Pagar USD 140.00')
+    await expect(page.getByTestId('tx-submit')).toHaveAttribute('data-action', 'pay')
+    await expect(page.getByTestId('tx-submit')).toContainText('USD 140.00')
     expect(errors).toEqual([])
   })
 
@@ -110,7 +114,7 @@ test.describe.serial('Traspaso a una tarjeta = pagarla', () => {
     await pick(page, 'tx-destination', ids.cash, CASH)
     await expect(page.getByTestId('tx-pay-options')).toHaveCount(0)
     await expect(sheet(page)).toHaveAccessibleName('Nuevo movimiento')
-    await expect(page.getByTestId('tx-submit')).toHaveText('Registrar movimiento')
+    await expect(page.getByTestId('tx-submit')).toHaveAttribute('data-action', 'create')
   })
 
   test('lo que la app no sabe no se ofrece: sin corte solo queda «Todo»', async ({ page }) => {

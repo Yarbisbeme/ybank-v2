@@ -118,7 +118,12 @@ export default function TransactionDetailView({
         : 'negative';
 
   return (
-    <div className="flex flex-col gap-5">
+    <div
+      data-testid="transaction-detail"
+      data-kind={meta.kind}
+      data-breakdown={meta.showBreakdown}
+      className="flex flex-col gap-5"
+    >
       <div className="flex flex-col gap-1.5">
         <p className="small text-ink-2">
           {dateLabel} · {typeLabel}
@@ -179,7 +184,7 @@ export default function TransactionDetailView({
       )}
 
       {tagNames.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div data-testid="detail-tags" className="flex flex-wrap items-center gap-1.5">
           {tagNames.map((tag) => (
             <CategoryChip
               key={tag}
@@ -193,6 +198,8 @@ export default function TransactionDetailView({
       {meta.showBreakdown ? (
         <section
           aria-label={t('items')}
+          data-testid="detail-items"
+          data-count={items.length}
           className="border-t border-dashed border-line-strong pt-4 flex flex-col gap-2"
         >
           <div className="flex items-baseline justify-between gap-2">
@@ -210,10 +217,11 @@ export default function TransactionDetailView({
             {items.map((item, idx) => (
               <div
                 key={item.id ?? `${idx}`}
+                data-testid="detail-item"
                 className="flex items-center justify-between gap-3 py-3"
               >
                 <div className="min-w-0">
-                  <p className="body-strong text-ink truncate">
+                  <p data-testid="detail-item-name" className="body-strong text-ink truncate">
                     {item.name || t('item')}
                   </p>
                   <p className="small text-ink-2 truncate">

@@ -51,7 +51,9 @@ export function OwnAccountCard({
       {
         onSuccess: () => {
           onResolved?.();
-          toast.success(destination ? t('own.savedOwn') : t('own.savedOther'));
+          toast.success(destination ? t('own.savedOwn') : t('own.savedOther'), {
+            testId: destination ? 'own-account-saved-own' : 'own-account-saved-other',
+          });
         },
         onError: (error) => toast.error(error.message),
         onSettled: () => setChoice(null),
@@ -76,7 +78,12 @@ export function OwnAccountCard({
 
       <div className="flex flex-col gap-3 border-t border-dashed border-line-strong pt-3">
         <div className="flex flex-col gap-1">
-          <p className="body-strong text-ink">
+          <p
+            className="body-strong text-ink"
+            data-testid="own-account-question"
+            data-mode={confirmation.bankName ? 'suggested' : 'none'}
+            data-bank={confirmation.bankName ?? undefined}
+          >
             {confirmation.bankName ? t('own.question', { bank: confirmation.bankName }) : t('own.questionNoBank')}
           </p>
           <p className="small text-ink-2">{t('own.body', { nickname: confirmation.nickname })}</p>

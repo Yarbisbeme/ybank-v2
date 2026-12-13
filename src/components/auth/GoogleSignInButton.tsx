@@ -192,7 +192,7 @@ export function GoogleSignInButton({ mode }: { mode: 'signIn' | 'signUp' }) {
   }, [clientId, resolvedTheme, locale, mode, attempt]);
 
   const error = failed ? (
-    <p role="alert" className="flex items-start gap-2 small text-debit">
+    <p role="alert" data-testid="google-sign-in-error" className="flex items-start gap-2 small text-debit">
       <AlertCircle size={16} strokeWidth={2} className="mt-0.5 shrink-0" aria-hidden="true" />
       <span>{t('google.failed')}</span>
     </p>

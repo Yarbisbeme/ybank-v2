@@ -53,14 +53,15 @@ test.describe.serial('Buzón → ¿Es tu cuenta?', () => {
     const emailId = seedOwnTransfer('ana apap', '2500.00', destId)
     await openInbox(page)
     const card = inbox(page).locator(`[data-review-id="${emailId}"]`)
-    await expect(card.getByText('¿Es tu cuenta Asociación Popular (APAP)?')).toBeVisible()
+    await expect(card.getByTestId('own-account-question')).toHaveAttribute('data-mode', 'suggested')
+    await expect(card.getByTestId('own-account-question')).toHaveAttribute('data-bank', 'Asociación Popular (APAP)')
     // The source is deduced (the only account at the sending bank), so it is not asked.
     await expect(card.getByLabel('Desde')).toHaveCount(0)
     await expect(card.getByRole('combobox', { name: 'Elige la cuenta' })).toHaveValue(DEST)
     await snap(page, '28-own-account-card', [])
 
     await card.getByRole('button', { name: 'Sí, es mía' }).click()
-    await expect(page.getByText('Anotado como traspaso entre tus cuentas.')).toBeVisible()
+    await expect(page.getByTestId('own-account-saved-own')).toBeVisible()
     await expect.poll(() => sql(`select status from inbound_emails where id = '${emailId}'`)).toBe('recorded')
     expect(
       sql(`select type || '|' || account_id || '|' || transfer_to_account_id || '|' || amount::numeric(14,2) from transactions t
@@ -74,7 +75,7 @@ test.describe.serial('Buzón → ¿Es tu cuenta?', () => {
     const emailId = seedOwnTransfer('pedro bhd', '700.00', null)
     await openInbox(page)
     const card = inbox(page).locator(`[data-review-id="${emailId}"]`)
-    await expect(card.getByText('¿Va a una cuenta tuya?')).toBeVisible()
+    await expect(card.getByTestId('own-account-question')).toHaveAttribute('data-mode', 'none')
     await expect(card.getByRole('button', { name: 'Sí, es mía' })).toBeDisabled()
   })
 
@@ -83,7 +84,7 @@ test.describe.serial('Buzón → ¿Es tu cuenta?', () => {
     await openInbox(page)
     const card = inbox(page).locator(`[data-review-id="${emailId}"]`)
     await card.getByRole('button', { name: 'No, es de otra persona' }).click()
-    await expect(page.getByText('Anotado como transferencia a otra persona.')).toBeVisible()
+    await expect(page.getByTestId('own-account-saved-other')).toBeVisible()
     await expect.poll(() => sql(`select status from inbound_emails where id = '${emailId}'`)).toBe('recorded')
     expect(
       sql(`select type || '|' || account_id || '|' || coalesce(transfer_to_account_id::text, 'none') from transactions t

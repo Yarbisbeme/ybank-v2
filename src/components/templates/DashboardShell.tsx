@@ -261,7 +261,7 @@ export function DashboardShell({
                   </span>
 
                     <div className="flex flex-col min-w-0">
-                      <h1 className="title-s sm:title lg:title-l text-ink truncate">
+                      <h1 className="title-s sm:title lg:title-l text-ink truncate" data-testid="header-greeting" data-name={firstName}>
                         {t('header.greeting', { name: firstName })}
                       </h1>
                       <p className="hidden md:block small text-ink-2 capitalize truncate">
@@ -323,6 +323,7 @@ export function DashboardShell({
                         size="md"
                         leftIcon={<Plus size={16} strokeWidth={2.2} />}
                         aria-label={t('actions.newMovement')}
+                        data-testid="header-register"
                         onClick={() => openModal('transaction')}
                         className="hidden md:inline-flex lg:hidden"
                       >

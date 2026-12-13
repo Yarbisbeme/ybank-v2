@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { auditUser, signIn, snap, sql, watch } from './helpers'
+import { auditUser, moveRow, signIn, snap, sql, watch } from './helpers'
 
 // T4c (doc 09 §3.2, §5): in the movement form people pick the CARD and then DOP | USD; between
 // currencies the rate is shown, editable, and saved as shown; the DGII line comes from the DB.
@@ -81,10 +81,10 @@ test.describe.serial('Formulario de movimientos con tarjetas bimoneda', () => {
   test('un gasto en USD con la tarjeta va a su parte en dólares', async ({ page }) => {
     await signIn(page)
     await openNew(page, 'Salida')
-    await form(page).getByPlaceholder('0.00').fill('20')
+    await form(page).locator('#tx-amount').fill('20')
     await pick(page, 'Seleccionar cuenta...', CARD)
     await form(page).getByRole('radio', { name: 'USD' }).click()
-    await form(page).getByPlaceholder('Nota u observación...').fill('Gasto USD form QA')
+    await form(page).locator('#tx-note').fill('Gasto USD form QA')
     await submit(page)
     await expect.poll(() => balance(ids.usd)).toBe(-70)
     expect(balance(ids.dop), 'the peso side is untouched').toBe(-1000)
@@ -93,7 +93,7 @@ test.describe.serial('Formulario de movimientos con tarjetas bimoneda', () => {
   test('editar ese gasto abre la tarjeta con USD marcado', async ({ page }) => {
     await signIn(page)
     await page.goto('/transactions')
-    await page.getByText('Gasto USD form QA', { exact: true }).first().click()
+    await moveRow(page, 'Gasto USD form QA').first().click()
     await expect(form(page)).toBeVisible()
     await expect(form(page).getByRole('combobox', { name: 'Seleccionar cuenta...' })).toHaveValue(CARD)
     await expect(form(page).getByRole('radio', { name: 'USD' })).toHaveAttribute('aria-checked', 'true')
@@ -103,16 +103,16 @@ test.describe.serial('Formulario de movimientos con tarjetas bimoneda', () => {
     const errors = watch(page)
     await signIn(page)
     await openNew(page, 'Traspaso')
-    await form(page).getByPlaceholder('0.00').fill('6000')
+    await form(page).locator('#tx-amount').fill('6000')
     await pick(page, 'Seleccionar cuenta...', PESOS)
     await pick(page, 'Seleccionar destino...', DOLLARS)
     await expect(form(page).locator('#tx-rate')).toBeVisible()
     await form(page).locator('#tx-rate').fill('60')
-    await expect(form(page).getByText(/Llega ≈\s*USD 100\.00/)).toBeVisible()
+    await expect(form(page).getByTestId('transfer-arrives')).toContainText('USD 100.00')
     await form(page).locator('#tx-rate').fill('58.47')
-    await expect(form(page).getByText(/Llega ≈\s*USD 102\.62/)).toBeVisible()
+    await expect(form(page).getByTestId('transfer-arrives')).toContainText('USD 102.62')
     await snap(page, '81-form-rate', errors)
-    await form(page).getByPlaceholder('Nota u observación...').fill('Cambio form QA')
+    await form(page).locator('#tx-note').fill('Cambio form QA')
     await submit(page)
     await expect.poll(() => balance(ids.dollars)).toBe(1102.62)
     expect(sql(`select exchange_rate || ' ' || target_amount from transactions where transfer_to_account_id = '${ids.dollars}'`))
@@ -123,7 +123,7 @@ test.describe.serial('Formulario de movimientos con tarjetas bimoneda', () => {
   test('editar ese traspaso trae la tasa con la que se guardó', async ({ page }) => {
     await signIn(page)
     await page.goto('/transactions')
-    await page.getByText('Cambio form QA', { exact: true }).first().click()
+    await moveRow(page, 'Cambio form QA').first().click()
     const editTransfer = page.getByRole('button', { name: /editar traspaso/i })
     const rateField = form(page).locator('#tx-rate')
     await expect(editTransfer.or(rateField).first()).toBeVisible()
@@ -142,13 +142,13 @@ test.describe.serial('Formulario de movimientos con tarjetas bimoneda', () => {
   test('pagarle a la tarjeta: se elige qué saldo y se ve la comisión DGII', async ({ page }) => {
     await signIn(page)
     await openNew(page, 'Traspaso')
-    await form(page).getByPlaceholder('0.00').fill('1000')
+    await form(page).locator('#tx-amount').fill('1000')
     await pick(page, 'Seleccionar cuenta...', PESOS)
     await expect(await options(page, 'Seleccionar destino...', 'Visa form')).toHaveCount(1)
     await page.getByRole('option').filter({ hasText: CARD }).click()
     const destination = form(page).getByRole('radiogroup', { name: 'Moneda del destino' })
     await expect(destination.getByRole('radio', { name: 'DOP' })).toHaveAttribute('aria-checked', 'true')
-    await expect(form(page).getByText(/Más la comisión DGII \(0\.\d+ %\)/)).toBeVisible()
+    await expect(form(page).getByTestId('transfer-tax')).toHaveAttribute('data-rate', /^0\.\d+$/)
     await submit(page)
     await expect.poll(() => balance(ids.dop)).toBe(0)
     // 1,000 + the DGII tax left the pesos account.
@@ -160,15 +160,14 @@ test.describe.serial('Formulario de movimientos con tarjetas bimoneda', () => {
     await openNew(page, 'Traspaso')
     await pick(page, 'Seleccionar cuenta...', CASH)
     await pick(page, 'Seleccionar destino...', CARD)
-    await expect(form(page).getByText('Sin comisión DGII')).toBeVisible()
-    await expect(form(page).getByText(/Más la comisión DGII/)).toHaveCount(0)
+    await expect(form(page).getByTestId('transfer-tax')).toHaveAttribute('data-rate', '0')
   })
 
   test('en un gasto no aparece la línea de comisión ni la tasa', async ({ page }) => {
     await signIn(page)
     await openNew(page, 'Salida')
     await pick(page, 'Seleccionar cuenta...', PESOS)
-    await expect(form(page).getByText(/comisión DGII/)).toHaveCount(0)
+    await expect(form(page).getByTestId('transfer-tax')).toHaveCount(0)
     await expect(form(page).locator('#tx-rate')).toHaveCount(0)
   })
 })

@@ -441,7 +441,7 @@ export function HealthMeter({
           <div className="flex items-center justify-between gap-2.5 min-w-0">
             <div className="flex items-baseline gap-2 flex-wrap small tabular-nums">
               <span className="font-semibold text-ink">{creditTitleLabel}</span>
-              <span className="text-ink-2 font-medium">
+              <span className="text-ink-2 font-medium" data-testid="credit-usage" data-percent={health.utilizationPercent}>
                 {health.utilizationPercent}% {t('usedSuffix')}
               </span>
               <span className={cn('nav font-semibold', STATUS_TEXT_INK[health.level])}>

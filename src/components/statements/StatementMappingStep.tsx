@@ -164,6 +164,7 @@ export function StatementMappingStep({
         <div className="min-w-0">
           <h2
             data-testid="mapping-hero-title"
+            data-count={validCount}
             className="font-display text-[22px] sm:text-[26px] leading-[1.15] font-bold tracking-tight text-ink tabular-nums"
           >
             {heroTitle}
@@ -661,7 +662,11 @@ export function StatementMappingStep({
       {skipped.length > 0 && validCount > 0 ? (
         <div className="flex flex-col gap-1.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="small font-medium text-pending">
+            <span
+              data-testid="mapping-skipped-warning"
+              data-count={skipped.length}
+              className="small font-medium text-pending"
+            >
               {t('skippedWarning', { count: skipped.length })}
             </span>
             <button
@@ -685,7 +690,7 @@ export function StatementMappingStep({
               className="flex flex-col gap-1 small text-ink-2 tabular-nums"
             >
               {skipped.slice(0, 10).map((row) => (
-                <li key={row.rowNumber}>
+                <li key={row.rowNumber} data-testid="mapping-skipped-row">
                   {t('skippedRowDetail', {
                     row: row.rowNumber,
                     date: row.rawDate || '—',
@@ -723,7 +728,7 @@ export function StatementMappingStep({
           </button>
 
           {validCount > 0 ? (
-            <span className="small text-ink-2">{t('rememberColumnsHint')}</span>
+            <span className="small text-ink-2" data-testid="mapping-remember-hint">{t('rememberColumnsHint')}</span>
           ) : null}
         </div>
 
