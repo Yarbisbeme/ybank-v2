@@ -254,7 +254,12 @@
       "emailsShort": "Emails",
       "import": "Import accounts",
       "importShort": "Import",
-      "profile": "Profile"
+      "profile": "Profile",
+      "ideas": "Ideas and improvements",
+      "ideasShort": "Ideas",
+      "taller": "Workshop",
+      "unreadBadge": "{count, plural, one {# new note} other {# new notes}}",
+      "newBadge": "{count, plural, one {# new card} other {# new cards}}"
     },
     "language": {
       "label": "Language",
@@ -966,7 +971,18 @@
       "statement_new_account_mismatch": "The new account would end at {got} and the statement says {expected}: it was not created.",
       "statement_line_covered": "That line is already inside the account's balance: it is not added.",
       "statement_line_not_found": "Line {index} doesn't exist in this statement",
-      "category_not_found": "The selected category isn't valid"
+      "category_not_found": "The selected category isn't valid",
+      "suggestion_invalid": "The card isn't valid",
+      "suggestion_title_required": "Write your idea in one sentence.",
+      "suggestion_title_too_short": "Use at least {min} letters.",
+      "suggestion_too_long": "The card is too long: title up to {title} characters and details up to {body}.",
+      "suggestion_rate_limited": "You handed in {limit} cards today. You can come back tomorrow.",
+      "suggestion_not_found": "We couldn't find that card",
+      "suggestion_not_admin": "Only the YBank workshop can do that",
+      "suggestion_closed": "That card can't be changed anymore",
+      "suggestion_note_invalid": "Write a note of up to {max} characters",
+      "suggestion_reason_required": "Write why it's declined",
+      "suggestion_destination_required": "Pick the screen “Show me” opens"
     },
     "auth": {
       "invalid_credentials": "Wrong email or password",
@@ -1878,6 +1894,138 @@
         "body": "Choose the color and finish of your card.",
         "doneReal": "Your card already has your color."
       }
+    }
+  },
+  "ideas": {
+    "title": "Ideas and improvements",
+    "intro": "Write what YBank is missing. A person reads every card and answers on the back.",
+    "kinds": {
+      "idea": "Idea",
+      "improvement": "Improvement",
+      "problem": "Something's wrong"
+    },
+    "kindBand": {
+      "idea": "CARD · IDEA",
+      "improvement": "CARD · IMPROVEMENT",
+      "problem": "CARD · SOMETHING'S WRONG"
+    },
+    "kindLegend": "Card type",
+    "stages": {
+      "new": "Received",
+      "reviewing": "Reviewing",
+      "planned": "Planned",
+      "in_progress": "Building",
+      "done": "In YBank",
+      "declined": "Declined"
+    },
+    "stageLine": "Stage: {stage}",
+    "stubHint": "The stub is punched at every stage",
+    "composer": {
+      "titleLabel": "Your idea in one sentence",
+      "titlePlaceholder": "What would you like YBank to do?",
+      "bodyLabel": "Tell it calmly",
+      "bodyPlaceholder": "As you'd tell a friend: what you do today and what you'd like.",
+      "privacy": "Don't write account numbers or amounts.",
+      "count": "{count} / {max}",
+      "submit": "Hand in card",
+      "submitting": "Handing in…",
+      "offline": "No connection: your card waits here.",
+      "titleEmpty": "Write your idea in one sentence.",
+      "titleShort": "Use at least 3 letters.",
+      "titleLong": "Use 120 characters at most.",
+      "handedIn": "You handed in your card. We'll answer on the back."
+    },
+    "deck": {
+      "title": "My ideas",
+      "summary": "{count, plural, one {# card} other {# cards}}",
+      "summaryUnread": "{count, plural, one {# card} other {# cards}} · {unread, plural, one {# new note} other {# new notes}}",
+      "jump": "My ideas",
+      "position": "Card {index} of {total}",
+      "swipeHint": "Swipe to change",
+      "prev": "Previous card",
+      "next": "Next card",
+      "cardLabel": "Card {index} of {total}: {title}",
+      "sentOn": "SENT {date}",
+      "unread": "New note",
+      "flip": "Flip and read the notes",
+      "flipBack": "Flip to the front",
+      "withdraw": "Withdraw card",
+      "withdrawAsk": "Withdraw this card? It leaves your ideas and nobody will see it.",
+      "withdrawConfirm": "Yes, withdraw",
+      "withdrawKeep": "No, keep it",
+      "withdrawn": "You withdrew the card.",
+      "achievement": "Your idea is in YBank",
+      "showMe": "Show me",
+      "declined": "Declined",
+      "declinedReason": "Why: {reason}",
+      "cutStub": "The stub was cut",
+      "loadError": "We couldn't load your ideas.",
+      "empty": "Your first card will show up here."
+    },
+    "notes": {
+      "title": "Notes on the back",
+      "yours": "YOUR CARD · {date}",
+      "you": "YOU · {date}",
+      "admin": "{name} · YBANK · {date}",
+      "adminNoName": "YBANK · {date}",
+      "ai": "AI DRAFT · {date}",
+      "internal": "Internal",
+      "replyLabel": "Your note",
+      "replyPlaceholder": "Write on the next line",
+      "send": "Send note",
+      "sending": "Sending…",
+      "hiddenHint": "The workshop's internal notes never show here.",
+      "loadError": "We couldn't load the notes.",
+      "none": "No notes yet."
+    },
+    "workshop": {
+      "title": "Workshop",
+      "only": "Only you see it.",
+      "piles": "Piles",
+      "pileCount": "{count}",
+      "aiHint": "Piles are by type for now. Once you turn AI on, it can group them by topic; its fields are already in the database.",
+      "position": "{pile} · card {index} of {total}",
+      "emptyPile": "No open cards in this pile.",
+      "from": "FROM {name} · {date}",
+      "fromNoName": "SENT {date}",
+      "stamp": "Stamp: {stage}",
+      "stamping": "Stamping…",
+      "keyboardHint": "With a keyboard, on the card: right arrow stamps, left arrow declines.",
+      "decline": "Decline",
+      "declineReason": "Why it's declined",
+      "declineReasonHint": "The person reads it on their card.",
+      "declineConfirm": "Decline card",
+      "declineReasonEmpty": "Write why it's declined.",
+      "destination": "Where does “Show me” go?",
+      "destinationPick": "Pick a screen",
+      "destinationConfirm": "Stamp: In YBank",
+      "cancel": "Cancel",
+      "back": "Back of the card",
+      "noteLabel": "Note for the person",
+      "notePlaceholder": "Write your answer. It's signed with your name and YBank.",
+      "internal": "Internal note (the person doesn't see it)",
+      "send": "Send note",
+      "prev": "Previous card in the pile",
+      "next": "Next card in the pile",
+      "loadError": "We couldn't load the workshop.",
+      "stamped": "You stamped “{title}”: {stage}.",
+      "declinedToast": "You declined “{title}”.",
+      "pileNames": {
+        "idea": "Ideas",
+        "improvement": "Improvements",
+        "problem": "Something's wrong"
+      }
+    },
+    "destinations": {
+      "home": "Home",
+      "accounts": "Accounts",
+      "movements": "Movements",
+      "settingsCurrency": "Settings › Currency",
+      "settingsAppearance": "Settings › Appearance",
+      "settingsGoals": "Settings › Goals",
+      "settingsEmails": "Settings › Bank emails",
+      "settingsImport": "Settings › Import accounts",
+      "settingsProfile": "Settings › Profile"
     }
   }
 }
