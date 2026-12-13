@@ -124,7 +124,7 @@ test.describe.serial('Bloque 4A: Inicio en tableta y escritorio', () => {
     await signIn(page)
 
     const wallet = page.locator('[data-home-wallet]')
-    const hero = wallet.getByRole('region', { name: 'Balance general' })
+    const hero = wallet.getByRole('region', { name: 'Saldo general' })
     const cards = wallet.getByRole('region', { name: 'Tus tarjetas' })
     await expect(hero).toBeVisible()
     await expect(cards).toBeVisible()
@@ -257,7 +257,7 @@ test.describe.serial('Bloque 4A: Inicio en tableta y escritorio', () => {
     await signIn(page)
 
     const wallet = page.locator('[data-home-wallet]')
-    const hero = wallet.getByRole('region', { name: 'Balance general' })
+    const hero = wallet.getByRole('region', { name: 'Saldo general' })
     const cards = wallet.getByRole('region', { name: 'Tus tarjetas' })
     await expect(cards).toBeVisible()
     // The total sits flat above; only the band is tinted, edge to edge.

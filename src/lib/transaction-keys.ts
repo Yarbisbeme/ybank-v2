@@ -19,6 +19,8 @@ export interface TransactionListKeyParams {
 
 export const transactionKeys = {
   all: ['transactions'] as const,
+  /** Every list page of one account (or of all, with null): the second segment of list(). */
+  byAccount: (accountId: string | null) => ['transactions', accountId || null] as const,
   list: (p: TransactionListKeyParams = {}) =>
     [
       'transactions',

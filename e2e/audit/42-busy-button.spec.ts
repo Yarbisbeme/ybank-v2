@@ -31,7 +31,7 @@ async function fillMovement(page: Page) {
   const form = page.locator('#tx-form')
   await page.getByRole('radio', { name: 'Entrada', exact: true }).click()
   await form.locator('#tx-amount').first().fill('10')
-  const account = form.getByRole('combobox', { name: 'Seleccionar cuenta...' })
+  const account = form.locator('#tx-account')
   await account.click()
   await account.fill('Efectivo')
   await page.getByRole('option').filter({ hasText: 'Efectivo' }).first().click()

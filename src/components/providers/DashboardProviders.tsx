@@ -6,10 +6,11 @@ import QueryProvider from './QueryProvider';
 import ModalProvider from './ModalProvider';
 import StoreInitializer from './StoreInitializer';
 
-// 💡 1. Importaciones nuevas para el vigilante de sesión
 import { useRouter } from 'next/navigation';
 import { getSupabaseBrowserClient } from '@/shared/supabase/browser';
 import { transactionKeys } from '@/lib/transaction-keys';
+import { accountKeys } from '@/lib/account-keys';
+import { catalogKeys } from '@/lib/catalog-keys';
 
 interface DashboardProvidersProps {
   children: React.ReactNode;
@@ -37,7 +38,7 @@ function AuthWatcher() {
     const supabase = getSupabaseBrowserClient();
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      // 💡 Detectamos si el navegador del cliente tiene conexión activa a internet
+      // An offline sign-out event must not wipe the cache the user still needs.
       const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
 
       // 2. La app arranca (INITIAL_SESSION), estamos ONLINE, pero la sesión es inválida (!session)
@@ -56,28 +57,28 @@ function AuthWatcher() {
   return null;
 }
 
-// 💧 Este componente se encarga de inyectar los datos del servidor a la caché de TanStack Query
+// Seeds the TanStack Query cache with the data the server already rendered.
 function DataHydrator({ initialData }: { initialData: DashboardProvidersProps['initialData'] }) {
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    // 💡 REGLA DE ORO: Solo "pisamos" la caché si el servidor nos dio datos reales (> 0).
-    // Si estamos offline y el servidor envió [], no hacemos nada y dejamos que IndexedDB mande.
+    // Only overwrite the cache with non-empty server data: offline, the server
+    // sends [] and the persisted IndexedDB copy must win.
     
     if (initialData.accounts && initialData.accounts.length > 0) {
-      queryClient.setQueryData(['accounts'], initialData.accounts);
+      queryClient.setQueryData(accountKeys.all, initialData.accounts);
     }
     
     if (initialData.tags && initialData.tags.length > 0) {
-      queryClient.setQueryData(['tags'], initialData.tags);
+      queryClient.setQueryData(catalogKeys.tags, initialData.tags);
     }
     
     if (initialData.categories && initialData.categories.length > 0) {
-      queryClient.setQueryData(['categories'], initialData.categories);
+      queryClient.setQueryData(catalogKeys.categories, initialData.categories);
     }
     
     if (initialData.institutions && initialData.institutions.length > 0) {
-      queryClient.setQueryData(['institutions'], initialData.institutions);
+      queryClient.setQueryData(catalogKeys.institutions, initialData.institutions);
     }
     
     if (initialData.transactions && initialData.transactions.length > 0) {
@@ -103,7 +104,7 @@ export default function DashboardProviders({
 }: DashboardProvidersProps): React.JSX.Element {
   return (
     <QueryProvider userId={userId}>
-      {/* 💡 2. Inyectamos nuestro vigilante dentro del QueryProvider para que tenga acceso a limpiar la caché */}
+      {/* Inside QueryProvider so it can clear the cache on sign-out. */}
       <AuthWatcher />
       
       {/* El Hydrator debe estar dentro del QueryProvider */}

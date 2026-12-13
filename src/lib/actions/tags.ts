@@ -2,6 +2,7 @@
 
 import { createSupabaseClient } from '@/lib/supabase/createServerClient'
 import { fetchTags } from '@/lib/queries/reads'
+import { TAG_COLUMNS } from '@/lib/catalog-columns'
 import { failure } from '@/i18n/action-errors'
 import { dbErrorRef, errorRef } from '@/shared/i18n/errors'
 
@@ -25,7 +26,7 @@ export async function createTag(name: string) {
     user_id: user.id,
     name: name.trim() 
   })
-  .select('*') 
+  .select(TAG_COLUMNS)
   .single() 
 
   if (error) return failure(dbErrorRef(error))
@@ -43,7 +44,7 @@ export async function updateTag(id: string, newName: string) {
     .from('tags')
     .update({ name: newName.trim() })
     .eq('id', id)
-    .select('*') // 💡 FIX: Pedimos que nos devuelva la etiqueta actualizada
+    .select(TAG_COLUMNS)
     .single()
 
   if (error) return failure(dbErrorRef(error))
@@ -61,7 +62,7 @@ export async function deleteTag(id: string) {
     .from('tags')
     .delete()
     .eq('id', id)
-    .select('id') // 💡 Opcional: Devolver el ID borrado es buena práctica
+    .select('id')
     .single()
   
   if (error) return failure(dbErrorRef(error))

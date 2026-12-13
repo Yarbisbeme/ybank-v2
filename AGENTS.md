@@ -117,7 +117,7 @@ npm run db:types     # regenera src/shared/supabase/database.types.ts desde el p
 
 - **Código, nombres y commits en inglés. Textos de UI en español** (República Dominicana).
 - Comentarios: explican **por qué**, no narran lo que hace la línea. Sin emojis ni "💡 FIX".
-- TypeScript estricto: no agregues `any` (hay ~90 heredados; no sumes).
+- TypeScript estricto: no agregues `any` (quedan dos, en `catalog.test.ts`; no sumes).
 - Fechas: `date` es fecha local de RD (`America/Santo_Domingo`) como `YYYY-MM-DD`; timestamps en UTC.
 - Organización objetivo por *feature* (`src/features/<feature>/…`, doc 00 §2.4). Código nuevo de dominio: funciones puras sin imports de Next/React/Supabase.
 

@@ -2,11 +2,11 @@ import { test, expect } from '@playwright/test'
 import { auditUser, balanceOf, expectBalance, signIn, snap, sql, watch } from './helpers'
 
 // Requires 01 (audit user with "Nómina").
-// Regression (2026-11-28, staging): the account editor shows "Balance actual", but saving a new
+// Regression (2026-11-28, staging): the account editor shows "Saldo actual", but saving a new
 // value only overwrote initial_balance; the balance on screen never changed and the account
 // stopped matching its history. Now the difference is recorded as an "Ajuste de saldo".
 
-test('editing "Balance actual" records a balance adjustment', async ({ page }) => {
+test('editing "Saldo actual" records a balance adjustment', async ({ page }) => {
   const errors = watch(page)
   await signIn(page)
   const { email } = auditUser()

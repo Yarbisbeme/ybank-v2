@@ -116,7 +116,7 @@ export const getCategoryIcon = (iconName: string | undefined | null) => {
   };
 
 // ============================================================================
-// 💡 NUEVO: Función utilitaria unificada para obtener íconos de nodos/cuentas
+// Resolves the icon shown for an account or category node.
 // ============================================================================
 export const getNodeIcon = (type: string | undefined | null, size: number = 16) => {
   if (!type) return <Landmark size={size} strokeWidth={2.5} />;
@@ -150,18 +150,6 @@ export const ACCOUNT_TYPES: { id: AccountType; icon: React.ElementType }[] = [
   { id: 'cash', icon: Coins },
   { id: 'investment', icon: TrendingUp },
 ];
-
-export const breakdownTax = (finalPrice: number) => {
-  const TAX_RATE = 0.18;
-  const basePrice = finalPrice / (1 + TAX_RATE);
-  const taxAmount = finalPrice - basePrice;
-
-  return {
-    unit_price: Number(basePrice.toFixed(2)),
-    tax_amount: Number(taxAmount.toFixed(2)),
-    total_price: finalPrice
-  };
-};
 
 export const formatCurrency = (
   value: number | string, 

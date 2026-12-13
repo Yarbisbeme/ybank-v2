@@ -25,3 +25,11 @@ describe('transactionKeys.list', () => {
     expect(transactionKeys.list().slice(0, 1)).toEqual([...transactionKeys.all])
   })
 })
+
+describe('transactionKeys.byAccount', () => {
+  it('is the prefix of every list page of that account (the offline fallback reads it)', () => {
+    const page = transactionKeys.list({ accountId: 'acc-1', search: 'uber', page: 3 })
+    expect(page.slice(0, 2)).toEqual([...transactionKeys.byAccount('acc-1')])
+    expect(transactionKeys.list().slice(0, 2)).toEqual([...transactionKeys.byAccount(null)])
+  })
+})

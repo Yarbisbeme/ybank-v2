@@ -14,6 +14,16 @@
     "homeLink": "YBank Home",
     "pendingCount": "{count, plural, one {# to review} other {# to review}}"
   },
+  "pageTitles": {
+    "home": "Home",
+    "accounts": "Accounts",
+    "importStatement": "Import statement",
+    "movements": "Transactions",
+    "settings": "Settings",
+    "signIn": "Sign in",
+    "signUp": "Create account",
+    "onboarding": "Set up your account"
+  },
   "landing": {
     "home": "YBank Home",
     "access": "Access",
@@ -685,7 +695,12 @@
     "new": "New",
     "importStatement": "Import statement",
     "importStatementLong": "Import account statement",
-    "newCard": "New card"
+    "newCard": "New card",
+    "footer": {
+      "used": "Used",
+      "limit": "Limit",
+      "cutoff": "Closes on the {day}"
+    }
   },
   "accounts": {
     "archived": {
@@ -989,6 +1004,20 @@
     "onboarding": {
       "done": "Account set up",
       "failed": "We couldn't finish setting up."
+    },
+    "movements": {
+      "saved": "Transaction saved",
+      "saveFailed": "We couldn't save the transaction: {message}",
+      "deleted": "Transaction deleted",
+      "deleteFailed": "We couldn't delete the transaction: {message}",
+      "deleteOffline": "You can't delete transactions while offline."
+    },
+    "accounts": {
+      "saved": "Account saved",
+      "savedAdjusted": "Account saved. The balance difference was recorded as a balance adjustment."
+    },
+    "tags": {
+      "created": "Tag created"
     }
   },
   "statement": {
@@ -1197,7 +1226,9 @@
     "switchCurrency": "Switch currency to {currency}",
     "addTags": "Add tags...",
     "suggestedTags": "Suggested tags",
-    "createTag": "Create tag “{name}”"
+    "createTag": "Create tag “{name}”",
+    "removeItem": "Remove {label}",
+    "skipToContent": "Skip to content"
   },
   "movements": {
     "title": "Transactions",
@@ -1504,8 +1535,8 @@
       "destinationFallback": "Destination account",
       "multipleCategories": "Several categories",
       "items": "Item breakdown",
-      "breakdown": "Subtransactions",
-      "subtransactionsCount": "{count, plural, one {# subtransaction} other {# subtransactions}}",
+      "breakdown": "Breakdown",
+      "subtransactionsCount": "{count, plural, one {# item} other {# items}}",
       "total": "Total {amount}",
       "transferOwnType": "Transfer between your accounts",
       "transferThirdPartyType": "Transfer to third party",

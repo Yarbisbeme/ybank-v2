@@ -22,6 +22,18 @@ async function recordCards(page: Page) {
   })
 }
 
+// The stack has settled when the router has no request in flight and none of its
+// cards is still animating. Waiting on that, not on a fixed delay, keeps the test
+// honest on slow and fast machines alike.
+async function settled(page: Page) {
+  await page.waitForLoadState('networkidle')
+  await page
+    .locator('.y2-stack')
+    .filter({ visible: true })
+    .first()
+    .evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => undefined))))
+}
+
 test.describe.serial('Cuentas: pasar tarjetas rápido', () => {
   test.beforeAll(() => {
     const { email } = auditUser()
@@ -53,7 +65,7 @@ test.describe.serial('Cuentas: pasar tarjetas rápido', () => {
       // Start on the first card, with its navigation settled.
       const prev = stack.getByRole('button', { name: 'Tarjeta anterior' })
       while (!(await segs.getAttribute('aria-label'))!.startsWith('Tarjeta 1 ')) await prev.click()
-      await page.waitForTimeout(1200)
+      await settled(page)
       await recordCards(page)
 
       // Quick flicks to the left, each one starting as soon as the last ends.
@@ -68,7 +80,7 @@ test.describe.serial('Cuentas: pasar tarjetas rápido', () => {
       }
 
       await expect(segs).toHaveAttribute('aria-label', `Tarjeta ${total} de ${total}`)
-      await page.waitForTimeout(1500)
+      await settled(page)
       const shown = await page.evaluate(() => (window as unknown as { __cards: number[] }).__cards)
       expect(shown, `cards shown: ${shown.join(' → ')}`).toEqual(Array.from({ length: total }, (_, i) => i + 1))
       await expect(segs).toHaveAttribute('aria-label', `Tarjeta ${total} de ${total}`)

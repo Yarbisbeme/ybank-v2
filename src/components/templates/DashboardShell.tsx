@@ -5,6 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
+import { transactionKeys } from '@/lib/transaction-keys';
 import { useTheme } from '@teispace/next-themes';
 import { useLocale, useTranslations } from 'next-intl';
 import { INTL_LOCALE } from '@/shared/i18n/catalogs';
@@ -62,6 +63,8 @@ export function DashboardShell({
   const isAccounts = pathname === '/accounts';
   const isHome = pathname === '/dashboard';
   const showTopHeader = isHome || isAccounts;
+  // The greeting names the home screen; on Cuentas the page carries its own h1.
+  const Greeting = isHome ? 'h1' : 'p';
   const queryClient = useQueryClient();
   const openModal = useModalStore((state) => state.openModal);
   const t = useTranslations();
@@ -133,7 +136,7 @@ export function DashboardShell({
 
     const cachedQueries = queryClient.getQueriesData<{
       transactions?: Transaction[];
-    }>({ queryKey: ['transactions'] });
+    }>({ queryKey: transactionKeys.all });
 
     const byId = new Map<string, Transaction>();
     for (const tx of initialData.transactions) {
@@ -176,6 +179,12 @@ export function DashboardShell({
 
   return (
     <div className="flex h-dvh w-full overflow-hidden bg-canvas text-ink font-sans">
+      <a
+        href="#main-content"
+        className="label sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-(--z-toast) focus:rounded-control focus:bg-ink focus:px-4 focus:py-2 focus:text-canvas"
+      >
+        {t('common.skipToContent')}
+      </a>
       <div className="hidden lg:flex h-full">
         <Sidebar
           user={user}
@@ -189,12 +198,14 @@ export function DashboardShell({
 
       <div className="flex flex-1 min-w-0 flex-col h-full">
             <main
+              id="main-content"
+              tabIndex={-1}
               className={
                 isSettings
-                  ? 'flex-1 overflow-y-auto overflow-x-hidden px-0 pt-[env(safe-area-inset-top)] pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-12 flex flex-col'
+                  ? 'focus:outline-none flex-1 overflow-y-auto overflow-x-hidden px-0 pt-[env(safe-area-inset-top)] pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-12 flex flex-col'
                   : isAccounts
-                    ? 'flex-1 overflow-y-auto overflow-x-hidden px-5 md:px-6 lg:px-10 pt-[env(safe-area-inset-top)] md:pt-5 lg:pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-12 flex flex-col'
-                    : 'flex-1 overflow-y-auto overflow-x-hidden px-5 md:px-6 lg:px-10 pt-[calc(0.75rem+env(safe-area-inset-top))] md:pt-5 lg:pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-12 flex flex-col'
+                    ? 'focus:outline-none flex-1 overflow-y-auto overflow-x-hidden px-5 md:px-6 lg:px-10 pt-[env(safe-area-inset-top)] md:pt-5 lg:pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-12 flex flex-col'
+                    : 'focus:outline-none flex-1 overflow-y-auto overflow-x-hidden px-5 md:px-6 lg:px-10 pt-[calc(0.75rem+env(safe-area-inset-top))] md:pt-5 lg:pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-12 flex flex-col'
               }
             >
               <div className="relative flex flex-1 flex-col w-full">
@@ -261,9 +272,9 @@ export function DashboardShell({
                   </span>
 
                     <div className="flex flex-col min-w-0">
-                      <h1 className="title-s sm:title lg:title-l text-ink truncate" data-testid="header-greeting" data-name={firstName}>
+                      <Greeting className="title-s sm:title lg:title-l text-ink truncate" data-testid="header-greeting" data-name={firstName}>
                         {t('header.greeting', { name: firstName })}
-                      </h1>
+                      </Greeting>
                       <p className="hidden md:block small text-ink-2 capitalize truncate">
                         {todayLabel}
                       </p>
