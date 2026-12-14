@@ -2,10 +2,8 @@
   "nav": {
     "home": "Home",
     "accounts": "Accounts",
-    "accountsShort": "Cards",
     "movements": "Transactions",
     "settings": "Settings",
-    "settingsShort": "You",
     "main": "Main navigation",
     "mobile": "Mobile navigation",
     "menu": "Navigation menu",
@@ -1920,7 +1918,7 @@
       "declined": "Declined"
     },
     "stageLine": "Stage: {stage}",
-    "stubHint": "The stub is punched at every stage",
+    "stubHint": "Stages of the idea",
     "composer": {
       "titleLabel": "Your idea in one sentence",
       "titlePlaceholder": "What would you like YBank to do?",
@@ -1959,7 +1957,7 @@
       "showMe": "Show me",
       "declined": "Declined",
       "declinedReason": "Why: {reason}",
-      "cutStub": "The stub was cut",
+      "cutStub": "It went no further",
       "loadError": "We couldn't load your ideas.",
       "empty": "Your first card will show up here."
     },

@@ -50,7 +50,7 @@ test.describe('Transición entre páginas', () => {
     await cdp.send('Animation.enable')
     await cdp.send('Animation.setPlaybackRate', { playbackRate: 0.1 })
 
-    await nav.getByRole('link', { name: 'Tarjetas' }).click()
+    await nav.getByRole('link', { name: 'Cuentas' }).click()
     await page.waitForFunction(() => window.__vtReady > 0 && window.__vtPending > 0, undefined, {
       polling: 50,
     })

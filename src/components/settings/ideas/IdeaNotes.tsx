@@ -79,11 +79,11 @@ export function IdeaNotesList({ suggestionId, seat }: IdeaNotesListProps) {
         >
           <span
             data-testid="idea-note-signature"
-            className="flex items-center gap-2 font-mono text-[11px] tracking-[0.1em] text-ink-3"
+            className="flex items-center gap-2 font-mono text-[12px] tracking-[0.1em] text-ink-3"
           >
             {header(note)}
             {note.internal ? (
-              <span className="rounded-chip border border-pending px-1.5 font-sans text-[10px] font-semibold tracking-normal text-pending">
+              <span className="rounded-chip border border-pending px-1.5 font-sans text-[12px] font-semibold tracking-normal text-pending">
                 {t('internal')}
               </span>
             ) : null}

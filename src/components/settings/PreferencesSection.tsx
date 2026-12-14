@@ -74,7 +74,7 @@ function TabCount({ count, label, testId }: { count: number; label: string; test
   return (
     <span
       data-testid={testId}
-      className="min-w-[18px] rounded-full bg-action px-1.5 text-center text-[11px] font-semibold leading-[18px] text-action-ink"
+      className="min-w-[18px] rounded-chip bg-action px-1.5 text-center text-[12px] font-semibold leading-[18px] text-action-ink"
     >
       <span aria-hidden="true">{count}</span>
       <span className="sr-only">{label}</span>

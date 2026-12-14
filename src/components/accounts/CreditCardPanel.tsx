@@ -153,7 +153,7 @@ export function CreditCardPanel({ card, secondary, summary, metrics, secondarySp
               />
             ) : null}
             {card.include_in_net_worth === false ? (
-              <span className="shrink-0 rounded-chip border border-line bg-surface-sunk px-2 py-0.5 nav text-ink-2">
+              <span className="shrink-0 rounded-chip border border-line bg-surface-sunk px-2 py-0.5 caption text-ink-2">
                 {t('outsideCapital')}
               </span>
             ) : null}

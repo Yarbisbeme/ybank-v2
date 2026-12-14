@@ -368,7 +368,7 @@ export function DashboardShell({
                   {user.name}
                 </span>
                 {user.email ? (
-                  <span className="nav text-ink-2 truncate">{user.email}</span>
+                  <span className="caption text-ink-2 truncate">{user.email}</span>
                 ) : null}
               </div>
             </Link>

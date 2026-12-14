@@ -49,7 +49,7 @@ export function BottomNav({ onNewTransaction, badges, className }: BottomNavProp
                 <Icon size={20} strokeWidth={2} />
                 <NavCount count={badges?.[item.href]} className="absolute -top-2 -right-3" />
               </span>
-              <span className="truncate">{t(`nav.${item.mobileLabelKey ?? item.labelKey}`)}</span>
+              <span className="truncate">{t(`nav.${item.labelKey}`)}</span>
             </Link>
           );
         })}
@@ -85,7 +85,7 @@ export function BottomNav({ onNewTransaction, badges, className }: BottomNavProp
                 <Icon size={20} strokeWidth={2} />
                 <NavCount count={badges?.[item.href]} className="absolute -top-2 -right-3" />
               </span>
-              <span className="truncate">{t(`nav.${item.mobileLabelKey ?? item.labelKey}`)}</span>
+              <span className="truncate">{t(`nav.${item.labelKey}`)}</span>
             </Link>
           );
         })}

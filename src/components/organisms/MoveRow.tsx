@@ -235,7 +235,7 @@ export function MoveRow({
               <div className="min-w-0">
                 <p className="small text-ink truncate">{item.name || 'Ítem'}</p>
                 {item.category?.name ? (
-                  <p className="nav text-ink-2 truncate">{item.category.name}</p>
+                  <p className="caption text-ink-2 truncate">{item.category.name}</p>
                 ) : null}
               </div>
               <Money

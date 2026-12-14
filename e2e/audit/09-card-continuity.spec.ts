@@ -88,7 +88,7 @@ test('al volver, el Inicio muestra como seleccionada la tarjeta que tenía en Cu
   await page.setViewportSize({ width: 390, height: 844 })
   await signInRecording(page)
   const nav = page.getByRole('navigation', { name: 'Navegación móvil' })
-  await nav.getByRole('link', { name: 'Tarjetas' }).click()
+  await nav.getByRole('link', { name: 'Cuentas' }).click()
   await page.waitForURL(/\/accounts/)
   await settled(page)
 

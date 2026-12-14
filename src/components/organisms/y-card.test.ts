@@ -5,9 +5,9 @@ import {
   getAccountCardStyle,
   accountTypeKey,
   getCardBackgroundStyle,
-  getCardLuminance,
   getCardSheenStyle,
   getCardTextTone,
+  getContrastRatio,
   hexToWash,
   mapDbPatternToCardShape,
   mixHex,
@@ -127,14 +127,23 @@ describe('card style persistence mapping', () => {
 });
 
 describe('YCard contrast and color helpers', () => {
-  it('switches text tone to dark when luminance exceeds 150', () => {
-    expect(getCardLuminance(CARD_PALETTE.hueso)).toBeGreaterThan(150);
+  it('picks the card ink with the higher WCAG contrast', () => {
     expect(getCardTextTone(CARD_PALETTE.hueso)).toBe('dark');
     expect(getCardTextTone(CARD_PALETTE.lima)).toBe('dark');
-
-    expect(getCardLuminance(CARD_PALETTE.ultramar)).toBeLessThanOrEqual(150);
     expect(getCardTextTone(CARD_PALETTE.ultramar)).toBe('light');
     expect(getCardTextTone(CARD_PALETTE.tinta)).toBe('light');
+    // Regression: white text on these was 2.6–3.7:1 under the old luminance > 150 cut.
+    expect(getCardTextTone(CARD_PALETTE.menta)).toBe('dark');
+    expect(getCardTextTone(CARD_PALETTE.turquesa)).toBe('dark');
+    expect(getCardTextTone(CARD_PALETTE.coral)).toBe('dark');
+  });
+
+  it('gives every palette color and the metal finish at least 4.5:1 with its ink', () => {
+    const colors = [...Object.values(CARD_PALETTE), CARD_METAL_HEX];
+    for (const hex of colors) {
+      const ink = getCardTextTone(hex) === 'dark' ? '#0e0e10' : '#ffffff';
+      expect(getContrastRatio(ink, hex), hex).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it('resolves palette keys and computes 12% section washes', () => {
@@ -181,6 +190,11 @@ describe('YCard contrast and color helpers', () => {
     expect(mapDbPatternToCardShape(undefined)).toBe('curve');
     expect(mapDbPatternToCardShape(null)).toBe('curve');
     expect(mapDbPatternToCardShape('not-a-shape')).toBe('curve');
+  });
+
+  // Owner's decision (2026-12-14): the logo-leaf pattern is retired; a leftover value gets curves.
+  it('the retired leaf pattern falls back to curves', () => {
+    expect(mapDbPatternToCardShape('hojas')).toBe('curve');
   });
 
   it('a chosen shape is kept', () => {

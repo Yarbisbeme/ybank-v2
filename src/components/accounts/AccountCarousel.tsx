@@ -532,7 +532,7 @@ export default function AccountCarousel({
                     </span>
                   ) : null}
                   {activeAccount.include_in_net_worth === false ? (
-                    <span className="rounded-chip border border-line bg-surface-sunk px-2 py-0.5 nav text-ink-2">
+                    <span className="rounded-chip border border-line bg-surface-sunk px-2 py-0.5 caption text-ink-2">
                       {tAccounts('outsideCapital')}
                     </span>
                   ) : null}
@@ -565,7 +565,7 @@ export default function AccountCarousel({
                 <div className="min-w-0 flex flex-wrap items-center gap-2">
                   <span className="text-ink-2">{tAccounts(`bar.${barModel.labelKey}`)}</span>
                   {activeAccount.include_in_net_worth === false ? (
-                    <span className="rounded-chip border border-line bg-surface-sunk px-2 py-0.5 nav text-ink-2">
+                    <span className="rounded-chip border border-line bg-surface-sunk px-2 py-0.5 caption text-ink-2">
                       {tAccounts('outsideCapital')}
                     </span>
                   ) : null}

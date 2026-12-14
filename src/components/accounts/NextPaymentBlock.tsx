@@ -188,7 +188,6 @@ export function NextPaymentBlock({ card, summary, secondaryCurrency }: NextPayme
       data-date={view.dueDate}
       className={cn('small flex items-center gap-1.5', DUE_TONE_CLASSES[tone])}
     >
-      {view.urgent ? <span aria-hidden className="size-1.5 rounded-full bg-current" /> : null}
       {t('next.dueWithDate', { due: t(`due.${due.key}`, { days: due.days }), date: shortDate(view.dueDate, locale) })}
     </p>
   );
@@ -287,7 +286,7 @@ export function NextPaymentBlock({ card, summary, secondaryCurrency }: NextPayme
           <>
             <span />
             {view.sides.map((s) => (
-              <span key={s.side} className="nav text-ink-2 text-right">
+              <span key={s.side} className="caption text-ink-2 text-right">
                 {s.currency}
               </span>
             ))}
