@@ -35,7 +35,7 @@ const item = (page: Page, key: string) => inbox(page).locator(`[data-review-id="
 
 async function openInbox(page: Page) {
   await signIn(page)
-  await page.goto('/transactions')
+  await page.goto('/dashboard')
   await page.getByRole('button', { name: /^Abrir buzón, / }).click()
   await expect(inbox(page)).toBeVisible()
 }

@@ -22,7 +22,7 @@ test('un correo demasiado pesado deja un aviso, no un movimiento', async ({ page
     returning id`).split('\n')[0]
 
   await signIn(page)
-  await page.goto('/transactions')
+  await page.goto('/dashboard')
   await page.getByRole('button', { name: /Abrir buzón/ }).first().click()
   const inbox = page.getByRole('dialog', { name: 'Buzón' })
   const row = inbox.locator(`[data-review-id="${id}"]`)

@@ -67,7 +67,7 @@ const inbox = (page: Page) => page.getByRole('dialog', { name: 'Buzón' })
 
 async function openInbox(page: Page) {
   await signIn(page)
-  await page.goto('/transactions')
+  await page.goto('/dashboard')
   await page.getByRole('button', { name: /^Abrir buzón, / }).click()
   await expect(inbox(page)).toBeVisible()
 }
@@ -261,7 +261,7 @@ test.describe.serial('Buzón → Transferencias propias ACH (E1-E5)', () => {
     try {
       await signIn(page)
       await expect(page.locator('html')).toHaveAttribute('lang', 'en')
-      await page.goto('/transactions')
+      await page.goto('/dashboard')
       await page.getByRole('button', { name: /^Open inbox, / }).click()
       const sheet = page.getByRole('dialog', { name: 'Inbox' })
       await expect(sheet.getByRole('button', { name: "Yes, it's my transfer" })).toBeVisible()
