@@ -10,13 +10,15 @@ import { GettingStarted } from '@/components/dashboard/GettingStarted';
 import MonthlyCategoryBreakdown from '@/components/dashboard/MonthlyCategoryBreakdown';
 import HeroBalance from '@/components/dashboard/NetWorth/HeroBalance';
 import PendingReviewPreview from '@/components/dashboard/PendingReviewPreview';
+import PendingReviewRow from '@/components/dashboard/PendingReviewRow';
 import ClientTransactionTable from '@/components/Transactions/ClientTransactionTable';
 
 /**
  * Inicio, in three bands that answer "how am I doing?":
  * 1. What I have: the total and the cards (desktop: one block tinted by the card in focus).
  *    Then, while the person is starting, "Primeros pasos" (gone once done or hidden).
- *    Phones put the quiet credit row between the total and the cards.
+ *    Phones put the quiet credit row between the total and the cards, and a "Por revisar" row
+ *    under the cards when bank emails are waiting.
  * 2. How I'm doing: the month (left) and what asks for attention (right: credit, then to review).
  * 3. What happened: recent activity.
  */
@@ -39,6 +41,9 @@ export default function DashboardPage() {
           </div>
         }
       />
+
+      {/* Phones: what came from the bank and waits, in one row that opens the inbox. */}
+      <PendingReviewRow />
 
       <GettingStarted />
 

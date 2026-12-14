@@ -99,3 +99,14 @@ export function netWorthEntries(accounts: AccountLike[], includeDebts: boolean):
   }
   return entries
 }
+
+/**
+ * Balances of the counted accounts of some types: Inicio shows how much sits in savings and how
+ * much in checking and cash under the total, not how many accounts there are.
+ */
+export function typeEntries(accounts: AccountLike[], types: readonly string[]): CurrencyAmount[] {
+  const { included } = partitionNetWorthAccounts(accounts)
+  return included
+    .filter((a) => types.includes(a.type))
+    .map((a) => ({ currency: a.currency ?? 'DOP', amount: Number(a.current_balance) || 0 }))
+}
