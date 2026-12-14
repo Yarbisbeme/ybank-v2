@@ -56,7 +56,7 @@ test.describe.serial('Buzón → cuenta que YBank no tiene activa', () => {
   test('archivada: "Reactivar … y registrar" la reactiva y el correo vuelve a la cola', async ({ page }) => {
     const errors = watch(page)
     await signIn(page)
-    await page.goto('/transactions')
+    await page.goto('/dashboard')
     await page.getByRole('button', { name: /^Abrir buzón, / }).click()
     await expect(inbox(page)).toBeVisible()
 
@@ -85,7 +85,7 @@ test.describe.serial('Buzón → cuenta que YBank no tiene activa', () => {
     const theme = sql(`select coalesce(theme_preference, '') from profiles where id = '${userId}'`)
     sql(`update profiles set theme_preference = 'dark' where id = '${userId}'`)
     await signIn(page)
-    await page.goto('/transactions')
+    await page.goto('/dashboard')
     await expect(page.locator('html')).toHaveClass(/\bdark\b/)
     await page.getByRole('button', { name: /^Abrir buzón, / }).click()
     await expect(inbox(page)).toBeVisible()

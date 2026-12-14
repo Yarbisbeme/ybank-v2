@@ -628,7 +628,9 @@
       "left": "Te faltan {amount} para tu meta.",
       "negative": "Este mes llevas más gastos que ingresos.",
       "noRate": "Tu meta es {goal}. Hoy no hay tasa para sumar tus monedas, así que no podemos medirla.",
-      "barLabel": "Ahorrado {saved} de {goal}"
+      "barLabel": "Ahorrado {saved} de {goal}",
+      "error": "No pudimos leer tu ahorro del mes.",
+      "retry": "Reintentar"
     }
   },
   "health": {

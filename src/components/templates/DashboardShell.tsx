@@ -315,7 +315,9 @@ export function DashboardShell({
                       </IconButton>
                     ) : null}
 
-                    <InboxTriggerButton />
+                    {/* The Buzón lives on Inicio only (owner 2026-12-14): the other screens
+                        stay quiet, and Inicio already says what waits. */}
+                    {isHome ? <InboxTriggerButton /> : null}
 
                     {/* Tablet has neither the sidebar nor the bottom bar: Inicio's one blue
                         action sits here. Its name keeps the visible word first. */}

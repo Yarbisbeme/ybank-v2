@@ -71,10 +71,46 @@ export default function SavingsGoal() {
     );
   };
 
+  // Loading and error keep the section's own shape, so nothing under the cards appears as a thin
+  // line and then vanishes (QA 2026-12-14: the RPC failed, retried, and the section hid itself).
   if (isLoading) {
-    return <Skeleton variant="line" className="w-56" label={t('loading')} />;
+    return (
+      <div
+        data-testid="savings-goal"
+        data-state="loading"
+        className="py-5 border-b border-line md:border-b-0 md:py-0 flex flex-col gap-3"
+      >
+        <Skeleton variant="line" className="h-5 w-40" label={t('loading')} />
+        <Skeleton variant="line" className="h-7 w-32" />
+        <Skeleton variant="line" className="h-2" />
+      </div>
+    );
   }
-  if (isError) return null;
+  if (isError) {
+    return (
+      <section
+        id="savings-goal"
+        data-testid="savings-goal"
+        data-state="error"
+        aria-labelledby={headingId}
+        className="scroll-mt-6 py-5 border-b border-line md:border-b-0 md:py-0 flex flex-col gap-2.5"
+      >
+        <h2 id={headingId} className="title text-ink">
+          {t('title', { month })}
+        </h2>
+        <p className="small text-ink-2">{t('error')}</p>
+        <Button
+          variant="secondary"
+          size="sm"
+          className="self-start"
+          onClick={() => void refetch()}
+          data-testid="savings-goal-retry"
+        >
+          {t('retry')}
+        </Button>
+      </section>
+    );
+  }
 
   return (
     <section
