@@ -79,6 +79,18 @@ export function mixHex(hex: string, toHex: string, amount: number): string {
   return `rgb(${mixChannel(0)}, ${mixChannel(1)}, ${mixChannel(2)})`;
 }
 
+/** Turns the rgb() value mixHex returns back into a hex color. */
+function rgbToHex(rgb: string): string {
+  const parts = rgb.match(/\d+/g)?.map(Number) ?? [0, 0, 0];
+  return `#${parts.slice(0, 3).map((c) => c.toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** How far the materia base lightens its top corner and darkens its bottom one. */
+const MATERIA_LIGHT_EDGE = 0.18;
+const MATERIA_DARK_EDGE = 0.28;
+/** How far along a two-color gradient the card's text reaches. */
+const DEGRADADO_TEXT_REACH = 0.66;
+
 /** Resolves a CardColorKey or raw hex string into a normalized hex color. */
 export function resolveCardHex(color?: string | null): string {
   if (!color) {
@@ -139,14 +151,67 @@ export function getCardTextTone(hex: string): 'light' | 'dark' {
     : 'light';
 }
 
-/** Returns exact foreground hex matching card luminance (with metal finish override). */
+/**
+ * The colors a card's surface shows under its text. A gradient card can run from coral to
+ * near-black, so the ink has to read on all of that, not only on the chosen color.
+ */
+export function getCardSurfaceStops(options: {
+  base?: CardBase;
+  color?: string | null;
+  secondaryColor?: string | null;
+  finish?: CardFinish;
+}): string[] {
+  const finish = options.finish ?? 'mate';
+  const base = finish === 'metal' ? 'materia' : (options.base ?? 'materia');
+  const primary = finish === 'metal' ? CARD_METAL_HEX : resolveCardHex(options.color);
+
+  if (base === 'plana') {
+    return [primary];
+  }
+  if (base === 'degradado') {
+    const secondary = options.secondaryColor
+      ? resolveCardHex(options.secondaryColor)
+      : CARD_PALETTE.tinta;
+    // The text sits on the first two thirds of the 135° gradient (name, balance and last four on
+    // the left, the type and star at the top right); the far corner holds no text.
+    return [
+      primary,
+      rgbToHex(mixHex(primary, secondary, DEGRADADO_TEXT_REACH / 2)),
+      rgbToHex(mixHex(primary, secondary, DEGRADADO_TEXT_REACH)),
+    ];
+  }
+  return [
+    rgbToHex(mixHex(primary, '#ffffff', MATERIA_LIGHT_EDGE)),
+    primary,
+    rgbToHex(mixHex(primary, '#000000', MATERIA_DARK_EDGE)),
+  ];
+}
+
+/**
+ * Picks the ink (white or ink) whose worst contrast under the card's text is higher, so the
+ * balance and the last four digits stay readable where the gradient runs dark.
+ */
+export function getCardSurfaceTone(options: {
+  base?: CardBase;
+  color?: string | null;
+  secondaryColor?: string | null;
+  finish?: CardFinish;
+}): 'light' | 'dark' {
+  const stops = getCardSurfaceStops(options);
+  const worst = (ink: string) => Math.min(...stops.map((stop) => getContrastRatio(ink, stop)));
+  return worst(CARD_INK_DARK) > worst(CARD_INK_LIGHT) ? 'dark' : 'light';
+}
+
+/** Returns the exact ink hex for a card, judged on its whole surface (base, gradient and finish). */
 export function getCardInkHex(
   color?: string | null,
   finish: CardFinish = 'mate',
+  base: CardBase = 'plana',
+  secondaryColor?: string | null,
 ): string {
-  const effectiveHex =
-    finish === 'metal' ? CARD_METAL_HEX : resolveCardHex(color);
-  return getCardTextTone(effectiveHex) === 'dark' ? CARD_INK_DARK : CARD_INK_LIGHT;
+  return getCardSurfaceTone({ base, color, secondaryColor, finish }) === 'dark'
+    ? CARD_INK_DARK
+    : CARD_INK_LIGHT;
 }
 
 /** Computes a subtle section wash color (default 12% opacity) from the active card. */
@@ -229,8 +294,8 @@ export function getCardBackgroundStyle(options: {
     };
   }
 
-  const lightEdge = mixHex(primary, '#ffffff', 0.18);
-  const darkEdge = mixHex(primary, '#000000', 0.28);
+  const lightEdge = mixHex(primary, '#ffffff', MATERIA_LIGHT_EDGE);
+  const darkEdge = mixHex(primary, '#000000', MATERIA_DARK_EDGE);
   return {
     backgroundColor: primary,
     backgroundImage: `linear-gradient(155deg, ${lightEdge} 0%, ${primary} 48%, ${darkEdge} 100%)`,

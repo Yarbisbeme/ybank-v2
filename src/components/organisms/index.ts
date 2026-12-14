@@ -68,6 +68,8 @@ export {
   getCardLuminance,
   getCardSheenStyle,
   getCardTextTone,
+  getCardSurfaceTone,
+  getCardSurfaceStops,
   getCardTextureStyle,
   getCardWashAlpha,
   hexToWash,
