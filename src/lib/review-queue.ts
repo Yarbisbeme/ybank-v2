@@ -18,6 +18,7 @@ const REASON_CODES: Record<string, string> = {
   forwarded_email: 'Lo reenviaste tú: revisa los datos antes de registrarlo.',
   account_statement: 'Es un estado de cuenta, no un movimiento.',
   statement_received: 'Llegó tu estado de cuenta: ábrelo para revisarlo.',
+  email_too_large: 'Pesa demasiado y no pudimos leerlo. Si trae tu estado de cuenta, descárgalo y súbelo en «Importar estado».',
   paired_with_existing_movement: 'Emparejado con un movimiento que ya existía.',
 }
 
@@ -109,6 +110,7 @@ const NOTICE_ONLY_REASONS = new Set([
   'gmail_forwarding_confirmation',
   'paired_with_existing_movement',
   'account_statement',
+  'email_too_large',
 ])
 
 /**

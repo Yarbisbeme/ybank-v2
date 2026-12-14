@@ -1,3 +1,4 @@
+import { markedHeaders } from '../../../src/features/ingestion/core/mime/oversized.ts'
 import { signRequest } from '../../../src/features/ingestion/core/webhook-signature.ts'
 
 /**
@@ -5,6 +6,7 @@ import { signRequest } from '../../../src/features/ingestion/core/webhook-signat
  * Email Routing catch-all rule. It does nothing but sign the raw email and hand it to the
  * receive-email Edge Function, which stores and queues it.
  *
+ * - Too big to be read -> only its headers go, marked: the person gets a notice in the Buzón.
  * - Unknown recipient (404) -> rejected, so the sender gets a bounce instead of silence.
  * - Any other failure -> thrown, so Email Routing reports a temporary failure and the sending
  *   server retries later: the email is not lost.
@@ -27,11 +29,10 @@ export interface IncomingEmail {
 export const MAX_EMAIL_BYTES = 5 * 1024 * 1024
 
 export async function forwardEmail(message: IncomingEmail, env: Env, fetcher: typeof fetch = fetch, now = Date.now): Promise<void> {
-  if (message.rawSize > MAX_EMAIL_BYTES) {
-    console.log('Dropping oversized email:', message.rawSize, 'bytes')
-    return
-  }
-  const raw = new Uint8Array(await new Response(message.raw).arrayBuffer())
+  const raw =
+    message.rawSize > MAX_EMAIL_BYTES
+      ? await markedHeaders(message.raw, message.rawSize)
+      : new Uint8Array(await new Response(message.raw).arrayBuffer())
   const response = await fetcher(env.RECEIVE_URL, {
     method: 'POST',
     headers: { 'content-type': 'message/rfc822', ...(await signRequest(env.INGEST_WEBHOOK_SECRET, message.to, raw, now())) },
