@@ -8,8 +8,8 @@ async function openNewOperation(page: Page) {
   await expect(page.locator('#tx-amount').last()).toBeVisible()
 }
 
-async function pick(page: Page, placeholder: string, option: string) {
-  const input = page.getByRole('combobox', { name: placeholder }).last()
+async function pick(page: Page, field: string, option: string) {
+  const input = page.locator(field).last()
   await input.click()
   await input.fill(option)
   await page.getByRole('option').filter({ hasText: option }).first().click()
@@ -29,8 +29,8 @@ test('create expense, income and transfer; balances follow in the DB', async ({ 
   await snap(page, '10-new-operation-modal', errors)
   await page.getByRole('radio', { name: 'Salida', exact: true }).click()
   await page.locator('#tx-amount').last().fill('1500')
-  await pick(page, 'Seleccionar cuenta...', 'Nómina')
-  await pick(page, 'Buscar categoría...', 'Supermercado').catch(() => { })
+  await pick(page, '#tx-account', 'Nómina')
+  await pick(page, '#tx-category', 'Supermercado').catch(() => { })
   await page.locator('#tx-note').fill('Audit gasto')
   await submit(page)
   await expectBalance('Nómina', 23500, 'expense debits the account')
@@ -40,7 +40,7 @@ test('create expense, income and transfer; balances follow in the DB', async ({ 
   await openNewOperation(page)
   await page.getByRole('radio', { name: 'Entrada', exact: true }).click()
   await page.locator('#tx-amount').last().fill('3000')
-  await pick(page, 'Seleccionar cuenta...', 'Nómina')
+  await pick(page, '#tx-account', 'Nómina')
   await page.locator('#tx-note').fill('Audit ingreso')
   await submit(page)
   await expectBalance('Nómina', 26500, 'income credits the account')
@@ -50,8 +50,8 @@ test('create expense, income and transfer; balances follow in the DB', async ({ 
   await openNewOperation(page)
   await page.getByRole('radio', { name: 'Traspaso', exact: true }).click()
   await page.locator('#tx-amount').last().fill('1000')
-  await pick(page, 'Seleccionar cuenta...', 'Nómina')
-  await pick(page, 'Seleccionar destino...', 'Efectivo')
+  await pick(page, '#tx-account', 'Nómina')
+  await pick(page, '#tx-destination', 'Efectivo')
   await page.locator('#tx-note').fill('Audit traspaso')
   await submit(page)
   await expectBalance('Efectivo', 1000, 'transfer credits the destination')

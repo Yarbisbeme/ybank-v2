@@ -3,6 +3,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getSupabaseBrowserClient } from '@/shared/supabase/browser';
 import { ingestionKeys } from '@/lib/ingestion-keys';
+import { transactionKeys } from '@/lib/transaction-keys';
+import { accountKeys } from '@/lib/account-keys';
 import { dropPendingReview } from '@/lib/pending-queue';
 import { metricsKeys } from '@/lib/metrics-keys';
 import { PENDING_REVIEW_STATUSES, type ReviewRow } from '@/lib/review-queue';
@@ -85,8 +87,8 @@ function useInvalidateAfterReview({ keepPending = false } = {}) {
       queryKey: ingestionKeys.all,
       predicate: (q) => !keepPending || q.queryKey[1] !== ingestionKeys.pending[1],
     });
-    queryClient.invalidateQueries({ queryKey: ['transactions'] });
-    queryClient.invalidateQueries({ queryKey: ['accounts'] });
+    queryClient.invalidateQueries({ queryKey: transactionKeys.all });
+    queryClient.invalidateQueries({ queryKey: accountKeys.all });
     queryClient.invalidateQueries({ queryKey: metricsKeys.all });
   };
 }
@@ -109,8 +111,8 @@ export function useRetryInboundEmail() {
       invalidate();
       for (const delay of [15_000, 60_000]) {
         setTimeout(() => {
-          void queryClient.invalidateQueries({ queryKey: ['transactions'] });
-          void queryClient.invalidateQueries({ queryKey: ['accounts'] });
+          void queryClient.invalidateQueries({ queryKey: transactionKeys.all });
+          void queryClient.invalidateQueries({ queryKey: accountKeys.all });
           void queryClient.invalidateQueries({ queryKey: metricsKeys.all });
           void queryClient.invalidateQueries({ queryKey: ingestionKeys.all });
         }, delay);

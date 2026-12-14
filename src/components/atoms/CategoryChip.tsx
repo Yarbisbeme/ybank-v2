@@ -1,4 +1,5 @@
 import { X } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 
 export interface CategoryChipProps {
@@ -27,6 +28,7 @@ export function CategoryChip({
   disabled = false,
   className,
 }: CategoryChipProps) {
+  const tc = useTranslations('common');
   const baseClasses = cn(
     'inline-flex items-center gap-1.5 rounded-chip border px-2 py-1 label transition-colors duration-150',
     active
@@ -67,7 +69,7 @@ export function CategoryChip({
           type="button"
           onClick={onRemove}
           disabled={disabled}
-          aria-label={`Quitar ${label}`}
+          aria-label={tc('removeItem', { label })}
           className="inline-flex h-4 w-4 items-center justify-center rounded-chip text-ink-2 hover:bg-surface hover:text-ink transition-colors cursor-pointer disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-1"
         >
           <X size={12} strokeWidth={2} />

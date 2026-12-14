@@ -57,7 +57,7 @@ test.describe.serial('Desglose de recibo, filtros y paginación', () => {
     const form = page.locator('#tx-form')
     await page.getByRole('radio', { name: 'Salida', exact: true }).click()
     await form.locator('#tx-amount').first().fill('1000')
-    const account = form.getByRole('combobox', { name: 'Seleccionar cuenta...' })
+    const account = form.locator('#tx-account')
     await account.click()
     await account.fill(ACCOUNT)
     await page.getByRole('option').filter({ hasText: ACCOUNT }).first().click()
@@ -70,7 +70,7 @@ test.describe.serial('Desglose de recibo, filtros y paginación', () => {
       await c.click()
       await c.fill(cat)
       await page.getByRole('option').filter({ hasText: cat }).first().click()
-      await form.getByLabel('Importe del ítem').nth(index).fill(amount)
+      await form.getByLabel('Monto del ítem').nth(index).fill(amount)
     }
     await fillItem(0, 'Comida perro', 'Mascotas', '600')
     await form.getByRole('button', { name: 'Añadir ítem' }).click()

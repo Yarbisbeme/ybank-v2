@@ -58,7 +58,7 @@ test.describe.serial('Track 2A: Buscador, Comprobante y Desglose', () => {
     await page.getByRole('radio', { name: 'Salida', exact: true }).click()
     await form.locator('#tx-amount').first().fill('1000')
 
-    const account = form.getByRole('combobox', { name: 'Seleccionar cuenta...' })
+    const account = form.locator('#tx-account')
     await account.click()
     await account.fill('Nómina')
     await page.getByRole('option').first().click()
@@ -82,7 +82,7 @@ test.describe.serial('Track 2A: Buscador, Comprobante y Desglose', () => {
     await catCombo.click()
     await catCombo.fill('Alim')
     await page.getByRole('option').first().click()
-    await form.getByLabel('Importe del ítem').first().fill('600')
+    await form.getByLabel('Monto del ítem').first().fill('600')
 
     const missingLabel = form.getByTestId('split-status')
     await expect(missingLabel).toHaveAttribute('data-state', 'missing')
@@ -101,7 +101,7 @@ test.describe.serial('Track 2A: Buscador, Comprobante y Desglose', () => {
     await catCombo2.click()
     await catCombo2.fill('Hogar')
     await page.getByRole('option').first().click()
-    await form.getByLabel('Importe del ítem').nth(1).fill('500')
+    await form.getByLabel('Monto del ítem').nth(1).fill('500')
 
     const overLabel = form.getByTestId('split-status')
     await expect(overLabel).toHaveAttribute('data-state', 'over')
@@ -109,7 +109,7 @@ test.describe.serial('Track 2A: Buscador, Comprobante y Desglose', () => {
     await expect(overLabel).toHaveClass(/text-debit/)
 
     // 3) Balanced state -> text-credit ("Cuadra")
-    await form.getByLabel('Importe del ítem').nth(1).fill('400')
+    await form.getByLabel('Monto del ítem').nth(1).fill('400')
     const balancedLabel = form.getByTestId('split-status')
     await expect(balancedLabel).toHaveAttribute('data-state', 'balanced')
     await expect(balancedLabel).toHaveClass(/text-credit/)

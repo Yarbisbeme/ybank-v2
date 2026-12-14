@@ -15,7 +15,7 @@ export async function createSupabaseClient() {
         getAll() { 
           return cookieStore.getAll() 
         }, 
-        // 💡 CLAVE: Permitimos que las Server Actions guarden las cookies de autenticación
+        // Server Actions must be able to refresh the auth cookies.
         setAll(cookiesToSet) {
           try {
             cookiesToSet.forEach(({ name, value, options }) => 

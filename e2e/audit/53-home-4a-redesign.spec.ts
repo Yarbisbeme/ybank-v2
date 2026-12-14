@@ -99,7 +99,7 @@ test.describe.serial('Bloque 4A: Rediseño de Inicio (/dashboard)', () => {
     await page.setViewportSize({ width: 390, height: 844 })
     await signIn(page)
 
-    const hero = page.getByRole('region', { name: 'Balance general' })
+    const hero = page.getByRole('region', { name: 'Saldo general' })
     await expect(hero).toBeVisible()
     // No DOP | USD toggle on Home.
     await expect(hero.getByRole('radiogroup', { name: 'Moneda de visualización' })).toHaveCount(0)

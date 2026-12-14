@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import type { CurrencyCode } from '@/components/atoms';
 import { sanitizeAmountInput } from './amount-input';
+import { describedBy, useFieldControl } from './Field';
 
 export interface AmountInputProps {
   value: string;
@@ -43,6 +44,7 @@ export const AmountInput = forwardRef<HTMLInputElement, AmountInputProps>(
     ref,
   ) => {
     const tc = useTranslations('common');
+    const field = useFieldControl(id);
     const nextCurrency: CurrencyCode = currency === 'DOP' ? 'USD' : 'DOP';
 
     if (variant === 'hero') {
@@ -86,6 +88,8 @@ export const AmountInput = forwardRef<HTMLInputElement, AmountInputProps>(
               placeholder={placeholder}
               aria-label={ariaLabel}
               aria-invalid={invalid || undefined}
+              aria-required={field?.required || undefined}
+              aria-describedby={describedBy(field?.messageId)}
               onKeyDown={onKeyDown}
               onChange={(e) => onChange(sanitizeAmountInput(e.target.value))}
               className="amount-hero-input w-48 sm:w-64 bg-transparent border-none outline-none text-center text-ink placeholder:text-ink-3 focus:outline-none disabled:cursor-not-allowed"
@@ -131,6 +135,8 @@ export const AmountInput = forwardRef<HTMLInputElement, AmountInputProps>(
           placeholder={placeholder}
           aria-label={ariaLabel}
           aria-invalid={invalid || undefined}
+          aria-required={field?.required || undefined}
+          aria-describedby={describedBy(field?.messageId)}
           onKeyDown={onKeyDown}
           onChange={(e) => onChange(sanitizeAmountInput(e.target.value))}
           className={cn(

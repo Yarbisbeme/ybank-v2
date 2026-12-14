@@ -1,4 +1,6 @@
-import { forwardRef } from 'react';
+'use client';
+
+import { createContext, forwardRef, useContext } from 'react';
 import { cn } from '@/lib/utils';
 
 export interface FieldProps {
@@ -11,6 +13,33 @@ export interface FieldProps {
   className?: string;
 }
 
+interface FieldControlContext {
+  controlId: string;
+  labelId: string;
+  /** Id of the hint or error under the control, when one is shown. */
+  messageId?: string;
+  required: boolean;
+}
+
+const FieldContext = createContext<FieldControlContext | null>(null);
+
+/**
+ * What the enclosing Field tells the control whose id it labels: the visible label's id, the
+ * message that describes it and whether it is required. The asterisk is decorative
+ * (aria-hidden), so the control itself has to say it is required.
+ */
+export function useFieldControl(controlId: string | undefined) {
+  const field = useContext(FieldContext);
+  if (!field || !controlId || field.controlId !== controlId) return null;
+  return field;
+}
+
+/** Joins aria-describedby ids, dropping empty ones. */
+export function describedBy(...ids: (string | undefined)[]) {
+  const joined = ids.filter(Boolean).join(' ');
+  return joined || undefined;
+}
+
 /** Form field wrapper with sentence-case label, optional hint, and accessible error. */
 export function Field({
   label,
@@ -21,9 +50,15 @@ export function Field({
   children,
   className,
 }: FieldProps) {
+  const message = error ?? hint;
+  const labelId = htmlFor ? `${htmlFor}-label` : undefined;
+  const messageId = htmlFor && message ? `${htmlFor}-message` : undefined;
+  const context: FieldControlContext | null =
+    htmlFor && labelId ? { controlId: htmlFor, labelId, messageId, required } : null;
+
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
-      <label htmlFor={htmlFor} className="label text-ink-2">
+      <label id={labelId} htmlFor={htmlFor} className="label text-ink-2">
         {label}
         {required ? (
           <span className="text-debit ml-0.5" aria-hidden="true">
@@ -31,13 +66,13 @@ export function Field({
           </span>
         ) : null}
       </label>
-      {children}
+      <FieldContext.Provider value={context}>{children}</FieldContext.Provider>
       {error ? (
-        <p role="alert" className="small text-debit">
+        <p id={messageId} role="alert" className="small text-debit">
           {error}
         </p>
       ) : hint ? (
-        <p className="small text-ink-2" data-testid={htmlFor ? `${htmlFor}-hint` : undefined}>
+        <p id={messageId} className="small text-ink-2" data-testid={htmlFor ? `${htmlFor}-hint` : undefined}>
           {hint}
         </p>
       ) : null}
@@ -52,17 +87,20 @@ export interface TextInputProps extends React.InputHTMLAttributes<HTMLInputEleme
 /** Flat YBank 2.0 text input with 1px hairline border and focus ring. */
 export const TextInput = forwardRef<HTMLInputElement, TextInputProps>(
   ({ className, invalid = false, type = 'text', ...props }, ref) => {
+    const field = useFieldControl(props.id);
     return (
       <input
         ref={ref}
         type={type}
         aria-invalid={invalid || undefined}
+        aria-required={field?.required || undefined}
         className={cn(
           'h-10 w-full rounded-control bg-surface border px-3 body text-ink placeholder:text-ink-3 transition-colors duration-150 focus:border-action focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed',
           invalid ? 'border-debit' : 'border-line-strong',
           className,
         )}
         {...props}
+        aria-describedby={describedBy(field?.messageId, props['aria-describedby'])}
       />
     );
   },

@@ -19,6 +19,7 @@ import { INTL_LOCALE } from '@/shared/i18n/catalogs';
 import { shortDate } from '@/shared/i18n/format';
 import type { Locale } from '@/shared/i18n/locales';
 import { cn } from '@/lib/utils';
+import { describedBy, useFieldControl } from './Field';
 import { getFocusableElements, getNextTrappedFocusIndex } from '@/lib/focus-trap';
 import { IconButton } from '@/components/atoms';
 import {
@@ -69,6 +70,8 @@ export function DatePicker({
   className,
 }: DatePickerProps) {
   const dialogId = useId();
+  // Inside a Field the button reads as its visible label plus the chosen date.
+  const field = useFieldControl(id);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -297,7 +300,9 @@ export function DatePicker({
         id={id}
         type="button"
         disabled={disabled}
-        aria-label={ariaLabel ?? placeholder}
+        aria-label={ariaLabel ?? (field ? undefined : placeholder)}
+        aria-labelledby={!ariaLabel && field && id ? `${field.labelId} ${id}` : undefined}
+        aria-describedby={describedBy(field?.messageId)}
         aria-haspopup="dialog"
         aria-expanded={isOpen}
         aria-controls={isOpen ? dialogId : undefined}

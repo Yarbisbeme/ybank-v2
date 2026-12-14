@@ -14,6 +14,16 @@
     "homeLink": "YBank Inicio",
     "pendingCount": "{count, plural, one {# por revisar} other {# por revisar}}"
   },
+  "pageTitles": {
+    "home": "Inicio",
+    "accounts": "Cuentas",
+    "importStatement": "Importar estado de cuenta",
+    "movements": "Movimientos",
+    "settings": "Ajustes",
+    "signIn": "Iniciar sesión",
+    "signUp": "Crear cuenta",
+    "onboarding": "Configura tu cuenta"
+  },
   "landing": {
     "home": "YBank Inicio",
     "access": "Acceso",
@@ -171,7 +181,7 @@
     },
     "currency": {
       "title": "Moneda principal",
-      "body": "Usaremos esta moneda para resumir tu balance total.",
+      "body": "Usaremos esta moneda para resumir tu saldo total.",
       "label": "Moneda",
       "dop": "DOP — Peso dominicano",
       "usd": "USD — Dólar estadounidense",
@@ -244,7 +254,12 @@
       "emailsShort": "Correos",
       "import": "Importar cuentas",
       "importShort": "Importar",
-      "profile": "Perfil"
+      "profile": "Perfil",
+      "ideas": "Ideas y mejoras",
+      "ideasShort": "Ideas",
+      "taller": "Taller",
+      "unreadBadge": "{count, plural, one {# nota nueva} other {# notas nuevas}}",
+      "newBadge": "{count, plural, one {# ficha nueva} other {# fichas nuevas}}"
     },
     "language": {
       "label": "Idioma",
@@ -558,13 +573,13 @@
     "recentActivity": "Actividad reciente",
     "seeAll": "Ver todo",
     "seeMonth": "Ver mes",
-    "balanceRegion": "Balance general",
-    "loadingBalance": "Cargando balance",
+    "balanceRegion": "Saldo general",
+    "loadingBalance": "Cargando saldo",
     "errorBalance": "No pudimos cargar tu resumen de cuentas ni saldos.",
     "errorBreakdown": "No pudimos cargar el desglose por categorías.",
     "retry": "Reintentar",
     "total": "Tienes en total",
-    "net": "Balance neto",
+    "net": "Saldo neto",
     "includeDebts": "Incluir deudas",
     "withoutDebts": "Sin deudas",
     "withDebts": "Con deudas",
@@ -675,7 +690,7 @@
     "next": "Tarjeta siguiente",
     "position": "Tarjeta {current} de {total}",
     "emptyTitle": "Aún no tienes cuentas",
-    "emptyBody": "Agrega tu primera cuenta o tarjeta para ver tu balance aquí.",
+    "emptyBody": "Agrega tu primera cuenta o tarjeta para ver tu saldo aquí.",
     "addAccount": "Agregar cuenta",
     "loading": "Cargando cuentas",
     "emptyRegisteredTitle": "Aún no tienes cuentas registradas",
@@ -685,7 +700,12 @@
     "new": "Nueva",
     "importStatement": "Importar estado",
     "importStatementLong": "Importar estado de cuenta",
-    "newCard": "Nueva tarjeta"
+    "newCard": "Nueva tarjeta",
+    "footer": {
+      "used": "Usado",
+      "limit": "Límite",
+      "cutoff": "Corta el {day}"
+    }
   },
   "accounts": {
     "archived": {
@@ -840,7 +860,7 @@
     },
     "validation": {
       "invalid": "Dato inválido",
-      "email": "Email inválido",
+      "email": "Correo inválido",
       "passwordMin": "La contraseña debe tener al menos 6 caracteres",
       "nameRequired": "El nombre es requerido",
       "passwordRequired": "La contraseña es requerida",
@@ -951,7 +971,18 @@
       "statement_new_account_mismatch": "La cuenta nueva quedaría en {got} y el estado dice {expected}: no se creó.",
       "statement_line_covered": "Esa línea ya está dentro del saldo de la cuenta: no se agrega.",
       "statement_line_not_found": "La línea {index} no existe en este estado de cuenta",
-      "category_not_found": "La categoría elegida no es válida"
+      "category_not_found": "La categoría elegida no es válida",
+      "suggestion_invalid": "La ficha no es válida",
+      "suggestion_title_required": "Escribe tu idea en una frase.",
+      "suggestion_title_too_short": "Usa al menos {min} letras.",
+      "suggestion_too_long": "La ficha es demasiado larga: título hasta {title} caracteres y detalle hasta {body}.",
+      "suggestion_rate_limited": "Ya entregaste {limit} fichas hoy. Puedes volver mañana.",
+      "suggestion_not_found": "No encontramos esa ficha",
+      "suggestion_not_admin": "Solo el taller de YBank puede hacer eso",
+      "suggestion_closed": "Esa ficha ya no se puede cambiar",
+      "suggestion_note_invalid": "Escribe una nota de hasta {max} caracteres",
+      "suggestion_reason_required": "Escribe por qué se descarta",
+      "suggestion_destination_required": "Elige a qué pantalla lleva «Muéstrame»"
     },
     "auth": {
       "invalid_credentials": "Credenciales incorrectas",
@@ -981,7 +1012,7 @@
       "unexpected": "Ocurrió un error inesperado al iniciar sesión."
     },
     "signUp": {
-      "createdConfirm": "Cuenta creada. Revisa tu correo para confirmar tu email antes de continuar.",
+      "createdConfirm": "Cuenta creada. Revisa tu correo para confirmarlo antes de continuar.",
       "created": "Cuenta creada",
       "failed": "Error al crear la cuenta",
       "unexpected": "Ocurrió un error inesperado al crear la cuenta."
@@ -989,6 +1020,20 @@
     "onboarding": {
       "done": "Cuenta configurada",
       "failed": "Error al completar la configuración."
+    },
+    "movements": {
+      "saved": "Movimiento guardado",
+      "saveFailed": "No pudimos guardar el movimiento: {message}",
+      "deleted": "Movimiento eliminado",
+      "deleteFailed": "No pudimos eliminar el movimiento: {message}",
+      "deleteOffline": "Sin conexión no se pueden eliminar movimientos."
+    },
+    "accounts": {
+      "saved": "Cuenta guardada",
+      "savedAdjusted": "Cuenta guardada. La diferencia de saldo se registró como \"Ajuste de saldo\"."
+    },
+    "tags": {
+      "created": "Etiqueta creada"
     }
   },
   "statement": {
@@ -1000,13 +1045,13 @@
     "saved": "Corte registrado",
     "error": "No se pudo guardar.",
     "minimumIn": "Pago mínimo {currency}",
-    "balanceIn": "Balance al corte {currency}",
+    "balanceIn": "Saldo al corte {currency}",
     "computedHint": "Opcional. Si lo dejas vacío usamos {amount}, calculado de tus movimientos.",
     "currency": "Moneda del corte",
     "currencyIn": "Corte en {currency}",
-    "balance": "Balance al corte",
+    "balance": "Saldo al corte",
     "minimum": "Pago mínimo",
-    "unknownHint": "Sin este balance no sabemos cuánto cortó."
+    "unknownHint": "Sin este saldo no sabemos cuánto cortó."
   },
   "accountForm": {
     "titleNew": "Nueva cuenta",
@@ -1043,7 +1088,7 @@
     "currencyAria": "Moneda de la cuenta",
     "linkedSide": "Esta es la parte en {currency} de una tarjeta bimoneda: usa el límite de la tarjeta principal y su saldo se edita desde la tarjeta.",
     "creditLimit": "Límite de crédito *",
-    "available": "Balance disponible",
+    "available": "Saldo disponible",
     "hasDollars": "{currency, select, USD {Tiene saldo en dólares} other {Tiene saldo en pesos}}",
     "dollarSide": "Parte en dólares",
     "linkExisting": "Ya la tengo registrada",
@@ -1059,8 +1104,8 @@
       "debtOnLink": "Al unirla, lo que debes en pesos se calcula con su saldo.",
       "debt": "Deuda: {amount}"
     },
-    "balanceCurrent": "Balance actual",
-    "balanceInitial": "Balance inicial",
+    "balanceCurrent": "Saldo actual",
+    "balanceInitial": "Saldo inicial",
     "last4": "Últimos 4 dígitos",
     "last4Account": "Últimos 4 dígitos de la cuenta",
     "expiry": "Vencimiento",
@@ -1134,7 +1179,7 @@
       }
     },
     "active": "Cuenta activa",
-    "activeHint": "Visible en balances y filtros.",
+    "activeHint": "Visible en saldos y filtros.",
     "activeAria": "Activar o desactivar cuenta",
     "saving": "Guardando...",
     "saveChanges": "Guardar cambios",
@@ -1197,7 +1242,9 @@
     "switchCurrency": "Cambiar moneda a {currency}",
     "addTags": "Agregar etiquetas...",
     "suggestedTags": "Etiquetas sugeridas",
-    "createTag": "Crear etiqueta “{name}”"
+    "createTag": "Crear etiqueta “{name}”",
+    "removeItem": "Quitar {label}",
+    "skipToContent": "Saltar al contenido"
   },
   "movements": {
     "title": "Movimientos",
@@ -1436,7 +1483,7 @@
       "transfer": "Traspaso"
     },
     "typeLabel": "Tipo de movimiento",
-    "amount": "Importe",
+    "amount": "Monto",
     "amountSplit": "Monto desglosado",
     "account": "Cuenta",
     "sourceAccount": "Cuenta origen",
@@ -1488,7 +1535,7 @@
       "itemPlaceholder": "Ej. Leche, pan, café",
       "itemCategory": "Categoría del ítem",
       "categoryPlaceholder": "Categoría...",
-      "itemAmount": "Importe del ítem",
+      "itemAmount": "Monto del ítem",
       "removeItem": "Eliminar ítem"
     },
     "detail": {
@@ -1504,13 +1551,13 @@
       "destinationFallback": "Cuenta destino",
       "multipleCategories": "Múltiples categorías",
       "items": "Desglose de ítems",
-      "breakdown": "Subtransacciones",
-      "subtransactionsCount": "{count, plural, one {# subtransacción} other {# subtransacciones}}",
+      "breakdown": "Desglose",
+      "subtransactionsCount": "{count, plural, one {# ítem} other {# ítems}}",
       "total": "Total {amount}",
       "transferOwnType": "Traspaso entre tus cuentas",
       "transferThirdPartyType": "Traspaso a tercera persona",
-      "expenseSplitType": "Compra con subtransacciones",
-      "incomeSplitType": "Ingreso con subtransacciones",
+      "expenseSplitType": "Compra desglosada",
+      "incomeSplitType": "Ingreso desglosado",
       "expenseType": "Gasto",
       "incomeType": "Ingreso",
       "noItems": "Sin ítems registrados",
@@ -1622,7 +1669,7 @@
       "currentYbankLabel": "Saldo en YBank",
       "bankTodayNote": "El banco dice que hoy tienes {amount} ({date})",
       "bankTodayDebtNote": "El banco dice que hoy debes {amount} ({date})",
-      "adjustToBankToday": "Ajustar mi saldo al balance del banco ({amount})",
+      "adjustToBankToday": "Ajustar mi saldo al del banco ({amount})",
       "adjustToBankDebtToday": "Ajustar mi deuda a la del banco ({amount})",
       "adjustKeepsMissing": "El ajuste cambia el saldo de hoy, pero no agrega los {count, plural, one {# movimiento} other {# movimientos}} que faltan del período.",
       "reconcilesExact": "Cuadra exacto",
@@ -1847,6 +1894,138 @@
         "body": "Elige el color y el acabado de tu tarjeta.",
         "doneReal": "Tu tarjeta ya tiene tu color."
       }
+    }
+  },
+  "ideas": {
+    "title": "Ideas y mejoras",
+    "intro": "Escribe lo que le falta a YBank. Cada ficha la lee una persona y te responde al dorso.",
+    "kinds": {
+      "idea": "Idea",
+      "improvement": "Mejora",
+      "problem": "Algo falla"
+    },
+    "kindBand": {
+      "idea": "FICHA · IDEA",
+      "improvement": "FICHA · MEJORA",
+      "problem": "FICHA · ALGO NO FUNCIONA"
+    },
+    "kindLegend": "Tipo de ficha",
+    "stages": {
+      "new": "Recibida",
+      "reviewing": "En estudio",
+      "planned": "Planeada",
+      "in_progress": "Construyendo",
+      "done": "En YBank",
+      "declined": "Descartada"
+    },
+    "stageLine": "Etapa: {stage}",
+    "stubHint": "El talón se perfora en cada etapa",
+    "composer": {
+      "titleLabel": "Tu idea en una frase",
+      "titlePlaceholder": "¿Qué te gustaría que YBank hiciera?",
+      "bodyLabel": "Cuéntala con calma",
+      "bodyPlaceholder": "Como se la contarías a un amigo: qué haces hoy y qué te gustaría.",
+      "privacy": "No escribas números de cuenta ni montos.",
+      "count": "{count} / {max}",
+      "submit": "Entregar ficha",
+      "submitting": "Entregando…",
+      "offline": "Sin conexión: tu ficha te espera aquí.",
+      "titleEmpty": "Escribe tu idea en una frase.",
+      "titleShort": "Usa al menos 3 letras.",
+      "titleLong": "Usa como máximo 120 caracteres.",
+      "handedIn": "Entregaste tu ficha. Te respondemos al dorso."
+    },
+    "deck": {
+      "title": "Mis ideas",
+      "summary": "{count, plural, one {# ficha} other {# fichas}}",
+      "summaryUnread": "{count, plural, one {# ficha} other {# fichas}} · {unread, plural, one {# nota nueva} other {# notas nuevas}}",
+      "jump": "Mis ideas",
+      "position": "Ficha {index} de {total}",
+      "swipeHint": "Desliza para cambiar",
+      "prev": "Ficha anterior",
+      "next": "Ficha siguiente",
+      "cardLabel": "Ficha {index} de {total}: {title}",
+      "sentOn": "ENVIADA {date}",
+      "unread": "Nota nueva",
+      "flip": "Voltear y leer las notas",
+      "flipBack": "Voltear al frente",
+      "withdraw": "Retirar ficha",
+      "withdrawAsk": "¿Retiras esta ficha? Sale de tus ideas y nadie la verá.",
+      "withdrawConfirm": "Sí, retirar",
+      "withdrawKeep": "No, dejarla",
+      "withdrawn": "Retiraste la ficha.",
+      "achievement": "Tu idea ya está en YBank",
+      "showMe": "Muéstrame",
+      "declined": "Descartada",
+      "declinedReason": "Por qué: {reason}",
+      "cutStub": "El talón quedó cortado",
+      "loadError": "No pudimos cargar tus ideas.",
+      "empty": "Tu primera ficha aparecerá aquí."
+    },
+    "notes": {
+      "title": "Notas al dorso",
+      "yours": "TU FICHA · {date}",
+      "you": "TÚ · {date}",
+      "admin": "{name} · YBANK · {date}",
+      "adminNoName": "YBANK · {date}",
+      "ai": "BORRADOR DE IA · {date}",
+      "internal": "Interna",
+      "replyLabel": "Tu nota",
+      "replyPlaceholder": "Escribe en el siguiente renglón",
+      "send": "Enviar nota",
+      "sending": "Enviando…",
+      "hiddenHint": "Las notas internas del taller nunca se ven aquí.",
+      "loadError": "No pudimos cargar las notas.",
+      "none": "Todavía no hay notas."
+    },
+    "workshop": {
+      "title": "Taller",
+      "only": "Solo lo ves tú.",
+      "piles": "Montones",
+      "pileCount": "{count}",
+      "aiHint": "Hoy los montones son por tipo. Cuando actives la IA, podrá juntarlos por tema; sus campos ya están en la base de datos.",
+      "position": "{pile} · ficha {index} de {total}",
+      "emptyPile": "No hay fichas abiertas en este montón.",
+      "from": "DE {name} · {date}",
+      "fromNoName": "ENVIADA {date}",
+      "stamp": "Sellar: {stage}",
+      "stamping": "Sellando…",
+      "keyboardHint": "Con teclado, sobre la ficha: flecha derecha sella, flecha izquierda descarta.",
+      "decline": "Descartar",
+      "declineReason": "Por qué se descarta",
+      "declineReasonHint": "La persona lo lee en su ficha.",
+      "declineConfirm": "Descartar ficha",
+      "declineReasonEmpty": "Escribe por qué se descarta.",
+      "destination": "¿Adónde lleva «Muéstrame»?",
+      "destinationPick": "Elige una pantalla",
+      "destinationConfirm": "Sellar: En YBank",
+      "cancel": "Cancelar",
+      "back": "Dorso de la ficha",
+      "noteLabel": "Nota para la persona",
+      "notePlaceholder": "Escribe tu respuesta. Se envía firmada con tu nombre y YBank.",
+      "internal": "Nota interna (la persona no la ve)",
+      "send": "Enviar nota",
+      "prev": "Ficha anterior del montón",
+      "next": "Ficha siguiente del montón",
+      "loadError": "No pudimos cargar el taller.",
+      "stamped": "Sellaste «{title}»: {stage}.",
+      "declinedToast": "Descartaste «{title}».",
+      "pileNames": {
+        "idea": "Ideas",
+        "improvement": "Mejoras",
+        "problem": "Algo no funciona"
+      }
+    },
+    "destinations": {
+      "home": "Inicio",
+      "accounts": "Cuentas",
+      "movements": "Movimientos",
+      "settingsCurrency": "Ajustes › Moneda",
+      "settingsAppearance": "Ajustes › Apariencia",
+      "settingsGoals": "Ajustes › Metas",
+      "settingsEmails": "Ajustes › Correos del banco",
+      "settingsImport": "Ajustes › Importar cuentas",
+      "settingsProfile": "Ajustes › Perfil"
     }
   }
 }

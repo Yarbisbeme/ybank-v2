@@ -23,7 +23,7 @@ function setup() {
 }
 
 const preference = () => sql(`select currency_preference from profiles where id = '${userId}'`)
-const hero = (page: Page) => page.getByRole('region', { name: 'Balance general' })
+const hero = (page: Page) => page.getByRole('region', { name: 'Saldo general' })
 const heroTotal = (page: Page) => hero(page).locator('[data-total-kind]')
 
 /** The big figure in Inicio, as a number in its currency. */

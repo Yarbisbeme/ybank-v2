@@ -91,7 +91,7 @@ test.describe.serial('Movimientos → Buzón global', () => {
     const dialog = page.getByRole('dialog', { name: 'Registrar desde el correo' })
     await expect(dialog).toBeVisible()
     await expect(dialog.locator('#tx-amount')).toHaveValue(/^850/)
-    await expect(dialog.getByRole('combobox', { name: 'Seleccionar cuenta...' })).toHaveValue(ACCOUNT)
+    await expect(dialog.locator('#tx-account')).toHaveValue(ACCOUNT)
     await expect(dialog.locator('#tx-note')).toHaveValue('FARMACIA QA')
     await snap(page, '99-review-prefilled', errors)
     await dialog.locator('button[type="submit"][form="tx-form"]').click()

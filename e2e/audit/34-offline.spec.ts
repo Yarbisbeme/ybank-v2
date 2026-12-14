@@ -42,7 +42,7 @@ async function fillExpense(page: Page, amount: string, description: string) {
   const form = page.locator('#tx-form')
   await page.getByRole('radio', { name: 'Salida', exact: true }).click()
   await form.locator('#tx-amount').first().fill(amount)
-  const account = form.getByRole('combobox', { name: 'Seleccionar cuenta...' })
+  const account = form.locator('#tx-account')
   await account.click()
   await account.fill(ACCOUNT)
   await page.getByRole('option').filter({ hasText: ACCOUNT }).first().click()
