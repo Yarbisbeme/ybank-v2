@@ -54,11 +54,17 @@ test.describe('Transición entre páginas', () => {
     await page.waitForFunction(() => window.__vtReady > 0 && window.__vtPending > 0, undefined, {
       polling: 50,
     })
-    const duringTransition = await page.screenshot({ clip: (await nav.boundingBox())! })
+    // The bar floats with rounded corners (16px), and the page shows through those corners while
+    // it animates, so compare the bar itself: its full height, without the corner squares.
+    const barClip = async () => {
+      const box = (await nav.boundingBox())!
+      return { x: box.x + 16, y: box.y, width: box.width - 32, height: box.height }
+    }
+    const duringTransition = await page.screenshot({ clip: await barClip() })
 
     await settled(page)
     await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 })
-    const afterTransition = await page.screenshot({ clip: (await nav.boundingBox())! })
+    const afterTransition = await page.screenshot({ clip: await barClip() })
 
     expect(duringTransition.equals(afterTransition)).toBe(true)
   })

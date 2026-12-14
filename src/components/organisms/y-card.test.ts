@@ -12,6 +12,7 @@ import {
   getCardInkHex,
   getContrastRatio,
   defaultPatternForType,
+  getNavFillColor,
   getNavMarkColor,
   hexToWash,
   mapDbPatternToCardShape,
@@ -293,10 +294,32 @@ describe('getNavMarkColor', () => {
 
   it('every colour it returns has at least 3:1 against the bar', () => {
     for (const theme of ['light', 'dark'] as const) {
-      const surface = theme === 'light' ? '#ffffff' : '#17171a';
+      const surface = theme === 'light' ? '#ffffff' : '#202024';
       for (const hex of Object.values(CARD_PALETTE)) {
         const mark = getNavMarkColor(hex, theme);
         if (mark) expect(getContrastRatio(mark, surface)).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+});
+
+// The active tab's icon fills with the card colour, softened so the outline stays readable.
+describe('getNavFillColor', () => {
+  it('softens the mark colour toward the bar', () => {
+    expect(getNavFillColor('#1f4bff', 'light')).toBe('#9aaeff');
+  });
+
+  it('uses a light ink when there is no card colour', () => {
+    expect(getNavFillColor(null, 'light')).toBe('#cfcfcf');
+    expect(getNavFillColor(null, 'dark')).toBe('#4a4a4d');
+  });
+
+  it('keeps the icon outline readable on every fill', () => {
+    for (const theme of ['light', 'dark'] as const) {
+      const ink = theme === 'light' ? '#0e0e10' : '#f4f3ef';
+      for (const hex of Object.values(CARD_PALETTE)) {
+        const fill = getNavFillColor(getNavMarkColor(hex, theme), theme);
+        expect(getContrastRatio(ink, fill)).toBeGreaterThanOrEqual(3);
       }
     }
   });

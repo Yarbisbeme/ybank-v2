@@ -11,7 +11,7 @@ import { useCardInFocusStore } from '@/store/useCardInFocusStore';
 import { IconButton } from '@/components/atoms';
 import { NAV_ITEMS, isRouteActive } from './nav-items';
 import { NavCount } from './NavCount';
-import { getNavMarkColor } from './y-card';
+import { getNavFillColor, getNavMarkColor } from './y-card';
 
 export interface BottomNavProps {
   onNewTransaction: () => void;
@@ -21,101 +21,88 @@ export interface BottomNavProps {
 }
 
 /**
- * Mobile bottom navigation bar. The active tab carries a short bar on top, in the colour of the
- * card in focus (ink when none is, or when that colour would get lost on the bar), so it reads
- * apart from the others even without colour.
+ * Mobile bottom navigation: a bar that floats over the content, with the four tabs together and
+ * the + set apart on the right. The active tab widens to show its name, and its icon fills with
+ * the colour of the card in focus (a soft ink when none is, or when that colour would get lost on
+ * the bar), so it reads apart from the others by shape and name, not only by colour. Nothing
+ * slides between tabs: each one changes in place.
  */
 export function BottomNav({ onNewTransaction, badges, className }: BottomNavProps) {
   const pathname = usePathname();
   const t = useTranslations();
-  const leftItems = NAV_ITEMS.slice(0, 2);
-  const rightItems = NAV_ITEMS.slice(2, 4);
   const focusedId = useCardInFocusStore((s) => s.accountId);
   const { data: accounts = [] } = useAccounts();
   const { resolvedTheme } = useTheme();
+  const theme = resolvedTheme === 'dark' ? 'dark' : 'light';
   const focused = focusedId ? accounts.find((a) => a.id === focusedId) : undefined;
   const markColor = getNavMarkColor(
     focused?.color || focused?.institution?.brand_color_primary,
-    resolvedTheme === 'dark' ? 'dark' : 'light',
+    theme,
   );
-  const activeMark = (
-    <span
-      aria-hidden="true"
-      data-testid="bottom-nav-active-mark"
-      className="absolute top-0 left-1/2 h-[3px] w-5 -translate-x-1/2 rounded-chip transition-colors duration-250"
-      style={{ backgroundColor: markColor ?? 'var(--ink)' }}
-    />
-  );
+  const fillColor = getNavFillColor(markColor, theme);
 
   return (
     <nav
       aria-label={t('nav.mobile')}
       className={cn(
-        'y2-vt-bottom-nav md:hidden fixed inset-x-0 bottom-0 z-sticky border-t border-line bg-surface px-2 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))]',
+        'y2-vt-bottom-nav md:hidden fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-sticky flex h-[66px] items-center gap-2 rounded-sheet border border-line bg-surface-raised px-2 shadow-overlay',
         className,
       )}
     >
-      <div className="grid grid-cols-5 items-center gap-1">
-        {leftItems.map((item) => {
+      <div className="flex min-w-0 flex-1 items-center gap-1">
+        {NAV_ITEMS.map((item) => {
           const active = isRouteActive(pathname, item.href);
           const Icon = item.icon;
+          const label = t(`nav.${item.labelKey}`);
           return (
             <Link
               key={item.href}
               href={item.href}
               aria-current={active ? 'page' : undefined}
+              data-active={active ? 'true' : undefined}
               className={cn(
-                'relative flex min-h-12 flex-col items-center justify-center gap-1 rounded-control py-1.5 nav transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
-                active ? 'text-ink font-semibold' : 'text-ink-2 hover:text-ink',
+                'relative flex h-[50px] min-w-11 basis-0 select-none items-center justify-center gap-1 rounded-tile px-1.5 transition-[flex-grow,color] duration-250 ease-[var(--ease-standard)] motion-reduce:transition-none [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
+                active ? 'grow-[2.6] text-ink' : 'grow text-ink-2 hover:text-ink',
               )}
             >
-              {active ? activeMark : null}
-              <span className="relative">
-                <Icon size={20} strokeWidth={2} />
+              <span className="relative flex h-[22px] w-7 shrink-0 items-center justify-center">
+                <Icon
+                  size={20}
+                  strokeWidth={2}
+                  aria-hidden="true"
+                  data-testid={active ? 'bottom-nav-active-icon' : undefined}
+                  style={{ fill: active ? fillColor : 'transparent' }}
+                  className={cn(
+                    'transition-[fill,transform] duration-150 ease-[var(--ease-standard)] motion-reduce:transition-none',
+                    active ? 'scale-[1.12]' : 'scale-100',
+                  )}
+                />
                 <NavCount count={badges?.[item.href]} className="absolute -top-2 -right-3" />
               </span>
-              <span className="truncate">{t(`nav.${item.labelKey}`)}</span>
-            </Link>
-          );
-        })}
-
-        <div className="flex items-center justify-center">
-          <IconButton
-            data-tour="new-transaction"
-            data-testid="new-transaction-mobile"
-            variant="primary"
-            size="lg"
-            aria-label={t('actions.newMovement')}
-            onClick={onNewTransaction}
-            className="h-13 w-13 rounded-tile"
-          >
-            <Plus size={22} strokeWidth={2.2} />
-          </IconButton>
-        </div>
-
-        {rightItems.map((item) => {
-          const active = isRouteActive(pathname, item.href);
-          const Icon = item.icon;
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={active ? 'page' : undefined}
-              className={cn(
-                'relative flex min-h-12 flex-col items-center justify-center gap-1 rounded-control py-1.5 nav transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
-                active ? 'text-ink font-semibold' : 'text-ink-2 hover:text-ink',
-              )}
-            >
-              {active ? activeMark : null}
-              <span className="relative">
-                <Icon size={20} strokeWidth={2} />
-                <NavCount count={badges?.[item.href]} className="absolute -top-2 -right-3" />
+              <span
+                data-testid={active ? 'bottom-nav-active-label' : undefined}
+                className={active ? 'label truncate' : 'sr-only'}
+              >
+                {label}
               </span>
-              <span className="truncate">{t(`nav.${item.labelKey}`)}</span>
             </Link>
           );
         })}
       </div>
+
+      <span aria-hidden="true" className="h-8 w-px shrink-0 bg-line" />
+
+      <IconButton
+        data-tour="new-transaction"
+        data-testid="new-transaction-mobile"
+        variant="primary"
+        size="lg"
+        aria-label={t('actions.newMovement')}
+        onClick={onNewTransaction}
+        className="h-[50px] w-[50px] shrink-0 rounded-tile [-webkit-tap-highlight-color:transparent]"
+      >
+        <Plus size={22} strokeWidth={2.2} />
+      </IconButton>
     </nav>
   );
 }
