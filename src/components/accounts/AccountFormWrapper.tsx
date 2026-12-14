@@ -697,6 +697,7 @@ export default function AccountFormWrapper({
                           key={tab}
                           type="button"
                           role="tab"
+                          data-testid={`editor-tab-${tab}`}
                           aria-selected={selected}
                           onClick={() => setActiveTab(tab)}
                           className={cn(

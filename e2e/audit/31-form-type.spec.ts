@@ -75,8 +75,9 @@ test.describe.serial('Formulario: abre en el tipo del movimiento', () => {
       returning id`).split('\n')[0]
     try {
       await signIn(page)
-      await page.goto('/transactions')
-      await page.getByRole('button', { name: /^Abrir buzón, / }).click()
+      // The Buzón opens from Inicio only (owner 2026-12-14).
+      await page.goto('/dashboard')
+      await page.getByTestId('inbox-trigger').filter({ visible: true }).click()
       await page.locator(`[data-review-id="${emailId}"]`).getByRole('button', { name: 'Revisar y anotar' }).click()
       await expect(typeTab(page)).toHaveAccessibleName('Entrada')
     } finally {

@@ -18,7 +18,7 @@ async function openFinishes(page: Page) {
   await page.getByRole('button', { name: 'Abrir cuenta Nómina' }).click()
   const editor = page.getByRole('dialog', { name: /editar cuenta/i })
   await expect(editor).toBeVisible()
-  await editor.getByRole('tab', { name: 'Acabado' }).click()
+  await editor.getByTestId('editor-tab-acabado').click()
   return editor
 }
 
@@ -74,19 +74,27 @@ test.describe.serial('Paso 8: acabados que se ganan', () => {
     await expect(editor.getByTestId('unlock-new-holo')).toHaveCount(0)
   })
 
-  test('el color libre se gana y se guarda tal cual', async ({ page }) => {
+  // Two tests, so each one starts with an empty browser: the app keeps the unlocks it read for a
+  // minute (also across reloads), and a color earned meanwhile would not show in the same one.
+  test('el color libre sin ganar: no hay campo, solo cómo ganarlo', async ({ page }) => {
+    // With no movement from an email the achievement cannot be met, whatever the other specs left.
+    test.skip(
+      Number(sql(`select count(*) from transactions where user_id = '${userId}' and origin in ('email_auto', 'email_reviewed')`)) >= 20,
+      'this user already earned it',
+    )
+    setUnlocks('{}')
     await signIn(page)
-    let editor = await openFinishes(page)
-    await editor.getByRole('tab', { name: 'Color' }).click()
-    // Without the achievement the field is not there, only how to earn it.
-    if (!sql(`select card_unlocks ? 'free_color' from profiles where id = '${userId}'`).startsWith('t')) {
-      await expect(editor.getByTestId('free-color-locked')).toBeVisible()
-      await expect(editor.locator('#free-color-input')).toHaveCount(0)
-    }
+    const editor = await openFinishes(page)
+    await editor.getByTestId('editor-tab-color').click()
+    await expect(editor.getByTestId('free-color-locked')).toBeVisible()
+    await expect(editor.locator('#free-color-input')).toHaveCount(0)
+  })
 
+  test('el color libre ganado se guarda tal cual', async ({ page }) => {
     setUnlocks(JSON.stringify({ free_color: new Date().toISOString() }))
-    editor = await openFinishes(page)
-    await editor.getByRole('tab', { name: 'Color' }).click()
+    await signIn(page)
+    const editor = await openFinishes(page)
+    await editor.getByTestId('editor-tab-color').click()
     await editor.locator('#free-color-input').fill('#2B6F6A')
     await editor.getByTestId('free-color-apply').click()
     await editor.getByRole('button', { name: /guardar cambios/i }).click()

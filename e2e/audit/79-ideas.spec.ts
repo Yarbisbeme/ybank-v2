@@ -244,7 +244,7 @@ test.describe('Ideas y mejoras', () => {
     await expect(deckCard(page).getByTestId('idea-decline-reason')).toContainText('YBank no mueve dinero entre bancos')
   })
 
-  test('llevar una idea a YBank con destino: el autor ve el logro y "Muéstrame" abre Metas', async ({ page }, testInfo) => {
+  test('llevar una idea a YBank con destino: el autor ve el logro y "Muéstrame" abre la meta', async ({ page }, testInfo) => {
     const title = 'Ver el gasto del mes por semana'
     sql(`update suggestions set status = 'in_progress', status_changed_at = now() where id = '${idOf(title)}'`)
     await signIn(page)
@@ -265,7 +265,8 @@ test.describe('Ideas y mejoras', () => {
     }
     await evidence(page, testInfo, 'ideas-en-ybank-escritorio')
     await card.getByTestId('idea-show-me').click()
-    await expect(page.getByTestId('tab-goals')).toHaveAttribute('aria-selected', 'true')
+    // The monthly goal lives in Inicio since plan step 7; the old address still leads there.
+    await expect(page).toHaveURL(/\/dashboard#savings-goal$/)
   })
 
   test('retirar: solo mientras nadie la revisó', async ({ page }) => {

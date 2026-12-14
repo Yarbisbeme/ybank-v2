@@ -300,7 +300,7 @@ export function BankEmailsTabPanel() {
               <p className={cn('small', isReceiving ? 'ink-band-muted' : 'text-ink-2')}>
                 {t('statusError')}
               </p>
-              <Button variant="ghost" size="sm" onClick={() => arrivals.refetch()}>
+              <Button variant="ghost" size="sm" data-testid="bank-email-status-retry" onClick={() => arrivals.refetch()}>
                 {t('retry')}
               </Button>
             </div>
@@ -407,6 +407,7 @@ export function BankEmailsTabPanel() {
                       <div className="inline-flex items-center gap-3">
                         <button
                           type="button"
+                          data-testid="gmail-preset-all"
                           onClick={handleSelectAllBanks}
                           className={cn(
                             'small cursor-pointer rounded-chip focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
@@ -419,6 +420,7 @@ export function BankEmailsTabPanel() {
                         </button>
                         <button
                           type="button"
+                          data-testid="gmail-preset-yours"
                           onClick={handleSelectYoursOnly}
                           className={cn(
                             'small cursor-pointer rounded-chip focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
