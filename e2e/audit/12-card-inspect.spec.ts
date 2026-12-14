@@ -79,6 +79,18 @@ test.describe('Inspeccionar una tarjeta en el móvil', () => {
     expect(await page.evaluate(() => window.__vibrations)).toBe(0)
   })
 
+  test('un toque con el dedo un poco corrido también abre la cuenta al primer intento', async ({ page }) => {
+    // Fingers drift a few pixels while tapping. The stack used to take 7px sideways as a swipe
+    // and swallow the tap, so the card needed a second try to open.
+    await signInOnMobile(page)
+    const { x, y } = await centreOf(page)
+    const f = await finger(page)
+    await f.down(x, y)
+    await f.move(x, y, x + 8, y, 2)
+    await f.up()
+    await page.waitForURL(/\/accounts\?accountId=/)
+  })
+
   test('mantener presionado la levanta al centro, vibra y un arrastre corto la inclina', async ({ page }) => {
     await signInOnMobile(page)
     const { x, y } = await centreOf(page)
