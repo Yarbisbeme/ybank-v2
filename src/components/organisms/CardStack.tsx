@@ -12,7 +12,7 @@ import { LiquidCard } from './LiquidCard';
 import { SharedCard } from './SharedCard';
 import type { CreditFace } from '@/lib/credit-card';
 import type { LiquidMaterial } from '@/lib/card-liquid';
-import { computeCardFrame, computeLiveDragOffset } from './card-stack';
+import { computeCardFrame, computeLiveDragOffset, isStackDrag } from './card-stack';
 import {
   getAccountCardStyle,
   hexToWash,
@@ -158,8 +158,8 @@ export function CardStack({
         className={cn(
           'stage',
           drag && 'dragging',
-          // Past the tap threshold it is a swipe, not a press (no card sink).
-          drag && Math.abs(drag.deltaX) > 6 && 'moved',
+          // Past the tap allowance it is a swipe, not a press (no card sink).
+          drag && isStackDrag(drag.deltaX) && 'moved',
         )}
         style={{ height: `${stageHeight}px` }}
         onPointerDown={(e) => {
@@ -171,7 +171,8 @@ export function CardStack({
         onPointerMove={(e) => {
           if (!drag) return;
           const deltaX = e.clientX - drag.startX;
-          if (Math.abs(deltaX) > 6) {
+          // Within the allowance the press stays a tap, so the card under it still opens.
+          if (isStackDrag(deltaX)) {
             didDragRef.current = true;
             if (capturedPointerIdRef.current === null) {
               e.currentTarget.setPointerCapture?.(e.pointerId);

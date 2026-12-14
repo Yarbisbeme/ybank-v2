@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { computeCardFrame, computeLiveDragOffset } from './card-stack';
+import {
+  STACK_TAP_SLOP_PX,
+  computeCardFrame,
+  computeLiveDragOffset,
+  isStackDrag,
+} from './card-stack';
 
 describe('computeCardFrame', () => {
   const width = 290;
@@ -66,5 +71,19 @@ describe('computeLiveDragOffset', () => {
     const freeRight = computeLiveDragOffset(90, 290, 2, 3);
     const dampedRight = computeLiveDragOffset(90, 290, 0, 3);
     expect(dampedRight).toBeCloseTo(freeRight * 0.25);
+  });
+});
+
+describe('isStackDrag', () => {
+  it('keeps the few pixels a finger drifts during a tap as a tap', () => {
+    expect(isStackDrag(0)).toBe(false);
+    expect(isStackDrag(8)).toBe(false);
+    expect(isStackDrag(-8)).toBe(false);
+    expect(isStackDrag(STACK_TAP_SLOP_PX)).toBe(false);
+  });
+
+  it('turns into a swipe past the allowance, in either direction', () => {
+    expect(isStackDrag(STACK_TAP_SLOP_PX + 1)).toBe(true);
+    expect(isStackDrag(-(STACK_TAP_SLOP_PX + 1))).toBe(true);
   });
 });
