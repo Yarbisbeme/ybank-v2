@@ -999,6 +999,21 @@
 }
 
 /*
+ * Phones: between the main routes the new page enters 24px from the side of the tab that was
+ * tapped (y2-page-forward from the right, y2-page-back from the left), still after the old one has
+ * gone, so it tells where you went without two pages ever showing at once.
+ */
+@media (width < 48rem) {
+  ::view-transition-new(.y2-page-enter.y2-page-forward) {
+    animation-name: y2-page-in-from-right;
+  }
+
+  ::view-transition-new(.y2-page-enter.y2-page-back) {
+    animation-name: y2-page-in-from-left;
+  }
+}
+
+/*
  * The page content scrolls inside <main>, and view-transition snapshots are not
  * clipped by that scroller: without their own layer on top, the moving content
  * is painted over the header and the mobile bottom nav, which then seem to
@@ -1221,7 +1236,9 @@
  * Nav items fade their colour on hover. During a route change that fade would
  * start just before the snapshot is taken, freezing the previous tab as active
  * for the whole transition and then jumping: switch the active tab instantly.
- * That covers what is inside the tab too (the bottom bar's icon fill and scale).
+ * That covers what is inside the tab too (the bottom bar's icon colour). The bottom bar's
+ * active tile sits outside the links and keeps its slide: the bar's new image is live, so the
+ * tile travels to the new tab while the page changes.
  */
 :root:active-view-transition nav a,
 :root:active-view-transition nav a * {
@@ -1254,6 +1271,20 @@
   from {
     opacity: 0;
     transform: translateY(8px);
+  }
+}
+
+@keyframes y2-page-in-from-right {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@keyframes y2-page-in-from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
   }
 }
 

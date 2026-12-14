@@ -87,8 +87,8 @@ test('KNOWN LIMITATION: el botón Atrás también devuelve la tarjeta a su sitio
 test('al volver, el Inicio muestra como seleccionada la tarjeta que tenía en Cuentas', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await signInRecording(page)
-  const nav = page.getByRole('navigation', { name: 'Navegación móvil' })
-  await nav.getByRole('link', { name: 'Cuentas' }).click()
+  // Phones have no Cuentas tab: it opens from "Ver todas" on Inicio.
+  await page.getByRole('link', { name: 'Ver todas' }).click()
   await page.waitForURL(/\/accounts/)
   await settled(page)
 

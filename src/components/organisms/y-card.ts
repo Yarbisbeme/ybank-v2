@@ -257,13 +257,14 @@ export function getNavMarkColor(
 }
 
 /**
- * Fill of the active tab's icon on the bottom bar: the mark colour softened toward the bar (45%),
- * or a light ink (20%) when there is no card colour to use, so the outline always stays readable.
+ * Background of the bottom bar's active tab, which wraps its icon: the mark colour mixed into the
+ * bar (16% light, 24% dark), or a quiet ink (8% light, 12% dark) when there is no card colour to
+ * use, so the icon on it always keeps its contrast.
  */
-export function getNavFillColor(markColor: string | null, theme: 'light' | 'dark'): string {
+export function getNavTileColor(markColor: string | null, theme: 'light' | 'dark'): string {
   return markColor
-    ? rgbToHex(mixHex(markColor, NAV_SURFACE[theme], 0.55))
-    : rgbToHex(mixHex(NAV_INK[theme], NAV_SURFACE[theme], 0.8));
+    ? rgbToHex(mixHex(markColor, NAV_SURFACE[theme], theme === 'light' ? 0.84 : 0.76))
+    : rgbToHex(mixHex(NAV_INK[theme], NAV_SURFACE[theme], theme === 'light' ? 0.92 : 0.88));
 }
 
 export function hexToWash(hex: string, alpha = 0.12): string {
