@@ -33,6 +33,10 @@ test('editing a card saves every style option and reopens with it', async ({ pag
   const errors = watch(page)
   await signIn(page)
   expect(cardStyleOf('Nómina')).toBe('textured||1|matte|')
+  // Metal is earned with Primeros pasos (plan step 8); this spec is about saving the style, so the
+  // audit user has it already. Spec 82 covers earning it.
+  const { email } = auditUser()
+  sql(`update profiles set card_unlocks = jsonb_build_object('metal', now()) where id = (select id from auth.users where email = '${email}')`)
 
   let editor = await openEditor(page, 'Nómina')
   // Nómina is a savings account: it has no network, that belongs to its debit card (spec 22).
@@ -63,4 +67,5 @@ test('editing a card saves every style option and reopens with it', async ({ pag
   await editor.getByRole('tab', { name: 'Acabado' }).click()
   await expect(editor.getByRole('button', { name: /metálico/i })).toHaveAttribute('aria-pressed', 'true')
   await snap(page, '06-card-style-reopened', errors)
+  sql(`update profiles set card_unlocks = '{}' where id = (select id from auth.users where email = '${email}')`)
 })

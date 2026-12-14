@@ -1186,12 +1186,18 @@
       },
       "metal": {
         "label": "Metallic",
-        "status": "Preview · after 30 days with us"
+        "status": "Finish Getting started ({done} of {total})"
       },
       "holo": {
         "label": "Holographic",
-        "status": "Preview · after meeting 1 budget"
-      }
+        "status": "Meet your savings goal for a month",
+        "statusNoGoal": "Set your savings goal on Home"
+      },
+      "earned": "Earned",
+      "kept": "This card already has it",
+      "new": "New",
+      "previewOnly": "Preview · {status}",
+      "previewNote": "You can look at it here. When you save, the card stays {kept} until you earn it."
     },
     "active": "Active account",
     "activeHint": "Shown in balances and filters.",
@@ -1234,6 +1240,13 @@
       "expiryInvalid": "Enter the expiry as MM/YY",
       "pending": "{count, plural, one {# pending inbox email now suggests this account.} other {# pending inbox emails now suggest this account.}}",
       "cardFailed": "The account was saved, but the card was not: {message}"
+    },
+    "freeColor": {
+      "title": "Free color",
+      "label": "Hex color",
+      "apply": "Use color",
+      "invalid": "Type a color like #2b6f6a",
+      "locked": "Record 20 transactions by email and clear To review ({done} of {total})"
     }
   },
   "common": {
