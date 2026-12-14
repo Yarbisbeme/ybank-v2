@@ -379,11 +379,11 @@ test.describe('Ideas y mejoras', () => {
     await signIn(page)
     await openIdeas(page)
     await showInDeck(page, 'Ver el gasto del mes por semana')
-    const front = (await deckCard(page).boundingBox())?.height
+    const front = await deckCard(page).evaluate((el) => (el as HTMLElement).offsetHeight)
     await page.getByTestId('idea-flip').click()
     const back = page.getByTestId('idea-notes')
     await expect(back.getByTestId('idea-notes-error')).toBeVisible({ timeout: 20_000 })
-    expect(Math.round((await back.boundingBox())?.height ?? 0)).toBe(Math.round(front ?? -1))
+    expect(await back.evaluate((el) => (el as HTMLElement).offsetHeight)).toBe(front)
     await page.unroute('**/rpc/suggestion_notes')
     await back.getByTestId('idea-notes-retry').click()
     await expect(back.getByTestId('idea-note').last()).toBeVisible()
