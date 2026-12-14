@@ -12,7 +12,7 @@ import {
 import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from '@teispace/next-themes';
 import { useTranslations } from 'next-intl';
-import { CreditCard, FileDown, Plus } from 'lucide-react';
+import { CreditCard, FileDown, FileSpreadsheet, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SmoothHeight } from './SmoothHeight';
 import type { Account } from '@/types';
@@ -482,6 +482,14 @@ export default function AccountCarousel({
                   </StageIconAction>
                 </>
               ) : null}
+              {/* Several accounts at once from a spreadsheet (plan step 7; it was a tab in Ajustes). */}
+              <StageIconAction
+                label={t('importSheet')}
+                testId="accounts-import-sheet"
+                onClick={() => router.push('/accounts/import-accounts')}
+              >
+                <FileSpreadsheet size={16} strokeWidth={2} aria-hidden />
+              </StageIconAction>
               <StageIconAction
                 label={t('newCard')}
                 testId="accounts-new"

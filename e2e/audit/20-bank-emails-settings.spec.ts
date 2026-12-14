@@ -37,9 +37,9 @@ function arrive(reason: string | null, status: string, confirmationUrl: string |
 // A link of the shape Gmail sends (the DB only accepts these hosts, backend #96); fictitious code.
 const GMAIL_LINK = 'https://mail-settings.google.com/mail/vf-%5BANGjdJ_e2eFakeCode%5D'
 
+// Bank emails moved from Ajustes to Movimientos (plan step 7): /transactions/emails.
 async function openTab(page: Page) {
-  await page.goto('/settings')
-  await page.getByRole('tab', { name: /Correos/ }).click()
+  await page.goto('/transactions/emails')
   await expect(page.getByTestId('bank-email-pass')).toBeVisible()
 }
 
@@ -254,7 +254,6 @@ test.describe.serial('Ajustes → Correos del banco', () => {
     // Verify real persisted dark mode capture of connected pass + bank logos
     sql(`update profiles set theme_preference = 'dark' where id = '${userId}'`)
     await page.reload()
-    await page.getByRole('tab', { name: /Correos/ }).click()
     await expect(page.locator('html')).toHaveClass(/\bdark\b/)
     await page.getByRole('button', { name: 'Ver pasos de configuración' }).click()
     await expect(page.getByTestId('forwarding-steps-list')).toBeVisible()

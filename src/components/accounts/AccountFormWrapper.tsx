@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Check, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -16,7 +16,17 @@ import { useCreditCardSummaries } from '@/hooks/useMetrics';
 import { useDigitAliases, useRemoveAccountCard, useSaveAccountCard } from '@/hooks/useIngestion';
 import { useYBankStore } from '@/store/useYBankStore';
 import { useCardContinuityStore } from '@/store/useCardContinuityStore';
-import { Button, Switch, formatMoney } from '@/components/atoms';
+import { AchievementBadge, Button, Switch, formatMoney } from '@/components/atoms';
+import { useCardUnlocks } from '@/hooks/useCardUnlocks';
+import {
+  canUseFreeColor,
+  finishToSave,
+  isFinishEarned,
+  latestEarnedAt,
+  newlyEarned,
+  normalizeFreeHex,
+  type CardUnlockKey,
+} from '@/lib/card-unlocks';
 import { availableCredit, cardDebt } from '@/lib/credit-card';
 import { estimatedPrimaryDebt, linkableDollarCards } from '@/lib/dual-card-form';
 import { accountFormFields } from '@/lib/account-form-fields';
@@ -71,6 +81,17 @@ const INTENSITY_OPTIONS: { value: 0 | 1 | 2; key: 'subtle' | 'medium' | 'strong'
 ];
 
 const FINISH_OPTIONS: CardFinish[] = ['mate', 'metal', 'holo'];
+/** When the person last looked at the finishes, for the one-time "Nuevo" (plan step 8). */
+const UNLOCKS_SEEN_KEY = 'ybank.cardUnlocks.lastSeen';
+
+function readUnlocksSeen(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.localStorage.getItem(UNLOCKS_SEEN_KEY);
+  } catch {
+    return null;
+  }
+}
 
 const NETWORK_OPTIONS: { value: CardNetwork; label: string }[] = [
   { value: 'VISA', label: 'VISA' },
@@ -131,6 +152,12 @@ export default function AccountFormWrapper({
     initialStyle.shapeIntensity,
   );
   const [cardFinish, setCardFinish] = useState<CardFinish>(initialStyle.finish);
+  // Finishes earned with achievements (plan step 8): one not earned is previewed, never saved.
+  const { data: unlocks } = useCardUnlocks();
+  // Read once, so "Nuevo" stays during this visit after it is marked as seen.
+  const [unlocksSeenAt] = useState<string | null>(readUnlocksSeen);
+  const freshUnlocks = useMemo(() => newlyEarned(unlocks, unlocksSeenAt), [unlocks, unlocksSeenAt]);
+  const [freeHexInput, setFreeHexInput] = useState('');
   const [network, setNetwork] = useState<CardNetwork>(initialStyle.network);
 
   const [accountData, setAccountData] = useState<EditCreateAccount>(() => {
@@ -215,6 +242,32 @@ export default function AccountFormWrapper({
 
   const handlePatch = (patch: Partial<EditCreateAccount>) => {
     setAccountData((prev) => ({ ...prev, ...patch }));
+  };
+
+  // Looking at the finishes (or the colors, for the free color) marks what was earned as seen.
+  useEffect(() => {
+    if (activeTab !== 'acabado' && activeTab !== 'color') return;
+    const latest = latestEarnedAt(unlocks);
+    if (!latest) return;
+    try {
+      window.localStorage.setItem(UNLOCKS_SEEN_KEY, latest);
+    } catch {
+      // Private mode: "Nuevo" simply shows again next time.
+    }
+  }, [activeTab, unlocks]);
+
+  const newBadge = (key: CardUnlockKey) =>
+    freshUnlocks.includes(key) ? (
+      <AchievementBadge label={t('finishes.new')} data-testid={`unlock-new-${key}`} />
+    ) : null;
+
+  const applyFreeHex = () => {
+    const hex = normalizeFreeHex(freeHexInput);
+    if (!hex) {
+      toast.error(t('freeColor.invalid'), { testId: 'free-color-invalid' });
+      return;
+    }
+    handlePatch({ color: hex, custom_text_theme: getCardTextTone(hex) });
   };
 
   // A new card follows its type's pattern until the person picks one themselves.
@@ -412,7 +465,7 @@ export default function AccountFormWrapper({
         base: cardBase,
         secondaryColor,
         shapeIntensity,
-        finish: cardFinish,
+        finish: finishToSave(cardFinish, initialStyle.finish, unlocks),
         network,
       },
       { isCash: accountData.type === 'cash' },
@@ -498,9 +551,26 @@ export default function AccountFormWrapper({
   }));
 
   const isCash = accountData.type === 'cash';
+  const finishStatus = (fin: CardFinish): string => {
+    if (fin === 'mate') return t('finishes.mate.status');
+    if (isFinishEarned(fin, unlocks)) return t('finishes.earned');
+    if (fin === initialStyle.finish) return t('finishes.kept');
+    const progress = unlocks?.progress;
+    if (fin === 'metal') {
+      return t('finishes.metal.status', {
+        done: progress?.steps ?? 0,
+        total: progress?.steps_total ?? 4,
+      });
+    }
+    return progress?.goal_set ? t('finishes.holo.status') : t('finishes.holo.statusNoGoal');
+  };
+  const finishLocked = (fin: CardFinish) =>
+    !isFinishEarned(fin, unlocks) && fin !== initialStyle.finish;
   const stageHint =
     cardFinish !== 'mate'
-      ? t(`finishes.${cardFinish}.status`)
+      ? finishLocked(cardFinish)
+        ? t('finishes.previewOnly', { status: finishStatus(cardFinish) })
+        : finishStatus(cardFinish)
       : cardBase === 'plana'
         ? t('stage.flat')
         : t('stage.hover');
@@ -1087,6 +1157,51 @@ export default function AccountFormWrapper({
                         </div>
                       </div>
 
+                      {/* Free color, earned with achievements (plan step 8). */}
+                      <div className="flex flex-col gap-2" data-testid="free-color">
+                        <span className="flex items-center gap-2">
+                          <span className="label text-ink-2">{t('freeColor.title')}</span>
+                          {newBadge('free_color')}
+                        </span>
+                        {canUseFreeColor(unlocks) ? (
+                          <div className="flex items-end gap-2.5">
+                            <Field label={t('freeColor.label')} htmlFor="free-color-input" className="flex-1">
+                              <TextInput
+                                id="free-color-input"
+                                value={freeHexInput}
+                                placeholder="#2b6f6a"
+                                autoComplete="off"
+                                spellCheck={false}
+                                maxLength={7}
+                                onChange={(event) => setFreeHexInput(event.target.value)}
+                                onKeyDown={(event) => {
+                                  if (event.key === 'Enter') {
+                                    event.preventDefault();
+                                    applyFreeHex();
+                                  }
+                                }}
+                                className="font-mono"
+                              />
+                            </Field>
+                            <span
+                              aria-hidden="true"
+                              className="h-10 w-10 shrink-0 rounded-control border border-line-strong"
+                              style={{ backgroundColor: normalizeFreeHex(freeHexInput) ?? accountData.color }}
+                            />
+                            <Button variant="secondary" onClick={applyFreeHex} data-testid="free-color-apply">
+                              {t('freeColor.apply')}
+                            </Button>
+                          </div>
+                        ) : (
+                          <p className="small text-ink-2" data-testid="free-color-locked">
+                            {t('freeColor.locked', {
+                              done: unlocks?.progress.email_movements ?? 0,
+                              total: unlocks?.progress.email_movements_needed ?? 20,
+                            })}
+                          </p>
+                        )}
+                      </div>
+
                           {cardBase === 'degradado' ? (
                             <div className="flex flex-col gap-2">
                               <span className="label text-ink-2">{t('secondColor')}</span>
@@ -1194,18 +1309,22 @@ export default function AccountFormWrapper({
                               ? getCardHoloStyle(35, 30)
                               : {
                                 ...getCardBackgroundStyle({
-                                  base: 'materia',
+                                  base: cardBase,
                                   color: accountData.color,
+                                  secondaryColor,
                                   finish: fin,
                                 }),
                                 ...getCardTextureStyle(fin),
                               };
 
+                          const locked = finishLocked(fin);
                           return (
                             <button
                               key={fin}
                               type="button"
                               aria-pressed={active}
+                              data-testid={`finish-${fin}`}
+                              data-locked={locked ? 'true' : 'false'}
                               onClick={() => setCardFinish(fin)}
                               className={cn(
                                 'flex items-center gap-3 rounded-tile bg-surface p-3 text-left transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
@@ -1220,20 +1339,31 @@ export default function AccountFormWrapper({
                               />
                               <div className="flex flex-1 flex-col gap-0.5 min-w-0">
                                 <div className="flex items-center justify-between gap-2">
-                                  <span className="body-strong text-ink">{t(`finishes.${fin}.label`)}</span>
+                                  <span className="flex items-center gap-2 min-w-0">
+                                    <span className="body-strong text-ink">{t(`finishes.${fin}.label`)}</span>
+                                    {fin !== 'mate' ? newBadge(fin) : null}
+                                  </span>
                                   <span
+                                    data-testid={`finish-status-${fin}`}
                                     className={cn(
-                                      'small',
-                                      fin === 'mate' ? 'text-credit' : 'text-pending',
+                                      'small text-right',
+                                      locked ? 'text-ink-2' : 'text-credit',
                                     )}
                                   >
-                                    {t(`finishes.${fin}.status`)}
+                                    {finishStatus(fin)}
                                   </span>
                                 </div>
                               </div>
                             </button>
                           );
                         })}
+                        {finishLocked(cardFinish) ? (
+                          <p className="small text-ink-2" data-testid="finish-preview-note">
+                            {t('finishes.previewNote', {
+                              kept: t(`finishes.${initialStyle.finish}.label`),
+                            })}
+                          </p>
+                        ) : null}
                       </div>
                     ) : null}
 

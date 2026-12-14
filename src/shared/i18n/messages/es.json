@@ -20,7 +20,9 @@
     "settings": "Ajustes",
     "signIn": "Iniciar sesión",
     "signUp": "Crear cuenta",
-    "onboarding": "Configura tu cuenta"
+    "onboarding": "Configura tu cuenta",
+    "bankEmails": "Correos del banco",
+    "importAccounts": "Importar cuentas"
   },
   "landing": {
     "home": "YBank Inicio",
@@ -246,11 +248,6 @@
     "tabs": {
       "currency": "Moneda",
       "appearance": "Apariencia",
-      "goals": "Metas",
-      "emails": "Correos del banco",
-      "emailsShort": "Correos",
-      "import": "Importar cuentas",
-      "importShort": "Importar",
       "profile": "Perfil",
       "ideas": "Ideas y mejoras",
       "ideasShort": "Ideas",
@@ -614,7 +611,25 @@
     "today": "hoy",
     "yesterday": "ayer",
     "openInbox": "Abrir buzón",
-    "walletRegion": "Lo que tengo"
+    "walletRegion": "Lo que tengo",
+    "savings": {
+      "title": "Ahorro de {month}",
+      "loading": "Cargando tu ahorro del mes",
+      "change": "Cambiar meta",
+      "set": "Fijar meta",
+      "noGoalBody": "Fija cuánto quieres apartar cada mes y aquí verás cuánto llevas.",
+      "inputLabel": "Meta mensual en {currency}",
+      "presets": "Sugerencias",
+      "cancel": "Cancelar",
+      "save": "Guardar meta",
+      "of": "de {goal}",
+      "met": "Meta cumplida",
+      "metBody": "Ya apartaste lo que te propusiste este mes.",
+      "left": "Te faltan {amount} para tu meta.",
+      "negative": "Este mes llevas más gastos que ingresos.",
+      "noRate": "Tu meta es {goal}. Hoy no hay tasa para sumar tus monedas, así que no podemos medirla.",
+      "barLabel": "Ahorrado {saved} de {goal}"
+    }
   },
   "health": {
     "title": "Salud financiera",
@@ -702,7 +717,9 @@
       "used": "Usado",
       "limit": "Límite",
       "cutoff": "Corta el {day}"
-    }
+    },
+    "importSheet": "Importar cuentas desde una hoja",
+    "importSheetBack": "Cuentas"
   },
   "accounts": {
     "archived": {
@@ -935,6 +952,7 @@
       "requeue_not_allowed": "Los correos registrados o descartados no se reprocesan",
       "invalid_resolution": "Resolución no válida",
       "getting_started_step_unknown": "Paso no válido",
+      "card_unlocks_readonly": "Los acabados se ganan con logros",
       "email_already_resolved": "Este correo ya fue resuelto o no existe",
       "type_and_account_required": "Falta el tipo o la cuenta del movimiento",
       "amount_must_be_positive": "El monto debe ser mayor que 0",
@@ -1168,12 +1186,18 @@
       },
       "metal": {
         "label": "Metálico",
-        "status": "Vista previa · al registrarte 30 días"
+        "status": "Completa Primeros pasos ({done} de {total})"
       },
       "holo": {
         "label": "Holográfico",
-        "status": "Vista previa · al cumplir 1 presupuesto"
-      }
+        "status": "Cumple tu meta de ahorro un mes",
+        "statusNoGoal": "Fija tu meta de ahorro en Inicio"
+      },
+      "earned": "Ganado",
+      "kept": "Ya lo tiene esta tarjeta",
+      "new": "Nuevo",
+      "previewOnly": "Vista previa · {status}",
+      "previewNote": "Puedes verlo aquí. Al guardar, la tarjeta queda en {kept} hasta que lo ganes."
     },
     "active": "Cuenta activa",
     "activeHint": "Visible en saldos y filtros.",
@@ -1216,6 +1240,13 @@
       "expiryInvalid": "Escribe el vencimiento como MM/AA",
       "pending": "{count, plural, one {# correo pendiente del buzón ya sugiere esta cuenta.} other {# correos pendientes del buzón ya sugieren esta cuenta.}}",
       "cardFailed": "La cuenta se guardó, pero la tarjeta no: {message}"
+    },
+    "freeColor": {
+      "title": "Color libre",
+      "label": "Color en hexadecimal",
+      "apply": "Usar color",
+      "invalid": "Escribe un color como #2b6f6a",
+      "locked": "Anota 20 movimientos por correo y deja Por revisar en cero ({done} de {total})"
     }
   },
   "common": {
@@ -1324,6 +1355,12 @@
       "open": "Abrir buzón →",
       "drafts": "{count, plural, one {# recibo del banco esperando tu visto bueno} other {# recibos del banco esperando tu visto bueno}}",
       "notices": "{count, plural, one {Tienes # aviso en tu buzón} other {Tienes # avisos en tu buzón}}"
+    },
+    "emails": {
+      "title": "Correos del banco",
+      "back": "Movimientos",
+      "connect": "Conectar correos",
+      "receiving": "Recibiendo correos"
     }
   },
   "inbox": {

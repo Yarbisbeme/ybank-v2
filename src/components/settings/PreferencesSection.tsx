@@ -34,15 +34,23 @@ import {
   type AppearancePreviewMode,
 } from '@/components/organisms';
 import { AppearanceTabPanel } from './AppearanceTabPanel';
-import { BankEmailsTabPanel } from './BankEmailsTabPanel';
-import { ImportAccountsTabPanel } from './ImportAccountsTabPanel';
 import { SettingsHero } from './SettingsHero';
 import { IdeasTabPanel } from './ideas/IdeasTabPanel';
 import { WorkshopTabPanel } from './ideas/WorkshopTabPanel';
 import { useIsIdeasAdmin, useMyIdeas, useWorkshopIdeas } from '@/hooks/useSuggestions';
 import { unreadTotal } from '@/features/suggestions/core/ideas';
 
-type SettingsTabId = 'currency' | 'appearance' | 'goals' | 'emails' | 'import' | 'profile' | 'ideas' | 'taller';
+type SettingsTabId = 'currency' | 'appearance' | 'profile' | 'ideas' | 'taller';
+
+/**
+ * Tabs that moved out of Ajustes (plan step 7): each now lives where its result shows. Old links
+ * (the guide's "Muéstrame", a workshop idea's destination, a bookmark) land on the new place.
+ */
+export const MOVED_SETTINGS_TABS: Record<string, string> = {
+  emails: '/transactions/emails',
+  import: '/accounts/import-accounts',
+  goals: '/dashboard#savings-goal',
+};
 
 interface ProfileRecord {
   id?: string;
@@ -62,10 +70,9 @@ interface ProfileDraftState {
   fullName?: string;
   phone?: string;
   bio?: string;
-  goalInput?: string;
 }
 
-const SETTINGS_TAB_IDS: SettingsTabId[] = ['currency', 'appearance', 'goals', 'emails', 'import', 'profile', 'ideas'];
+const SETTINGS_TAB_IDS: SettingsTabId[] = ['currency', 'appearance', 'profile', 'ideas'];
 /** Only the workshop's admin gets this tab; for anyone else "?tab=taller" opens Moneda. */
 const ADMIN_TAB_IDS: SettingsTabId[] = ['taller'];
 
@@ -103,14 +110,7 @@ export default function PreferencesSection() {
   const settingsTabs: TabOption<SettingsTabId>[] = visibleTabIds.map((id) => ({
     value: id,
     label: t(`tabs.${id}`),
-    mobileLabel:
-      id === 'emails'
-        ? t('tabs.emailsShort')
-        : id === 'import'
-          ? t('tabs.importShort')
-          : id === 'ideas'
-            ? t('tabs.ideasShort')
-            : undefined,
+    mobileLabel: id === 'ideas' ? t('tabs.ideasShort') : undefined,
     badge:
       id === 'ideas' && unreadNotes > 0 ? (
         <TabCount count={unreadNotes} label={t('tabs.unreadBadge', { count: unreadNotes })} testId="tab-ideas-count" />
@@ -128,9 +128,13 @@ export default function PreferencesSection() {
 
   const profileData = rawProfile as ProfileRecord | undefined;
 
-  // ?tab= opens a tab directly: the guide's focus ("Muéstrame") lands on bank emails or import.
+  // ?tab= opens a tab directly (a workshop idea's destination); a tab that moved goes to its place.
   const searchParams = useSearchParams();
   const tabParam = searchParams.get('tab');
+  const movedTo = tabParam ? MOVED_SETTINGS_TABS[tabParam] ?? null : null;
+  useEffect(() => {
+    if (movedTo) router.replace(movedTo);
+  }, [movedTo, router]);
   const requestedTab = [...SETTINGS_TAB_IDS, ...ADMIN_TAB_IDS].find((id) => id === tabParam) ?? null;
   const [chosenTab, setActiveTab] = useState<SettingsTabId>(requestedTab ?? 'currency');
   const [lastRequestedTab, setLastRequestedTab] = useState(requestedTab);
@@ -146,16 +150,11 @@ export default function PreferencesSection() {
   const baseFullName = profileData?.full_name || '';
   const basePhone = profileData?.phone || '';
   const baseBio = profileData?.bio || '';
-  const baseGoal =
-    profileData?.monthly_savings_goal !== null &&
-    profileData?.monthly_savings_goal !== undefined
-      ? String(profileData.monthly_savings_goal)
-      : '';
+  const savedGoal = Number(profileData?.monthly_savings_goal ?? 0);
 
   const currentFullName = draft.fullName ?? baseFullName;
   const currentPhone = draft.phone ?? basePhone;
   const currentBio = draft.bio ?? baseBio;
-  const currentGoalInput = draft.goalInput ?? baseGoal;
 
 
   const currentTheme: AppearancePreviewMode =
@@ -310,26 +309,6 @@ export default function PreferencesSection() {
     });
   };
 
-  const handleSaveGoal = () => {
-    const numericGoal = Number(currentGoalInput);
-    if (!Number.isFinite(numericGoal) || numericGoal < 0) {
-      toast.error(tp('toasts.goalInvalid'), { testId: 'goal-error-invalid' });
-      return;
-    }
-    updateProfile(
-      { monthly_savings_goal: numericGoal },
-      {
-        onSuccess: () => {
-          setDraft((prev) => ({ ...prev, goalInput: undefined }));
-          toast.success(tp('toasts.goalSaved'));
-        },
-        onError: (error) => {
-          toast.error(tp('toasts.goalError', { message: error.message }));
-        },
-      },
-    );
-  };
-
   const handleSaveProfile = () => {
     const trimmedName = currentFullName.trim();
     if (!trimmedName) {
@@ -363,6 +342,9 @@ export default function PreferencesSection() {
     router.push('/sign-in');
   };
 
+  // A tab that moved: nothing to show while the new place opens.
+  if (movedTo) return null;
+
   if (isLoadingProfile || (isLoadingAccounts && accounts.length === 0)) {
     return (
       <div className="flex flex-col gap-6 pt-4">
@@ -373,11 +355,7 @@ export default function PreferencesSection() {
     );
   }
 
-  const parsedGoalValue = Number(currentGoalInput);
-  const displayGoal =
-    Number.isFinite(parsedGoalValue) && parsedGoalValue > 0 ? parsedGoalValue : 0;
-  const goalPresets =
-    activeCurrency === 'DOP' ? [10000, 15000, 25000] : [150, 250, 500];
+  const displayGoal = Number.isFinite(savedGoal) && savedGoal > 0 ? savedGoal : 0;
 
   return (
     <div className="flex flex-col">
@@ -524,113 +502,6 @@ export default function PreferencesSection() {
             primaryCardColor={primaryCardColor}
             onChange={handleThemeChange}
           />
-        </div>
-      ) : null}
-
-      {activeTab === 'goals' ? (
-        <div
-          id="settings-panel-goals"
-          role="tabpanel"
-          aria-labelledby="settings-goals"
-          className="y2-tab-panel mx-auto w-full max-w-6xl px-5 md:px-6 lg:px-10 pt-6 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start"
-        >
-            <div className="lg:col-span-5 rounded-panel border health-card-ink p-5 md:p-6 flex flex-col gap-2">
-              <p className="small health-card-ink-muted">
-                {tp('goals.title')}
-              </p>
-              {displayGoal > 0 ? (
-                <Money
-                  value={displayGoal}
-                  currency={activeCurrency}
-                  size="l"
-                  className="text-current"
-                />
-              ) : (
-                <p className="title text-current">{tp('goals.none')}</p>
-              )}
-              <p className="small health-card-ink-muted pt-1">
-                {tp('goals.body', { currency: activeCurrency })}
-              </p>
-            </div>
-
-            <div className="lg:col-span-7 flex flex-col gap-4">
-              <div className="flex flex-col sm:flex-row sm:items-end gap-2.5">
-                <Field
-                  label={tp('goals.define', { currency: activeCurrency })}
-                  htmlFor="settings-goal-input"
-                  className="flex-1"
-                >
-                  <TextInput
-                    id="settings-goal-input"
-                    type="number"
-                    min={0}
-                    step={activeCurrency === 'DOP' ? 500 : 25}
-                    value={currentGoalInput}
-                    disabled={isSaving}
-                    onChange={(e) =>
-                      setDraft((prev) => ({ ...prev, goalInput: e.target.value }))
-                    }
-                    className="tabular-nums"
-                  />
-                </Field>
-
-                <Button
-                  variant="primary"
-                  loading={isSaving}
-                  loadingLabel={tp('goals.saving')}
-                  onClick={handleSaveGoal}
-                  className="w-full sm:w-auto shrink-0"
-                >
-                  {tp('goals.save')}
-                </Button>
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <span className="label text-ink-2">
-                  {tp('goals.presets', { currency: activeCurrency })}
-                </span>
-                <div className="grid grid-cols-3 gap-2">
-                  {goalPresets.map((preset) => (
-                    <Button
-                      key={preset}
-                      size="sm"
-                      variant="secondary"
-                      onClick={() =>
-                        setDraft((prev) => ({
-                          ...prev,
-                          goalInput: String(preset),
-                        }))
-                      }
-                      className="w-full tabular-nums"
-                    >
-                      {new Intl.NumberFormat('en-US').format(preset)}
-                    </Button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        ) : null}
-
-      {activeTab === 'emails' ? (
-        <div
-          id="settings-panel-emails"
-          role="tabpanel"
-          aria-labelledby="settings-emails"
-          className="y2-tab-panel w-full"
-        >
-          <BankEmailsTabPanel />
-        </div>
-      ) : null}
-
-      {activeTab === 'import' ? (
-        <div
-          id="settings-panel-import"
-          role="tabpanel"
-          aria-labelledby="settings-import"
-          className="y2-tab-panel w-full"
-        >
-          <ImportAccountsTabPanel />
         </div>
       ) : null}
 

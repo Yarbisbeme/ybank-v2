@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   CARD_METAL_HEX,
+  getMetalTintHex,
   CARD_PALETTE,
   getAccountCardStyle,
   accountTypeKey,
@@ -150,6 +151,15 @@ describe('YCard contrast and color helpers', () => {
     }
   });
 
+  it('gives every palette color tinted by the metal finish at least 4.5:1 with its ink', () => {
+    expect(getMetalTintHex('ultramar')).toBe('#4d6ce8');
+    for (const key of Object.keys(CARD_PALETTE)) {
+      const tinted = getMetalTintHex(key);
+      const ink = getCardInkHex(key, 'metal', 'plana');
+      expect(getContrastRatio(ink, tinted), key).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   // Regression (2026-12-14): a coral or teal gradient that runs to near-black took dark ink from
   // its first color alone, and the balance and last four disappeared in the dark corner.
   it('judges the ink on the gradient under the text, not only the first color', () => {
@@ -179,7 +189,18 @@ describe('YCard contrast and color helpers', () => {
       color: CARD_PALETTE.coral,
       finish: 'metal',
     });
-    expect(metal.backgroundColor).toBe(CARD_METAL_HEX);
+    // Metal tints the chosen color and keeps the chosen base (plan step 8).
+    expect(metal.backgroundColor).toBe(getMetalTintHex(CARD_PALETTE.coral));
+    expect(metal.backgroundColor).not.toBe(CARD_METAL_HEX);
+    expect(metal.backgroundColor).not.toBe(CARD_PALETTE.coral);
+    const metalGradient = getCardBackgroundStyle({
+      base: 'degradado',
+      color: 'ultramar',
+      secondaryColor: 'tinta',
+      finish: 'metal',
+    });
+    expect(String(metalGradient.backgroundImage)).toContain(getMetalTintHex('ultramar'));
+    expect(String(metalGradient.backgroundImage)).toContain(getMetalTintHex('tinta'));
 
     expect(getCardSheenStyle('plana', 'mate', 30, 20)).toBeNull();
     expect(String(getCardSheenStyle('materia', 'mate', 30, 20)?.backgroundImage)).toContain(

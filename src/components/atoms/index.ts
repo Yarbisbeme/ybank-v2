@@ -1,6 +1,6 @@
 export { AchievementBadge, type AchievementBadgeProps } from './AchievementBadge';
 export { BankMark, type BankMarkProps } from './BankMark';
-export { Button, type ButtonProps } from './Button';
+export { Button, buttonVariants, type ButtonProps } from './Button';
 export { CategoryChip, type CategoryChipProps } from './CategoryChip';
 export { ChangedValue, type ChangedValueProps } from './ChangedValue';
 export { IconButton, type IconButtonProps } from './IconButton';

@@ -25,9 +25,9 @@ function cleanupAccounts() {
   sql(`delete from accounts where user_id = '${userId}' and name like '${PREFIX} %'`)
 }
 
+// Import accounts moved from Ajustes to Cuentas (plan step 7): /accounts/import-accounts.
 async function openImportTab(page: Page) {
-  await page.goto('/settings')
-  await page.getByRole('tab', { name: /Importar/ }).click()
+  await page.goto('/accounts/import-accounts')
   await expect(page.getByRole('heading', { name: 'Importar cuentas' })).toBeVisible({ timeout: 15_000 })
 }
 
@@ -169,7 +169,7 @@ test.describe.serial('Ajustes → Importar cuentas', () => {
     if (CAPTURE_DIR) {
       await page.evaluate(() => document.documentElement.classList.add('dark'))
       await page.setViewportSize({ width: 390, height: 844 })
-      await page.getByRole('tab', { name: /Importar/ }).scrollIntoViewIfNeeded()
+      await page.getByTestId('import-accounts-back').scrollIntoViewIfNeeded()
       await saveCapture(page, '04-mobile-390-dark-valid.png')
     }
 

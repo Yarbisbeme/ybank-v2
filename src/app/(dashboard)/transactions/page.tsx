@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useFilterStore } from '@/store/useFilterStore';
 import ClientTransactionTable from '@/components/Transactions/ClientTransactionTable';
+import { BankEmailsEntry } from '@/components/Transactions/BankEmailsEntry';
 import { InboxTriggerButton } from '@/components/Transactions/InboxTriggerButton';
 import TransactionFilterBar from '@/components/Transactions/TransactionFilterBar';
 
@@ -45,7 +46,10 @@ export default function TransactionsLedgerPage() {
     <div className="flex flex-1 flex-col gap-5">
       <div className="flex items-center justify-between gap-3">
         <h1 className="title-l text-ink">{t('title')}</h1>
-        <InboxTriggerButton />
+        <div className="flex items-center gap-2">
+          <BankEmailsEntry />
+          <InboxTriggerButton />
+        </div>
       </div>
 
       <section
