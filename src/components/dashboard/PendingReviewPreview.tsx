@@ -55,7 +55,7 @@ export default function PendingReviewPreview() {
           <ArrowRight size={13} strokeWidth={2} aria-hidden="true" />
         </button>
       </div>
-      <p data-testid="review-note" className="nav text-pending font-medium">{t('reviewNote')}</p>
+      <p data-testid="review-note" className="caption text-pending font-medium">{t('reviewNote')}</p>
 
       <ul className="flex flex-col">
         {items.map((item) => (
@@ -71,7 +71,7 @@ export default function PendingReviewPreview() {
             <span data-testid="review-item-amount" className="small text-ink-2 tabular-nums whitespace-nowrap text-right">
               {amountText(item)}
             </span>
-            <span data-testid="review-item-from" data-bank={item.bankName ?? undefined} data-date={item.date ?? undefined} className="col-span-2 nav text-ink-2">
+            <span data-testid="review-item-from" data-bank={item.bankName ?? undefined} data-date={item.date ?? undefined} className="col-span-2 caption text-ink-2">
               {item.bankName
                 ? t('reviewFrom', { bank: item.bankName, when: when(item.date) })
                 : t('reviewFromUnknown', { when: when(item.date) })}

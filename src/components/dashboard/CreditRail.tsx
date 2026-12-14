@@ -190,14 +190,14 @@ export default function CreditRail() {
                     data-testid="credit-card-cutoff"
                     data-kind={row.cutoff.kind}
                     data-days={row.cutoff.kind === 'days' ? row.cutoff.days : row.cutoff.kind === 'today' ? 0 : undefined}
-                    className="nav text-ink-2 whitespace-nowrap"
+                    className="caption text-ink-2 whitespace-nowrap"
                   >
                     {cutoffText(row)}
                   </span>
                   <span
                     data-testid="credit-card-debt"
                     data-has-debt={row.debts.length > 0 ? 'true' : 'false'}
-                    className="col-start-2 col-span-2 nav text-ink-2 tabular-nums"
+                    className="col-start-2 col-span-2 caption text-ink-2 tabular-nums"
                   >
                     {debtText(row)}
                   </span>
@@ -235,7 +235,7 @@ function CreditUsage({
         <span data-testid="credit-usage" data-percent={health.utilizationPercent} className="font-semibold text-ink">
           {health.utilizationPercent}% {t('usedSuffix')}
         </span>
-        <span className={cn('nav font-semibold', LEVEL_TEXT[health.level])} data-testid="credit-badge" data-badge={health.badge}>
+        <span className={cn('caption font-semibold', LEVEL_TEXT[health.level])} data-testid="credit-badge" data-badge={health.badge}>
           {t(`badge.${health.badge}`)}
         </span>
       </p>

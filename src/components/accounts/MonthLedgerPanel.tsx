@@ -72,7 +72,7 @@ export function MonthLedgerPanel({ account, row, metrics, status, onRetry }: Mon
   const monthLabel = month.charAt(0).toUpperCase() + month.slice(1);
   const outsideCapital =
     account.include_in_net_worth === false ? (
-      <span className="rounded-chip border border-line bg-surface-sunk px-2 py-0.5 nav text-ink-2">
+      <span className="rounded-chip border border-line bg-surface-sunk px-2 py-0.5 caption text-ink-2">
         {t('outsideCapital')}
       </span>
     ) : null;

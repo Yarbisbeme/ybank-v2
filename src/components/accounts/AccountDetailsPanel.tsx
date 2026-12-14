@@ -67,13 +67,13 @@ export default function AccountDetailsPanel({ data, isEditing }: AccountDetailsP
   return (
     <div className="grid grid-cols-2 gap-4 border-t border-line pt-3">
       <div>
-        <p className="nav text-ink-2">{t('created')}</p>
+        <p className="caption text-ink-2">{t('created')}</p>
         <p className="small text-ink tabular-nums">
           {new Date(data.created_at).toLocaleDateString(INTL_LOCALE[locale])}
         </p>
       </div>
       <div>
-        <p className="nav text-ink-2">{t('updated')}</p>
+        <p className="caption text-ink-2">{t('updated')}</p>
         <p className="small text-ink tabular-nums">
           {new Date(data.updated_at).toLocaleDateString(INTL_LOCALE[locale])}
         </p>

@@ -221,12 +221,12 @@ export function StatementMappingStep({
             <span className="min-w-0 flex-1 flex flex-col gap-0.5">
               <span
                 className={cn(
-                  'flex items-center gap-1.5 text-[11px] leading-[14px] font-semibold min-w-0',
+                  'flex items-center gap-1.5 text-[12px] leading-[16px] font-semibold min-w-0',
                   trayMode === 'date' ? 'text-action' : 'text-ink-2',
                 )}
               >
                 <span>{t('colDate')}</span>
-                <span className="hidden md:inline shrink-0 font-mono text-[10px] leading-[13px] px-1 rounded-chip border border-line bg-canvas text-ink-2">
+                <span className="hidden md:inline shrink-0 font-mono text-[12px] leading-[16px] px-1 rounded-chip border border-line bg-canvas text-ink-2">
                   {dateFormat}
                 </span>
               </span>
@@ -262,7 +262,7 @@ export function StatementMappingStep({
             <span className="min-w-0 flex-1 flex flex-col gap-0.5">
               <span
                 className={cn(
-                  'text-[11px] leading-[14px] font-semibold',
+                  'text-[12px] leading-[16px] font-semibold',
                   trayMode === 'description' ? 'text-action' : 'text-ink-2',
                 )}
               >
@@ -300,7 +300,7 @@ export function StatementMappingStep({
             <span className="min-w-0 flex-1 flex flex-col gap-0.5">
               <span
                 className={cn(
-                  'text-[11px] leading-[14px] font-semibold',
+                  'text-[12px] leading-[16px] font-semibold',
                   trayMode === 'amount' ? 'text-action' : 'text-ink-2',
                 )}
               >

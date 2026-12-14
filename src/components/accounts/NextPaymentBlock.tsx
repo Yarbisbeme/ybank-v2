@@ -287,7 +287,7 @@ export function NextPaymentBlock({ card, summary, secondaryCurrency }: NextPayme
           <>
             <span />
             {view.sides.map((s) => (
-              <span key={s.side} className="nav text-ink-2 text-right">
+              <span key={s.side} className="caption text-ink-2 text-right">
                 {s.currency}
               </span>
             ))}
