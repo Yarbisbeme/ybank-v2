@@ -11,7 +11,7 @@ Claro y oscuro: `[data-theme="dark"]` / `.dark` redefinen los mismos tokens.
 | `--canvas` | `#f4f3ef` (hueso) | Fondo de pantalla |
 | `--surface` / `--surface-raised` | `#ffffff` | Paneles, listas, inputs / hojas y menús |
 | `--surface-sunk` | `#eae8e2` | Pistas de `Segmented`, zonas hundidas |
-| `--ink` / `--ink-2` / `--ink-3` | `#0e0e10` / `#5c5b57` / `#8c8b86` | Texto principal / secundario / placeholders (nunca texto legible) |
+| `--ink` / `--ink-2` / `--ink-3` | `#0e0e10` / `#5c5b57` / `#6b6a65` | Texto principal / secundario / placeholders (nunca texto legible) |
 | `--line` / `--line-strong` | tinta al 10 % / 18 % | Filetes de 1px, bordes de controles |
 | `--action` | `#1f4bff` | **Una** acción primaria por vista, enlaces, selección |
 | `--lime` | `#c6f432` | **Solo logros** (`AchievementBadge`, meta cumplida). Nunca botón ni fondo |
@@ -20,8 +20,8 @@ Claro y oscuro: `[data-theme="dark"]` / `.dark` redefinen los mismos tokens.
 | `--pending` | `#b54708` | Atención: vence pronto (≤5 días), pendiente |
 
 Paleta de tarjeta `--card-*` (ultramar, tinta, coral, lima, menta, marino, vino, rosa, hueso,
-turquesa, uva, oro): solo para tarjetas. El texto sobre la tarjeta alterna blanco/tinta según
-luminancia. La sección de la tarjeta activa se tiñe con su color al 12 % (`hexToWash`).
+turquesa, uva, oro): solo para tarjetas. El texto sobre la tarjeta es blanco o tinta:
+gana el de mayor contraste WCAG (`getCardTextTone`, mínimo 4.5:1). La sección de la tarjeta activa se tiñe con su color al 12 % (`hexToWash`).
 
 ## Tipografía
 
@@ -29,7 +29,7 @@ Fuentes **autoalojadas** con `next/font/local` (`src/app/fonts/`, licencias OFL 
 archivos), porque con `next/font/google` los builds fallaban sin red.
 
 - **Bricolage Grotesque** (`--font-display`): títulos y cifras. Clases `money-xl`, `display`, `money-l`, `money-card`, `title-l`, `title`, `title-s`.
-- **Inter** (`--font-sans`): interfaz. Clases `body`, `body-strong`, `amount`, `small`, `label`, `nav`.
+- **Inter** (`--font-sans`): interfaz. Clases `body`, `body-strong`, `amount`, `small`, `label`, `caption` (12px, el piso del texto de contenido), `nav` (11px, solo navegación y contadores).
 - **JetBrains Mono** (`--font-mono`): números de tarjeta (`card-number`).
 
 Usar siempre estas clases, no tamaños sueltos. Dinero con `Money` / `formatMoney`: moneda primero

@@ -1,6 +1,7 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
+import { Scissors } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   stubHoles,
@@ -35,30 +36,37 @@ export function useStampDate() {
 
 export interface IdeaStubProps {
   idea: Pick<Idea, 'status' | 'seenStatus'>;
-  /** The workshop never animates: only the author's deck fills new stages. */
+  /** The workshop never animates: only the author's deck punches new stages. */
   animate?: boolean;
 }
 
-/**
- * The card's progress strip: five straight segments, filled up to the card's stage, with the
- * stage names under them. Ink while it travels, lime once it is in YBank. A declined card's
- * strip is replaced by one line that says it went no further.
- */
+/** The ticket's stub: five holes, punched up to the card's stage. A declined card's stub is cut. */
 export function IdeaStub({ idea, animate = true }: IdeaStubProps) {
   const t = useTranslations('ideas');
   const done = idea.status === 'done';
 
   return (
-    <div className="border-t border-line bg-surface-sunk px-4 pt-3 pb-3.5">
+    <div className="relative border-t-2 border-dashed border-line-strong bg-surface-sunk px-3 pt-3.5 pb-3">
+      {/* The two half-circle notches where the stub tears off. */}
+      <span aria-hidden="true" className="absolute -left-2.5 -top-2.5 size-5 rounded-full bg-canvas" />
+      <span aria-hidden="true" className="absolute -right-2.5 -top-2.5 size-5 rounded-full bg-canvas" />
+
       {idea.status === 'declined' ? (
-        <p data-testid="idea-stub-cut" className="py-1 text-center small text-ink-3">
+        <p
+          data-testid="idea-stub-cut"
+          className="flex items-center justify-center gap-2 py-2 small text-ink-3"
+        >
+          <Scissors size={14} aria-hidden="true" />
           {t('deck.cutStub')}
         </p>
       ) : (
-        <ol aria-label={t('stubHint')} className="grid grid-cols-5 gap-1">
+        // Columns as wide as their names: at 12 px five equal ones make the long names collide.
+        <ol
+          aria-label={t('stubHint')}
+          className="grid grid-cols-[repeat(5,minmax(min-content,auto))] justify-between gap-x-1.5"
+        >
           {stubHoles(idea.status, animate ? idea.seenStatus : null).map((hole, i, holes) => {
             const freshOrder = holes.slice(0, i).filter((h) => h.fresh).length;
-            const strong = hole.state === 'current' || (done && i === holes.length - 1);
             return (
               <li
                 key={hole.stage}
@@ -67,28 +75,27 @@ export function IdeaStub({ idea, animate = true }: IdeaStubProps) {
                 data-state={hole.state}
                 data-fresh={hole.fresh ? 'true' : 'false'}
                 aria-current={hole.state === 'current' ? 'step' : undefined}
-                className="flex min-w-0 flex-col gap-1.5"
+                className="flex flex-col items-center gap-1.5 text-center"
               >
                 <span
                   aria-hidden="true"
                   style={hole.fresh ? { animationDelay: `${freshOrder * 140}ms` } : undefined}
                   className={cn(
-                    'block h-1.5 w-full origin-left rounded-chip',
+                    'block size-4 rounded-full',
                     hole.state === 'open'
-                      ? 'bg-line-strong'
+                      ? 'border-2 border-dashed border-line-strong'
                       : done
                         ? 'bg-lime'
-                        : hole.state === 'current'
-                          ? 'bg-action'
-                          : 'bg-ink',
+                        : 'bg-ink',
+                    hole.state === 'current' && 'ring-2 ring-action ring-offset-2 ring-offset-surface-sunk',
                     hole.fresh &&
-                      'motion-safe:animate-[y2-stage-fill_420ms_var(--ease-standard)_both]',
+                      'motion-safe:animate-[y2-hole-punch_420ms_var(--ease-standard)_both]',
                   )}
                 />
                 <span
                   className={cn(
-                    'text-[12px] leading-4 break-words',
-                    strong
+                    'text-[12px] leading-tight',
+                    hole.state === 'current' || (done && i === holes.length - 1)
                       ? 'font-semibold text-ink'
                       : hole.state === 'punched'
                         ? 'text-ink-2'
@@ -119,7 +126,7 @@ export interface IdeaCardProps {
 
 /**
  * The front of an idea card: a vertical ticket with the kind's coloured band, the idea in the
- * person's own words, and the strip that records how far it went.
+ * person's own words, and the stub that records how far it went.
  */
 export function IdeaCard({
   idea,

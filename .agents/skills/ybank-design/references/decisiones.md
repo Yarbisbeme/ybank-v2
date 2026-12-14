@@ -32,6 +32,8 @@ una decisión nueva, se agrega aquí (fecha, decisión, por qué).
 | 2026-12-02 | La tarjeta completa (`YCard`) vive donde es protagonista (Inicio, Cuentas, Archivadas, Ajustes Hero, Onboarding); en listas densas como el Buscador va una seña plana de color, y en el comprobante puntual (`TransactionDetailView`) sí acompaña una mini-tarjeta reconocible | Evita fatiga visual por repetir tarjetas decoradas en todas las listas, manteniendo la identidad en el comprobante |
 | 2026-11 | Portada en **escenas** con el lenguaje visual de la app, frases cortas, tarjetas con curvas | La primera versión era sosa |
 | 2026-12-14 | Retirar la forma `hojas` (el logo repetido como patrón) de todas las tarjetas; un valor viejo se pinta con `curve` | El dueño la descartó: no concuerda con la identidad de YBank y no es atractiva |
+| 2026-12-14 | **El talón perforado se queda en las fichas de Ideas y Taller** (agujeros por etapa, muescas, línea punteada y "talón cortado"). Se retira la barra de cinco segmentos del #301 | La barra salió de un malentendido: lo que el dueño descartó fue la forma `hojas` de las tarjetas. La ficha es un boleto y avanza perforándose |
+| 2026-12-14 | **Cuentas y Ajustes se llaman igual en todos los tamaños**, también en la barra móvil | La misma sección tenía otro nombre en el teléfono |
 | 2026-11 | Dejar `hojas` como forma por defecto en la app → `curve` (respetando las elegidas) | El patrón de logos recarga |
 | 2026-11 | Fuentes autoalojadas | Los builds fallaban al descargarlas |
 

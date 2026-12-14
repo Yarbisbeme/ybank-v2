@@ -1918,7 +1918,7 @@
       "declined": "Declined"
     },
     "stageLine": "Stage: {stage}",
-    "stubHint": "Stages of the idea",
+    "stubHint": "The stub is punched at every stage",
     "composer": {
       "titleLabel": "Your idea in one sentence",
       "titlePlaceholder": "What would you like YBank to do?",
@@ -1957,7 +1957,7 @@
       "showMe": "Show me",
       "declined": "Declined",
       "declinedReason": "Why: {reason}",
-      "cutStub": "It went no further",
+      "cutStub": "The stub was cut",
       "loadError": "We couldn't load your ideas.",
       "empty": "Your first card will show up here."
     },
