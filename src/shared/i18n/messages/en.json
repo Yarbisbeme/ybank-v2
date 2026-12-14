@@ -2,10 +2,8 @@
   "nav": {
     "home": "Home",
     "accounts": "Accounts",
-    "accountsShort": "Cards",
     "movements": "Transactions",
     "settings": "Settings",
-    "settingsShort": "You",
     "main": "Main navigation",
     "mobile": "Mobile navigation",
     "menu": "Navigation menu",
