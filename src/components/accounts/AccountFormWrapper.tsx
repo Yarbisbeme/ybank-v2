@@ -43,6 +43,7 @@ import {
   getCardHoloStyle,
   getCardTextTone,
   getCardTextureStyle,
+  defaultPatternForType,
   hexToWash,
   mapDbPatternToCardShape,
   toDbCardStyle,
@@ -144,7 +145,7 @@ export default function AccountFormWrapper({
         custom_pattern:
           initialData.custom_pattern ||
           initialData.institution?.card_pattern ||
-          'curve',
+          defaultPatternForType(initialData.type),
         custom_text_theme:
           initialData.custom_text_theme ||
           initialData.institution?.text_theme ||
@@ -157,7 +158,7 @@ export default function AccountFormWrapper({
       type: 'savings',
       currency: 'DOP',
       color: CARD_PALETTE.ultramar,
-      custom_pattern: 'curve',
+      custom_pattern: defaultPatternForType('savings'),
       custom_text_theme: 'light',
       current_balance: 0,
       initial_balance: 0,
@@ -216,12 +217,18 @@ export default function AccountFormWrapper({
     setAccountData((prev) => ({ ...prev, ...patch }));
   };
 
+  // A new card follows its type's pattern until the person picks one themselves.
+  const [patternChosen, setPatternChosen] = useState(Boolean(initialData));
+
   const handleTypeChange = (nextType: string) => {
     const typed = nextType as AccountType;
     const isPassive = typed === 'credit_card';
     const wasPassive = accountData.type === 'credit_card';
 
     const patch: Partial<EditCreateAccount> = { type: typed };
+    if (!patternChosen) {
+      patch.custom_pattern = defaultPatternForType(typed);
+    }
     if (typed === 'cash') {
       patch.institution_id = null;
       patch.institution = null;
@@ -1132,7 +1139,10 @@ export default function AccountFormWrapper({
                     key={pattern}
                     type="button"
                     aria-pressed={active}
-                    onClick={() => handlePatch({ custom_pattern: pattern })}
+                    onClick={() => {
+                      setPatternChosen(true);
+                      handlePatch({ custom_pattern: pattern });
+                    }}
                     className={cn(
                       'h-16 rounded-tile bg-surface label transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
                       active

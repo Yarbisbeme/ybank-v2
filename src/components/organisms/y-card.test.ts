@@ -10,6 +10,8 @@ import {
   getCardSurfaceTone,
   getCardInkHex,
   getContrastRatio,
+  defaultPatternForType,
+  getNavMarkColor,
   hexToWash,
   mapDbPatternToCardShape,
   mixHex,
@@ -211,6 +213,24 @@ describe('YCard contrast and color helpers', () => {
     expect(mapDbPatternToCardShape('hojas')).toBe('curve');
   });
 
+  // B2: three new accounts of different kinds should not look alike.
+  it('with no stored shape, the account type picks the default', () => {
+    expect(mapDbPatternToCardShape(null, 'savings')).toBe('curve');
+    expect(mapDbPatternToCardShape(null, 'checking')).toBe('lines');
+    expect(mapDbPatternToCardShape(null, 'credit_card')).toBe('geo');
+    expect(mapDbPatternToCardShape(undefined, 'cash')).toBe('dots');
+    expect(mapDbPatternToCardShape('hojas', 'credit_card')).toBe('curve');
+    const shapes = new Set(['savings', 'credit_card', 'cash'].map((type) => mapDbPatternToCardShape(null, type)));
+    expect(shapes.size).toBe(3);
+    expect(defaultPatternForType('credit_card')).toBe('geometric');
+    expect(defaultPatternForType(undefined)).toBe(defaultPatternForType('other'));
+  });
+
+  it('a chosen shape is kept, whatever the account type', () => {
+    expect(mapDbPatternToCardShape('waves', 'credit_card')).toBe('waves');
+    expect(mapDbPatternToCardShape('solid', 'cash')).toBe('none');
+  });
+
   it('a chosen shape is kept', () => {
     expect(mapDbPatternToCardShape('dots')).toBe('dots');
     expect(mapDbPatternToCardShape('waves')).toBe('waves');
@@ -234,5 +254,29 @@ describe('YCard contrast and color helpers', () => {
     expect(
       resolveCardHeader({ bankName: 'BHD', bankLogoUrl: '/banks/bhd.svg', typeLabel: 'Crédito' }),
     ).toEqual({ leftLabel: null, showRightType: true });
+  });
+});
+
+// B1: the bottom bar's active tab is marked in the colour of the card in focus.
+describe('getNavMarkColor', () => {
+  it('uses the card colour when it stands out on the bar', () => {
+    expect(getNavMarkColor('ultramar', 'light')).toBe(CARD_PALETTE.ultramar);
+    expect(getNavMarkColor('#e4572e', 'dark')).toBe('#e4572e');
+  });
+
+  it('falls back to ink when there is no card or its colour would vanish on the bar', () => {
+    expect(getNavMarkColor(null, 'light')).toBeNull();
+    expect(getNavMarkColor('tinta', 'dark')).toBeNull();
+    expect(getNavMarkColor('hueso', 'light')).toBeNull();
+  });
+
+  it('every colour it returns has at least 3:1 against the bar', () => {
+    for (const theme of ['light', 'dark'] as const) {
+      const surface = theme === 'light' ? '#ffffff' : '#17171a';
+      for (const hex of Object.values(CARD_PALETTE)) {
+        const mark = getNavMarkColor(hex, theme);
+        if (mark) expect(getContrastRatio(mark, surface)).toBeGreaterThanOrEqual(3);
+      }
+    }
   });
 });

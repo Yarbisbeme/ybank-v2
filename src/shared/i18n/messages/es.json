@@ -28,12 +28,11 @@
     "signIn": "Iniciar sesión",
     "signUp": "Crear cuenta",
     "signUpFree": "Crear cuenta gratis",
-    "haveAccount": "Ya tengo cuenta",
     "hero": {
       "region": "Presentación",
       "title": "Tu dinero, claro.",
       "body": "Pesos y dólares en un solo lugar. Gratis y sin anuncios.",
-      "swipe": "Desliza las tarjetas",
+      "swipe": "Usa las flechas o arrastra una tarjeta",
       "swipeTouch": "Desliza, o mantén una presionada"
     },
     "month": {

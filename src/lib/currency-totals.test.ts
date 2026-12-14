@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { combineTotals, netWorthEntries, partitionNetWorthAccounts } from './currency-totals'
+import { combineTotals, netWorthEntries, partitionNetWorthAccounts, typeEntries } from './currency-totals'
 
 // "Tienes en total" (Inicio) in the person's main currency. Converting needs a real rate (DOP per
 // USD): without one, currencies are never added 1:1, they are shown apart (owner's decision,
@@ -105,5 +105,31 @@ describe('partitionNetWorthAccounts', () => {
     const { included, excluded } = partitionNetWorthAccounts(accounts)
     expect(included.map((a) => a.id)).toEqual(['1'])
     expect(excluded.map((a) => a.id)).toEqual(['2', '3', '4'])
+  })
+})
+
+describe('typeEntries', () => {
+  const accounts = [
+    { id: 's1', type: 'savings', currency: 'DOP', current_balance: 1000 },
+    { id: 's2', type: 'savings', currency: 'USD', current_balance: '10.50' },
+    { id: 's3', type: 'savings', currency: 'DOP', current_balance: 9999, include_in_net_worth: false },
+    { id: 'c1', type: 'checking', currency: 'DOP', current_balance: 500 },
+    { id: 'k1', type: 'cash', currency: null, current_balance: 200 },
+    { id: 'cc', type: 'credit_card', currency: 'DOP', current_balance: -3000 },
+  ]
+
+  it('adds only the counted accounts of the asked types, each in its own currency', () => {
+    expect(typeEntries(accounts, ['savings'])).toEqual([
+      { currency: 'DOP', amount: 1000 },
+      { currency: 'USD', amount: 10.5 },
+    ])
+  })
+
+  it('checking and cash go together, and an account without currency is in pesos', () => {
+    expect(combineTotals(typeEntries(accounts, ['checking', 'cash']), 'DOP', null)).toEqual({
+      kind: 'single',
+      currency: 'DOP',
+      total: 700,
+    })
   })
 })

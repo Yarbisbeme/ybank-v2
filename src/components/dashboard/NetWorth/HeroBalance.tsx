@@ -8,6 +8,8 @@ import {
   combineTotals,
   netWorthEntries,
   partitionNetWorthAccounts,
+  typeEntries,
+  type CombinedTotal,
 } from '@/lib/currency-totals';
 import { useYBankStore } from '@/store/useYBankStore';
 import { useCurrencyPreference } from '@/hooks/useCurrencyPreference';
@@ -20,6 +22,17 @@ import {
   type CurrencyCode,
 } from '@/components/atoms';
 import { Segmented } from '@/components/molecules';
+
+/** One group's amount under the total: approximate when converted, each currency apart without a rate. */
+function groupAmount(total: CombinedTotal): string {
+  if (total.kind === 'separate') {
+    return total.totals
+      .map((t) => formatMoney(t.amount, { currency: t.currency as CurrencyCode }))
+      .join(' + ');
+  }
+  const amount = formatMoney(total.total, { currency: total.currency as CurrencyCode });
+  return total.kind === 'combined' ? `≈ ${amount}` : amount;
+}
 
 /** Protagonist balance panel: only what you have (the month's spending lives in "En qué se fue"). */
 export default function HeroBalance() {
@@ -69,13 +82,15 @@ export default function HeroBalance() {
 
   // Converted only with a real rate, never 1:1; debts subtract, money in favour does not.
   // "N cuentas" names what the total covers; accounts the person left out are not repeated here.
-  const { total, includedVisibleCount, savingsCount, checkingCashCount } = useMemo(() => {
+  // Under it on desktop, how much of it sits in each group (amounts, not account counts).
+  const { total, includedVisibleCount, savingsTotal, checkingCashTotal } = useMemo(() => {
     const visible = capitalAccounts.filter((a: Account) => !a.linked_card_id);
+    const rate = preferredRate?.rate ?? null;
     return {
-      total: combineTotals(netWorthEntries(accounts, includeCredit), currency, preferredRate?.rate ?? null),
+      total: combineTotals(netWorthEntries(accounts, includeCredit), currency, rate),
       includedVisibleCount: visible.length,
-      savingsCount: visible.filter((a: Account) => a.type === 'savings').length,
-      checkingCashCount: visible.filter((a: Account) => a.type === 'checking' || a.type === 'cash').length,
+      savingsTotal: combineTotals(typeEntries(accounts, ['savings']), currency, rate),
+      checkingCashTotal: combineTotals(typeEntries(accounts, ['checking', 'cash']), currency, rate),
     };
   },
     [accounts, capitalAccounts, currency, preferredRate, includeCredit],
@@ -223,14 +238,14 @@ export default function HeroBalance() {
       </div>
 
       {/* Desktop only, inside the tinted block: what the total is made of. */}
-      <dl className="hidden lg:flex gap-10 border-t border-line-strong pt-4">
+      <dl className="hidden lg:flex flex-wrap gap-x-10 gap-y-3 border-t border-line-strong pt-4">
         <div data-testid="home-total-savings" className="flex flex-col gap-0.5">
           <dt className="label text-ink-2 whitespace-nowrap">{tr('savingsAccounts')}</dt>
-          <dd className="title text-ink tabular-nums">{savingsCount}</dd>
+          <dd className="title text-ink tabular-nums whitespace-nowrap">{groupAmount(savingsTotal)}</dd>
         </div>
         <div data-testid="home-total-checking-cash" className="flex flex-col gap-0.5">
           <dt className="label text-ink-2 whitespace-nowrap">{tr('checkingCash')}</dt>
-          <dd className="title text-ink tabular-nums">{checkingCashCount}</dd>
+          <dd className="title text-ink tabular-nums whitespace-nowrap">{groupAmount(checkingCashTotal)}</dd>
         </div>
       </dl>
     </section>

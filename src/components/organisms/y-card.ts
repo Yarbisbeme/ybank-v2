@@ -215,6 +215,25 @@ export function getCardInkHex(
 }
 
 /** Computes a subtle section wash color (default 12% opacity) from the active card. */
+/** The bottom bar's surface in each theme (--surface in tokens.css). */
+const NAV_SURFACE = { light: '#ffffff', dark: '#17171a' } as const;
+
+/**
+ * Colour of the bottom bar's active-tab mark: the card in focus, so the active card tints the
+ * navigation too. Null (the mark falls back to ink) when there is no card in focus or its colour
+ * would get lost on the bar, under 3:1 against the surface.
+ */
+export function getNavMarkColor(
+  color: string | null | undefined,
+  theme: 'light' | 'dark',
+): string | null {
+  if (!color) {
+    return null;
+  }
+  const hex = resolveCardHex(color);
+  return getContrastRatio(hex, NAV_SURFACE[theme]) >= 3 ? hex : null;
+}
+
 export function hexToWash(hex: string, alpha = 0.12): string {
   const rgb = parseHexRgb(resolveCardHex(hex));
   if (!rgb) {
@@ -241,9 +260,30 @@ export function accountTypeKey(type: AccountType | string | undefined | null): A
   }
 }
 
-/** Maps persisted database card_pattern values into YCard 5-layer shape tokens. */
+/**
+ * Pattern a card starts with when nobody chose one, by account type, so three new accounts of
+ * different kinds do not look alike. The person can always pick another in the designer.
+ */
+const DEFAULT_PATTERN_BY_TYPE: Record<AccountTypeKey, CustomPattern> = {
+  savings: 'curve',
+  checking: 'lines',
+  credit_card: 'geometric',
+  cash: 'dots',
+  investment: 'waves',
+  other: 'mesh',
+};
+
+export function defaultPatternForType(type: AccountType | string | undefined | null): CustomPattern {
+  return DEFAULT_PATTERN_BY_TYPE[accountTypeKey(type)];
+}
+
+/**
+ * Maps persisted database card_pattern values into YCard 5-layer shape tokens. With no pattern
+ * stored, the account type picks the default (curves when the type is unknown).
+ */
 export function mapDbPatternToCardShape(
   pattern?: CustomPattern | string | null,
+  accountType?: AccountType | string | null,
 ): CardShape {
   switch (pattern) {
     case 'solid':
@@ -262,8 +302,10 @@ export function mapDbPatternToCardShape(
       return 'lines';
     // Soft curves by default (owner's decision). The old logo-leaf pattern ("hojas") was retired:
     // it did not match YBank's identity, so any value left from it also gets curves.
-    default:
+    case 'hojas':
       return 'curve';
+    default:
+      return accountType ? mapDbPatternToCardShape(defaultPatternForType(accountType)) : 'curve';
   }
 }
 
