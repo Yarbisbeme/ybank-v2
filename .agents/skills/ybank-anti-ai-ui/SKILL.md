@@ -40,7 +40,7 @@ Todos los tokens viven en `src/styles/tokens.css` y se mapean a Tailwind v4 en `
 | `--credit` / `--debit` / `--pending` | `#067647` / `#b42318` / `#b54708` | `#47cd89` / `#f97066` / `#fdb022` | Ingresos (`credit`), errores/rechazos/sobregiros (`debit`), atención/vencimientos (`pending`). **Gastos normales van en `--ink`** |
 
 ### Paleta de Tarjeta (`card-*`)
-12 colores (`ultramar`, `tinta`, `coral`, `lima`, `menta`, `marino`, `vino`, `rosa`, `hueso`, `turquesa`, `uva`, `oro`). El texto sobre la tarjeta es blanco o `--ink`: gana el de mayor contraste WCAG (mínimo 4.5:1).
+12 colores (`ultramar`, `tinta`, `coral`, `lima`, `menta`, `marino`, `vino`, `rosa`, `hueso`, `turquesa`, `uva`, `oro`). El texto sobre la tarjeta es blanco o `--ink`: gana el que mejor contraste WCAG tiene en toda la parte con texto, degradado incluido.
 
 ### Tipografía (autoalojada con `next/font/local`, `src/app/fonts/`)
 - `--font-display`: **Bricolage Grotesque** (pesos `400`, `600`, `800`) — títulos y cifras (`money-xl` 64px, `display` 48px, `money-l` 40px, `money-card` 30px, `title-l` 28px, `title` 20px, `title-s` 16px).

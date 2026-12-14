@@ -21,7 +21,7 @@ Claro y oscuro: `[data-theme="dark"]` / `.dark` redefinen los mismos tokens.
 
 Paleta de tarjeta `--card-*` (ultramar, tinta, coral, lima, menta, marino, vino, rosa, hueso,
 turquesa, uva, oro): solo para tarjetas. El texto sobre la tarjeta es blanco o tinta:
-gana el de mayor contraste WCAG (`getCardTextTone`, mínimo 4.5:1). La sección de la tarjeta activa se tiñe con su color al 12 % (`hexToWash`).
+gana el que mejor contraste WCAG tiene en toda la parte con texto, degradado incluido (`getCardSurfaceTone`). La sección de la tarjeta activa se tiñe con su color al 12 % (`hexToWash`).
 
 ## Tipografía
 
