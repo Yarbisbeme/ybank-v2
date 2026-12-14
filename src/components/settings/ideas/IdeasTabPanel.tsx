@@ -297,9 +297,8 @@ function IdeaFrontExtras({
         {idea.unreadCount > 0 ? (
           <span
             data-testid="idea-unread"
-            className="inline-flex items-center gap-1.5 rounded-chip bg-action px-2 py-0.5 label text-action-ink"
+            className="inline-flex items-center rounded-chip bg-action px-2 py-0.5 label text-action-ink"
           >
-            <span aria-hidden="true" className="size-1.5 rounded-full bg-action-ink" />
             {t('unread')}
           </span>
         ) : null}
