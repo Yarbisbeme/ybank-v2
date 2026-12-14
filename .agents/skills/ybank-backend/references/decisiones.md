@@ -24,6 +24,7 @@ Tomadas y vigentes. No se vuelven a discutir salvo que él lo pida. Si se toma u
 | 2026-12-11 | **Saldo de hoy en el estado de cuenta:** el cierre del período valida la historia; el saldo a la fecha del PDF es un dato aparte y solo ajusta la cuenta si la persona lo acepta. |
 | 2026-12-13 | **Ideas y mejoras, fase 1:** la IA queda solo en columnas de la BD, sin uso; el admin vive en `app_admins` y se agrega a mano en cada entorno. |
 | 2026-12-14 | **#296 descartado** (unir transferencias propias ya duplicadas): repetía lo que ya hace la importación de estados, con otras reglas y sin pantalla. |
+| 2026-12-14 | **Acabados de tarjeta por logros** (`20261214100000_card_unlocks.sql`): mate siempre; metal al completar "Primeros pasos" con datos (un paso marcado a mano no cuenta); holográfico al cumplir la meta de ahorro de un mes cerrado; color libre al dejar "Por revisar" vacío tras 20 movimientos llegados por correo. Lo ganado no se quita aunque los datos cambien, y solo la BD lo otorga. |
 | 2026-12-14 | **Las skills van en el repo** (`.agents/skills/`), compartidas por todos los agentes. Reemplaza la decisión del 2026-12-03 de ignorarlas. |
 | siempre | **Producción solo con autorización** explícita del dueño para cada cambio, midiendo antes y después. **Nunca montos de producción** en PRs, commits o docs: solo conteos. |
 | siempre | **Hablarle en español claro** (sin jerga); código, commits y PRs en inglés. |
