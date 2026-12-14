@@ -360,9 +360,10 @@ test.describe('Ideas y mejoras', () => {
     await evidence(page, testInfo, 'ideas-dorso-movil-390')
 
     // The send button is as tall as the field beside it.
-    const field = await back.getByTestId('idea-reply').boundingBox()
-    const send = await back.getByTestId('idea-reply-send').boundingBox()
-    expect(Math.round(send?.height ?? 0)).toBe(Math.round(field?.height ?? -1))
+    // Layout heights, not boxes: on a slow machine the card may still be turning, and a box
+    // measured mid-turn is skewed by the rotation.
+    const height = (id: string) => back.getByTestId(id).evaluate((el) => (el as HTMLElement).offsetHeight)
+    expect(await height('idea-reply-send')).toBe(await height('idea-reply'))
 
     await page.getByTestId('idea-flip').click()
     await expect(deckCard(page)).toBeVisible()
