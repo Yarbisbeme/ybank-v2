@@ -177,6 +177,21 @@ export function DashboardShell({
     month: 'long',
   });
 
+  // Tablet has neither the sidebar nor the bottom bar. Every screen puts this one menu
+  // button at the same spot: 20 px from the top, 24 px in, centred in a 40 px row.
+  const tabletMenuButton = (
+    <IconButton
+      variant="surface"
+      size="md"
+      aria-label={t('nav.openMenu')}
+      onClick={() => setIsDrawerOpen(true)}
+      className="relative"
+    >
+      <Menu size={20} strokeWidth={2} />
+      <NavCount count={pendingReviews.length} className="absolute -top-1.5 -right-1.5" />
+    </IconButton>
+  );
+
   return (
     <div className="flex h-dvh w-full overflow-hidden bg-canvas text-ink font-sans">
       <a
@@ -213,23 +228,11 @@ export function DashboardShell({
                 <div
                   className={
                     isSettings
-                      ? 'hidden md:flex lg:hidden absolute top-4 left-6 z-sticky'
-                      : 'hidden md:flex lg:hidden mx-auto mb-3 w-full max-w-6xl items-center'
+                      ? 'hidden md:flex lg:hidden absolute top-5 left-6 z-sticky h-10 items-center'
+                      : 'hidden md:flex lg:hidden mx-auto mb-3 w-full max-w-6xl h-10 items-center'
                   }
                 >
-                  <IconButton
-                    variant="surface"
-                    size="md"
-                    aria-label={t('nav.openMenu')}
-                    onClick={() => setIsDrawerOpen(true)}
-                    className="relative"
-                  >
-                    <Menu size={20} strokeWidth={2} />
-                    <NavCount
-                      count={pendingReviews.length}
-                      className="absolute -top-1.5 -right-1.5"
-                    />
-                  </IconButton>
+                  {tabletMenuButton}
                 </div>
               ) : (
               <header
@@ -238,19 +241,7 @@ export function DashboardShell({
                 } w-full max-w-6xl flex-nowrap items-center justify-between gap-3 md:gap-4`}
               >
                 <div className="flex items-center gap-2.5 md:gap-3 min-w-0">
-                  <IconButton
-                    variant="surface"
-                    size="md"
-                    aria-label={t('nav.openMenu')}
-                    onClick={() => setIsDrawerOpen(true)}
-                    className="hidden md:inline-flex lg:hidden relative"
-                  >
-                    <Menu size={20} strokeWidth={2} />
-                    <NavCount
-                      count={pendingReviews.length}
-                      className="absolute -top-1.5 -right-1.5"
-                    />
-                  </IconButton>
+                  <span className="hidden md:inline-flex lg:hidden">{tabletMenuButton}</span>
 
                   <Link
                     href="/settings"

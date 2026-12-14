@@ -4,20 +4,27 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { ArrowRight } from 'lucide-react';
-import { CardStack, hexToWash } from '@/components/organisms';
+import { CardStack, resolveCardHex } from '@/components/organisms';
 import { sampleAccounts } from './landing-samples';
 
 /** Stronger than the app's tonal wash: here the colour is the whole first impression. */
-const HERO_WASH_ALPHA = 0.22;
+const HERO_WASH_PERCENT = 22;
+
+/**
+ * The wash is mixed into the canvas as one opaque colour. A translucent wash over the
+ * canvas left a faint rectangle where the card stack composites on its own layer.
+ */
+function heroWash(color: string): string {
+  return `color-mix(in srgb, ${resolveCardHex(color)} ${HERO_WASH_PERCENT}%, var(--canvas))`;
+}
 
 const ctaPrimary =
   'inline-flex h-12 items-center justify-center gap-2 rounded-control bg-action px-6 body-strong text-action-ink transition-[background-color,scale] duration-150 hover:bg-action-hover motion-safe:active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2';
-const ctaSecondary =
-  'inline-flex h-12 items-center justify-center rounded-control px-4 body-strong text-ink transition-[background-color,scale] duration-150 hover:bg-surface-sunk motion-safe:active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2';
 
 /**
  * Full-bleed first screen, tinted by the card in front, like the app. The stack
  * is the real one: swipe or use the arrows; hold a card on touch to inspect it.
+ * Signing in lives once, in the page header, so the hero keeps a single action.
  */
 export function LandingHero() {
   const t = useTranslations('landing');
@@ -34,7 +41,7 @@ export function LandingHero() {
   return (
     <section
       aria-label={t('hero.region')}
-      style={{ backgroundColor: hexToWash(active.color, HERO_WASH_ALPHA) }}
+      style={{ backgroundColor: heroWash(active.color) }}
       className="transition-colors duration-500"
     >
       <div className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8 pt-10 pb-14 sm:pt-16 sm:pb-20 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
@@ -43,13 +50,10 @@ export function LandingHero() {
           <p className="title-s text-ink max-w-md">
             {t('hero.body')}
           </p>
-          <div className="flex flex-wrap items-center gap-2 pt-2">
+          <div className="flex pt-2">
             <Link href="/sign-up" className={ctaPrimary}>
               <span>{t('signUpFree')}</span>
               <ArrowRight size={18} strokeWidth={2} />
-            </Link>
-            <Link href="/sign-in" className={ctaSecondary}>
-              {t('haveAccount')}
             </Link>
           </div>
         </div>
