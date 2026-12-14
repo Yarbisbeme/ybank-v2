@@ -1337,7 +1337,7 @@
       "received": "Received",
       "noSubject": "(no subject)",
       "unavailable": "The text of this email is not available",
-      "unavailableBody": "Security notices are not kept because they can carry passwords, and older emails have no text.",
+      "unavailableBody": "Security notices are not kept because they can carry passwords, and older or very large emails have no text.",
       "error": "We couldn't open the email",
       "loading": "Opening the email"
     },
@@ -1427,6 +1427,7 @@
       "forwarded_email": "You forwarded it: check the details before recording it.",
       "statement_received": "Your statement arrived: open it to review it.",
       "account_statement": "It's an account statement, not a transaction.",
+      "email_too_large": "It's too large for us to read. If it has your statement, download it and upload it in “Import statement”.",
       "paired_with_existing_movement": "Matched with a transaction that already existed.",
       "unknown_sender": "We don't recognize the sender {domain}.",
       "unknown_template": "We don't recognize this email format yet.",

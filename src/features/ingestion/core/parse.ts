@@ -11,7 +11,7 @@ import { headerlessForward, unwrapForward } from './forward/unwrap.ts'
  */
 
 /** Bumped whenever extraction rules change; stored with every ingested movement. */
-export const PARSER_VERSION = 'core-0.6.0'
+export const PARSER_VERSION = 'core-0.7.0'
 
 /** Below this, the movement goes to the review queue instead of being recorded (doc 06 §5). */
 export const AUTO_RECORD_CONFIDENCE = 0.9
@@ -57,6 +57,11 @@ export function parseDecoded(email: DecodedEmail, adapters: readonly BankAdapter
 
   const domain = email.fromDomain ?? ''
   const adapter = adapters.find((a) => a.senderDomains.some((d) => domain === d || domain.endsWith(`.${d}`)))
+  if (email.oversized) {
+    // Only its headers arrived: nothing to read, but the person must know it came. Never ignored by
+    // its subject: it may be the one email that mattered.
+    return { ...base, status: 'needs_review', confidence: 0, reason: 'email_too_large', ...(adapter ? { bankId: adapter.bankId } : {}) }
+  }
   if (!adapter) {
     // Only an unknown sender is looked into: a bank's own email is never read as a forward.
     const inner = unwrap ? unwrapForward(email) : null

@@ -7,7 +7,10 @@ import { aliasFromRecipient, sha256Hex, verifyRequest } from '../../../src/featu
  * and a parser bug must never lose an email.
  */
 
-/** Bank notifications are a few KB; this only stops abuse. */
+/**
+ * Bank notifications are a few KB; this only stops abuse. The Worker sends just the headers of a
+ * bigger email, so nothing legitimate gets here: an error (the Worker retries), never a silent drop.
+ */
 export const MAX_EMAIL_BYTES = 5 * 1024 * 1024
 
 export interface ReceiveArgs {
@@ -35,17 +38,11 @@ const json = (status: number, body: unknown) =>
 export async function handleReceive(req: Request, deps: ReceiveDeps): Promise<Response> {
   if (req.method !== 'POST') return json(405, { error: 'method not allowed' })
   const declared = Number(req.headers.get('content-length') ?? '0')
-  if (declared > MAX_EMAIL_BYTES) {
-    console.log('Dropping oversized email (declared):', declared, 'bytes')
-    return json(200, { dropped: true, reason: 'too large' })
-  }
+  if (declared > MAX_EMAIL_BYTES) return json(413, { error: 'email too large' })
 
   const raw = new Uint8Array(await req.arrayBuffer())
   if (raw.byteLength === 0) return json(400, { error: 'empty body' })
-  if (raw.byteLength > MAX_EMAIL_BYTES) {
-    console.log('Dropping oversized email (actual):', raw.byteLength, 'bytes')
-    return json(200, { dropped: true, reason: 'too large' })
-  }
+  if (raw.byteLength > MAX_EMAIL_BYTES) return json(413, { error: 'email too large' })
 
   const verified = await verifyRequest(deps.secret, req.headers, raw, deps.now())
   if (!verified.ok) return json(401, { error: verified.reason })

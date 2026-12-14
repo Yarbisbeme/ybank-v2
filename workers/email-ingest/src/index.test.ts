@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { forwardEmail, MAX_EMAIL_BYTES, type IncomingEmail } from './index'
+import { decodeEmail } from '../../../src/features/ingestion/core/mime/decode'
 import { verifyRequest } from '../../../src/features/ingestion/core/webhook-signature'
 
 const SECRET = 'test-secret-not-real'
@@ -50,11 +51,21 @@ describe('forwardEmail', () => {
     expect(rejected).toEqual([])
   })
 
-  it('drops oversized emails silently without calling the function', async () => {
+  it('sends only the marked, signed headers of an email too big to be read: no bounce, no silence', async () => {
     const { message, rejected } = email(RAW, MAX_EMAIL_BYTES + 1)
     const { fetcher, requests } = server(201)
     await forwardEmail(message, ENV, fetcher)
     expect(rejected).toEqual([])
-    expect(requests).toHaveLength(0)
+    expect(requests).toHaveLength(1)
+    const body = new Uint8Array(await requests[0].arrayBuffer())
+    expect((await verifyRequest(SECRET, requests[0].headers, body, Date.now())).ok).toBe(true)
+    expect(await decodeEmail(body)).toMatchObject({ oversized: true, fromAddress: 'alertas@demo-bank.test', subject: 'Consumo' })
+    expect(new TextDecoder().decode(body)).not.toContain('hola')
+  })
+
+  it('still bounces an oversized email for an unknown recipient', async () => {
+    const { message, rejected } = email(RAW, MAX_EMAIL_BYTES + 1)
+    await forwardEmail(message, ENV, server(404).fetcher)
+    expect(rejected).toEqual(['Unknown recipient'])
   })
 })

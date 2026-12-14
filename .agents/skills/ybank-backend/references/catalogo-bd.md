@@ -89,7 +89,7 @@ ingesta, el código (sin `ybank.`) se guarda en `inbound_emails.reason_code` y l
 `account_missing_in_email` (estos dos llevan además `archivedAccountId/Name`, `bankId/bankName/institutionId` para reactivar o crear la cuenta), `own_account_to_confirm {nickname,suggestedAccountId,bankName}`,
 `transfer_destination_unknown {sourceAccountId,sourceAccountName,suggestedAccountId?,suggestedAccountName?}`,
 `own_transfer_to_confirm {transactionId|outgoingEmailId,sourceAccountId,sourceAccountName,destinationAccountId,date}`,
-`cross_currency_card_payment`, `statement_received` (estado de cuenta llegado por correo).
+`cross_currency_card_payment`, `statement_received` (estado de cuenta llegado por correo), `email_too_large` (más de 5 MB: solo llegaron sus encabezados, sin evento).
 
 ## Lecturas del navegador
 

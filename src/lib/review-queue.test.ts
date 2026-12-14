@@ -293,6 +293,10 @@ describe('reviewItemKind with reason_code (doc 06 §5.6)', () => {
   it('an account statement is only a notice', () => {
     expect(reviewItemKind(row('account_statement'))).toBe('notice')
   })
+  it('an email too big to be read is only a notice that says what to do', () => {
+    expect(reviewItemKind(row('email_too_large'))).toBe('notice')
+    expect(reasonText('email_too_large', 'needs_review')).toContain('Importar estado')
+  })
 })
 
 describe('ownAccountConfirmation', () => {
