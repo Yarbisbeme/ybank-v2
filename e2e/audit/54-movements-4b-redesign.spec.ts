@@ -227,8 +227,8 @@ test.describe.serial('Bloque 4B: Movimientos (/transactions) y Buzón', () => {
     const prevPageBox = await page.getByRole('button', { name: 'Página anterior' }).boundingBox()
     expect(prevPageBox?.y).toBeGreaterThan(600)
 
-    // Back to clean /transactions before opening InboxSheet.
-    await page.goto('/transactions')
+    // The Buzón lives on Inicio only (owner 2026-12-14): open it from there.
+    await page.goto('/dashboard')
 
     // 4. Mobile 390px light InboxSheet: compact height (no 55% dead void), --ink amount, 36x36 pager.
     await page.getByRole('button', { name: /Abrir buzón/ }).first().click()
@@ -263,12 +263,15 @@ test.describe.serial('Bloque 4B: Movimientos (/transactions) y Buzón', () => {
 
     // Switch theme to dark and capture Inbox transfer + Mobile Movements.
     sql(`update profiles set theme_preference = 'dark' where id = '${userId}'`)
-    await page.reload()
+    await page.goto('/transactions')
     await expect(page.locator('html')).toHaveClass(/dark/)
     await expect(page.getByRole('heading', { name: 'Movimientos', level: 1 })).toBeVisible()
+    // Movimientos has no Buzón button of its own any more.
+    await expect(page.getByRole('button', { name: /Abrir buzón/ })).toHaveCount(0)
     await saveCapture(page, 'mobile-390-dark-movements.png')
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
 
+    await page.goto('/dashboard')
     await page.getByRole('button', { name: /Abrir buzón/ }).first().click()
     await expect(sheet).toBeVisible()
     await sheet.getByRole('button', { name: 'Siguiente recibo' }).click()

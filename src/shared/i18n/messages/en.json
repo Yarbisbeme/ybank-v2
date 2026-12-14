@@ -628,7 +628,9 @@
       "left": "{amount} left to reach your goal.",
       "negative": "This month you've spent more than you've earned.",
       "noRate": "Your goal is {goal}. There's no rate today to add up your currencies, so we can't measure it.",
-      "barLabel": "Saved {saved} of {goal}"
+      "barLabel": "Saved {saved} of {goal}",
+      "error": "We couldn't read your savings for this month.",
+      "retry": "Try again"
     }
   },
   "health": {

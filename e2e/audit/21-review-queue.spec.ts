@@ -39,8 +39,8 @@ test.describe.serial('Movimientos → Buzón global', () => {
 
   test('sin pendientes no aparece el contador y el buzón está al día', async ({ page }) => {
     await signIn(page)
-    await page.goto('/transactions')
-    await expect(page.getByRole('heading', { name: 'Movimientos', level: 1 })).toBeVisible()
+    await page.goto('/dashboard')
+    await expect(page.getByTestId('header-greeting')).toBeVisible()
     await expect(page.locator('[data-nav-count]')).toHaveCount(0)
     await expect(page.getByRole('region', { name: 'Por revisar' })).toHaveCount(0)
 
@@ -64,7 +64,7 @@ test.describe.serial('Movimientos → Buzón global', () => {
     seedEmail('broken', 'failed', null, 'Correo raro QA', null)
 
     await signIn(page)
-    await page.goto('/transactions')
+    await page.goto('/dashboard')
     await expect(page.getByRole('button', { name: 'Abrir buzón, 3 pendientes' })).toBeVisible()
     await expect(page.getByLabel('3 por revisar').filter({ visible: true }).first()).toBeVisible()
     await expect(page.locator('.y2-row-collapse')).toHaveCount(0)
@@ -84,7 +84,7 @@ test.describe.serial('Movimientos → Buzón global', () => {
   test('revisar y anotar: formulario prellenado; al guardar se registra y sale del buzón', async ({ page }) => {
     const errors = watch(page)
     await signIn(page)
-    await page.goto('/transactions')
+    await page.goto('/dashboard')
     await page.getByRole('button', { name: /Abrir buzón/ }).first().click()
     await item(page, 'purchase').getByRole('button', { name: 'Revisar y anotar' }).click()
 
@@ -105,7 +105,7 @@ test.describe.serial('Movimientos → Buzón global', () => {
 
   test('quitar aviso con opción Deshacer y sin registrar movimientos', async ({ page }) => {
     await signIn(page)
-    await page.goto('/transactions')
+    await page.goto('/dashboard')
     const before = sql(`select count(*) from transactions where user_id = '${userId}'`)
 
     await page.getByRole('button', { name: /Abrir buzón/ }).first().click()
@@ -123,7 +123,7 @@ test.describe.serial('Movimientos → Buzón global', () => {
 
   test('ya resuelto en otro dispositivo: avisa y deja el buzón al día', async ({ page }) => {
     await signIn(page)
-    await page.goto('/transactions')
+    await page.goto('/dashboard')
     await page.getByRole('button', { name: /Abrir buzón/ }).first().click()
     await expect(item(page, 'broken')).toBeVisible()
 
