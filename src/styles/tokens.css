@@ -389,6 +389,33 @@
   }
 }
 
+/* Ideas: a stage reached since the author last looked is punched through the stub, once. */
+@keyframes y2-hole-punch {
+  0% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(0.85);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Ideas: turning a card over to read its notes, and back. */
+@keyframes y2-card-flip {
+  from {
+    transform: perspective(900px) rotateY(-80deg);
+    opacity: 0.4;
+  }
+  to {
+    transform: perspective(900px) rotateY(0deg);
+    opacity: 1;
+  }
+}
+
 /* Unticking a step by hand: the ink leaves the circle, shorter than it came in. */
 @keyframes y2-step-lift {
   from {

@@ -98,6 +98,7 @@ export function SettingsHero({
     <section
       aria-label={t('region')}
       data-tour="settings-hero"
+      data-testid="settings-hero"
       style={{
         backgroundColor: hexToWash(activeColor ?? '', getCardWashAlpha(isDark)),
       }}

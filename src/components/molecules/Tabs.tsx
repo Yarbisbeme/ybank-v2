@@ -10,6 +10,8 @@ export interface TabOption<T extends string> {
   /** Compact label used on <sm viewports to reduce horizontal overflow. */
   mobileLabel?: string;
   icon?: React.ReactNode;
+  /** Small count after the label, e.g. unread notes; carry its own accessible text. */
+  badge?: React.ReactNode;
   disabled?: boolean;
 }
 
@@ -195,6 +197,7 @@ export function Tabs<T extends string>({
               ) : (
                 <span>{opt.label}</span>
               )}
+              {opt.badge ? <span className="shrink-0 inline-flex">{opt.badge}</span> : null}
             </button>
           );
         })}

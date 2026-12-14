@@ -254,7 +254,12 @@
       "emailsShort": "Correos",
       "import": "Importar cuentas",
       "importShort": "Importar",
-      "profile": "Perfil"
+      "profile": "Perfil",
+      "ideas": "Ideas y mejoras",
+      "ideasShort": "Ideas",
+      "taller": "Taller",
+      "unreadBadge": "{count, plural, one {# nota nueva} other {# notas nuevas}}",
+      "newBadge": "{count, plural, one {# ficha nueva} other {# fichas nuevas}}"
     },
     "language": {
       "label": "Idioma",
@@ -966,7 +971,18 @@
       "statement_new_account_mismatch": "La cuenta nueva quedaría en {got} y el estado dice {expected}: no se creó.",
       "statement_line_covered": "Esa línea ya está dentro del saldo de la cuenta: no se agrega.",
       "statement_line_not_found": "La línea {index} no existe en este estado de cuenta",
-      "category_not_found": "La categoría elegida no es válida"
+      "category_not_found": "La categoría elegida no es válida",
+      "suggestion_invalid": "La ficha no es válida",
+      "suggestion_title_required": "Escribe tu idea en una frase.",
+      "suggestion_title_too_short": "Usa al menos {min} letras.",
+      "suggestion_too_long": "La ficha es demasiado larga: título hasta {title} caracteres y detalle hasta {body}.",
+      "suggestion_rate_limited": "Ya entregaste {limit} fichas hoy. Puedes volver mañana.",
+      "suggestion_not_found": "No encontramos esa ficha",
+      "suggestion_not_admin": "Solo el taller de YBank puede hacer eso",
+      "suggestion_closed": "Esa ficha ya no se puede cambiar",
+      "suggestion_note_invalid": "Escribe una nota de hasta {max} caracteres",
+      "suggestion_reason_required": "Escribe por qué se descarta",
+      "suggestion_destination_required": "Elige a qué pantalla lleva «Muéstrame»"
     },
     "auth": {
       "invalid_credentials": "Credenciales incorrectas",
@@ -1878,6 +1894,138 @@
         "body": "Elige el color y el acabado de tu tarjeta.",
         "doneReal": "Tu tarjeta ya tiene tu color."
       }
+    }
+  },
+  "ideas": {
+    "title": "Ideas y mejoras",
+    "intro": "Escribe lo que le falta a YBank. Cada ficha la lee una persona y te responde al dorso.",
+    "kinds": {
+      "idea": "Idea",
+      "improvement": "Mejora",
+      "problem": "Algo falla"
+    },
+    "kindBand": {
+      "idea": "FICHA · IDEA",
+      "improvement": "FICHA · MEJORA",
+      "problem": "FICHA · ALGO NO FUNCIONA"
+    },
+    "kindLegend": "Tipo de ficha",
+    "stages": {
+      "new": "Recibida",
+      "reviewing": "En estudio",
+      "planned": "Planeada",
+      "in_progress": "Construyendo",
+      "done": "En YBank",
+      "declined": "Descartada"
+    },
+    "stageLine": "Etapa: {stage}",
+    "stubHint": "El talón se perfora en cada etapa",
+    "composer": {
+      "titleLabel": "Tu idea en una frase",
+      "titlePlaceholder": "¿Qué te gustaría que YBank hiciera?",
+      "bodyLabel": "Cuéntala con calma",
+      "bodyPlaceholder": "Como se la contarías a un amigo: qué haces hoy y qué te gustaría.",
+      "privacy": "No escribas números de cuenta ni montos.",
+      "count": "{count} / {max}",
+      "submit": "Entregar ficha",
+      "submitting": "Entregando…",
+      "offline": "Sin conexión: tu ficha te espera aquí.",
+      "titleEmpty": "Escribe tu idea en una frase.",
+      "titleShort": "Usa al menos 3 letras.",
+      "titleLong": "Usa como máximo 120 caracteres.",
+      "handedIn": "Entregaste tu ficha. Te respondemos al dorso."
+    },
+    "deck": {
+      "title": "Mis ideas",
+      "summary": "{count, plural, one {# ficha} other {# fichas}}",
+      "summaryUnread": "{count, plural, one {# ficha} other {# fichas}} · {unread, plural, one {# nota nueva} other {# notas nuevas}}",
+      "jump": "Mis ideas",
+      "position": "Ficha {index} de {total}",
+      "swipeHint": "Desliza para cambiar",
+      "prev": "Ficha anterior",
+      "next": "Ficha siguiente",
+      "cardLabel": "Ficha {index} de {total}: {title}",
+      "sentOn": "ENVIADA {date}",
+      "unread": "Nota nueva",
+      "flip": "Voltear y leer las notas",
+      "flipBack": "Voltear al frente",
+      "withdraw": "Retirar ficha",
+      "withdrawAsk": "¿Retiras esta ficha? Sale de tus ideas y nadie la verá.",
+      "withdrawConfirm": "Sí, retirar",
+      "withdrawKeep": "No, dejarla",
+      "withdrawn": "Retiraste la ficha.",
+      "achievement": "Tu idea ya está en YBank",
+      "showMe": "Muéstrame",
+      "declined": "Descartada",
+      "declinedReason": "Por qué: {reason}",
+      "cutStub": "El talón quedó cortado",
+      "loadError": "No pudimos cargar tus ideas.",
+      "empty": "Tu primera ficha aparecerá aquí."
+    },
+    "notes": {
+      "title": "Notas al dorso",
+      "yours": "TU FICHA · {date}",
+      "you": "TÚ · {date}",
+      "admin": "{name} · YBANK · {date}",
+      "adminNoName": "YBANK · {date}",
+      "ai": "BORRADOR DE IA · {date}",
+      "internal": "Interna",
+      "replyLabel": "Tu nota",
+      "replyPlaceholder": "Escribe en el siguiente renglón",
+      "send": "Enviar nota",
+      "sending": "Enviando…",
+      "hiddenHint": "Las notas internas del taller nunca se ven aquí.",
+      "loadError": "No pudimos cargar las notas.",
+      "none": "Todavía no hay notas."
+    },
+    "workshop": {
+      "title": "Taller",
+      "only": "Solo lo ves tú.",
+      "piles": "Montones",
+      "pileCount": "{count}",
+      "aiHint": "Hoy los montones son por tipo. Cuando actives la IA, podrá juntarlos por tema; sus campos ya están en la base de datos.",
+      "position": "{pile} · ficha {index} de {total}",
+      "emptyPile": "No hay fichas abiertas en este montón.",
+      "from": "DE {name} · {date}",
+      "fromNoName": "ENVIADA {date}",
+      "stamp": "Sellar: {stage}",
+      "stamping": "Sellando…",
+      "keyboardHint": "Con teclado, sobre la ficha: flecha derecha sella, flecha izquierda descarta.",
+      "decline": "Descartar",
+      "declineReason": "Por qué se descarta",
+      "declineReasonHint": "La persona lo lee en su ficha.",
+      "declineConfirm": "Descartar ficha",
+      "declineReasonEmpty": "Escribe por qué se descarta.",
+      "destination": "¿Adónde lleva «Muéstrame»?",
+      "destinationPick": "Elige una pantalla",
+      "destinationConfirm": "Sellar: En YBank",
+      "cancel": "Cancelar",
+      "back": "Dorso de la ficha",
+      "noteLabel": "Nota para la persona",
+      "notePlaceholder": "Escribe tu respuesta. Se envía firmada con tu nombre y YBank.",
+      "internal": "Nota interna (la persona no la ve)",
+      "send": "Enviar nota",
+      "prev": "Ficha anterior del montón",
+      "next": "Ficha siguiente del montón",
+      "loadError": "No pudimos cargar el taller.",
+      "stamped": "Sellaste «{title}»: {stage}.",
+      "declinedToast": "Descartaste «{title}».",
+      "pileNames": {
+        "idea": "Ideas",
+        "improvement": "Mejoras",
+        "problem": "Algo no funciona"
+      }
+    },
+    "destinations": {
+      "home": "Inicio",
+      "accounts": "Cuentas",
+      "movements": "Movimientos",
+      "settingsCurrency": "Ajustes › Moneda",
+      "settingsAppearance": "Ajustes › Apariencia",
+      "settingsGoals": "Ajustes › Metas",
+      "settingsEmails": "Ajustes › Correos del banco",
+      "settingsImport": "Ajustes › Importar cuentas",
+      "settingsProfile": "Ajustes › Perfil"
     }
   }
 }
