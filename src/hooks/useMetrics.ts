@@ -61,6 +61,8 @@ export function useMonthSavings(currency: string) {
       const rows = (data as MonthSavingsRow[] | null) ?? [];
       return rows[0] ?? null;
     },
+    // One retry: three left a skeleton on Inicio for several seconds before the error showed.
+    retry: 1,
   });
 }
 
