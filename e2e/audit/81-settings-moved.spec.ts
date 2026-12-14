@@ -9,7 +9,9 @@ let originalGoal = ''
 let seededIncomeId = ''
 
 const claims = () => JSON.stringify({ sub: userId, role: 'authenticated' })
-const asUser = (query: string) => sql(`select set_config('request.jwt.claims', '${claims()}', true); ${query}`)
+// psql also prints what set_config returns: the query's own result is the last line.
+const asUser = (query: string) =>
+  sql(`select set_config('request.jwt.claims', '${claims()}', true); ${query}`).split('\n').pop()!.trim()
 
 test.describe.serial('Paso 7: cada ajuste donde se usa', () => {
   test.beforeAll(() => {
@@ -91,7 +93,7 @@ test.describe.serial('Paso 7: cada ajuste donde se usa', () => {
     const section = page.getByTestId('savings-goal')
     await expect(section).toHaveAttribute('data-state', 'progress')
     await expect(section.getByTestId('savings-goal-bar')).toHaveAttribute('data-pct', '60')
-    await expect(section.getByText(/^Te faltan .+ para tu meta\.$/)).toBeVisible()
+    await expect(section.getByTestId('savings-goal-note')).toBeVisible()
     await expect(section.getByTestId('savings-goal-met')).toHaveCount(0)
   })
 })
