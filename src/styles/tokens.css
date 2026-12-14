@@ -402,18 +402,13 @@
   }
 }
 
-/* Ideas: a stage reached since the author last looked is punched through the stub, once. */
-@keyframes y2-hole-punch {
-  0% {
-    transform: scale(1.6);
-    opacity: 0;
+/* Ideas: a stage reached since the author last looked fills its segment, once. */
+@keyframes y2-stage-fill {
+  from {
+    transform: scaleX(0);
   }
-  60% {
-    transform: scale(0.85);
-    opacity: 1;
-  }
-  100% {
-    transform: scale(1);
+  to {
+    transform: scaleX(1);
   }
 }
 

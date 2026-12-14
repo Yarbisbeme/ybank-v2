@@ -24,7 +24,7 @@ import { IdeaCard, useStampDate } from './IdeaCard';
 import { IdeaComposer } from './IdeaComposer';
 import { IdeaNoteForm, IdeaNotesList, RULED_PAPER } from './IdeaNotes';
 
-/** Long enough for the last fresh hole of a five-stage jump to finish punching. */
+/** Long enough for the last fresh segment of a five-stage jump to finish filling. */
 const PUNCH_SETTLE_MS = 1600;
 const SWIPE_MIN_PX = 48;
 
@@ -57,7 +57,7 @@ export function IdeasTabPanel() {
 
         {isLoading ? (
           <div className="flex flex-col items-center gap-4">
-            <Skeleton className="h-[360px] w-full max-w-[320px] rounded-[14px]" />
+            <Skeleton className="h-[360px] w-full max-w-[320px] rounded-card" />
           </div>
         ) : isError ? (
           <p role="alert" data-testid="idea-deck-error" className="small text-debit">
@@ -93,7 +93,7 @@ function IdeaDeck({ ideas, position, onMove, ref }: IdeaDeckProps) {
   const flipped = flippedId === idea.id;
   const unread = unreadTotal(ideas);
 
-  // New stages punch once: after the animation has played, tell the database they were seen.
+  // New stages fill once: after the animation has played, tell the database they were seen.
   const hasFresh = ideas.some((i) => stubHoles(i.status, i.seenStatus).some((h) => h.fresh));
   useEffect(() => {
     if (!hasFresh) return;
@@ -158,13 +158,13 @@ function IdeaDeck({ ideas, position, onMove, ref }: IdeaDeckProps) {
         {total > 2 ? (
           <span
             aria-hidden="true"
-            className="absolute inset-x-3 top-3 bottom-0 rotate-[4deg] rounded-[14px] border border-line bg-surface-sunk"
+            className="absolute inset-x-3 top-3 bottom-0 rotate-[4deg] rounded-card border border-line bg-surface-sunk"
           />
         ) : null}
         {total > 1 ? (
           <span
             aria-hidden="true"
-            className="absolute inset-x-1.5 top-1.5 bottom-0 -rotate-[3deg] rounded-[14px] border border-line bg-surface"
+            className="absolute inset-x-1.5 top-1.5 bottom-0 -rotate-[3deg] rounded-card border border-line bg-surface"
           />
         ) : null}
 
@@ -214,7 +214,7 @@ function IdeaDeck({ ideas, position, onMove, ref }: IdeaDeckProps) {
             <span data-testid="idea-position" className="small font-semibold text-ink">
               {t('position', { index: position + 1, total })}
             </span>
-            <span className="text-[11px] text-ink-3 md:hidden">{t('swipeHint')}</span>
+            <span className="text-[12px] text-ink-3 md:hidden">{t('swipeHint')}</span>
           </p>
           <Button
             variant="secondary"
@@ -355,15 +355,15 @@ function IdeaBack({ idea, onFlipBack }: { idea: Idea; onFlipBack: () => void }) 
   return (
     <article
       data-testid="idea-notes"
-      className={cn('relative w-full overflow-hidden rounded-[14px] bg-surface shadow-card')}
+      className={cn('relative w-full overflow-hidden rounded-card bg-surface shadow-card')}
     >
       <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
-        <span className="font-mono text-[11px] tracking-[0.12em] text-ink-3">
+        <span className="font-mono text-[12px] tracking-[0.12em] text-ink-3">
           {t('notes.yours', { date: stamp(idea.createdAt) })}
         </span>
         <span
           data-testid="idea-back-stage"
-          className="rotate-[-4deg] rounded-[6px] border-2 border-ink px-1.5 font-mono text-[10px] font-semibold tracking-[0.16em] text-ink"
+          className="rotate-[-4deg] rounded-control border-2 border-ink px-1.5 font-mono text-[12px] font-semibold tracking-[0.16em] text-ink"
         >
           {t(`stages.${idea.status}`).toUpperCase()}
         </span>

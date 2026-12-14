@@ -87,11 +87,11 @@ export function IdeaComposer({ onHandedIn }: IdeaComposerProps) {
         handIn();
       }}
       className={cn(
-        'relative w-full overflow-hidden rounded-[14px] bg-surface shadow-card-flat transition-[transform,opacity] duration-300 ease-[var(--ease-standard)]',
+        'relative w-full overflow-hidden rounded-card bg-surface shadow-card-flat transition-[transform,opacity] duration-300 ease-[var(--ease-standard)]',
         isPending && 'motion-safe:-translate-y-3 opacity-60',
       )}
     >
-      <fieldset className="border-b-2 border-dashed border-line-strong px-4 pt-4 pb-3">
+      <fieldset className="border-b border-line px-4 pt-4 pb-3">
         <legend className="sr-only">{t('kindLegend')}</legend>
         <div role="radiogroup" aria-label={t('kindLegend')} className="flex flex-wrap gap-2">
           {IDEA_KINDS.map((option) => {
@@ -164,7 +164,7 @@ export function IdeaComposer({ onHandedIn }: IdeaComposerProps) {
               data-testid="idea-count"
               aria-live="polite"
               className={cn(
-                'font-mono text-[11px]',
+                'font-mono text-[12px]',
                 body.length >= IDEA_BODY_MAX ? 'text-pending font-semibold' : 'text-ink-3',
               )}
             >
