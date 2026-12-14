@@ -62,13 +62,19 @@ test.describe('Transición entre páginas', () => {
     // The tile is already on its way to Movimientos: it slides instead of jumping.
     await expect(mark).toHaveAttribute('data-index', '1')
     expect(await mark.evaluate((el) => el.getAnimations().length)).toBeGreaterThan(0)
-    // The + is part of the bar's layer, so the moving page never covers it.
-    const duringTransition = await plus.screenshot()
+    // The + is part of the bar's layer, so the moving page never covers it. Its corners are
+    // rounded (16px) and the page shows through them while it slides, so compare the button
+    // itself: its full height, without the corner squares.
+    const plusClip = async () => {
+      const box = (await plus.boundingBox())!
+      return { x: box.x + 16, y: box.y, width: box.width - 32, height: box.height }
+    }
+    const duringTransition = await page.screenshot({ clip: await plusClip() })
 
     await settled(page)
     await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 })
     await expect(nav.getByRole('link', { name: 'Movimientos' })).toHaveAttribute('aria-current', 'page')
-    const afterTransition = await plus.screenshot()
+    const afterTransition = await page.screenshot({ clip: await plusClip() })
 
     expect(duringTransition.equals(afterTransition)).toBe(true)
   })
