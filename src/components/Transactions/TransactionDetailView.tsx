@@ -36,7 +36,7 @@ function AccountMiniCard({ account }: { account?: Account }) {
     secondaryColor: style.secondaryColor,
     finish: style.finish,
   });
-  const ink = getCardInkHex(color, style.finish);
+  const ink = getCardInkHex(color, style.finish, style.base, style.secondaryColor);
 
   return (
     <span
