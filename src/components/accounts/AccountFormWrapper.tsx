@@ -1194,8 +1194,9 @@ export default function AccountFormWrapper({
                               ? getCardHoloStyle(35, 30)
                               : {
                                 ...getCardBackgroundStyle({
-                                  base: 'materia',
+                                  base: cardBase,
                                   color: accountData.color,
+                                  secondaryColor,
                                   finish: fin,
                                 }),
                                 ...getCardTextureStyle(fin),

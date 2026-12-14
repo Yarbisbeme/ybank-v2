@@ -50,6 +50,8 @@ export const CARD_PALETTE: Record<CardColorKey, string> = {
 };
 
 export const CARD_METAL_HEX = '#b9b8b3';
+/** How far the metal finish pulls the card's own color toward brushed steel (plan step 8). */
+export const CARD_METAL_TINT = 0.3;
 
 function parseHexRgb(hex: string): [number, number, number] | null {
   const clean = hex.trim().replace(/^#/, '');
@@ -83,6 +85,27 @@ export function mixHex(hex: string, toHex: string, amount: number): string {
 function rgbToHex(rgb: string): string {
   const parts = rgb.match(/\d+/g)?.map(Number) ?? [0, 0, 0];
   return `#${parts.slice(0, 3).map((c) => c.toString(16).padStart(2, '0')).join('')}`;
+}
+
+/**
+ * The metal finish tints the card's own color instead of replacing it (plan step 8): a blue
+ * metal card stays blue, only brushed toward steel. Every palette color keeps 4.5:1 with its ink.
+ */
+export function getMetalTintHex(color?: string | null): string {
+  return rgbToHex(mixHex(resolveCardHex(color), CARD_METAL_HEX, CARD_METAL_TINT));
+}
+
+/** The card's first and second colors once the finish is applied. */
+function finishColors(
+  finish: CardFinish,
+  color?: string | null,
+  secondaryColor?: string | null,
+): { primary: string; secondary: string } {
+  const secondary = secondaryColor ? resolveCardHex(secondaryColor) : CARD_PALETTE.tinta;
+  if (finish === 'metal') {
+    return { primary: getMetalTintHex(color), secondary: getMetalTintHex(secondary) };
+  }
+  return { primary: resolveCardHex(color), secondary };
 }
 
 /** How far the materia base lightens its top corner and darkens its bottom one. */
@@ -162,16 +185,13 @@ export function getCardSurfaceStops(options: {
   finish?: CardFinish;
 }): string[] {
   const finish = options.finish ?? 'mate';
-  const base = finish === 'metal' ? 'materia' : (options.base ?? 'materia');
-  const primary = finish === 'metal' ? CARD_METAL_HEX : resolveCardHex(options.color);
+  const base = options.base ?? 'materia';
+  const { primary, secondary } = finishColors(finish, options.color, options.secondaryColor);
 
   if (base === 'plana') {
     return [primary];
   }
   if (base === 'degradado') {
-    const secondary = options.secondaryColor
-      ? resolveCardHex(options.secondaryColor)
-      : CARD_PALETTE.tinta;
     // The text sits on the first two thirds of the 135° gradient (name, balance and last four on
     // the left, the type and star at the top right); the far corner holds no text.
     return [
@@ -316,21 +336,17 @@ export function getCardBackgroundStyle(options: {
   secondaryColor?: string | null;
   finish?: CardFinish;
 }): CSSProperties {
-  const effectiveBase = options.finish === 'metal' ? 'materia' : options.base;
-  const primary =
-    options.finish === 'metal'
-      ? CARD_METAL_HEX
-      : resolveCardHex(options.color);
+  const { primary, secondary } = finishColors(
+    options.finish ?? 'mate',
+    options.color,
+    options.secondaryColor,
+  );
 
-  if (effectiveBase === 'plana') {
+  if (options.base === 'plana') {
     return { backgroundColor: primary };
   }
 
-  if (effectiveBase === 'degradado') {
-    const secondary = options.secondaryColor
-      ? resolveCardHex(options.secondaryColor)
-      : CARD_PALETTE.tinta;
-
+  if (options.base === 'degradado') {
     return {
       backgroundImage: `linear-gradient(135deg, ${primary} 0%, ${secondary} 100%)`,
     };

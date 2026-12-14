@@ -58,6 +58,7 @@ export { YCard, type YCardProps } from './YCard';
 export { LiquidCard, type LiquidCardProps } from './LiquidCard';
 export {
   CARD_METAL_HEX,
+  getMetalTintHex,
   CARD_PALETTE,
   getAccountCardStyle,
   accountTypeKey,

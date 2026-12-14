@@ -145,7 +145,8 @@ export function YCard(props: YCardProps) {
   // A forced point (the lifted card) wins over the mouse.
   const pointer = tiltPoint ? { on: true, ...tiltPoint } : hover;
 
-  const effectiveBase: CardBase = finish === 'metal' ? 'materia' : base;
+  // Metal keeps the chosen base and tints the color (plan step 8).
+  const effectiveBase: CardBase = base;
   // Judged on the surface under the text, not only the chosen color: a gradient that runs to
   // near-black needs white ink even when its first color takes dark ink.
   const textTone = getCardSurfaceTone({ base: effectiveBase, color, secondaryColor, finish });
