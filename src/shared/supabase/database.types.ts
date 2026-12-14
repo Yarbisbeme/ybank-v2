@@ -437,6 +437,7 @@ export type Database = {
         Row: {
           avatar_url: string | null
           bio: string | null
+          card_unlocks: Json
           currency_preference:
             | Database["public"]["Enums"]["currency_code"]
             | null
@@ -454,6 +455,7 @@ export type Database = {
         Insert: {
           avatar_url?: string | null
           bio?: string | null
+          card_unlocks?: Json
           currency_preference?:
             | Database["public"]["Enums"]["currency_code"]
             | null
@@ -471,6 +473,7 @@ export type Database = {
         Update: {
           avatar_url?: string | null
           bio?: string | null
+          card_unlocks?: Json
           currency_preference?:
             | Database["public"]["Enums"]["currency_code"]
             | null
@@ -1078,6 +1081,18 @@ export type Database = {
           type: string
         }[]
       }
+      month_savings: {
+        Args: { p_month?: string }
+        Returns: {
+          currency: string
+          goal: number
+          income: number | null
+          month: string
+          saved: number | null
+          spent: number | null
+        }[]
+      }
+      refresh_card_unlocks: { Args: Record<PropertyKey, never>; Returns: Json }
       today_rd: { Args: Record<PropertyKey, never>; Returns: string }
       transfer_tax_rule: {
         Args: { p_date: string; p_kind: string }
