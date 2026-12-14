@@ -18,7 +18,7 @@ import {
   type IdeaKind,
 } from '@/features/suggestions/core/ideas';
 import { IdeaCard, useStampDate } from './IdeaCard';
-import { IdeaNoteForm, IdeaNotesList, RULED_PAPER } from './IdeaNotes';
+import { IdeaNoteForm, IdeaNotesList } from './IdeaNotes';
 
 const PILE_SWATCH: Record<IdeaKind, string> = {
   idea: 'var(--card-ultramar)',
@@ -45,7 +45,7 @@ export function WorkshopTabPanel() {
   const card = cards[position] ?? null;
 
   return (
-    <div className="w-full px-5 md:px-6 lg:px-10 pt-6 pb-10">
+    <div className="y2-ideas w-full px-5 md:px-6 lg:px-10 pt-6 pb-10">
       <div className="flex flex-wrap items-baseline justify-between gap-2 pb-6">
         <h2 className="title-l text-ink">{t('workshop.title')}</h2>
         <p className="small text-ink-3">{t('workshop.only')}</p>
@@ -119,8 +119,7 @@ export function WorkshopTabPanel() {
             <aside
               aria-label={t('workshop.back')}
               data-testid="workshop-back"
-              className="flex flex-col gap-5 rounded-card border border-line bg-surface px-5 pt-4 pb-5"
-              style={RULED_PAPER}
+              className="flex flex-col gap-5 rounded-card border border-line bg-[var(--idea-paper)] px-5 pt-4 pb-5"
             >
               <h3 className="font-mono text-[12px] tracking-[0.12em] text-ink-3">{t('workshop.back').toUpperCase()}</h3>
               <IdeaNotesList suggestionId={card.id} seat="workshop" />
