@@ -59,8 +59,6 @@ export { LiquidCard, type LiquidCardProps } from './LiquidCard';
 export {
   CARD_METAL_HEX,
   CARD_PALETTE,
-  YMARK_BIG_PATH,
-  YMARK_SMALL_PATH,
   getAccountCardStyle,
   accountTypeKey,
   getCardBackgroundStyle,

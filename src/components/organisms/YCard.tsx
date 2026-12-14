@@ -13,8 +13,6 @@ import { CardInspectOverlay } from './CardInspectOverlay';
 import { useCardInspect } from './useCardInspect';
 import {
   CARD_METAL_HEX,
-  YMARK_BIG_PATH,
-  YMARK_SMALL_PATH,
   accountTypeKey,
   getCardBackgroundStyle,
   getCardHoloStyle,
@@ -448,31 +446,6 @@ function CardShapeLayer({
       style={{ opacity, color: inkColor }}
       className="pointer-events-none absolute inset-0 z-0 h-full w-full"
     >
-      {shape === 'hojas' ? (
-        <>
-          <defs>
-            <pattern
-              id={patternId}
-              width="44"
-              height="44"
-              patternTransform="rotate(-8)"
-              patternUnits="userSpaceOnUse"
-            >
-                <g
-                  transform="translate(2 2) scale(0.13) translate(-640 -215)"
-                  fill="currentColor"
-                >
-                  <path d={YMARK_BIG_PATH} />
-                  <g transform="rotate(-15, 700, 350)">
-                    <path d={YMARK_SMALL_PATH} />
-                  </g>
-                </g>
-            </pattern>
-          </defs>
-          <rect width="100%" height="100%" fill={`url(#${patternId})`} />
-        </>
-      ) : null}
-
       {shape === 'dots' ? (
         <>
           <defs>

@@ -31,6 +31,7 @@ una decisión nueva, se agrega aquí (fecha, decisión, por qué).
 | 2026-12-01 | Cabecera móvil de Inicio (1A): una fila con el Ícono de app oficial (`#1F4BFF` + `Y` blanca en claro, `#0E0E10` + `#7C9BFF` en oscuro) ejecutando el `brote` canónico de dos hojas al abrir antes de quedar estático + saludo + búsqueda + buzón, ocultando tema, fecha y avatar móvil; `Tabs` móviles (2A) con `shrink-0`, rail full-bleed con fade derecho y `Correos` corto | Libera altura arriba manteniendo peso visual equilibrado, alinea el lockup/brote/favicon/PWA 1:1 con `Logo · la Y pulida`, y evita que las pestañas colapsen entre sí |
 | 2026-12-02 | La tarjeta completa (`YCard`) vive donde es protagonista (Inicio, Cuentas, Archivadas, Ajustes Hero, Onboarding); en listas densas como el Buscador va una seña plana de color, y en el comprobante puntual (`TransactionDetailView`) sí acompaña una mini-tarjeta reconocible | Evita fatiga visual por repetir tarjetas decoradas en todas las listas, manteniendo la identidad en el comprobante |
 | 2026-11 | Portada en **escenas** con el lenguaje visual de la app, frases cortas, tarjetas con curvas | La primera versión era sosa |
+| 2026-12-14 | Retirar la forma `hojas` (el logo repetido como patrón) de todas las tarjetas; un valor viejo se pinta con `curve` | El dueño la descartó: no concuerda con la identidad de YBank y no es atractiva |
 | 2026-11 | Dejar `hojas` como forma por defecto en la app → `curve` (respetando las elegidas) | El patrón de logos recarga |
 | 2026-11 | Fuentes autoalojadas | Los builds fallaban al descargarlas |
 
