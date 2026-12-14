@@ -72,7 +72,8 @@ test.describe('Ajustes: lo que la pantalla promete se guarda', () => {
     await signIn(page)
     const before = profile('monthly_savings_goal')
     await openGoalEditor(page)
-    await page.locator('#savings-goal-input').fill('-5')
+    // The amount field only takes digits, so an empty goal is the invalid one now.
+    await page.locator('#savings-goal-input').fill('')
     await page.getByTestId('savings-goal-save').click()
     await expect(page.getByTestId('goal-error-invalid')).toBeVisible()
     expect(profile('monthly_savings_goal')).toBe(before)

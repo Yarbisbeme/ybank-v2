@@ -5,7 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { AchievementBadge, Button, Money, Skeleton, formatMoney } from '@/components/atoms';
-import { Field, TextInput } from '@/components/molecules';
+import { AmountInput, Field } from '@/components/molecules';
 import { useUpdateProfile } from '@/hooks/useCatalogs';
 import { useMonthSavings } from '@/hooks/useMetrics';
 import { metricsKeys } from '@/lib/metrics-keys';
@@ -99,18 +99,18 @@ export default function SavingsGoal() {
         <div className="flex flex-col gap-3">
           <div className="flex flex-col sm:flex-row sm:items-end gap-2.5">
             <Field label={t('inputLabel', { currency })} htmlFor={inputId} className="flex-1">
-              <TextInput
+              <AmountInput
                 id={inputId}
-                data-testid="savings-goal-input"
-                type="number"
-                inputMode="decimal"
-                min={0}
-                step={currency === 'USD' ? 25 : 500}
                 value={input}
+                onChange={setInput}
+                currency={currency}
                 disabled={isSaving}
-                autoFocus
-                onChange={(event) => setInput(event.target.value)}
-                className="tabular-nums"
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                    saveGoal();
+                  }
+                }}
               />
             </Field>
             <div className="flex gap-2">
