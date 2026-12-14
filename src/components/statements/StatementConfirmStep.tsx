@@ -265,6 +265,7 @@ export function StatementConfirmStep({
             {...cardStyle}
             shape={mapDbPatternToCardShape(
               account.custom_pattern || account.institution?.card_pattern,
+              account.type,
             )}
             active={false}
             tilt

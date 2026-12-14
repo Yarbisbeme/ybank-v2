@@ -222,6 +222,7 @@ export function SettingsHero({
                     shape={mapDbPatternToCardShape(
                       primaryAccount.custom_pattern ||
                       primaryAccount.institution?.card_pattern,
+                      primaryAccount.type,
                     )}
                     isFavorite={primaryAccountId === primaryAccount.id}
                     onClick={() => onEditCard(primaryAccount.id)}

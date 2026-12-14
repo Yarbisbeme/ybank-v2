@@ -101,6 +101,10 @@ test.describe.serial('Bloque 4A: Rediseño de Inicio (/dashboard)', () => {
 
     const hero = page.getByRole('region', { name: 'Saldo general' })
     await expect(hero).toBeVisible()
+    // The active tab carries one mark, a shape and not only a colour, inside the current link.
+    const bottomNav = page.getByRole('navigation', { name: 'Navegación móvil' })
+    await expect(bottomNav.getByTestId('bottom-nav-active-mark')).toHaveCount(1)
+    await expect(bottomNav.locator('[aria-current="page"]').getByTestId('bottom-nav-active-mark')).toBeVisible()
     // No DOP | USD toggle on Home.
     await expect(hero.getByRole('radiogroup', { name: 'Moneda de visualización' })).toHaveCount(0)
 
