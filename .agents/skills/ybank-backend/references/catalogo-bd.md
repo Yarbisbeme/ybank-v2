@@ -1,6 +1,6 @@
 # Catálogo de la base de datos
 
-Estado a 2026-12-14 (última migración revisada: `20261213100000`). **Verifica antes de confiar**: la definición viva manda
+Estado a 2026-12-14 (última migración revisada: `20261214100000`). **Verifica antes de confiar**: la definición viva manda
 (`select pg_get_functiondef('public.<fn>(<args>)'::regprocedure)`). Esquema: `supabase/migrations/`.
 `*` = `SECURITY DEFINER`.
 
@@ -8,7 +8,7 @@ Estado a 2026-12-14 (última migración revisada: `20261213100000`). **Verifica 
 
 | Tabla | Qué guarda |
 |---|---|
-| `profiles` | perfil (nombre, idioma, moneda principal, tema). Nunca `select('*')`: `PROFILE_COLUMNS` |
+| `profiles` | perfil (nombre, idioma, moneda principal, tema, `monthly_savings_goal`). `card_unlocks` (acabados ganados → fecha) solo lo escribe `refresh_card_unlocks()`: el trigger `guard_card_unlocks` lo rechaza desde la API (`ybank.card_unlocks_readonly`). Nunca `select('*')`: `PROFILE_COLUMNS` |
 | `institutions` | bancos de referencia; `bank_code` = `bankId` del adaptador; márgenes de tasa (`exchange_rate_adjustment` venta, `exchange_rate_buy_adjustment` compra) |
 | `accounts` | cuentas y tarjetas; `current_balance` lo mueve el trigger; `last_4_digits`; `linked_card_id` (tarjeta bimoneda); `include_in_net_worth` |
 | `transactions` | movimientos. `amount` incluye el impuesto en transferencias; `target_amount` = lo que llega (otra moneda o sin impuesto); `exchange_rate`; `transfer_kind`; `is_balance_adjustment`; `origin` (manual, email_auto, email_reviewed, adjustment, statement); `client_id` (idempotencia de `save_transaction`); `covered_side` (lado de una transferencia que no mueve su cuenta) |
@@ -53,6 +53,8 @@ Estado a 2026-12-14 (última migración revisada: `20261213100000`). **Verifica 
 **Ideas y mejoras** (`20261213100000_suggestions.sql`): `submit_suggestion` (idempotente por `client_id`, 5 por día de RD), `my_suggestions`, `suggestion_notes`, `post_suggestion_message`, `mark_suggestion_read`, `mark_suggestions_seen`, `withdraw_suggestion` (solo en `new`); solo admin: `set_suggestion_status` (solo avanza; `declined` pide razón y `done` pide destino), `admin_list_suggestions`; `is_app_admin()`. Etapas: `new` → `reviewing` → `planned` → `in_progress` → `done`, más `declined` y `withdrawn`. `p_workshop` dice desde qué asiento se habla (autor o taller): un admin puede ser también autor. Errores `ybank.suggestion_*`.
 
 **Primeros pasos**: `getting_started_progress()` (5 marcas: accounts, emails, statement, move, style), `set_getting_started_mark`, `accounts_mark_style_customized`.
+
+**Ahorro y logros** (`20261214100000_card_unlocks.sql`): `month_savings(p_month?)` (ingresos menos gastos de un mes contra la meta, en la moneda de la persona; transferencias propias, pagos de tarjeta y ajustes no cuentan; sin tasa reciente → totales NULL), `refresh_card_unlocks()*` (comprueba los logros, guarda los nuevos con fecha, nunca quita uno ganado, y devuelve lo ganado y el progreso). Acabados: `metal`, `holo`, `free_color`.
 
 **Tasas**: `market_rate()`, `bank_rate(institution, 'sell'|'buy')`, `exchange_rate_quote(institution, op)`, `store_market_rate*`, `refresh_market_rate*` (cron). Sin tasa de los últimos 3 días → NULL; una `manual` gana (la usa el E2E: 60).
 

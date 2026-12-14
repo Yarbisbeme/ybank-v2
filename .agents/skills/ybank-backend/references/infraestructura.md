@@ -11,7 +11,7 @@ operativo y los comandos. **Nunca** valores de secretos: solo sus nombres.
 | Staging | `staging.ybankapp.com` | `ybank-staging` · `xmnpqgcrinwuydamrshu` | `dev` | el agente, tras cada fusión |
 | Producción | `ybankapp.com` | `YbankTest` · `cizbokgdcvvapncempdu` | `main` | el agente **solo con autorización** en el release |
 
-**Producción se reinició el 2026-12-07** (decisión del dueño): sin usuarios ni datos de usuarios; quedaron los datos de referencia (bancos, categorías del sistema, tasas, `tax_rules`) y 3 archivos huérfanos en el bucket `avatars`. Desde el 2026-12-08 el dueño (y otros usuarios) ya usan producción con datos reales.
+**Producción tiene datos reales** del dueño y de otros usuarios (desde el reinicio del 2026-12-07, ver [decisiones.md](decisiones.md)). Trátala como tal: solo lectura y agregados salvo autorización.
 
 Flujo: `feature/*` → PR a `dev` (staging) → PR de release `dev` → `main` (producción). `hotfix/*` directo a `main` solo con producción rota.
 
@@ -34,8 +34,8 @@ Flujo: `feature/*` → PR a `dev` (staging) → PR de release `dev` → `main` (
 - Workers: `ybank-email-ingest-staging` y `ybank-email-ingest-production` (`wrangler.jsonc`, `--env staging|production`; `RECEIVE_URL` apunta a `receive-email` de cada proyecto).
 - **Enrutamiento actual (decisión del dueño, 2026-12-08):** el *catch-all* va a **producción** (cualquier usuario nuevo funciona ahí). Una regla propia ("staging: owner alias") envía **solo el alias de staging del dueño** al Worker de staging; si ese alias cambia, se actualiza la regla. El *catch-all* lo cambia el dueño en el dashboard (`wrangler email routing rules update … catch-all` no acepta acción *worker*). Ver: `npx wrangler email routing rules list ybankapp.com`.
 - Tras el reinicio de producción, el alias de producción del dueño se crea de nuevo (son aleatorios) cuando vuelva a entrar con Google; con el *catch-all* en producción no necesita regla propia.
-- **El Worker se despliega a mano**, en cada entorno y con autorización. Estado al 2026-12-14: los dos siguen en la versión de noviembre, sin #288.
-- **Correos de más de 5 MB:** el Worker envía solo los encabezados, marcados, y queda un aviso en el Buzón (`email_too_large`, doc 06 §3.2, O1–O4). Hasta que se despliegue esa versión del Worker, siguen rebotando.
+- **El Worker se despliega a mano**, en cada entorno y con autorización: fusionar no lo despliega. Antes de afirmar qué versión corre, compruébalo con `wrangler deployments status` (ver Comandos); no copies aquí el estado del día, que caduca (va en el tablero del buzón).
+- **Correos de más de 5 MB:** el Worker envía solo los encabezados, marcados, y queda un aviso en el Buzón (`email_too_large`, doc 06 §3.2, O1–O4). En un entorno con un Worker anterior a #288, siguen rebotando.
 - Un alias desconocido rebota a propósito (`404` → `setReject`): el remitente se entera.
 
 ## Secretos (solo nombres; se generan y guardan sin imprimirlos)
