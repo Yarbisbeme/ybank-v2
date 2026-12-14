@@ -35,7 +35,7 @@ Flujo: `feature/*` → PR a `dev` (staging) → PR de release `dev` → `main` (
 - **Enrutamiento actual (decisión del dueño, 2026-12-08):** el *catch-all* va a **producción** (cualquier usuario nuevo funciona ahí). Una regla propia ("staging: owner alias") envía **solo el alias de staging del dueño** al Worker de staging; si ese alias cambia, se actualiza la regla. El *catch-all* lo cambia el dueño en el dashboard (`wrangler email routing rules update … catch-all` no acepta acción *worker*). Ver: `npx wrangler email routing rules list ybankapp.com`.
 - Tras el reinicio de producción, el alias de producción del dueño se crea de nuevo (son aleatorios) cuando vuelva a entrar con Google; con el *catch-all* en producción no necesita regla propia.
 - **El Worker se despliega a mano**, en cada entorno y con autorización. Estado al 2026-12-14: los dos siguen en la versión de noviembre, sin #288.
-- **Correos de más de 5 MB:** el Worker desplegado los rebota; el código de #288 los descarta sin avisar a la persona. Pendiente de decidir: dejar un aviso en el Buzón.
+- **Correos de más de 5 MB:** el Worker envía solo los encabezados, marcados, y queda un aviso en el Buzón (`email_too_large`, doc 06 §3.2, O1–O4). Hasta que se despliegue esa versión del Worker, siguen rebotando.
 - Un alias desconocido rebota a propósito (`404` → `setReject`): el remitente se entera.
 
 ## Secretos (solo nombres; se generan y guardan sin imprimirlos)
