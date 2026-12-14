@@ -425,6 +425,7 @@ export default function AccountCarousel({
               {/* Phones have no Cuentas tab: this and the card itself lead there. */}
               <Link
                 href="/accounts"
+                data-testid="home-see-all-cards"
                 className="md:hidden small text-ink-2 hover:text-ink transition-colors inline-flex min-h-11 items-center gap-1 whitespace-nowrap px-1"
               >
                 <span>{t('seeAllCards')}</span>

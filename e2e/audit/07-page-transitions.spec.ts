@@ -15,7 +15,7 @@ test.describe('Transición entre páginas', () => {
     const errors = watch(page)
     await signInRecording(page)
 
-    await page.getByRole('link', { name: 'Cuentas' }).first().click()
+    await page.getByTestId('sidebar-accounts').click()
     await page.waitForURL(/\/accounts/)
     await expect
       .poll(async () => (await animations(page)).map((a) => a.name))
@@ -27,7 +27,7 @@ test.describe('Transición entre páginas', () => {
   test('nunca se ven dos páginas a la vez: la nueva entra cuando la vieja ya se fue', async ({ page }) => {
     await signInRecording(page)
 
-    await page.getByRole('link', { name: 'Cuentas' }).first().click()
+    await page.getByTestId('sidebar-accounts').click()
     await page.waitForURL(/\/accounts/)
     await expect.poll(async () => (await animations(page)).length).toBeGreaterThan(0)
 
@@ -43,9 +43,9 @@ test.describe('Transición entre páginas', () => {
     await page.setViewportSize({ width: 390, height: 844 })
     await signInRecording(page)
     await page.waitForLoadState('networkidle')
-    const nav = page.getByRole('navigation', { name: 'Navegación móvil' })
+    const nav = page.getByTestId('bottom-nav')
     const mark = nav.getByTestId('bottom-nav-mark')
-    const plus = nav.getByRole('button', { name: 'Registrar movimiento' })
+    const plus = nav.getByTestId('new-transaction-mobile')
     await expect(mark).toHaveAttribute('data-index', '0')
 
     // Slow the transition down so a frame in the middle of it can be inspected.
@@ -53,7 +53,7 @@ test.describe('Transición entre páginas', () => {
     await cdp.send('Animation.enable')
     await cdp.send('Animation.setPlaybackRate', { playbackRate: 0.1 })
 
-    await nav.getByRole('link', { name: 'Movimientos' }).click()
+    await nav.getByTestId('bottom-nav-movements').click()
     await page.waitForFunction(() => window.__vtReady > 0 && window.__vtPending > 0, undefined, {
       polling: 50,
     })
@@ -73,7 +73,7 @@ test.describe('Transición entre páginas', () => {
 
     await settled(page)
     await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 })
-    await expect(nav.getByRole('link', { name: 'Movimientos' })).toHaveAttribute('aria-current', 'page')
+    await expect(nav.getByTestId('bottom-nav-movements')).toHaveAttribute('aria-current', 'page')
     const afterTransition = await page.screenshot({ clip: await plusClip() })
 
     expect(duringTransition.equals(afterTransition)).toBe(true)
@@ -82,14 +82,14 @@ test.describe('Transición entre páginas', () => {
   test('en móvil, volver a una pestaña de la izquierda hace entrar la página desde la izquierda', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await signInRecording(page)
-    const nav = page.getByRole('navigation', { name: 'Navegación móvil' })
+    const nav = page.getByTestId('bottom-nav')
 
-    await nav.getByRole('link', { name: 'Ajustes' }).click()
+    await nav.getByTestId('bottom-nav-settings').click()
     await page.waitForURL(/\/settings/)
     await settled(page)
     await reset(page)
 
-    await nav.getByRole('link', { name: 'Inicio' }).click()
+    await nav.getByTestId('bottom-nav-home').click()
     await page.waitForURL(/\/dashboard/)
     await expect
       .poll(async () => (await animations(page)).map((a) => a.name))
@@ -101,28 +101,28 @@ test.describe('Transición entre páginas', () => {
     const errors = watch(page)
     await page.setViewportSize({ width: 390, height: 844 })
     await signInRecording(page)
-    const nav = page.getByRole('navigation', { name: 'Navegación móvil' })
+    const nav = page.getByTestId('bottom-nav')
     await expect(nav.getByRole('link')).toHaveCount(3)
-    await expect(nav.getByRole('link', { name: 'Cuentas' })).toHaveCount(0)
+    await expect(nav.getByTestId('bottom-nav-accounts')).toHaveCount(0)
 
-    await page.getByRole('link', { name: 'Ver todas' }).click()
+    await page.getByTestId('home-see-all-cards').click()
     await page.waitForURL(/\/accounts/)
     await settled(page)
     await expect(nav.getByTestId('bottom-nav-mark')).toHaveAttribute('data-index', '0')
-    await expect(nav.getByRole('link', { name: 'Inicio' })).toHaveAttribute('data-active', 'true')
+    await expect(nav.getByTestId('bottom-nav-home')).toHaveAttribute('data-active', 'true')
     await snap(page, '07-accounts-from-see-all-mobile', errors)
   })
 
   test('pasar de tarjeta en Cuentas no anima la página', async ({ page }) => {
     await signInRecording(page)
-    await page.getByRole('link', { name: 'Cuentas' }).first().click()
+    await page.getByTestId('sidebar-accounts').click()
     await page.waitForURL(/\/accounts/)
     await settled(page)
     await reset(page)
 
     const urlBefore = page.url()
-    const next = page.getByRole('button', { name: 'Tarjeta siguiente' }).first()
-    const prev = page.getByRole('button', { name: 'Tarjeta anterior' }).first()
+    const next = page.getByTestId('card-stack-next').first()
+    const prev = page.getByTestId('card-stack-previous').first()
     await ((await next.isEnabled()) ? next : prev).click()
     await expect.poll(() => page.url()).not.toBe(urlBefore)
     await settled(page)

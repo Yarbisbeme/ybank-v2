@@ -49,6 +49,7 @@ export function BottomNav({ onNewTransaction, badges, className }: BottomNavProp
   return (
     <nav
       aria-label={t('nav.mobile')}
+      data-testid="bottom-nav"
       className={cn(
         'y2-vt-bottom-nav md:hidden fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-sticky flex h-[66px] items-stretch gap-2.5',
         className,
@@ -79,6 +80,7 @@ export function BottomNav({ onNewTransaction, badges, className }: BottomNavProp
             <Link
               key={item.href}
               href={item.href}
+              data-testid={`bottom-nav-${item.labelKey}`}
               aria-current={current ? 'page' : undefined}
               data-active={marked ? 'true' : undefined}
               className={cn(

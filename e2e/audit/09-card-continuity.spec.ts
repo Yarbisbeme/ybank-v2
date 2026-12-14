@@ -88,7 +88,7 @@ test('al volver, el Inicio muestra como seleccionada la tarjeta que tenía en Cu
   await page.setViewportSize({ width: 390, height: 844 })
   await signInRecording(page)
   // Phones have no Cuentas tab: it opens from "Ver todas" on Inicio.
-  await page.getByRole('link', { name: 'Ver todas' }).click()
+  await page.getByTestId('home-see-all-cards').click()
   await page.waitForURL(/\/accounts/)
   await settled(page)
 
