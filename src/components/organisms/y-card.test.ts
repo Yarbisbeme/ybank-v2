@@ -7,6 +7,8 @@ import {
   getCardBackgroundStyle,
   getCardSheenStyle,
   getCardTextTone,
+  getCardSurfaceTone,
+  getCardInkHex,
   getContrastRatio,
   hexToWash,
   mapDbPatternToCardShape,
@@ -144,6 +146,18 @@ describe('YCard contrast and color helpers', () => {
       const ink = getCardTextTone(hex) === 'dark' ? '#0e0e10' : '#ffffff';
       expect(getContrastRatio(ink, hex), hex).toBeGreaterThanOrEqual(4.5);
     }
+  });
+
+  // Regression (2026-12-14): a coral or teal gradient that runs to near-black took dark ink from
+  // its first color alone, and the balance and last four disappeared in the dark corner.
+  it('judges the ink on the gradient under the text, not only the first color', () => {
+    expect(getCardSurfaceTone({ base: 'degradado', color: 'coral' })).toBe('light');
+    expect(getCardSurfaceTone({ base: 'degradado', color: 'turquesa', secondaryColor: 'tinta' })).toBe('light');
+    expect(getCardSurfaceTone({ base: 'degradado', color: 'hueso', secondaryColor: 'rosa' })).toBe('dark');
+    expect(getCardSurfaceTone({ base: 'plana', color: 'coral' })).toBe('dark');
+    expect(getCardSurfaceTone({ base: 'materia', color: 'menta' })).toBe('dark');
+    expect(getCardInkHex('coral', 'mate', 'degradado')).toBe('#ffffff');
+    expect(getCardInkHex('coral')).toBe('#0e0e10');
   });
 
   it('resolves palette keys and computes 12% section washes', () => {
