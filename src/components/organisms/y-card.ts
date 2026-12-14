@@ -110,9 +110,38 @@ export function getCardLuminance(hex: string): number {
   return (r * 299 + g * 587 + b * 114) / 1000;
 }
 
-/** Switches card text to dark ink when luminance exceeds 150 (SKILL.md rule). */
+/** WCAG 2.x relative luminance (0..1) of a hex color. */
+export function getRelativeLuminance(hex: string): number {
+  const rgb = parseHexRgb(hex);
+  if (!rgb) {
+    return 0;
+  }
+  const [r, g, b] = rgb.map((channel) => {
+    const c = channel / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** WCAG 2.x contrast ratio (1..21) between two hex colors. */
+export function getContrastRatio(a: string, b: string): number {
+  const la = getRelativeLuminance(a);
+  const lb = getRelativeLuminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+const CARD_INK_LIGHT = '#ffffff';
+const CARD_INK_DARK = '#0e0e10';
+
+/**
+ * Picks the card ink (white or ink) with the higher WCAG contrast against the card color.
+ * The old perceived-luminance cut (> 150) left white text on menta, turquesa and coral at
+ * 2.6–3.7:1, unreadable for the 12 px bank name and type on the card.
+ */
 export function getCardTextTone(hex: string): 'light' | 'dark' {
-  return getCardLuminance(hex) > 150 ? 'dark' : 'light';
+  return getContrastRatio(CARD_INK_DARK, hex) > getContrastRatio(CARD_INK_LIGHT, hex)
+    ? 'dark'
+    : 'light';
 }
 
 /** Returns exact foreground hex matching card luminance (with metal finish override). */
@@ -122,7 +151,7 @@ export function getCardInkHex(
 ): string {
   const effectiveHex =
     finish === 'metal' ? CARD_METAL_HEX : resolveCardHex(color);
-  return getCardTextTone(effectiveHex) === 'dark' ? '#0e0e10' : '#ffffff';
+  return getCardTextTone(effectiveHex) === 'dark' ? CARD_INK_DARK : CARD_INK_LIGHT;
 }
 
 /** Computes a subtle section wash color (default 12% opacity) from the active card. */
