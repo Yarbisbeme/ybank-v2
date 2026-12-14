@@ -2,10 +2,8 @@
   "nav": {
     "home": "Inicio",
     "accounts": "Cuentas",
-    "accountsShort": "Tarjetas",
     "movements": "Movimientos",
     "settings": "Ajustes",
-    "settingsShort": "Tú",
     "main": "Navegación principal",
     "mobile": "Navegación móvil",
     "menu": "Menú de navegación",
@@ -1919,7 +1917,7 @@
       "declined": "Descartada"
     },
     "stageLine": "Etapa: {stage}",
-    "stubHint": "El talón se perfora en cada etapa",
+    "stubHint": "Etapas de la idea",
     "composer": {
       "titleLabel": "Tu idea en una frase",
       "titlePlaceholder": "¿Qué te gustaría que YBank hiciera?",
@@ -1958,7 +1956,7 @@
       "showMe": "Muéstrame",
       "declined": "Descartada",
       "declinedReason": "Por qué: {reason}",
-      "cutStub": "El talón quedó cortado",
+      "cutStub": "No siguió adelante",
       "loadError": "No pudimos cargar tus ideas.",
       "empty": "Tu primera ficha aparecerá aquí."
     },

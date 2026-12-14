@@ -265,7 +265,7 @@ export function StatementAccountHeader({
               </h1>
               {/* A statement by email has no currency yet: none is invented. */}
               {shown && !shown.currency ? null : (
-                <span className="rounded-chip border border-line bg-surface px-1.5 py-0.5 nav font-semibold text-ink-2 shrink-0">
+                <span className="rounded-chip border border-line bg-surface px-1.5 py-0.5 caption font-semibold text-ink-2 shrink-0">
                   {shown ? shown.currency : activeAccount.currency}
                 </span>
               )}
@@ -406,7 +406,7 @@ export function StatementAccountHeader({
                         </span>
                       ) : null}
                       {detail?.currency ? (
-                        <span className="rounded-chip border border-line bg-surface px-1.5 py-0.5 nav font-semibold text-ink-2">
+                        <span className="rounded-chip border border-line bg-surface px-1.5 py-0.5 caption font-semibold text-ink-2">
                           {detail.currency}
                         </span>
                       ) : null}

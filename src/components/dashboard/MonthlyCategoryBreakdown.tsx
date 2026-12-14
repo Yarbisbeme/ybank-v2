@@ -95,7 +95,7 @@ export default function MonthlyCategoryBreakdown() {
           style={{ left: `${pace.markPct}%` }}
         />
       </div>
-      <p className="nav text-ink-2 tabular-nums flex flex-wrap gap-x-4 gap-y-0.5">
+      <p className="caption text-ink-2 tabular-nums flex flex-wrap gap-x-4 gap-y-0.5">
         <span data-testid="month-pace-at">{t('paceAt', { date: prevSameDayShort, amount: money(totals.previous) })}</span>
         <span data-testid="month-pace-full" data-passed={pace.passedWholeMonth ? 'true' : 'false'}>
           {pace.passedWholeMonth
@@ -161,7 +161,7 @@ export default function MonthlyCategoryBreakdown() {
             </div>
           ) : null}
           {distribution.excluded.length > 0 ? (
-            <p className="nav text-pending font-medium">{t('onlyCurrencySpend', { currency })}</p>
+            <p className="caption text-pending font-medium">{t('onlyCurrencySpend', { currency })}</p>
           ) : null}
           <EmptyState
             icon={<PieChart size={22} strokeWidth={2} />}
@@ -191,7 +191,7 @@ export default function MonthlyCategoryBreakdown() {
               </span>
             ) : null}
             {distribution.excluded.length > 0 ? (
-              <span className="nav text-pending font-medium">{t('onlyCurrencySpend', { currency })}</span>
+              <span className="caption text-pending font-medium">{t('onlyCurrencySpend', { currency })}</span>
             ) : null}
           </div>
 
@@ -228,7 +228,7 @@ export default function MonthlyCategoryBreakdown() {
                       </span>
                     </span>
                   </th>
-                  <td className="w-12 nav text-ink-2 tabular-nums">{item.sharePct}%</td>
+                  <td className="w-12 caption text-ink-2 tabular-nums">{item.sharePct}%</td>
                   <td className="text-right font-semibold text-ink tabular-nums whitespace-nowrap">
                     {approx}
                     {formatMoney(item.total, { currency })}
