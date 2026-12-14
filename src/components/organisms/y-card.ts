@@ -236,7 +236,9 @@ export function getCardInkHex(
 
 /** Computes a subtle section wash color (default 12% opacity) from the active card. */
 /** The bottom bar's surface in each theme (--surface in tokens.css). */
-const NAV_SURFACE = { light: '#ffffff', dark: '#17171a' } as const;
+/** The floating bottom bar sits on surface-raised. */
+const NAV_SURFACE = { light: '#ffffff', dark: '#202024' } as const;
+const NAV_INK = { light: '#0e0e10', dark: '#f4f3ef' } as const;
 
 /**
  * Colour of the bottom bar's active-tab mark: the card in focus, so the active card tints the
@@ -252,6 +254,16 @@ export function getNavMarkColor(
   }
   const hex = resolveCardHex(color);
   return getContrastRatio(hex, NAV_SURFACE[theme]) >= 3 ? hex : null;
+}
+
+/**
+ * Fill of the active tab's icon on the bottom bar: the mark colour softened toward the bar (45%),
+ * or a light ink (20%) when there is no card colour to use, so the outline always stays readable.
+ */
+export function getNavFillColor(markColor: string | null, theme: 'light' | 'dark'): string {
+  return markColor
+    ? rgbToHex(mixHex(markColor, NAV_SURFACE[theme], 0.55))
+    : rgbToHex(mixHex(NAV_INK[theme], NAV_SURFACE[theme], 0.8));
 }
 
 export function hexToWash(hex: string, alpha = 0.12): string {
