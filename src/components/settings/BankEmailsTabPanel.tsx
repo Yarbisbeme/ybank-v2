@@ -277,7 +277,7 @@ export function BankEmailsTabPanel() {
             )}
 
             {failedKey === 'address' ? (
-              <p className="small text-debit mt-1.5">{t('copyFailed')}</p>
+              <p data-testid="copy-failed" className="small text-debit mt-1.5">{t('copyFailed')}</p>
             ) : null}
           </div>
 
@@ -288,6 +288,8 @@ export function BankEmailsTabPanel() {
 
         <div
           aria-live="polite"
+          data-testid="bank-email-status"
+          data-state={arrivals.isError ? 'error' : (visibleStatus?.kind ?? 'loading')}
           className={cn(
             'flex flex-col items-start gap-2 pt-4 border-t lg:pt-0 lg:border-t-0 lg:border-l lg:pl-7',
             isReceiving ? 'ink-band-border' : 'border-line',
@@ -311,7 +313,7 @@ export function BankEmailsTabPanel() {
                 icon={<Check size={12} strokeWidth={2.4} />}
               />
               <p className="title-s text-inherit">{t('connectedHeading')}</p>
-              <p className="small ink-band-muted">
+              <p data-testid="bank-email-last-received" className="small ink-band-muted">
                 {t('receiving', { when: since(visibleStatus.lastReceivedAt) })}
               </p>
             </>
@@ -334,7 +336,7 @@ export function BankEmailsTabPanel() {
                   </a>
                 </>
               ) : (
-                <p className="small text-ink-2">{t('gmailCheck')}</p>
+                <p data-testid="gmail-check-manually" className="small text-ink-2">{t('gmailCheck')}</p>
               )}
             </>
           ) : (
@@ -526,7 +528,7 @@ export function BankEmailsTabPanel() {
                       </p>
                     )}
                     {failedKey === 'gmail-filter' ? (
-                      <p className="small text-debit">{t('copyFailed')}</p>
+                      <p data-testid="copy-failed" className="small text-debit">{t('copyFailed')}</p>
                     ) : null}
                   </div>
                 </>
@@ -536,7 +538,12 @@ export function BankEmailsTabPanel() {
                     <h4 className="title-s text-ink">{t('domainsTitle')}</h4>
                     {copiedTrackedCount > 0 ? (
                       <div className="inline-flex items-center gap-3">
-                        <span className="small text-credit">
+                        <span
+                          data-testid="domains-copied-count"
+                          data-copied={copiedTrackedCount}
+                          data-total={trackedDomainRows.length}
+                          className="small text-credit"
+                        >
                           {t('domainsCopiedCount', {
                             copied: copiedTrackedCount,
                             total: trackedDomainRows.length,
@@ -628,7 +635,7 @@ export function BankEmailsTabPanel() {
                   </div>
 
                   {failedKey?.startsWith('dom:') ? (
-                    <p className="small text-debit">{t('copyFailed')}</p>
+                    <p data-testid="copy-failed" className="small text-debit">{t('copyFailed')}</p>
                   ) : null}
 
                   {hasOwnDomains && otherDomains.length > 0 ? (
@@ -649,7 +656,11 @@ export function BankEmailsTabPanel() {
               )}
 
               {notRead.length > 0 ? (
-                <div className="flex flex-wrap items-center gap-2 pt-1">
+                <div
+                  data-testid="banks-not-read"
+                  data-banks={notRead.map((bank) => bank.name).join(',')}
+                  className="flex flex-wrap items-center gap-2 pt-1"
+                >
                   {notRead.map((bank) => (
                     <BankMark
                       key={bank.name}
@@ -719,7 +730,11 @@ export function BankEmailsTabPanel() {
               </ol>
 
               <p className="small text-ink-2 font-normal">{t('manualTestTip')}</p>
-              <p className="small text-ink-2 font-normal border-t border-line pt-3 md:hidden">
+              <p
+                data-testid="forwarding-phone-note"
+                data-provider={provider}
+                className="small text-ink-2 font-normal border-t border-line pt-3 md:hidden"
+              >
                 {t(`phoneByProvider.${provider}`)}
               </p>
             </div>

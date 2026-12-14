@@ -57,7 +57,8 @@ const amountOf = (text: string): number | null => {
 /**
  * What statement_apply receives to create the account: every line becomes its history (acceptLines
  * empty), the name typed (or the proposal's), the limit only for a card (typed, else the
- * statement's) and today's balance only when typed (it becomes today's adjustment).
+ * statement's) and today's balance only when typed (it becomes today's adjustment), together with
+ * the day the bank reported it.
  */
 export function buildCreateAccountDecisions(input: NewAccountInput, proposal: StatementNewAccountProposal): StatementApplyDecisions {
   const name = input.name.trim() || proposal.name
@@ -66,7 +67,12 @@ export function buildCreateAccountDecisions(input: NewAccountInput, proposal: St
   return {
     acceptLines: [],
     createAccount: { name, type: input.type, ...(limit !== null ? { creditLimit: limit } : {}) },
-    ...(today !== null ? { currentBalance: today } : {}),
+    ...(today !== null
+      ? {
+          currentBalance: today,
+          ...(proposal.currentBalanceDate ? { currentBalanceDate: proposal.currentBalanceDate } : {}),
+        }
+      : {}),
   }
 }
 

@@ -71,6 +71,11 @@ export function StatementConfirmStep({
     coveredCount,
   })
 
+  // With today's adjustment the account holds something else than the period's closing balance:
+  // what it holds now is the figure that leads.
+  const adjusted = result.balanceNow != null && result.balanceNow !== result.balanceAfter
+  const shownBalance = adjusted ? (result.balanceNow as number) : result.balanceAfter
+
   const periodLabel =
     periodStart && periodEnd
       ? `${shortDate(periodStart, locale)} – ${shortDate(periodEnd, locale)}`
@@ -99,7 +104,7 @@ export function StatementConfirmStep({
 
       {/* A new account had nothing in YBank: "0 movimientos" would be noise. */}
       {created ? null : (
-        <div className="min-w-0">
+        <div className="min-w-0" data-testid="statement-confirm-already">
           <p className={cn('label', isReconciled ? 'ink-band-muted' : 'text-ink-2')}>
             {t('alreadyInYbankLabel')}
           </p>
@@ -156,18 +161,22 @@ export function StatementConfirmStep({
 
         <div className="flex flex-col gap-1.5">
           <p className={cn('small', isReconciled ? 'ink-band-muted' : 'text-ink-2')}>
-            {isReconciled
+            {adjusted
               ? view.isCreditCard
-                ? t('debtClosingLabel')
-                : t('balanceClosingLabel')
-              : view.isCreditCard
                 ? t('debtCurrentLabel')
-                : t('balanceCurrentLabel')}
+                : t('balanceCurrentLabel')
+              : isReconciled
+                ? view.isCreditCard
+                  ? t('debtClosingLabel')
+                  : t('balanceClosingLabel')
+                : view.isCreditCard
+                  ? t('debtCurrentLabel')
+                  : t('balanceCurrentLabel')}
           </p>
 
           <div data-testid="statement-confirm-balance">
             <Money
-              value={result.balanceAfter}
+              value={shownBalance}
               currency={currency}
               size="l"
               className={isReconciled ? 'text-inherit' : undefined}
@@ -175,6 +184,9 @@ export function StatementConfirmStep({
           </div>
 
           <h1
+            data-testid="statement-confirm-title"
+            data-count={result.addedCount}
+            data-created={created}
             className={cn(
               'title-s mt-1.5',
               isReconciled ? 'text-inherit' : 'text-ink',
@@ -242,7 +254,7 @@ export function StatementConfirmStep({
         <div className="w-full max-w-[296px]">
           <YCard
             name={account.name}
-            balance={result.balanceAfter}
+            balance={shownBalance}
             creditLimit={account.credit_limit}
             currency={account.currency}
             accountType={account.type}

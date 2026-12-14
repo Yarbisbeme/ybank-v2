@@ -215,14 +215,12 @@ function CardPaymentSheetBody({ onClose, card, cycle, summary, currencies, onNot
 
         <div className="flex flex-col gap-1 small text-ink-2" aria-live="polite">
           {crossCurrency && leaves !== null && source ? (
-            <span>{t.rich('leaves', { amount: formatMoney(leaves, { currency: source.currency as CurrencyCode }), account: source.name, strong: (chunks) => <strong className="text-ink font-semibold tabular-nums">{chunks}</strong> })}</span>
+            <span data-testid="transfer-leaves">{t.rich('leaves', { amount: formatMoney(leaves, { currency: source.currency as CurrencyCode }), account: source.name, strong: (chunks) => <strong className="text-ink font-semibold tabular-nums">{chunks}</strong> })}</span>
           ) : null}
           {taxKnown ? (
-            taxRate ? (
-              <span>{t('taxRate', { rate: (taxRate * 100).toFixed(2) })}</span>
-            ) : (
-              <span>{t('noTax')}</span>
-            )
+            <span data-testid="transfer-tax" data-rate={taxRate ? (taxRate * 100).toFixed(2) : '0'}>
+              {taxRate ? t('taxRate', { rate: (taxRate * 100).toFixed(2) }) : t('noTax')}
+            </span>
           ) : null}
         </div>
 

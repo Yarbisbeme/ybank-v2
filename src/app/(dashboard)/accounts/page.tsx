@@ -10,12 +10,14 @@ import TransactionFilterBar from '@/components/Transactions/TransactionFilterBar
 
 export default function AccountsPage() {
   const t = useTranslations('movements');
+  const tNav = useTranslations('nav');
   const searchParams = useSearchParams();
   const initialAccountId = searchParams.get('accountId') || '';
   const title = useMovementsLensTitle(t('title'));
 
   return (
     <div className="flex flex-col gap-6">
+      <h1 className="sr-only">{tNav('accounts')}</h1>
       <div className="flex flex-col gap-3">
         <AccountStageSelector initialAccountId={initialAccountId} />
         <ArchivedAccounts />

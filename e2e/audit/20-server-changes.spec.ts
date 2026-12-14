@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { auditUser, signIn, snap, sql, watch } from './helpers'
+import { auditUser, moveRow, signIn, snap, sql, watch } from './helpers'
 
 // Requires 01 (audit user with "Nómina").
 // Regression (2026-11-30): with the app open, a movement written by the server (bank email
@@ -60,12 +60,12 @@ test('with the app open, a movement written by the server shows up when the user
   serverIncome(userId, accountId, before)
   await signIn(page)
   await page.goto(`/accounts?accountId=${accountId}`)
-  await expect(page.getByText(before).filter({ visible: true }).first()).toBeVisible()
+  await expect(moveRow(page, before).filter({ visible: true }).first()).toBeVisible()
   // The account's movements are now cached on the device, as in real use.
   await persisted(page, before)
 
   serverIncome(userId, accountId, after)
   await leaveAndReturn(page)
-  await expect(page.getByText(after).filter({ visible: true }).first()).toBeVisible()
+  await expect(moveRow(page, after).filter({ visible: true }).first()).toBeVisible()
   await snap(page, '50-server-changes', errors)
 })

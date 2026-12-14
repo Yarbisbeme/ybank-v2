@@ -24,8 +24,8 @@ test('sign up with email → onboarding → dashboard', async ({ page }) => {
 
   // Onboarding step 3: main account
   await page.locator('select').first().selectOption({ label: 'Banco Popular' })
-  await page.getByPlaceholder('Ej. Nómina').fill('Nómina')
-  await page.getByPlaceholder('0.00').fill('25000')
+  await page.locator('#accountName').fill('Nómina')
+  await page.locator('#initialBalance').fill('25000')
   await page.getByRole('button', { name: /guardar cuenta/i }).click()
   await snap(page, '04-onboarding-step4', errors)
 

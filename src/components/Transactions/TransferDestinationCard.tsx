@@ -63,7 +63,9 @@ export function TransferDestinationCard({
       {
         onSuccess: () => {
           onResolved?.();
-          toast.success(destination ? t('destination.savedOwn') : t('destination.savedOther'));
+          toast.success(destination ? t('destination.savedOwn') : t('destination.savedOther'), {
+            testId: destination ? 'destination-saved-own' : 'destination-saved-other',
+          });
         },
         onError: (error) => toast.error(error.message),
         onSettled: () => setChoice(null),
@@ -97,7 +99,12 @@ export function TransferDestinationCard({
 
       <div className="flex flex-col gap-3 border-t border-dashed border-line-strong pt-3">
         <div className="flex flex-col gap-1">
-          <p className="body-strong text-ink">
+          <p
+            data-testid="destination-question"
+            data-mode={destState.mode}
+            data-account={destState.chosenName || undefined}
+            className="body-strong text-ink"
+          >
             {destState.mode === 'suggested' && destState.chosenName
               ? t('destination.questionSuggested', { account: destState.chosenName })
               : destState.mode === 'chosen' && destState.chosenName

@@ -37,7 +37,7 @@ test.describe('Ajustes: lo que la pantalla promete se guarda', () => {
     await page.getByRole('button', { name: 'Guardar cambios' }).click()
     await expect.poll(() => profile('full_name')).toBe('Auditora Cambiada')
     await page.goto('/dashboard')
-    await expect(page.getByText('Hola, Auditora')).toBeVisible()
+    await expect(page.getByTestId('header-greeting')).toHaveAttribute('data-name', 'Auditora')
   })
 
   test('teléfono y bio: se guardan', async ({ page }) => {
@@ -64,7 +64,7 @@ test.describe('Ajustes: lo que la pantalla promete se guarda', () => {
     await openTab(page, 'Metas')
     await page.locator('#settings-goal-input').fill('-5')
     await page.getByRole('button', { name: 'Guardar meta' }).click()
-    await expect(page.getByText('Ingresa un monto válido para tu meta.')).toBeVisible()
+    await expect(page.getByTestId('goal-error-invalid')).toBeVisible()
     expect(profile('monthly_savings_goal')).toBe(before)
   })
 
@@ -84,9 +84,9 @@ test.describe('Ajustes: lo que la pantalla promete se guarda', () => {
     const before = profile('avatar_url')
     const input = page.locator('input[type="file"]')
     await input.setInputFiles({ name: 'nota.txt', mimeType: 'text/plain', buffer: Buffer.from('hola') })
-    await expect(page.getByText('Selecciona una imagen válida.')).toBeVisible()
+    await expect(page.getByTestId('avatar-error-invalid')).toBeVisible()
     await input.setInputFiles({ name: 'grande.png', mimeType: 'image/png', buffer: Buffer.alloc(2 * 1024 * 1024 + 1) })
-    await expect(page.getByText('La imagen no debe superar los 2 MB.')).toBeVisible()
+    await expect(page.getByTestId('avatar-error-too-big')).toBeVisible()
     expect(profile('avatar_url')).toBe(before)
   })
 })

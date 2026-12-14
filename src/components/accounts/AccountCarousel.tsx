@@ -101,6 +101,7 @@ function StageIconAction({
       </IconButton>
       <span
         aria-hidden
+        data-testid={`${testId}-tooltip`}
         className="pointer-events-none absolute right-0 top-[calc(100%+6px)] z-20 hidden whitespace-nowrap rounded-chip bg-ink px-2 py-1 small text-canvas group-hover:block group-focus-within:block"
       >
         {label}
@@ -513,21 +514,21 @@ export default function AccountCarousel({
             {barModel.isCreditCard ? (
               <div className="min-h-10 md:min-h-8 flex items-center justify-between gap-4 small">
                 <div className="min-w-0 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-                  <span className="text-ink-2">Usado</span>
+                  <span className="text-ink-2">{t('footer.used')}</span>
                   <span className="font-semibold text-ink tabular-nums">
                     {formatMoney(barModel.creditUsed, {
                       currency: activeAccount.currency,
                     })}
                   </span>
                   <span className="text-ink-2 tabular-nums">
-                    · Límite{' '}
+                    · {t('footer.limit')}{' '}
                     {formatMoney(barModel.creditLimit, {
                       currency: activeAccount.currency,
                     })}
                   </span>
                   {barModel.cutoffDay ? (
                     <span className="hidden md:inline text-ink-2">
-                      · Corta el {barModel.cutoffDay}
+                      · {t('footer.cutoff', { day: barModel.cutoffDay })}
                     </span>
                   ) : null}
                   {activeAccount.include_in_net_worth === false ? (

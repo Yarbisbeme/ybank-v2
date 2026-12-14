@@ -130,6 +130,7 @@ function ArchivedCardsSheet({ open, onClose }: { open: boolean; onClose: () => v
         }));
         leaveAfterUndo(card.id);
         toast.success(t('reactivated', { name: card.name }), {
+          testId: 'account-reactivated',
           duration: UNDO_MS,
           action: { label: t('undo'), onClick: () => void handleUndo(card) },
         });
@@ -149,7 +150,7 @@ function ArchivedCardsSheet({ open, onClose }: { open: boolean; onClose: () => v
       // It is still active: say so, and give the card its colour back.
       update(card.id, { awake: true });
       leaveAfterUndo(card.id);
-      toast.error(t('undoFailed', { name: card.name }));
+      toast.error(t('undoFailed', { name: card.name }), { testId: 'account-undo-failed' });
     }
   };
 
@@ -160,7 +161,7 @@ function ArchivedCardsSheet({ open, onClose }: { open: boolean; onClose: () => v
     remove.mutate(card.id, {
       onSuccess: () => {
         setSelectedId(null);
-        toast.success(t('deleted', { name: card.name }));
+        toast.success(t('deleted', { name: card.name }), { testId: 'account-deleted' });
       },
       // The server has the last word (ybank.account_has_movements): its sentence, under the card.
       onError: (e) => setError(e.message),
@@ -306,7 +307,9 @@ function ArchivedCardsSheet({ open, onClose }: { open: boolean; onClose: () => v
                 ) : null}
               </div>
             ) : (
-              <p className="small text-ink-2">{cards.length > 0 ? t('choose') : t('none')}</p>
+              <p className="small text-ink-2" data-testid="archived-hint" data-kind={cards.length > 0 ? 'choose' : 'none'}>
+                {cards.length > 0 ? t('choose') : t('none')}
+              </p>
             )}
           </div>
         )}

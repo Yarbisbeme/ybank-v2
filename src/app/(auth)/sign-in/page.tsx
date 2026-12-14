@@ -30,7 +30,7 @@ export default function SignInPage() {
     try {
       const result = await loginWithEmail({ email, password });
       if (result.success) {
-        toast.success(tf('welcome'));
+        toast.success(tf('welcome'), { testId: 'welcome-toast' });
         router.push('/dashboard');
         router.refresh();
         return;

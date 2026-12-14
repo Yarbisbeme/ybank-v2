@@ -69,8 +69,9 @@ test.describe.serial('Próximo pago de una tarjeta', () => {
     const errors = watch(page)
     await signIn(page)
     await openCard(page, ids.dop)
-    // Approved copy (owner, 2026-12-09): a phrase, no "·".
-    await expect(block(page).getByTestId('next-payment-due')).toHaveText(/^Vence en 6 días, el /)
+    await expect(block(page).getByTestId('next-payment-due')).toHaveAttribute('data-days', '6')
+    // Design rule (owner, 2026-12-09): the due line is a phrase, never joined with "·".
+    await expect(block(page).getByTestId('next-payment-due')).not.toContainText('·')
     await expect(block(page).locator('[data-urgent]')).toHaveCount(0)
     await expect(pending(page, 'DOP')).toHaveText('DOP 12,000.00')
     await expect(pending(page, 'USD')).toHaveText('USD 140.00')
@@ -84,7 +85,7 @@ test.describe.serial('Próximo pago de una tarjeta', () => {
     sql(`update accounts set payoff_day = extract(day from public.today_rd() + 2)::int where id = '${ids.dop}'`)
     await signIn(page)
     await openCard(page, ids.dop)
-    await expect(block(page).locator('[data-urgent]')).toHaveText(/Vence en 2 días/)
+    await expect(block(page).locator('[data-urgent]')).toHaveAttribute('data-days', '2')
     sql(`update accounts set payoff_day = ${PAYOFF_DAY} where id = '${ids.dop}'`)
   })
 
@@ -144,7 +145,7 @@ test.describe.serial('Próximo pago de una tarjeta', () => {
     await payButton(page).click()
     const sheet = page.getByRole('dialog', { name: 'Pagar tarjeta' })
     await chooseSource(page, SOURCE)
-    await expect(sheet.getByText(/Más la comisión DGII \(0\.\d+ %\)/)).toBeVisible()
+    await expect(sheet.getByTestId('transfer-tax')).toHaveAttribute('data-rate', /^0\.\d+$/)
     await snap(page, '72-pay-sheet', errors)
     await sheet.getByRole('button', { name: /^Pagar DOP 12,000\.00/ }).click()
     await expect(sheet).toBeHidden()
@@ -165,8 +166,7 @@ test.describe.serial('Próximo pago de una tarjeta', () => {
     await payButton(page).click()
     const sheet = page.getByRole('dialog', { name: 'Pagar tarjeta' })
     await chooseSource(page, CASH)
-    await expect(sheet.getByText('Sin comisión DGII')).toBeVisible()
-    await expect(sheet.getByText(/Más la comisión DGII/)).toHaveCount(0)
+    await expect(sheet.getByTestId('transfer-tax')).toHaveAttribute('data-rate', '0')
   })
 
   test('pagar los dólares desde pesos: la tasa se puede corregir y se ve cuánto sale', async ({ page }) => {
@@ -180,7 +180,7 @@ test.describe.serial('Próximo pago de una tarjeta', () => {
     await expect(sheet.getByLabel('Monto a pagar')).toHaveValue('140')
     await chooseSource(page, SOURCE)
     await sheet.locator('#pay-rate').fill('60')
-    await expect(sheet.getByText(/Sale ≈\s*DOP 8,400\.00/)).toBeVisible()
+    await expect(sheet.getByTestId('transfer-leaves')).toContainText('DOP 8,400.00')
     await snap(page, '73-pay-usd-from-dop', errors)
     await sheet.getByRole('button', { name: /^Pagar USD 140\.00/ }).click()
     await expect(sheet).toBeHidden()
@@ -193,14 +193,13 @@ test.describe.serial('Próximo pago de una tarjeta', () => {
   test('con todo el corte pagado, el bloque dice "Al día" sin botón Pagar', async ({ page }) => {
     await signIn(page)
     await openCard(page, ids.dop)
-    await expect(block(page).getByTestId('next-payment-settled')).toHaveText('Al día')
+    await expect(block(page).getByTestId('next-payment-settled')).toBeVisible()
     await expect(payButton(page)).toHaveCount(0)
   })
 
   test('sin días de corte y pago, invita a configurarlos y luego muestra el próximo pago', async ({ page }) => {
     await signIn(page)
     await openCard(page, ids.noDays)
-    await expect(block(page).getByText('¿Qué día corta esta tarjeta?')).toBeVisible()
     await block(page).getByTestId('next-payment-setup').click()
     const editor = page.getByRole('dialog', { name: /editar cuenta/i })
     await editor.locator('#acc-cutoff-day').fill(sql(`select ${CUTOFF_DAY}`))
@@ -208,6 +207,6 @@ test.describe.serial('Próximo pago de una tarjeta', () => {
     await editor.getByRole('button', { name: /guardar cambios/i }).click()
     await expect(editor).toBeHidden()
     expect(sql(`select payoff_day = ${PAYOFF_DAY} from accounts where id = '${ids.noDays}'`)).toBe('t')
-    await expect(block(page).getByText(/Vence en 6 días/)).toBeVisible()
+    await expect(block(page).getByTestId('next-payment-due')).toHaveAttribute('data-days', '6')
   })
 })

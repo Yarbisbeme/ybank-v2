@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { CategoryChip } from '@/components/atoms';
 import { filterAvailableTags, findExactTagMatch } from './tag-input';
+import { describedBy, useFieldControl } from './Field';
 
 export interface TagOption {
   id: string;
@@ -41,6 +42,9 @@ export function TagInput({
   const generatedId = useId();
   const inputId = id ?? `tag-input-${generatedId}`;
   const listboxId = `${inputId}-listbox`;
+  // Inside a Field the visible label names the field; the placeholder is only a fallback.
+  const field = useFieldControl(inputId);
+  const ownLabel = ariaLabel ?? (field ? undefined : placeholder);
 
   const [inputValue, setInputValue] = useState('');
   const [isOpen, setIsOpen] = useState(false);
@@ -217,7 +221,8 @@ export function TagInput({
           type="text"
           role="combobox"
           disabled={disabled}
-          aria-label={ariaLabel ?? placeholder}
+          aria-label={ownLabel}
+          aria-describedby={describedBy(field?.messageId)}
           aria-expanded={showDropdown}
           aria-controls={listboxId}
           aria-autocomplete="list"
@@ -285,6 +290,7 @@ export function TagInput({
               id={`${listboxId}-opt-${filteredTags.length}`}
               role="option"
               aria-selected={false}
+              data-testid="tag-create-option"
               data-highlighted={safeHighlight === filteredTags.length || undefined}
               onMouseEnter={() => setHighlightedIndex(filteredTags.length)}
               onMouseDown={(e) => e.preventDefault()}

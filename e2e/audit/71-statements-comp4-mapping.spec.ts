@@ -109,7 +109,7 @@ test.describe.serial('Componente 4 — Mapeo táctil de Excel/CSV sobre libreta 
 
     // S1: Auto-detected view -> editorial hero, tactile rail, 5 flat rows, tray closed, 0 [data-changed], CTA visible
     await expect(page.getByTestId('statement-mapping')).toBeVisible()
-    await expect(page.getByTestId('mapping-hero-title')).toHaveText('6 movimientos listos')
+    await expect(page.getByTestId('mapping-hero-title')).toHaveAttribute('data-count', '6')
     await expect(page.getByTestId('mapping-column-rail')).toBeVisible()
     await expect(page.getByTestId('mapping-editor-tray')).toHaveCount(0)
     await expect(page.getByTestId('statement-mapping-row')).toHaveCount(5)
@@ -150,10 +150,10 @@ test.describe.serial('Componente 4 — Mapeo táctil de Excel/CSV sobre libreta 
 
     // Switch workbook sheet to Resumen -> count & rows update live, then switch back to Movimientos
     await page.getByRole('radio', { name: 'Resumen', exact: true }).click()
-    await expect(page.getByTestId('mapping-hero-title')).toHaveText('3 movimientos listos')
+    await expect(page.getByTestId('mapping-hero-title')).toHaveAttribute('data-count', '3')
     await expect(page.getByTestId('statement-mapping-row')).toHaveCount(3)
     await page.getByRole('radio', { name: 'Movimientos', exact: true }).click()
-    await expect(page.getByTestId('mapping-hero-title')).toHaveText('6 movimientos listos')
+    await expect(page.getByTestId('mapping-hero-title')).toHaveAttribute('data-count', '6')
 
     // Go to Cotejo (saves column map), reload /accounts/import & re-upload -> auto-maps -> click "Ajustar columnas" -> tray opens automatically
     await compareBtn.click()
@@ -172,17 +172,17 @@ test.describe.serial('Componente 4 — Mapeo táctil de Excel/CSV sobre libreta 
     // S3: Pick invalid date column ("Descripción") -> 0 valid rows, hides rail, disables CTA, omits memory note
     await page.getByTestId('mapping-col-date').click()
     await selectSearchOption(page, /^Columna de fecha$/i, 'Descripción')
-    await expect(page.getByTestId('mapping-hero-title')).toHaveText('Sin movimientos legibles')
+    await expect(page.getByTestId('mapping-hero-title')).toHaveAttribute('data-count', '0')
     await expect(page.getByTestId('mapping-column-rail')).toHaveCount(0)
     await expect(page.getByTestId('mapping-editor-tray')).toBeVisible()
     await expect(page.getByTestId('statement-mapping-empty')).toBeVisible()
     await expect(compareBtn).toBeDisabled()
-    await expect(page.getByText(/Recordaremos estas columnas/i)).toHaveCount(0)
+    await expect(page.getByTestId('mapping-remember-hint')).toHaveCount(0)
     await snap(page, '150-comp4-empty-desktop-light', errors)
 
     // Restore valid date column -> sample & CTA come back cleanly
     await selectSearchOption(page, /^Columna de fecha$/i, 'Fecha Posteo')
-    await expect(page.getByTestId('mapping-hero-title')).toHaveText('6 movimientos listos')
+    await expect(page.getByTestId('mapping-hero-title')).toHaveAttribute('data-count', '6')
     await expect(page.getByTestId('statement-mapping-row')).toHaveCount(5)
     await expect(compareBtn).toBeEnabled()
 

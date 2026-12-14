@@ -142,7 +142,7 @@ export function InboundEmailView({ emailId }: { emailId: string }) {
             <header className="flex flex-col gap-1 border-b border-line pb-3">
               <h3 className="title-s text-ink">{data.subject ?? t('noSubject')}</h3>
               <p className="small text-ink-2 flex flex-wrap gap-x-3">
-                <span className="break-all">{data.from ?? '—'}</span>
+                <span className="break-all" data-testid="inbound-email-from">{data.from ?? '—'}</span>
                 {received ? <span className="tabular-nums">{received}</span> : null}
               </p>
             </header>
@@ -152,7 +152,7 @@ export function InboundEmailView({ emailId }: { emailId: string }) {
                 {data.text}
               </pre>
             ) : (
-              <div className="flex flex-col gap-1">
+              <div className="flex flex-col gap-1" data-testid="inbound-email-unavailable">
                 <p className="body-strong text-ink">{t('unavailable')}</p>
                 <p className="small text-ink-2">{t('unavailableBody')}</p>
               </div>

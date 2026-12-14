@@ -59,6 +59,8 @@ export interface TransactionTableProps {
   showAccountName?: boolean;
   emptyTitle?: string;
   emptyDescription?: string;
+  /** Which empty case this is, exposed as data-kind for tests that must not read the copy. */
+  emptyKind?: string;
   emptyAction?: React.ReactNode;
   page?: number;
   totalPages?: number;
@@ -93,6 +95,7 @@ export function TransactionTable({
   showAccountName = false,
   emptyTitle,
   emptyDescription,
+  emptyKind,
   emptyAction,
   page = 1,
   totalPages = 1,
@@ -228,6 +231,8 @@ export function TransactionTable({
   if (transactions.length === 0) {
     return (
       <div
+        data-testid="movements-empty"
+        data-kind={emptyKind}
         className={cn(
           bare ? 'py-2' : 'rounded-panel border border-line bg-surface',
           className,
@@ -331,12 +336,23 @@ export function TransactionTable({
         </IconButton>
 
         {bare && groupByDay ? (
-          <span className="md:hidden small text-ink-2 tabular-nums">
+          <span
+            data-testid="pagination-compact"
+            data-page={page}
+            data-pages={totalPages}
+            className="md:hidden small text-ink-2 tabular-nums"
+          >
             {page} / {totalPages}
           </span>
         ) : null}
 
-        <span aria-live="polite" className="sr-only md:not-sr-only small text-ink-2 tabular-nums">
+        <span
+          aria-live="polite"
+          data-testid="pagination-status"
+          data-page={page}
+          data-pages={totalPages}
+          className="sr-only md:not-sr-only small text-ink-2 tabular-nums"
+        >
           {typeof totalCount === 'number'
             ? t('pageTotal', { page, total: totalPages, count: totalCount })
             : t('page', { page, total: totalPages })}

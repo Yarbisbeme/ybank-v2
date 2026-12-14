@@ -43,8 +43,8 @@ async function openEditor(page: Page, name: string) {
   return dialog
 }
 
-async function pick(page: Page, scope: ReturnType<Page['getByRole']>, placeholder: string, option: string) {
-  const input = scope.getByRole('combobox', { name: placeholder })
+async function pick(page: Page, scope: ReturnType<Page['getByRole']>, field: string, option: string) {
+  const input = scope.locator(field)
   await input.click()
   await input.fill(option)
   await page.getByRole('option').filter({ hasText: option }).first().click()
@@ -62,8 +62,8 @@ test.describe.serial('Crear y editar una tarjeta con saldo en dólares', () => {
     await page.getByRole('button', { name: 'Diseñar nueva tarjeta' }).first().click()
     const editor = page.getByRole('dialog')
     await editor.locator('#acc-name').fill(NEW_CARD)
-    await pick(page, editor, 'Seleccionar tipo...', 'Crédito')
-    await pick(page, editor, 'Buscar banco...', 'Banco Popular')
+    await pick(page, editor, '#acc-type', 'Crédito')
+    await pick(page, editor, '#acc-institution', 'Banco Popular')
     await editor.locator('#acc-credit-limit').fill('100000')
     await editor.locator('#acc-available').fill('80000')
     await editor.getByRole('switch', { name: 'Tiene saldo en dólares' }).click()
@@ -124,7 +124,7 @@ test.describe.serial('Crear y editar una tarjeta con saldo en dólares', () => {
     const editor = await openEditor(page, SOLO_RD)
     await editor.getByRole('switch', { name: 'Tiene saldo en dólares' }).click()
     await editor.getByRole('radiogroup', { name: 'Parte en dólares' }).getByRole('radio', { name: 'Ya la tengo registrada' }).click()
-    await pick(page, editor, 'Elige la tarjeta', SOLO_US)
+    await pick(page, editor, '#acc-link-card', SOLO_US)
     await snap(page, '92-link-dollar-card', errors)
     await save(editor)
     await expect(editor).toBeHidden()

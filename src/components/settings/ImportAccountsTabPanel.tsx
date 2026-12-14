@@ -36,7 +36,7 @@ import { Segmented } from '@/components/molecules';
 import { resolveCardHex } from '@/components/organisms';
 
 type PanelPhase =
-  | { kind: 'idle'; fileError?: string }
+  | { kind: 'idle'; fileError?: string; fileErrorCode?: string }
   | { kind: 'valid'; fileName: string; rows: ImportAccountRowInput[] }
   | {
       kind: 'errors';
@@ -169,6 +169,7 @@ export function ImportAccountsTabPanel() {
         setPhase({
           kind: 'idle',
           fileError: t(`parseErrors.${error.code}`),
+          fileErrorCode: error.code,
         });
         return;
       }
@@ -321,19 +322,33 @@ export function ImportAccountsTabPanel() {
                   </p>
 
                   {row.debit_last4 ? (
-                    <p className="small text-ink-2">
+                    <p data-testid="import-row-debit" className="small text-ink-2">
                       {t('debitAssociated')} {lastFourSpan(row.debit_last4)}
                     </p>
                   ) : null}
 
                   {isCredit && creditMetaParts.length > 0 ? (
-                    <p className="small text-ink-2">{creditMetaParts.join(', ')}</p>
+                    <p
+                      data-testid="import-row-credit"
+                      data-limit={row.credit_limit ?? undefined}
+                      data-cutoff={row.cutoff_day ?? undefined}
+                      data-payoff={row.payoff_day ?? undefined}
+                      className="small text-ink-2"
+                    >
+                      {creditMetaParts.join(', ')}
+                    </p>
                   ) : null}
 
                   {hasError ? (
                     <div className="mt-1 flex flex-col gap-0.5">
                       {rowErrors.map((err, idx) => (
-                        <p key={`${err.field}-${err.code}-${idx}`} className="small text-debit">
+                        <p
+                          key={`${err.field}-${err.code}-${idx}`}
+                          data-testid="import-row-error"
+                          data-code={stripYbankPrefix(err.code)}
+                          data-field={err.field}
+                          className="small text-debit"
+                        >
                           {formatRowErrorLine(err)}
                         </p>
                       ))}
@@ -346,7 +361,11 @@ export function ImportAccountsTabPanel() {
                 {isCredit ? (
                   <>
                     {availableDisplay ? (
-                      <span className={cn('amount', hasError ? 'text-ink-2' : 'text-ink')}>
+                      <span
+                        data-testid="import-row-available"
+                        data-amount={row.available ?? undefined}
+                        className={cn('amount', hasError ? 'text-ink-2' : 'text-ink')}
+                      >
                         {availableDisplay}
                       </span>
                     ) : null}
@@ -372,6 +391,8 @@ export function ImportAccountsTabPanel() {
         <section aria-live="polite" className="flex flex-col items-start gap-3.5 py-2 sm:py-4">
           <YMark tone="ink" size={28} />
           <AchievementBadge
+            data-testid="import-done"
+            data-count={phase.count}
             label={t('doneBadge', { count: phase.count })}
             icon={<Check size={13} strokeWidth={2} />}
           />
@@ -400,7 +421,9 @@ export function ImportAccountsTabPanel() {
         {hiddenFileInput}
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-line pb-4">
           <div className="flex flex-col gap-1 min-w-0">
-            <h2 className="title-s text-ink">{t('readyTitle', { count: phase.rows.length })}</h2>
+            <h2 data-testid="import-ready-title" data-count={phase.rows.length} className="title-s text-ink">
+              {t('readyTitle', { count: phase.rows.length })}
+            </h2>
             <p className="small text-ink-2">{t('readySub', { file: phase.fileName })}</p>
           </div>
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
@@ -445,7 +468,7 @@ export function ImportAccountsTabPanel() {
         {hiddenFileInput}
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-line pb-4">
           <div className="flex flex-col gap-1 min-w-0">
-            <h2 className="title-s text-debit">
+            <h2 data-testid="import-errors-title" data-count={failingRowCount} className="title-s text-debit">
               {t('errorsTitle', { count: failingRowCount })}
             </h2>
             <p className="small text-ink-2">{t('errorsSub', { file: phase.fileName })}</p>
@@ -496,7 +519,7 @@ export function ImportAccountsTabPanel() {
         {hiddenFileInput}
         <div role="alert" className="border-y border-line py-4 flex flex-col gap-3">
           <div className="flex flex-col gap-1">
-            <h2 className="title-s text-debit">{t('networkTitle')}</h2>
+            <h2 data-testid="import-network-error" className="title-s text-debit">{t('networkTitle')}</h2>
             <p className="small text-ink-2">{t('networkBody', { count: phase.rows.length })}</p>
           </div>
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
@@ -538,7 +561,12 @@ export function ImportAccountsTabPanel() {
       </section>
 
       {phase.fileError ? (
-        <div role="alert" className="border-y border-line py-3">
+        <div
+          role="alert"
+          data-testid="import-file-error"
+          data-code={phase.fileErrorCode}
+          className="border-y border-line py-3"
+        >
           <p className="small text-debit">{phase.fileError}</p>
         </div>
       ) : null}

@@ -30,12 +30,12 @@ async function fillMovement(page: Page) {
   await page.getByRole('button', { name: /registrar movimiento/i }).first().click()
   const form = page.locator('#tx-form')
   await page.getByRole('radio', { name: 'Entrada', exact: true }).click()
-  await form.getByPlaceholder('0.00').first().fill('10')
-  const account = form.getByRole('combobox', { name: 'Seleccionar cuenta...' })
+  await form.locator('#tx-amount').first().fill('10')
+  const account = form.locator('#tx-account')
   await account.click()
   await account.fill('Efectivo')
   await page.getByRole('option').filter({ hasText: 'Efectivo' }).first().click()
-  await form.getByPlaceholder('Nota u observación...').fill(NAME)
+  await form.locator('#tx-note').fill(NAME)
   return page.locator('button[type="submit"][form="tx-form"]')
 }
 
@@ -55,7 +55,7 @@ test.describe.serial('El botón que guarda no inventa progreso', () => {
     const release = await slowActions(page)
     await submit.click()
 
-    await expect(submit).toHaveText('Guardando...')
+    await expect(submit).toHaveAttribute('data-state', 'saving')
     await expect(submit).toHaveAttribute('aria-busy', 'true')
     await expect(submit).toBeDisabled()
     const liquid = submit.locator('.y2-busy-liquid')
@@ -78,7 +78,7 @@ test.describe.serial('El botón que guarda no inventa progreso', () => {
     const submit = await fillMovement(page)
     const release = await slowActions(page)
     await submit.click()
-    await expect(submit).toHaveText('Guardando...')
+    await expect(submit).toHaveAttribute('data-state', 'saving')
     await expect(submit.locator('.y2-busy-liquid')).toHaveCount(0)
     release()
     await expect.poll(saved).toBe(2)

@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { Operation, type Account, type Category, type CategoryTree, type SmartRateResult, type Tag, type Transaction } from '@/types'
 import type { ExtendedGetTransactionsParams } from '@/types/database.types'
 import { PROFILE_COLUMNS } from '@/lib/profile-columns'
+import { CATEGORY_COLUMNS, INSTITUTION_COLUMNS, TAG_COLUMNS } from '@/lib/catalog-columns'
 import { dbErrorText } from '@/shared/supabase/errors'
 
 /**
@@ -31,20 +32,21 @@ export async function fetchAccounts(supabase: SupabaseClient): Promise<Account[]
 
     if (error) {
       console.error('Error al traer cuentas:', error);
-      throw new Error(dbErrorText(error)); // 💡 DEBE SER THROW
+      throw new Error(dbErrorText(error));
     }
     return JSON.parse(JSON.stringify(data)) as Account[]
 
   } catch (error) {
     console.error('Error de red/Supabase:', error);
-    throw error; // 💡 ESTO ES VITAL: Le dice a TanStack que la petición falló, para que conserve la caché
+    // Rethrow so TanStack marks the query as failed and keeps the cached data.
+    throw error;
   }
 }
 
 export async function fetchTags(supabase: SupabaseClient): Promise<Tag[]> {
   const { data, error } = await supabase
     .from('tags')
-    .select('*')
+    .select(TAG_COLUMNS)
     .order('name', { ascending: true })
 
   if (error) {
@@ -59,9 +61,7 @@ export async function fetchCategories(supabase: SupabaseClient): Promise<Categor
   // Traemos el catálogo de categorías fijas del sistema
   const { data, error } = await supabase
     .from('categories')
-    .select('*')
-    // Opcional: podrías filtrar aquí por un "is_system = true" 
-    // si en algún momento decides soportar ambas cosas.
+    .select(CATEGORY_COLUMNS)
     .order('name', { ascending: true })
 
   if (error) {
@@ -85,7 +85,7 @@ export async function fetchInstitutions(supabase: SupabaseClient) {
 
   const { data, error } = await supabase
     .from('institutions')
-    .select('*')
+    .select(INSTITUTION_COLUMNS)
     .order('name')
 
   if (error) return []

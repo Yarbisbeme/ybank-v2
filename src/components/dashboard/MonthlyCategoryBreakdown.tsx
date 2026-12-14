@@ -96,8 +96,8 @@ export default function MonthlyCategoryBreakdown() {
         />
       </div>
       <p className="nav text-ink-2 tabular-nums flex flex-wrap gap-x-4 gap-y-0.5">
-        <span>{t('paceAt', { date: prevSameDayShort, amount: money(totals.previous) })}</span>
-        <span>
+        <span data-testid="month-pace-at">{t('paceAt', { date: prevSameDayShort, amount: money(totals.previous) })}</span>
+        <span data-testid="month-pace-full" data-passed={pace.passedWholeMonth ? 'true' : 'false'}>
           {pace.passedWholeMonth
             ? t('pacePassed', { month: prevMonthName, amount: money(totals.previousFull) })
             : t('paceWhole', { month: prevMonthTitle, amount: money(totals.previousFull) })}
@@ -172,7 +172,7 @@ export default function MonthlyCategoryBreakdown() {
       ) : (
         <>
           {/* The month's protagonist figure: the whole of the bar below. */}
-          <div className="flex flex-col gap-1">
+          <div data-testid="month-spent" className="flex flex-col gap-1">
             <span className="small text-ink-2">{t('spentLabel')}</span>
             <span className="flex items-baseline gap-1.5 text-ink">
               {approx ? (
@@ -182,7 +182,11 @@ export default function MonthlyCategoryBreakdown() {
             </span>
             {/* Only a real saving against the same point of last month; no badge, no "−". */}
             {totals.savingsDeltaPct !== null && totals.savingsDeltaPct > 0 ? (
-              <span className="small text-credit font-medium tabular-nums">
+              <span
+                data-testid="month-saving"
+                data-percent={totals.savingsDeltaPct}
+                className="small text-credit font-medium tabular-nums"
+              >
                 {t('lessThanLastMonth', { percent: totals.savingsDeltaPct, date: prevSameDayLabel })}
               </span>
             ) : null}

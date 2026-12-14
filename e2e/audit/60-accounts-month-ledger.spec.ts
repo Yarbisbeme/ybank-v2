@@ -64,11 +64,10 @@ test.describe.serial('Cuentas: libreta del mes (componente 2)', () => {
     await expect(net).toHaveText('− DOP 13,450.00')
     await expect(net).toHaveAttribute('data-direction', 'down')
     await expect(net).not.toHaveClass(/text-credit/)
-    await expect(panel(page)).toContainText('Tu saldo bajó este mes.')
     await expect(panel(page).getByTestId('month-ledger-income')).toHaveText('+ DOP 65,000.00')
     await expect(panel(page).getByTestId('month-ledger-spend')).toHaveText('− DOP 38,450.00')
     await expect(panel(page).getByTestId('month-ledger-transfers')).toHaveText('− DOP 40,000.00')
-    await expect(panel(page)).toContainText(`−12% vs ${await prevMonth(page)}`)
+    await expect(panel(page).getByTestId('month-ledger-spend-delta')).toHaveAttribute('data-percent', '12')
     // No repeated last movement, no chained "·" (audit 2026-12-07, block 4D).
     await expect(panel(page)).not.toContainText('Último movimiento')
     await expect(panel(page)).not.toContainText('·')
@@ -86,7 +85,7 @@ test.describe.serial('Cuentas: libreta del mes (componente 2)', () => {
     const net = panel(page).getByTestId('month-ledger-net')
     await expect(net).toHaveText('+ DOP 37,300.00')
     await expect(net).toHaveClass(/text-credit/)
-    await expect(panel(page)).toContainText('Tu saldo subió este mes.')
+    await expect(net).toHaveAttribute('data-direction', 'up')
     await expect(panel(page).getByTestId('month-ledger-income')).toHaveText('DOP 0.00')
     await expect(panel(page).getByTestId('month-ledger-transfers')).toHaveText('+ DOP 40,000.00')
     await snap(page, '181-accounts-ledger-up', errors)
@@ -119,8 +118,9 @@ test.describe.serial('Cuentas: libreta del mes (componente 2)', () => {
     await open(page, ids.quiet)
 
     const empty = panel(page).getByTestId('month-ledger-empty')
-    await expect(empty).toContainText('Sin movimientos todavía')
-    await expect(empty).toContainText('El último fue el')
+    await expect(empty).toBeVisible()
+    // It names the day of the last movement, which is before this month.
+    await expect(empty).toHaveAttribute('data-last-date', /^\d{4}-\d{2}-\d{2}$/)
     await expect(panel(page).getByTestId('month-ledger-net')).toHaveCount(0)
     await expect(panel(page)).not.toContainText('DOP 0.00')
     // Mobile: the panel is as tall as its content.
@@ -148,7 +148,7 @@ test.describe.serial('Cuentas: libreta del mes (componente 2)', () => {
     )
     await open(page, ids.checking)
     const error = panel(page).getByTestId('month-ledger-error')
-    await expect(error).toContainText('No pudimos cargar tu mes.', { timeout: 15000 })
+    await expect(error).toBeVisible({ timeout: 15000 })
     await expect(panel(page)).not.toContainText('DOP 0.00')
 
     await page.unroute('**/rest/v1/rpc/account_month_metrics*')
@@ -158,10 +158,3 @@ test.describe.serial('Cuentas: libreta del mes (componente 2)', () => {
   })
 })
 
-/** Last month's name as the app writes it ("noviembre"). */
-function prevMonth(page: Page) {
-  return page.evaluate(() => {
-    const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Santo_Domingo' }))
-    return new Intl.DateTimeFormat('es-DO', { month: 'long' }).format(new Date(now.getFullYear(), now.getMonth() - 1, 1))
-  })
-}

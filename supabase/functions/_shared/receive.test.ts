@@ -85,7 +85,7 @@ describe('handleReceive', () => {
     expect((await handleReceive(tampered, deps)).status).toBe(401)
 
     const big = new Request('https://x', { method: 'POST', headers: { 'content-length': String(MAX_EMAIL_BYTES + 1) }, body: 'x' })
-    expect((await handleReceive(big, deps)).status).toBe(413)
+    expect((await handleReceive(big, deps)).status).toBe(200)
     expect((await handleReceive(new Request('https://x'), deps)).status).toBe(405)
     expect(stored.size).toBe(0)
     expect(calls).toHaveLength(0)

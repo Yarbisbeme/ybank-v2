@@ -314,6 +314,7 @@ export default function AccountFormWrapper({
     removeCard.mutate(accountId, {
       onSuccess: () =>
         toast(t('debit.removed', { last4: saved.last4 }), {
+          testId: 'debit-card-removed',
           action: {
             label: t('debit.undo'),
             onClick: () =>
@@ -356,7 +357,7 @@ export default function AccountFormWrapper({
 
     // The other-currency side of a dual card shares the main card's limit.
     if (accountData.type === 'credit_card' && !accountData.linked_card_id && !(Number(accountData.credit_limit) > 0)) {
-      toast.error(t('errors.limit'));
+      toast.error(t('errors.limit'), { testId: 'account-error-limit' });
       selectSlot('account');
       return;
     }
@@ -383,7 +384,7 @@ export default function AccountFormWrapper({
       ? { last4: cardToSave.last4, network: toDbNetwork(cardToSave.network), expiry: cardToSave.expiry || null }
       : null;
     const notifyPending = (pending: number) => {
-      if (pending > 0) toast(t('debit.pending', { count: pending }));
+      if (pending > 0) toast(t('debit.pending', { count: pending }), { testId: 'debit-pending-emails' });
     };
 
     const isCard = accountData.type === 'credit_card';
@@ -781,7 +782,18 @@ export default function AccountFormWrapper({
                             </div>
 
                             <div data-motion-id="credit-dollars" className="col-span-full flex flex-col gap-3">
-                              <p className="-mt-2 small text-ink-2 tabular-nums" aria-live="polite">
+                              <p
+                                className="-mt-2 small text-ink-2 tabular-nums"
+                                aria-live="polite"
+                                data-testid="credit-debt-hint"
+                                data-kind={
+                                  cardLimit <= 0
+                                    ? 'enter-limit'
+                                    : withDollars && !linking
+                                      ? primaryDebtHint !== null ? 'debt-at-rate' : 'debt-at-save'
+                                      : linking ? 'debt-on-link' : 'debt'
+                                }
+                              >
                                 {cardLimit <= 0
                                   ? t('hint.enterLimit')
                                   : withDollars && !linking

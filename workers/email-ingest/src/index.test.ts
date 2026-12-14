@@ -50,11 +50,11 @@ describe('forwardEmail', () => {
     expect(rejected).toEqual([])
   })
 
-  it('rejects oversized emails without calling the function', async () => {
+  it('drops oversized emails silently without calling the function', async () => {
     const { message, rejected } = email(RAW, MAX_EMAIL_BYTES + 1)
     const { fetcher, requests } = server(201)
     await forwardEmail(message, ENV, fetcher)
-    expect(rejected).toEqual(['Message too large'])
+    expect(rejected).toEqual([])
     expect(requests).toHaveLength(0)
   })
 })

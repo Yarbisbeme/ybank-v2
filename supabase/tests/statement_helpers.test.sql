@@ -150,7 +150,8 @@ SELECT pg_temp.eq(
       jsonb_build_object('index', 1, 'amount', '500.00', 'direction', 'credit')))) - 'institutionId',
   jsonb_build_object('name', 'Banco Popular 8801', 'type', 'credit_card', 'bankId', 'popular', 'bankName', 'Banco Popular',
     'currency', 'DOP', 'last4', '8801', 'openingBalance', 0, 'openingComputed', true, 'historyFrom', '2026-11-01',
-    'creditLimit', '50000.00', 'cutoffDay', 25, 'isDualCard', false, 'canCreate', true),
+    'creditLimit', '50000.00', 'cutoffDay', 25, 'isDualCard', false, 'canCreate', true,
+    'currentBalance', NULL, 'currentBalanceDate', NULL),
   'proposal: card -> credit_card, limit, cut-off day, opening balance computed (debt 1500 - 2000 + 500 = 0)');
 
 -- Account with a printed opening balance.
@@ -159,7 +160,8 @@ SELECT pg_temp.eq(
     'periodStart', '2026-11-01', 'openingBalance', '1000.00', 'closingBalance', '1200.00', 'lines', '[]'::jsonb)) - 'institutionId',
   jsonb_build_object('name', 'Scotiabank 8802', 'type', 'savings', 'bankId', 'scotiabank', 'bankName', 'Scotiabank',
     'currency', 'USD', 'last4', '8802', 'openingBalance', 1000.00, 'openingComputed', false, 'historyFrom', '2026-11-01',
-    'creditLimit', NULL, 'cutoffDay', NULL, 'isDualCard', false, 'canCreate', true),
+    'creditLimit', NULL, 'cutoffDay', NULL, 'isDualCard', false, 'canCreate', true,
+    'currentBalance', NULL, 'currentBalanceDate', NULL),
   'proposal: account -> savings, printed opening balance, no card fields');
 
 SELECT pg_temp.eq(

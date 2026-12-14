@@ -24,12 +24,6 @@ function todayIso(): string {
   return sql(`select public.today_rd()::text`)
 }
 
-/** Previous month's name in Spanish, from the DB's RD date (e.g. "noviembre"). */
-function previousMonthName(): string {
-  const [y, m] = sql(`select (date_trunc('month', public.today_rd()) - interval '1 day')::date::text`).split('-').map(Number)
-  return new Intl.DateTimeFormat('es-DO', { month: 'long' }).format(new Date(y, m - 1, 15))
-}
-
 function setup() {
   const { email } = auditUser()
   userId = sql(`select id from auth.users where email = '${email}'`)
@@ -105,23 +99,24 @@ test.describe.serial('Bloque 4A: Rediseño de Inicio (/dashboard)', () => {
     await page.setViewportSize({ width: 390, height: 844 })
     await signIn(page)
 
-    const hero = page.getByRole('region', { name: 'Balance general' })
+    const hero = page.getByRole('region', { name: 'Saldo general' })
     await expect(hero).toBeVisible()
     // No DOP | USD toggle on Home.
     await expect(hero.getByRole('radiogroup', { name: 'Moneda de visualización' })).toHaveCount(0)
 
     // Hero Sin deudas <-> Con deudas works.
-    await expect(hero.getByText('Tienes en total')).toBeVisible()
+    const totalLabel = hero.getByTestId('home-total-label')
+    await expect(totalLabel).toHaveAttribute('data-mode', 'total')
     await hero.getByRole('radio', { name: 'Con deudas' }).click()
-    await expect(hero.getByText('Balance neto')).toBeVisible()
+    await expect(totalLabel).toHaveAttribute('data-mode', 'net')
     await hero.getByRole('radio', { name: 'Sin deudas' }).click()
 
     // The hero says only what you have: no "fuera del capital" tag, no month row, no lime badge,
     // and the desktop counts stay off phones.
     await expect(hero.getByText(/fuera del capital/)).toHaveCount(0)
-    await expect(hero.getByText('Gastaste')).toHaveCount(0)
+    await expect(hero.getByTestId('month-spent')).toHaveCount(0)
     await expect(page.getByText(/^−\d+%$/)).toHaveCount(0)
-    await expect(hero.getByText('Cuentas de ahorro')).toBeHidden()
+    await expect(hero.getByTestId('home-total-savings')).toBeHidden()
 
     // Pure card showcase: no < / > buttons, no footer summary strip, no "Debes" on limit cards.
     const cardsRegion = page.getByRole('region', { name: 'Tus tarjetas' })
@@ -156,8 +151,8 @@ test.describe.serial('Bloque 4A: Rediseño de Inicio (/dashboard)', () => {
     const month = new Intl.DateTimeFormat('es-DO', { month: 'long', timeZone: 'America/Santo_Domingo' }).format(new Date())
     const breakdown = page.getByRole('region', { name: `En qué se fue ${month}` })
     await expect(breakdown).toBeVisible()
-    await expect(breakdown.getByText('Gastaste')).toBeVisible()
-    await expect(breakdown.getByText(new RegExp(`^\\d+% menos que al \\d+ de ${previousMonthName()}$`))).toBeVisible()
+    await expect(breakdown.getByTestId('month-spent')).toBeVisible()
+    await expect(breakdown.getByTestId('month-saving')).toHaveAttribute('data-percent', /^\d+$/)
     // The pace bar is for tablet and desktop.
     await expect(breakdown.getByRole('img')).toBeHidden()
 
@@ -175,7 +170,7 @@ test.describe.serial('Bloque 4A: Rediseño de Inicio (/dashboard)', () => {
       await page.waitForLoadState('networkidle').catch(() => {})
       await page.screenshot({ path: resolve(CAPTURE_DIR, 'mobile-390-light.png'), fullPage: true })
       // The whole screen for review, once the welcome toast is gone.
-      await expect(page.getByText('Bienvenido de nuevo')).toBeHidden({ timeout: 15_000 })
+      await expect(page.getByTestId('welcome-toast')).toBeHidden({ timeout: 15_000 })
       await page.setViewportSize({ width: 390, height: 1900 })
       await page.screenshot({ path: resolve(CAPTURE_DIR, 'mobile-390-light-full.png') })
       await page.setViewportSize({ width: 390, height: 844 })
@@ -193,7 +188,7 @@ test.describe.serial('Bloque 4A: Rediseño de Inicio (/dashboard)', () => {
     if (CAPTURE_DIR) {
       await page.waitForLoadState('networkidle').catch(() => {})
       await page.screenshot({ path: resolve(CAPTURE_DIR, 'mobile-390-dark.png'), fullPage: true })
-      await expect(page.getByText('Bienvenido de nuevo')).toBeHidden({ timeout: 15_000 })
+      await expect(page.getByTestId('welcome-toast')).toBeHidden({ timeout: 15_000 })
       await page.setViewportSize({ width: 390, height: 1900 })
       await page.screenshot({ path: resolve(CAPTURE_DIR, 'mobile-390-dark-full.png') })
       await page.setViewportSize({ width: 390, height: 844 })
@@ -222,8 +217,8 @@ test.describe.serial('Bloque 4A: Rediseño de Inicio (/dashboard)', () => {
       await signIn(page)
       const month = new Intl.DateTimeFormat('es-DO', { month: 'long', timeZone: 'America/Santo_Domingo' }).format(new Date())
       const breakdown = page.getByRole('region', { name: `En qué se fue ${month}` })
-      await expect(breakdown.getByText('Gastaste')).toBeVisible()
-      await expect(breakdown.getByText(/menos que al/)).toHaveCount(0)
+      await expect(breakdown.getByTestId('month-spent')).toBeVisible()
+      await expect(breakdown.getByTestId('month-saving')).toHaveCount(0)
       expect(errors).toEqual([])
     } finally {
       // Back to the seeded amount for any later run of the first test.

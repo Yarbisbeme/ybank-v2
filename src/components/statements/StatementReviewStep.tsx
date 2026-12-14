@@ -44,6 +44,15 @@ export interface StatementReviewStepProps {
   onChangeCategory: (index: number, categoryId: string | null) => void
   onChangeDescription: (index: number, description: string) => void
   onAdjustColumns: () => void
+  /**
+   * What the bank shows at the statement's generation date, when the PDF prints it. It is not the
+   * period's closing balance: the account may hold something else today.
+   */
+  bankCurrentBalance?: string | null
+  bankCurrentBalanceDate?: string | null
+  /** The person chose to set the account's balance to what the bank shows today. */
+  adjustToBankBalance: boolean
+  onChangeAdjustToBankBalance: (next: boolean) => void
   /** Absent for a statement by email: the person did not choose the file (phase F). */
   onChangeFile?: () => void
   /**
@@ -97,6 +106,10 @@ export function StatementReviewStep({
   onChangeCategory,
   onChangeDescription,
   onAdjustColumns,
+  bankCurrentBalance = null,
+  bankCurrentBalanceDate = null,
+  adjustToBankBalance,
+  onChangeAdjustToBankBalance,
   onChangeFile,
   doneAction,
   onApply,
@@ -260,7 +273,7 @@ export function StatementReviewStep({
       )
       if (candidate) {
         return (
-          <span className="font-semibold text-credit">
+          <span data-testid="transfer-status" data-mode="join" data-account={candidate.accountName} className="font-semibold text-credit">
             {isDebit
               ? t('transferToAccount', { account: candidate.accountName })
               : t('transferFromAccount', { account: candidate.accountName })}
@@ -273,7 +286,7 @@ export function StatementReviewStep({
       const accName = accountNameById.get(decision.ownAccountId)
       if (accName) {
         return (
-          <span className="font-semibold text-credit">
+          <span data-testid="transfer-status" data-mode="own" data-account={accName} className="font-semibold text-credit">
             {isDebit
               ? t('transferToAccount', { account: accName })
               : t('transferFromAccount', { account: accName })}
@@ -286,7 +299,7 @@ export function StatementReviewStep({
       const cardName = accountNameById.get(decision.cardAccountId)
       if (cardName) {
         return (
-          <span className="font-semibold text-credit">
+          <span data-testid="transfer-status" data-mode="card" data-account={cardName} className="font-semibold text-credit">
             {t('cardPaymentTo', { account: cardName })}
           </span>
         )
@@ -295,7 +308,7 @@ export function StatementReviewStep({
 
     if (decision?.mode === 'third_party') {
       return (
-        <span className="text-ink-2">
+        <span data-testid="transfer-status" data-mode="third_party" className="text-ink-2">
           {canSelectThirdParty(line) ? t('transferToOther') : t('taxNotSeparableNote')}
         </span>
       )
@@ -303,7 +316,7 @@ export function StatementReviewStep({
 
     if (decision?.mode === 'expense') {
       return (
-        <span className="text-ink-2">
+        <span data-testid="transfer-status" data-mode="expense" className="text-ink-2">
           {isDebit ? t('savedAsExpense') : t('savedAsIncome')}
         </span>
       )
@@ -311,7 +324,7 @@ export function StatementReviewStep({
 
     if (!hasJoin) {
       return (
-        <span className="font-semibold text-pending">
+        <span data-testid="transfer-status" data-mode="ask" className="font-semibold text-pending">
           {isDebit ? t('askWhereOut') : t('askWhereIn')}
         </span>
       )
@@ -322,6 +335,8 @@ export function StatementReviewStep({
 
   const actionableTotal = view.transferLines.length + view.regularMissingLines.length
   const showNotices = autoMapped || preview.alreadyImported || hasReadingWarning || warningSummary.hasNoOpeningBalance
+  const bankToday = bankCurrentBalance != null ? Number(bankCurrentBalance) : 0
+  const isCreditCardAccount = accounts.find((a) => a.id === activeAccountId)?.type === 'credit_card'
 
   return (
     <div
@@ -346,6 +361,8 @@ export function StatementReviewStep({
       <div className="flex flex-col gap-1.5">
         <h2
           data-testid="review-headline"
+          data-kind={view.headlineKind}
+          data-missing={actionableTotal}
           className={cn('title-l md:money-l', headlineClass)}
         >
           {headlineText}
@@ -386,6 +403,8 @@ export function StatementReviewStep({
             <div className="col-span-2 sm:col-span-1 sm:justify-self-end sm:self-center">
               <span
                 data-testid="reconcile-gap-label"
+                data-reconciled={view.projection.isReconciled}
+                data-gap={view.projection.absGap}
                 className={cn(
                   'small font-semibold tabular-nums',
                   view.projection.isReconciled ? 'text-credit' : 'text-pending',
@@ -417,11 +436,55 @@ export function StatementReviewStep({
         </div>
       ) : null}
 
+      {bankCurrentBalance !== null ? (
+        <div
+          data-testid="statement-bank-current"
+          className="border-y border-line py-3 flex flex-col gap-2"
+        >
+          <p
+            data-testid="statement-bank-current-note"
+            data-kind={isCreditCardAccount ? 'debt' : 'balance'}
+            data-amount={bankCurrentBalance ?? undefined}
+            data-date={bankCurrentBalanceDate ?? undefined}
+            className="small text-ink-2"
+          >
+            {isCreditCardAccount
+              ? t('bankTodayDebtNote', {
+                  amount: formatMoney(bankToday, { currency }),
+                  date: bankCurrentBalanceDate ? shortDate(bankCurrentBalanceDate, locale) : '',
+                })
+              : t('bankTodayNote', {
+                  amount: formatMoney(bankToday, { currency }),
+                  date: bankCurrentBalanceDate ? shortDate(bankCurrentBalanceDate, locale) : '',
+                })}
+          </p>
+          <label className="flex items-start gap-2.5 small text-ink cursor-pointer self-start">
+            <input
+              type="checkbox"
+              data-testid="statement-bank-current-adjust"
+              checked={adjustToBankBalance}
+              onChange={(e) => onChangeAdjustToBankBalance(e.target.checked)}
+              className="h-4.5 w-4.5 accent-action cursor-pointer mt-0.5"
+            />
+            <span>
+              {isCreditCardAccount
+                ? t('adjustToBankDebtToday', { amount: formatMoney(bankToday, { currency }) })
+                : t('adjustToBankToday', { amount: formatMoney(bankToday, { currency }) })}
+            </span>
+          </label>
+          {actionableTotal > 0 ? (
+            <p className="small text-pending">
+              {t('adjustKeepsMissing', { count: actionableTotal })}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
       {showNotices ? (
         <div className="border-y border-line divide-y divide-line">
           {autoMapped ? (
             <div className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-              <span className="small text-ink-2">{t('autoMapped')}</span>
+              <span data-testid="statement-auto-mapped" className="small text-ink-2">{t('autoMapped')}</span>
               <button
                 type="button"
                 onClick={onAdjustColumns}
@@ -448,6 +511,8 @@ export function StatementReviewStep({
             <div
               role="status"
               data-testid="statement-reading-warning"
+              data-totals-mismatch={warningSummary.hasTotalsMismatch ? 'true' : 'false'}
+              data-unread={warningSummary.unreadableLineCount}
               className="flex items-start gap-2 py-2.5 text-pending"
             >
               <AlertTriangle size={15} strokeWidth={2} className="shrink-0 mt-0.5" aria-hidden="true" />
@@ -1201,7 +1266,7 @@ export function StatementReviewStep({
                         <div className="flex flex-wrap items-center gap-x-2 nav text-ink-2 tabular-nums">
                           <span>{shortDate(line.date, locale)}</span>
                           {line.status === 'matched_tax' ? (
-                            <span>· {t('dgiiIncluded')}</span>
+                            <span data-testid="statement-matched-tax">· {t('dgiiIncluded')}</span>
                           ) : null}
                         </div>
                       </div>
@@ -1256,6 +1321,7 @@ export function StatementReviewStep({
             <Button
               variant="primary"
               data-testid="statement-apply-btn"
+              data-count={view.selectedCount}
               disabled={!view.canApply}
               loading={isApplying}
               onClick={onApply}

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { auditUser, signIn, snap, sql, watch } from './helpers'
+import { auditUser, moveRow, signIn, snap, sql, watch } from './helpers'
 
 // Movimientos without a connection (doc 07 O1, O2). The page is loaded online first.
 //
@@ -21,7 +21,6 @@ import { auditUser, signIn, snap, sql, watch } from './helpers'
 
 const ACCOUNT = 'Auditoria offline QA'
 const SEEDED = 15
-const OFFLINE_LINE = /Sin conexión: buscando en los movimientos guardados en este dispositivo/
 let accountId = ''
 
 const balance = () => Number(sql(`select current_balance from accounts where id = '${accountId}'`))
@@ -31,19 +30,23 @@ const savedCount = (description: string) =>
 async function openList(page: Page) {
   await signIn(page)
   await page.goto(`/transactions?accountId=${accountId}`)
-  await expect(page.getByText('Offline QA 0', { exact: true })).toBeVisible()
+  await expect(seeded(page, 0)).toBeVisible()
 }
+
+// A seeded movement by its own description (test data), and the "searching this device" line.
+const seeded = (page: Page, n: number) => moveRow(page.locator('main'), `Offline QA ${n}`)
+const offlineLine = (page: Page) => page.getByTestId('offline-filtering')
 
 async function fillExpense(page: Page, amount: string, description: string) {
   await page.getByRole('button', { name: /registrar movimiento/i }).first().click()
   const form = page.locator('#tx-form')
   await page.getByRole('radio', { name: 'Salida', exact: true }).click()
-  await form.getByPlaceholder('0.00').first().fill(amount)
-  const account = form.getByRole('combobox', { name: 'Seleccionar cuenta...' })
+  await form.locator('#tx-amount').first().fill(amount)
+  const account = form.locator('#tx-account')
   await account.click()
   await account.fill(ACCOUNT)
   await page.getByRole('option').filter({ hasText: ACCOUNT }).first().click()
-  await form.getByPlaceholder('Nota u observación...').fill(description)
+  await form.locator('#tx-note').fill(description)
   return form
 }
 
@@ -70,9 +73,9 @@ test.describe.serial('Movimientos sin conexión', () => {
     await openList(page)
     await page.context().setOffline(true)
     await page.getByRole('button', { name: /registrar movimiento/i }).first().click()
-    await expect(submit(page)).toHaveText('Sin conexión')
+    await expect(submit(page)).toHaveAttribute('data-state', 'offline')
     await expect(submit(page)).toBeDisabled()
-    await expect(page.getByText('Puedes llenarlo; se podrá guardar cuando vuelva la conexión.')).toBeVisible()
+    await expect(page.getByTestId('tx-form-offline')).toBeVisible()
     await snap(page, '34-offline-form', errors)
   })
 
@@ -82,15 +85,15 @@ test.describe.serial('Movimientos sin conexión', () => {
     const form = await fillExpense(page, '250', 'Gasto sin red QA')
     await page.context().setOffline(true)
 
-    await expect(submit(page)).toHaveText('Sin conexión')
+    await expect(submit(page)).toHaveAttribute('data-state', 'offline')
     await expect(submit(page)).toBeDisabled()
-    await form.getByPlaceholder('Nota u observación...').press('Enter')
-    await expect(form.getByPlaceholder('Nota u observación...')).toHaveValue('Gasto sin red QA')
+    await form.locator('#tx-note').press('Enter')
+    await expect(form.locator('#tx-note')).toHaveValue('Gasto sin red QA')
     expect(savedCount('Gasto sin red QA'), 'offline nothing reaches the database').toBe(0)
 
     await page.context().setOffline(false)
-    await expect(submit(page)).toHaveText('Registrar movimiento')
-    await expect(page.getByText('Guardando...')).toHaveCount(0)
+    await expect(submit(page)).toHaveAttribute('data-state', 'ready')
+    await expect(submit(page)).toBeEnabled()
     await submit(page).click()
     await expect.poll(() => savedCount('Gasto sin red QA')).toBe(1)
     await expect.poll(balance).toBe(before - 250)
@@ -100,27 +103,26 @@ test.describe.serial('Movimientos sin conexión', () => {
     const errors = watch(page)
     await openList(page)
     await page.context().setOffline(true)
-    await expect(page.getByText(OFFLINE_LINE)).toHaveCount(0)
+    await expect(offlineLine(page)).toHaveCount(0)
 
     await page.getByRole('button', { name: /^Filtros/ }).click()
     await page.getByRole('button', { name: 'Filtrar por rango de fechas' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Hoy', exact: true }).click()
 
-    await expect(page.getByText(OFFLINE_LINE)).toBeVisible()
-    await expect(page.getByText('Offline QA 0', { exact: true })).toBeVisible()
-    await expect(page.getByText('Offline QA 1', { exact: true })).toHaveCount(0)
+    await expect(offlineLine(page)).toBeVisible()
+    await expect(seeded(page, 0)).toBeVisible()
+    await expect(seeded(page, 1)).toHaveCount(0)
     await snap(page, '34-offline-filter', errors)
 
     await page.context().setOffline(false)
-    await expect(page.getByText(OFFLINE_LINE)).toHaveCount(0)
-    await expect(page.getByText('Offline QA 0', { exact: true })).toBeVisible()
+    await expect(offlineLine(page)).toHaveCount(0)
+    await expect(seeded(page, 0)).toBeVisible()
   })
 
   test('sin conexión, si nada guardado cumple el filtro, lo dice así', async ({ page }) => {
     await openList(page)
     await page.context().setOffline(true)
-    await page.locator('main').getByPlaceholder('Buscar...').fill('zzz sin resultado')
-    await expect(page.getByText('No hay movimientos guardados aquí para este filtro')).toBeVisible()
-    await expect(page.getByText('No hay movimientos en este período')).toHaveCount(0)
+    await page.locator('main').getByTestId('filter-search').fill('zzz sin resultado')
+    await expect(page.getByTestId('movements-empty')).toHaveAttribute('data-kind', 'offline')
   })
 })

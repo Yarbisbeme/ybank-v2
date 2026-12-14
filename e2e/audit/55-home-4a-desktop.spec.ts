@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { auditUser, signIn, sql, watch } from './helpers'
 
 // Block 4A on tablet and desktop: one tinted "what I have" block on desktop (the mobile shape on
@@ -99,12 +99,14 @@ function teardown() {
 }
 
 /** What the screen must say about a card's cutoff, from credit_card_cycle in the database. */
-function expectedCutoff(name: string): string {
+/** The row's cutoff says the days the database counts to it (0 on the cutoff day itself). */
+async function expectCutoff(row: Locator, name: string) {
   const days = sql(`select case when last_cutoff = public.today_rd() then 0 else next_cutoff - public.today_rd() end
     from public.credit_card_cycle('${cardIds[name]}')`)
-  const n = Number(days)
-  return n === 0 ? 'Corte hoy' : n === 1 ? 'Corte mañana' : `Corte en ${n} días`
+  await expect(row.getByTestId('credit-card-cutoff')).toHaveAttribute('data-days', String(Number(days)))
 }
+
+const todayRd = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santo_Domingo' }).format(new Date())
 
 const overflowX = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
@@ -122,7 +124,7 @@ test.describe.serial('Bloque 4A: Inicio en tableta y escritorio', () => {
     await signIn(page)
 
     const wallet = page.locator('[data-home-wallet]')
-    const hero = wallet.getByRole('region', { name: 'Balance general' })
+    const hero = wallet.getByRole('region', { name: 'Saldo general' })
     const cards = wallet.getByRole('region', { name: 'Tus tarjetas' })
     await expect(hero).toBeVisible()
     await expect(cards).toBeVisible()
@@ -131,8 +133,8 @@ test.describe.serial('Bloque 4A: Inicio en tableta y escritorio', () => {
     expect(heroBox!.x + heroBox!.width).toBeLessThanOrEqual(cardsBox!.x)
     expect(Math.abs(heroBox!.y + heroBox!.height / 2 - (cardsBox!.y + cardsBox!.height / 2))).toBeLessThan(cardsBox!.height)
     expect(await washOf(page, '[data-home-wallet]')).not.toBe('rgba(0, 0, 0, 0)')
-    await expect(hero.getByText('Cuentas de ahorro')).toBeVisible()
-    await expect(hero.getByText('Corriente y efectivo')).toBeVisible()
+    await expect(hero.getByTestId('home-total-savings')).toBeVisible()
+    await expect(hero.getByTestId('home-total-checking-cash')).toBeVisible()
 
     // No arrows; the dashes choose the card.
     await expect(cards.getByRole('button', { name: 'Tarjeta anterior' })).toHaveCount(0)
@@ -165,21 +167,21 @@ test.describe.serial('Bloque 4A: Inicio en tableta y escritorio', () => {
     const monthRegion = page.getByRole('region', { name: `Cómo va ${month()}` })
     await expect(monthRegion).toBeVisible()
     await expect(page.getByRole('region', { name: `En qué se fue ${month()}` })).toHaveCount(0)
-    await expect(monthRegion.getByText('Gastaste')).toBeVisible()
-    await expect(monthRegion.getByText(/^\d+% menos que al \d+ de /)).toBeVisible()
+    await expect(monthRegion.getByTestId('month-spent')).toBeVisible()
+    await expect(monthRegion.getByTestId('month-saving')).toHaveAttribute('data-percent', /^[1-9]\d*$/)
     const pace = monthRegion.getByRole('img', { name: /va en (≈ )?DOP .* Al \d+ de .* ibas en (≈ )?DOP .* completo fue (≈ )?DOP/ })
     await expect(pace).toBeVisible()
     const fill = Number(await pace.getAttribute('data-pace-fill'))
     const mark = Number(await pace.getAttribute('data-pace-mark'))
     expect(fill).toBeLessThan(mark)
-    await expect(monthRegion.getByText(/^Al \d+ .+: (≈ )?DOP /)).toBeVisible()
-    await expect(monthRegion.getByText(/ completo: (≈ )?DOP /)).toBeVisible()
+    await expect(monthRegion.getByTestId('month-pace-at')).toBeVisible()
+    await expect(monthRegion.getByTestId('month-pace-full')).toHaveAttribute('data-passed', 'false')
 
     // Credit: total use, then one row per card ordered by the nearest cutoff.
     const credit = page.getByRole('region', { name: 'Crédito', exact: true })
     await expect(credit).toBeVisible()
-    await expect(credit.getByText(/^\d+% usado$/)).toBeVisible()
-    const rows = credit.getByRole('list', { name: 'Crédito por tarjeta' }).getByRole('listitem')
+    await expect(credit.getByTestId('credit-usage')).toHaveAttribute('data-percent', /^\d+$/)
+    const rows = credit.getByTestId('credit-card-row')
     await expect(rows).toHaveCount(3)
     // What is owed, as the database has it (the seeded purchase on this card already moved it).
     const owed = (name: string) =>
@@ -187,35 +189,42 @@ test.describe.serial('Bloque 4A: Inicio en tableta y escritorio', () => {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       })
-    const dual = rows.filter({ hasText: CARD_DUAL })
-    await expect(dual).toContainText(`Debes DOP ${owed(CARD_DUAL)} · USD 240.00`)
-    await expect(dual).toContainText(expectedCutoff(CARD_DUAL))
-    const bhd = rows.filter({ hasText: CARD_BHD })
-    await expect(bhd).toContainText(`Debes DOP ${owed(CARD_BHD)}`)
-    await expect(bhd).not.toContainText('USD')
-    await expect(bhd).toContainText(expectedCutoff(CARD_BHD))
-    const noCutoff = rows.filter({ hasText: CARD_NO_CUTOFF })
-    await expect(noCutoff).toContainText('Sin día de corte')
-    await expect(noCutoff).toContainText('Sin deuda')
+    // Found by the card's id; the amounts are the data checked, never the wording around them.
+    const row = (name: string) => credit.locator(`[data-testid="credit-card-row"][data-account-id="${cardIds[name]}"]`)
+    const dual = row(CARD_DUAL)
+    await expect(dual.getByTestId('credit-card-debt')).toHaveAttribute('data-has-debt', 'true')
+    await expect(dual.getByTestId('credit-card-debt')).toContainText(`DOP ${owed(CARD_DUAL)} · USD 240.00`)
+    await expectCutoff(dual, CARD_DUAL)
+    const bhd = row(CARD_BHD)
+    await expect(bhd.getByTestId('credit-card-debt')).toContainText(`DOP ${owed(CARD_BHD)}`)
+    await expect(bhd.getByTestId('credit-card-debt')).not.toContainText('USD')
+    await expectCutoff(bhd, CARD_BHD)
+    const noCutoff = row(CARD_NO_CUTOFF)
+    await expect(noCutoff.getByTestId('credit-card-cutoff')).toHaveAttribute('data-kind', 'none')
+    await expect(noCutoff.getByTestId('credit-card-debt')).toHaveAttribute('data-has-debt', 'false')
     // The card without a cutoff goes last; the other two by days to their cutoff.
     const daysDual = Number(sql(`select case when last_cutoff = public.today_rd() then 0 else next_cutoff - public.today_rd() end from public.credit_card_cycle('${cardIds[CARD_DUAL]}')`))
     const daysBhd = Number(sql(`select case when last_cutoff = public.today_rd() then 0 else next_cutoff - public.today_rd() end from public.credit_card_cycle('${cardIds[CARD_BHD]}')`))
     const expectedOrder = daysDual <= daysBhd ? [CARD_DUAL, CARD_BHD, CARD_NO_CUTOFF] : [CARD_BHD, CARD_DUAL, CARD_NO_CUTOFF]
-    for (const [i, name] of expectedOrder.entries()) await expect(rows.nth(i)).toContainText(name)
+    for (const [i, name] of expectedOrder.entries()) await expect(rows.nth(i)).toHaveAttribute('data-account-id', cardIds[name])
 
     // To review: under credit, the newest 3 of 4, signs by direction, no amount when there is none.
     const review = page.getByRole('region', { name: 'Por revisar (4)' })
     await expect(review).toBeVisible()
-    await expect(review.getByText('Aún no cuentan en tus cifras')).toBeVisible()
-    const mails = review.getByRole('listitem')
+    await expect(review.getByTestId('review-note')).toBeVisible()
+    const mails = review.getByTestId('review-item')
     await expect(mails).toHaveCount(3)
-    await expect(mails.nth(0)).toContainText('Supermercados Bravo 4D')
-    await expect(mails.nth(0)).toContainText('− DOP 1,245.00')
-    await expect(mails.nth(0)).toContainText(/Correo de .+ · hoy/)
-    await expect(mails.nth(1)).toContainText('Transferencia recibida 4D')
-    await expect(mails.nth(1)).toContainText('+ DOP 5,000.00')
-    await expect(mails.nth(2)).toContainText('Aviso 4D')
-    await expect(mails.nth(2)).not.toContainText('DOP')
+    // The titles and amounts are the seeded emails' data; the direction is an attribute.
+    await expect(mails.nth(0).getByTestId('review-item-title')).toHaveText('Supermercados Bravo 4D')
+    await expect(mails.nth(0)).toHaveAttribute('data-direction', 'out')
+    await expect(mails.nth(0).getByTestId('review-item-amount')).toContainText('DOP 1,245.00')
+    await expect(mails.nth(0).getByTestId('review-item-from')).toHaveAttribute('data-bank', /.+/)
+    await expect(mails.nth(0).getByTestId('review-item-from')).toHaveAttribute('data-date', todayRd())
+    await expect(mails.nth(1).getByTestId('review-item-title')).toHaveText('Transferencia recibida 4D')
+    await expect(mails.nth(1)).toHaveAttribute('data-direction', 'in')
+    await expect(mails.nth(1).getByTestId('review-item-amount')).toContainText('DOP 5,000.00')
+    await expect(mails.nth(2).getByTestId('review-item-title')).toHaveText('Aviso 4D')
+    await expect(mails.nth(2).getByTestId('review-item-amount')).toBeEmpty()
     const [creditBox, reviewBox, monthBox] = await Promise.all([credit.boundingBox(), review.boundingBox(), monthRegion.boundingBox()])
     expect(creditBox!.y).toBeLessThan(reviewBox!.y)
     expect(monthBox!.x + monthBox!.width).toBeLessThanOrEqual(creditBox!.x)
@@ -234,7 +243,7 @@ test.describe.serial('Bloque 4A: Inicio en tableta y escritorio', () => {
     if (CAPTURE_DIR) {
       mkdirSync(CAPTURE_DIR, { recursive: true })
       await page.keyboard.press('Escape')
-      await expect(page.getByText('Bienvenido de nuevo')).toBeHidden({ timeout: 15_000 })
+      await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 15_000 })
       // <main> scrolls inside the shell: a tall viewport shows the whole page.
       await page.setViewportSize({ width: 1280, height: 1500 })
       await page.screenshot({ path: resolve(CAPTURE_DIR, 'desktop-light-full.png') })
@@ -248,7 +257,7 @@ test.describe.serial('Bloque 4A: Inicio en tableta y escritorio', () => {
     await signIn(page)
 
     const wallet = page.locator('[data-home-wallet]')
-    const hero = wallet.getByRole('region', { name: 'Balance general' })
+    const hero = wallet.getByRole('region', { name: 'Saldo general' })
     const cards = wallet.getByRole('region', { name: 'Tus tarjetas' })
     await expect(cards).toBeVisible()
     // The total sits flat above; only the band is tinted, edge to edge.
@@ -256,11 +265,11 @@ test.describe.serial('Bloque 4A: Inicio en tableta y escritorio', () => {
     const [heroBox, cardsBox] = await Promise.all([hero.boundingBox(), cards.boundingBox()])
     expect(heroBox!.y + heroBox!.height).toBeLessThanOrEqual(cardsBox!.y + 1)
     expect(cardsBox!.width).toBeGreaterThan(heroBox!.width)
-    await expect(hero.getByText('Cuentas de ahorro')).toBeHidden()
+    await expect(hero.getByTestId('home-total-savings')).toBeHidden()
 
     // The one blue action of the size, in the header.
     await expect(page.getByRole('button', { name: 'Registrar movimiento' }).filter({ visible: true })).toHaveCount(1)
-    await expect(page.getByRole('button', { name: 'Registrar movimiento' }).filter({ visible: true })).toHaveText('Registrar')
+    await expect(page.getByTestId('header-register')).toBeVisible()
 
     // Month and attention side by side.
     const monthRegion = page.getByRole('region', { name: `Cómo va ${month()}` })
@@ -280,7 +289,7 @@ test.describe.serial('Bloque 4A: Inicio en tableta y escritorio', () => {
     if (CAPTURE_DIR) {
       mkdirSync(CAPTURE_DIR, { recursive: true })
       await cards.getByRole('tab').first().click()
-      await expect(page.getByText('Bienvenido de nuevo')).toBeHidden({ timeout: 15_000 })
+      await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 15_000 })
       await page.setViewportSize({ width: 834, height: 2000 })
       await page.screenshot({ path: resolve(CAPTURE_DIR, 'tablet-834-light-full.png') })
     }
@@ -302,7 +311,7 @@ test.describe.serial('Bloque 4A: Inicio en tableta y escritorio', () => {
 
     if (CAPTURE_DIR) {
       mkdirSync(CAPTURE_DIR, { recursive: true })
-      await expect(page.getByText('Bienvenido de nuevo')).toBeHidden({ timeout: 15_000 })
+      await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 15_000 })
       await page.setViewportSize({ width: 1280, height: 1500 })
       await page.screenshot({ path: resolve(CAPTURE_DIR, 'desktop-dark-full.png') })
       await page.setViewportSize({ width: 834, height: 2000 })
@@ -317,9 +326,9 @@ test.describe.serial('Bloque 4A: Inicio en tableta y escritorio', () => {
     await page.setViewportSize({ width: 1280, height: 900 })
     await signIn(page)
     const credit = page.getByRole('region', { name: 'Crédito', exact: true })
-    await expect(credit.getByRole('alert')).toContainText('No pudimos leer tus tarjetas', { timeout: 20_000 })
+    await expect(credit.getByTestId('credit-error')).toBeVisible({ timeout: 20_000 })
     await expect(credit.getByRole('button', { name: 'Reintentar' })).toBeVisible()
-    await expect(credit.getByText(/^0% usado$/)).toHaveCount(0)
+    await expect(credit.getByTestId('credit-usage')).toHaveCount(0)
     await expect(page.getByRole('region', { name: /^Por revisar/ })).toHaveCount(0)
   })
 })

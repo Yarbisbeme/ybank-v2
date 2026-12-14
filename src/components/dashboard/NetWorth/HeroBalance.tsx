@@ -144,7 +144,11 @@ export default function HeroBalance() {
       <div className="flex flex-col gap-1.5">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-2">
-            <span className="small md:body text-ink-2">
+            <span
+              data-testid="home-total-label"
+              data-mode={includeCredit ? 'net' : 'total'}
+              className="small md:body text-ink-2"
+            >
               {includeCredit ? tr('net') : tr('total')}
             </span>
             {isCalculatingRate ? (
@@ -195,6 +199,8 @@ export default function HeroBalance() {
 
           <div className="flex flex-wrap items-center gap-2">
             <span
+              data-testid="home-total-detail"
+              data-kind={total.kind}
               className={
                 total.kind === 'separate'
                   ? 'small md:body text-pending font-medium tabular-nums'
@@ -218,11 +224,11 @@ export default function HeroBalance() {
 
       {/* Desktop only, inside the tinted block: what the total is made of. */}
       <dl className="hidden lg:flex gap-10 border-t border-line-strong pt-4">
-        <div className="flex flex-col gap-0.5">
+        <div data-testid="home-total-savings" className="flex flex-col gap-0.5">
           <dt className="label text-ink-2 whitespace-nowrap">{tr('savingsAccounts')}</dt>
           <dd className="title text-ink tabular-nums">{savingsCount}</dd>
         </div>
-        <div className="flex flex-col gap-0.5">
+        <div data-testid="home-total-checking-cash" className="flex flex-col gap-0.5">
           <dt className="label text-ink-2 whitespace-nowrap">{tr('checkingCash')}</dt>
           <dd className="title text-ink tabular-nums">{checkingCashCount}</dd>
         </div>

@@ -19,7 +19,8 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "YBank",
+  // Each screen sets its own title (src/shared/i18n/page-title.ts); the landing keeps "YBank".
+  title: { default: "YBank", template: "%s · YBank" },
   description: "Tus cuentas, tarjetas y movimientos en DOP y USD, claros y bajo control.",
   manifest: "/manifest.json",
   appleWebApp: {

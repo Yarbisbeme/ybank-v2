@@ -429,7 +429,12 @@ export function AppTour() {
             <YMark size={16} tone="action" />
             {isFocus ? null : (
             <>
-            <span data-testid="tour-progress" className="label text-ink-2 tabular-nums">
+            <span
+              data-testid="tour-progress"
+              data-step={stepIndex + 1}
+              data-total={steps.length}
+              className="label text-ink-2 tabular-nums"
+            >
               {t('step', { step: stepIndex + 1, total: steps.length })}
             </span>
             <div className="flex items-center gap-1" aria-hidden="true">

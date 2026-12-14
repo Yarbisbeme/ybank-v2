@@ -12,8 +12,16 @@ export function useErrorText() {
   const text = (ref: ErrorRef) => (ref.key ? t(ref.key as never, ref.params as never) : ref.text || t('generic'));
   return {
     text,
-    /** An Error to throw from a query or mutation, already worded. */
-    dbError: (error: { message?: string | null; details?: string | null } | null | undefined) =>
-      new Error(text(dbErrorRef(error))),
+    /** An Error to throw from a query or mutation, already worded; its catalog key rides along as `code`. */
+    dbError: (error: { message?: string | null; details?: string | null } | null | undefined) => {
+      const ref = dbErrorRef(error);
+      return Object.assign(new Error(text(ref)), { code: ref.key });
+    },
   };
+}
+
+/** A toast's test id for an error thrown by dbError: "error-db.<name>", or none when it has no known code. */
+export function errorTestId(error: unknown): string | undefined {
+  const code = error && typeof error === 'object' && 'code' in error ? error.code : null;
+  return typeof code === 'string' ? `error-${code}` : undefined;
 }

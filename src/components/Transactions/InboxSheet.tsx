@@ -33,6 +33,7 @@ import {
   type ReviewReason,
   type ReviewRow,
 } from '@/lib/review-queue';
+import { errorTestId } from '@/i18n/use-error-text';
 import { CATALOGS } from '@/shared/i18n/catalogs';
 import { shortDate } from '@/shared/i18n/format';
 import type { Locale } from '@/shared/i18n/locales';
@@ -274,7 +275,9 @@ function ReceiptCard({
           </div>
 
           <div className="flex flex-col gap-3 border-t border-dashed border-line-strong pt-3">
-            <p className="small text-ink-2">{reasonText(item.reason)}</p>
+            <p className="small text-ink-2" data-testid="review-reason" data-reason={item.reason.code ?? undefined}>
+              {reasonText(item.reason)}
+            </p>
 
             {offer ? (
               <Button
@@ -486,7 +489,7 @@ function PlainNoteRow({
               </span>
             ) : null}
           </p>
-          <p className="label text-ink-2 mt-0.5">
+          <p className="label text-ink-2 mt-0.5" data-testid="review-reason" data-reason={item.reason.code ?? undefined}>
             {dateLabel} · {reasonText(item.reason)}
           </p>
         </div>
@@ -650,7 +653,7 @@ export default function InboxSheet() {
             return next;
           });
           setJustCleared(false);
-          toast.error(error.message);
+          toast.error(error.message, { testId: errorTestId(error) });
           refreshQueue();
         },
       });
@@ -708,6 +711,7 @@ export default function InboxSheet() {
             ? t('toasts.statementRemoved')
             : t('toasts.noticeRemoved'),
         {
+          testId: `inbox-removed-${kind}`,
           duration: DISMISS_UNDO_MS,
           action: {
             label: t('toasts.undo'),
@@ -807,6 +811,7 @@ export default function InboxSheet() {
           chosen.kind === 'reactivate'
             ? t('missingAccount.reactivated', { name: chosen.accountName })
             : t('missingAccount.recording'),
+          { testId: `inbox-offer-done-${chosen.kind}` },
         );
         markClearedIfEmpty(1);
       } catch (error) {
@@ -837,7 +842,7 @@ export default function InboxSheet() {
       {/* The list stays mounted (its deck position and swipes survive) and comes back as it was. */}
       <div className={viewEmail.emailId ? 'hidden' : 'contents'}>
       {visibleRows.length === 0 ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 py-10 text-center">
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 py-10 text-center" data-testid="inbox-clear">
           <YMark
             size={56}
             tone="action"

@@ -24,11 +24,13 @@ import { toast } from 'sonner';
 import { ProfileUpdateInput } from '@/types';
 import { storageService } from '@/lib/actions/storageService';
 import { transactionKeys, TRANSACTIONS_PAGE_SIZE } from '@/lib/transaction-keys';
+import { accountKeys } from '@/lib/account-keys';
+import { catalogKeys } from '@/lib/catalog-keys';
 import { metricsKeys } from '@/lib/metrics-keys';
 
 const isOffline = () => typeof window !== 'undefined' && !navigator.onLine;
 
-/** A save refused because there is no connection: its message is already the whole sentence. */
+/** A write refused because there is no connection: its message is already the whole sentence. */
 class OfflineSaveError extends Error {}
 
 /**
@@ -52,17 +54,16 @@ export const sanitizeDate = (rawDate: string | Date | null | undefined): string 
     return rawDate.split('T')[0].split(' ')[0]; 
   }
   
-  // Si llega un objeto Date nativo
+  // A native Date: its local calendar day.
   const year = rawDate.getFullYear();
   const month = String(rawDate.getMonth() + 1).padStart(2, '0');
   const day = String(rawDate.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
 };
 
-// 🏦 1. Hook para Instituciones (Bancos)
 export function useInstitutions() {
   return useQuery({
-    queryKey: ['institutions'],
+    queryKey: catalogKeys.institutions,
     queryFn: async () => await fetchInstitutions(getSupabaseBrowserClient()),
     staleTime: 24 * 60 * 60 * 1000, 
     gcTime: 1000 * 60 * 60 * 24,
@@ -71,10 +72,9 @@ export function useInstitutions() {
   });
 }
 
-// 📂 2. Hook para Categorías
 export function useCategories() {
   return useQuery({
-    queryKey: ['categories'],
+    queryKey: catalogKeys.categories,
     queryFn: async () => await fetchCategories(getSupabaseBrowserClient()),
     staleTime: 24 * 60 * 60 * 1000, 
     gcTime: 1000 * 60 * 60 * 24,
@@ -83,10 +83,9 @@ export function useCategories() {
   });
 }
 
-// 🏷️ 3. Hook para Etiquetas (Tags)
 export function useTags() {
   return useQuery({
-    queryKey: ['tags'],
+    queryKey: catalogKeys.tags,
     queryFn: async () => await fetchTags(getSupabaseBrowserClient()),
     staleTime: 10 * 60 * 1000, 
     gcTime: 1000 * 60 * 60 * 24,
@@ -95,10 +94,9 @@ export function useTags() {
   });
 }
 
-// 💳 4. Hook para Cuentas
 export function useAccounts() {
   return useQuery({
-    queryKey: ['accounts'],
+    queryKey: accountKeys.all,
     queryFn: async () => await fetchAccounts(getSupabaseBrowserClient()),
     staleTime: 60 * 1000, 
     gcTime: 1000 * 60 * 60 * 24,
@@ -108,7 +106,6 @@ export function useAccounts() {
   });
 }
 
-// 💳 5. Hook para Transacciones (Con Escudo Protector de Aplanamiento)
 export function useTransactionsList(page: number = 1) {
   const filters = useFilterStore();
   const searchParams = useSearchParams();
@@ -135,7 +132,7 @@ export function useTransactionsList(page: number = 1) {
       // an unfiltered page under a filter. The result is marked offline and refetched on reconnect.
       if (!onlineManager.isOnline()) {
         const cached = queryClient.getQueriesData<{ transactions?: CachedMovement[] }>({
-          queryKey: ['transactions', queryAccountId],
+          queryKey: transactionKeys.byAccount(queryAccountId),
         });
         return filterCachedMovements(
           cached.map(([, data]) => data?.transactions ?? []),
@@ -144,7 +141,6 @@ export function useTransactionsList(page: number = 1) {
         );
       }
 
-      // 🟢 MODO ONLINE
       const activeFilters = {
         ...(filters.type && { type: filters.type }), 
         ...(filters.categoryId && { categoryId: filters.categoryId }),
@@ -176,15 +172,14 @@ export function useTransactionsList(page: number = 1) {
   return query;
 }
 
-// 💡 HOOK PARA LEER EL PERFIL
 export function useProfile() {
   return useQuery({
-    queryKey: ['user-profile'],
+    queryKey: catalogKeys.profile,
     queryFn: async () => {
       const supabase = getSupabaseBrowserClient();
       // The session is local (no network round trip); RLS still checks the token on the query.
       const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.user) throw new Error('No autorizado');
+      if (!session?.user) throw new Error('unauthorized');
       return await fetchProfile(supabase, session.user.id);
     },
     staleTime: 1000 * 60 * 15, 
@@ -194,7 +189,6 @@ export function useProfile() {
   });
 }
 
-// Hook para actualizar el perfil
 export function useUpdateProfile() {
   const queryClient = useQueryClient();
 
@@ -205,19 +199,20 @@ export function useUpdateProfile() {
       return response;
     },
     onSuccess: (response) => {
-      queryClient.setQueryData(['user-profile'], response.data);
-      queryClient.invalidateQueries({ queryKey: ['user-profile'] });
+      queryClient.setQueryData(catalogKeys.profile, response.data);
+      queryClient.invalidateQueries({ queryKey: catalogKeys.profile });
     },
   });
 }
 
 // ============================================================================
-// 🚀 HOOKS CON INTERRUPCIÓN DE RED OFFLINE
+// Writes that fail at once when offline
 // ============================================================================
 
 export function useSaveTransaction() {
   const queryClient = useQueryClient();
   const tForm = useTranslations('movementForm');
+  const tFeedback = useTranslations('feedback.movements');
 
   return useMutation({
     // Never paused: offline the save fails at once and says so, the optimistic row is rolled
@@ -229,7 +224,7 @@ export function useSaveTransaction() {
         throw new OfflineSaveError(tForm('offlineNotSaved'));
       }
 
-      // 💡 INTERCEPTOR DE ESCRITURA (POST/PUT): Limpiamos la fecha antes de enviarla
+      // The date column is a plain YYYY-MM-DD: drop any time part before sending.
       const safePayload = {
         ...payload,
         date: sanitizeDate(payload.date)
@@ -241,13 +236,13 @@ export function useSaveTransaction() {
     },
     
     onMutate: async (newTx) => {
-      await queryClient.cancelQueries({ queryKey: ['transactions'] });
-      const previousState = queryClient.getQueriesData({ queryKey: ['transactions'] });
+      await queryClient.cancelQueries({ queryKey: transactionKeys.all });
+      const previousState = queryClient.getQueriesData({ queryKey: transactionKeys.all });
 
-      queryClient.setQueriesData<TransactionListCache>({ queryKey: ['transactions'] }, (old) => {
+      queryClient.setQueriesData<TransactionListCache>({ queryKey: transactionKeys.all }, (old) => {
         if (!old || !old.transactions) return old;
 
-        // 💡 OPTIMISTIC UPDATE: Aseguramos que la UI instantánea tampoco cambie de día
+        // The optimistic row keeps the same calendar day as the saved one.
         const optimisticTx = {
           ...newTx,
           // The form sends the note as `note`; rows read `description` (the server
@@ -278,29 +273,29 @@ export function useSaveTransaction() {
           queryClient.setQueryData(queryKey, data);
         });
       }
-      toast.error(err instanceof OfflineSaveError ? err.message : `Error al guardar: ${err.message}`);
+      toast.error(err instanceof OfflineSaveError ? err.message : tFeedback('saveFailed', { message: err.message }));
     },
 
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['transactions'] });
-      queryClient.invalidateQueries({ queryKey: ['accounts'] });
+      queryClient.invalidateQueries({ queryKey: transactionKeys.all });
+      queryClient.invalidateQueries({ queryKey: accountKeys.all });
       queryClient.invalidateQueries({ queryKey: metricsKeys.all });
     },
 
     onSuccess: () => {
-      toast.success('Transacción registrada con éxito');
+      toast.success(tFeedback('saved'));
     }
   });
 }
 
-// 🗑️ HOOK PARA ELIMINAR TRANSACCIONES
 export function useDeleteTransaction() {
   const queryClient = useQueryClient();
+  const tFeedback = useTranslations('feedback.movements');
 
   return useMutation({
     mutationFn: async (id: string) => {
       if (isOffline()) {
-        throw new Error("No puedes eliminar transacciones en modo offline.");
+        throw new OfflineSaveError(tFeedback('deleteOffline'));
       }
       const response = await deleteTransaction(id);
       if (!response.success) throw new Error(response.error);
@@ -308,10 +303,10 @@ export function useDeleteTransaction() {
     },
     
     onMutate: async (deletedId) => {
-      await queryClient.cancelQueries({ queryKey: ['transactions'] });
-      const previousState = queryClient.getQueriesData({ queryKey: ['transactions'] });
+      await queryClient.cancelQueries({ queryKey: transactionKeys.all });
+      const previousState = queryClient.getQueriesData({ queryKey: transactionKeys.all });
 
-      queryClient.setQueriesData<TransactionListCache>({ queryKey: ['transactions'] }, (old) => {
+      queryClient.setQueriesData<TransactionListCache>({ queryKey: transactionKeys.all }, (old) => {
         if (!old || !old.transactions) return old;
 
         return {
@@ -330,24 +325,24 @@ export function useDeleteTransaction() {
           queryClient.setQueryData(queryKey, data);
         });
       }
-      toast.error(`Error al eliminar: ${err.message}`);
+      toast.error(err instanceof OfflineSaveError ? err.message : tFeedback('deleteFailed', { message: err.message }));
     },
 
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['transactions'] });
-      queryClient.invalidateQueries({ queryKey: ['accounts'] });
+      queryClient.invalidateQueries({ queryKey: transactionKeys.all });
+      queryClient.invalidateQueries({ queryKey: accountKeys.all });
       queryClient.invalidateQueries({ queryKey: metricsKeys.all });
     },
 
     onSuccess: () => {
-      toast.success('Transacción eliminada permanentemente');
+      toast.success(tFeedback('deleted'));
     }
   });
 }
 
-// 🏦 HOOK PARA CREAR/EDITAR CUENTAS
 export function useSaveAccount() {
   const queryClient = useQueryClient();
+  const tFeedback = useTranslations('feedback.accounts');
 
   return useMutation({
     // Validated by the account actions (Zod); only the id decides create or update.
@@ -360,14 +355,14 @@ export function useSaveAccount() {
       return response;
     },
     onSuccess: (response) => {
-      queryClient.invalidateQueries({ queryKey: ['accounts'] });
+      queryClient.invalidateQueries({ queryKey: accountKeys.all });
       queryClient.invalidateQueries({ queryKey: metricsKeys.all });
       // A balance change creates an "Ajuste de saldo" movement.
       if ('adjusted' in response && response.adjusted) {
         queryClient.invalidateQueries({ queryKey: transactionKeys.all });
-        toast.success('Cuenta guardada. La diferencia de saldo se registró como "Ajuste de saldo".');
+        toast.success(tFeedback('savedAdjusted'));
       } else {
-        toast.success('Cuenta guardada');
+        toast.success(tFeedback('saved'));
       }
     }
   });
@@ -375,6 +370,7 @@ export function useSaveAccount() {
 
 export function useSaveTag() {
   const queryClient = useQueryClient();
+  const tFeedback = useTranslations('feedback.tags');
 
   return useMutation({
     mutationFn: async (name: string) => {
@@ -383,26 +379,26 @@ export function useSaveTag() {
       return response;
     },
     onSuccess: (response) => {
-      queryClient.setQueryData<unknown[]>(['tags'], (old) => {
+      queryClient.setQueryData<unknown[]>(catalogKeys.tags, (old) => {
         return old ? [...old, response.data] : [response.data];
       });
-      toast.success('Etiqueta creada');
+      toast.success(tFeedback('created'));
     }
   });
 }
 
 export function useGlobalSearch(searchQuery: string) {
   return useQuery({
-    queryKey: ['global-search', searchQuery],
+    queryKey: catalogKeys.globalSearch(searchQuery),
     queryFn: async () => {
       return await fetchTransactions(getSupabaseBrowserClient(), {
         page: 1,
-        pageSize: 5, // Solo necesitamos un preview de 5 ítems para el modal
+        pageSize: 5, // The palette only previews five
         filters: { search: searchQuery } 
       });
     },
     enabled: searchQuery.trim().length > 2 && typeof window !== 'undefined' && navigator.onLine,
-    staleTime: 1000 * 60 * 2, // Caché de 2 minutos
+    staleTime: 1000 * 60 * 2,
   });
 }
 
@@ -410,7 +406,6 @@ export function useGlobalSearch(searchQuery: string) {
 export function useUploadAvatar() {
   return useMutation({
     mutationFn: async ({ file, userId }: { file: File, userId: string }) => {
-      // Delegamos la responsabilidad al servicio correspondiente
       const url = await storageService.uploadAvatar(file, userId)
       return { url }
     }

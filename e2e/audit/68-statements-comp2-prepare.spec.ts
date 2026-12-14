@@ -151,8 +151,8 @@ test.describe.serial('Componente 2 — Entrada directa desde /accounts y cabecer
     await page.waitForURL(new RegExp(`/accounts/import\\?accountId=${seeded.bhd.id}`))
     await expect(page.getByTestId('statement-apply-btn')).toBeVisible()
     await expect(page.getByTestId('statement-header-title')).toHaveText(seeded.bhd.name)
-    await expect(page.getByTestId('statement-compact-header')).toContainText(`•••• ${seeded.bhd.last4}`)
-    await expect(page.getByTestId('statement-compact-header')).toContainText(/Corte /i)
+    await expect(page.getByTestId('statement-header-last4')).toContainText(seeded.bhd.last4)
+    await expect(page.getByTestId('statement-header-sub')).toHaveAttribute('data-kind', 'period')
     await expect(page.getByText(/Volver a Cuentas/i)).toHaveCount(0)
     expect(await page.locator('[data-changed]').count()).toBe(0)
 
@@ -213,8 +213,8 @@ test.describe.serial('Componente 2 — Entrada directa desde /accounts y cabecer
     expect(await page.locator('[data-changed]').count()).toBe(0)
 
     const dropzone = page.getByTestId('statement-dropzone')
-    await expect(dropzone).toContainText('Sube el archivo en Excel o CSV')
-    await expect(dropzone).toContainText('o arrástralo aquí')
+    await expect(dropzone).toHaveAttribute('data-format', 'spreadsheet')
+    await expect(dropzone.getByTestId('statement-drag-hint')).toBeVisible()
     const borderStyle = await dropzone.evaluate((el) => getComputedStyle(el).borderTopStyle)
     expect(borderStyle).toBe('dashed')
     expect(await dropzone.locator('img').count()).toBe(0)
@@ -237,7 +237,7 @@ test.describe.serial('Componente 2 — Entrada directa desde /accounts y cabecer
 
     // S5: Switched to BHD -> PDF copy + 2 seeded rows in Cortes anteriores
     await expect(page.getByTestId('statement-header-title')).toHaveText(seeded.bhd.name)
-    await expect(dropzone).toContainText('Sube el PDF del corte')
+    await expect(dropzone).toHaveAttribute('data-format', 'pdf')
     await expect(page.getByTestId('statement-history-row')).toHaveCount(2)
     expect(await page.locator('[data-changed]').count()).toBe(0)
 
@@ -248,13 +248,13 @@ test.describe.serial('Componente 2 — Entrada directa desde /accounts y cabecer
     await page.getByTestId('statement-account-search').fill('7731')
     await page.getByTestId('statement-account-search').press('Enter')
     await expect(page.getByTestId('statement-header-title')).toHaveText(seeded.scotia.name)
-    await expect(page.getByTestId('statement-history')).toContainText(seeded.scotia.name)
+    await expect(page.getByTestId('statement-history-empty')).toContainText(seeded.scotia.name)
 
     // Mobile 390px light -> zero overflow, "o arrástralo aquí" hidden
     await page.goto(`/accounts/import?accountId=${seeded.bhd.id}`)
     await page.setViewportSize({ width: 390, height: 844 })
     await expect(page.getByTestId('statement-header-title')).toHaveText(seeded.bhd.name)
-    await expect(dropzone.getByText('o arrástralo aquí')).toBeHidden()
+    await expect(dropzone.getByTestId('statement-drag-hint')).toBeHidden()
     const overflowLight = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     )

@@ -73,7 +73,7 @@ test.describe.serial('Buzón → Ver correo', () => {
     await expect(view).toBeVisible()
     await expect(page.getByRole('dialog')).toHaveCount(1)
     await expect(view.getByRole('heading', { name: 'Consumo aprobado QA' })).toBeVisible()
-    await expect(view.getByText('notificaciones@banco.example')).toBeVisible()
+    await expect(view.getByTestId('inbound-email-from')).toHaveText('notificaciones@banco.example')
     // Shown as text: the tag is visible as characters and nothing is rendered bold.
     await expect(view.getByTestId('inbound-email-text')).toHaveText(RECEIPT_TEXT)
     await expect(view.locator('b')).toHaveCount(0)
@@ -103,7 +103,7 @@ test.describe.serial('Buzón → Ver correo', () => {
     await expect(notice.getByRole('button', { name: 'Ver correo' })).toHaveCount(0)
     await notice.getByRole('button', { name: /Ver el correo: Aviso de seguridad QA/ }).click()
     const view = emailView(page)
-    await expect(view.getByText('El texto de este correo no está disponible')).toBeVisible()
+    await expect(view.getByTestId('inbound-email-unavailable')).toBeVisible()
     await expect(view.getByRole('heading', { name: 'Aviso de seguridad QA' })).toBeVisible()
     await expect(page.getByText(/482913/)).toHaveCount(0)
   })
@@ -111,7 +111,7 @@ test.describe.serial('Buzón → Ver correo', () => {
   test('un correo viejo sin texto lo dice', async ({ page }) => {
     await openInbox(page)
     await item(page, 'old').getByRole('button', { name: /Ver el correo: Correo viejo QA/ }).click()
-    await expect(emailView(page).getByText('El texto de este correo no está disponible')).toBeVisible()
+    await expect(emailView(page).getByTestId('inbound-email-unavailable')).toBeVisible()
   })
 
   test('un aviso que llegó de noche lleva la fecha de RD, no la del día siguiente en UTC', async ({ page }) => {

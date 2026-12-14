@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { auditUser, signIn, snap, sql, watch } from './helpers'
+import { auditUser, moveRow, signIn, snap, sql, watch } from './helpers'
 
 // Track 2A (2026-12-02):
 // - CommandPalette: quiet card color swatch (no mini-card bloat), short localized date, zero blue "Filtrar", ARIA combobox/listbox/option
@@ -56,14 +56,14 @@ test.describe.serial('Track 2A: Buscador, Comprobante y Desglose', () => {
     await page.getByRole('button', { name: /registrar movimiento/i }).first().click()
     const form = page.locator('#tx-form')
     await page.getByRole('radio', { name: 'Salida', exact: true }).click()
-    await form.getByPlaceholder('0.00').first().fill('1000')
+    await form.locator('#tx-amount').first().fill('1000')
 
-    const account = form.getByRole('combobox', { name: 'Seleccionar cuenta...' })
+    const account = form.locator('#tx-account')
     await account.click()
     await account.fill('Nómina')
     await page.getByRole('option').first().click()
 
-    await form.getByPlaceholder('Nota u observación...').fill(SPLIT_DESC)
+    await form.locator('#tx-note').fill(SPLIT_DESC)
 
     // Add tag so it displays in TransactionDetailView too.
     const tagInput = form.locator('#tx-tags')
@@ -82,10 +82,11 @@ test.describe.serial('Track 2A: Buscador, Comprobante y Desglose', () => {
     await catCombo.click()
     await catCombo.fill('Alim')
     await page.getByRole('option').first().click()
-    await form.getByLabel('Importe del ítem').first().fill('600')
+    await form.getByLabel('Monto del ítem').first().fill('600')
 
-    const missingLabel = form.getByText(/Faltan DOP 400\.00/)
-    await expect(missingLabel).toBeVisible()
+    const missingLabel = form.getByTestId('split-status')
+    await expect(missingLabel).toHaveAttribute('data-state', 'missing')
+    await expect(missingLabel).toHaveAttribute('data-remaining', '400')
     await expect(missingLabel).toHaveClass(/text-pending/)
     await expect(missingLabel).not.toHaveClass(/text-debit/)
 
@@ -100,22 +101,23 @@ test.describe.serial('Track 2A: Buscador, Comprobante y Desglose', () => {
     await catCombo2.click()
     await catCombo2.fill('Hogar')
     await page.getByRole('option').first().click()
-    await form.getByLabel('Importe del ítem').nth(1).fill('500')
+    await form.getByLabel('Monto del ítem').nth(1).fill('500')
 
-    const overLabel = form.getByText(/Sobran DOP 100\.00/)
-    await expect(overLabel).toBeVisible()
+    const overLabel = form.getByTestId('split-status')
+    await expect(overLabel).toHaveAttribute('data-state', 'over')
+    await expect(overLabel).toHaveAttribute('data-remaining', '-100')
     await expect(overLabel).toHaveClass(/text-debit/)
 
     // 3) Balanced state -> text-credit ("Cuadra")
-    await form.getByLabel('Importe del ítem').nth(1).fill('400')
-    const balancedLabel = form.getByText('Cuadra', { exact: true })
-    await expect(balancedLabel).toBeVisible()
+    await form.getByLabel('Monto del ítem').nth(1).fill('400')
+    const balancedLabel = form.getByTestId('split-status')
+    await expect(balancedLabel).toHaveAttribute('data-state', 'balanced')
     await expect(balancedLabel).toHaveClass(/text-credit/)
 
     await snap(page, '44-track2a-split-form', errors)
     await page.locator('button[type="submit"][form="tx-form"]').click()
 
-    await expect(page.locator('main').getByText(SPLIT_DESC).first()).toBeVisible()
+    await expect(moveRow(page.locator('main'), SPLIT_DESC).first()).toBeVisible()
     expect(errors).toEqual([])
   })
 
@@ -175,17 +177,20 @@ test.describe.serial('Track 2A: Buscador, Comprobante y Desglose', () => {
     await page.goto('/transactions')
 
     // 1) Itemized expense with tags
-    await page.locator('main').getByText(SPLIT_DESC).first().click()
+    await moveRow(page.locator('main'), SPLIT_DESC).first().getByTestId('move-row-title').click()
     const sheet = page.getByRole('dialog')
     await expect(sheet).toBeVisible()
-    await expect(sheet.getByText('Compra con subtransacciones')).toBeVisible()
-    await expect(sheet.getByText(TAG_NAME)).toBeVisible()
-    await expect(sheet.getByText('2 subtransacciones')).toBeVisible()
-    await expect(sheet.getByText('Frutas y vegetales')).toBeVisible()
+    const detail = sheet.getByTestId('transaction-detail')
+    await expect(detail).toHaveAttribute('data-kind', 'expense')
+    await expect(detail).toHaveAttribute('data-breakdown', 'true')
+    await expect(sheet.getByTestId('detail-tags')).toContainText(TAG_NAME)
+    await expect(sheet.getByTestId('detail-items')).toHaveAttribute('data-count', '2')
+    const fruit = sheet.getByTestId('detail-item-name').filter({ hasText: 'Frutas y vegetales' })
+    await expect(fruit).toBeVisible()
     await expect(sheet.getByRole('button', { name: 'Editar movimiento' })).toBeVisible()
     // No nested card wrapper inside the detail sheet and no presence animation on rows.
     await expect(sheet.locator('.bg-surface.rounded-panel')).toHaveCount(0)
-    const rowAnim = await sheet.getByText('Frutas y vegetales').evaluate((el) => getComputedStyle(el).animationName)
+    const rowAnim = await fruit.evaluate((el) => getComputedStyle(el).animationName)
     expect(rowAnim).toBe('none')
 
     await snap(page, '44-track2a-detail-desktop-light', errors)
@@ -198,8 +203,8 @@ test.describe.serial('Track 2A: Buscador, Comprobante y Desglose', () => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.reload()
     await expect(page.locator('html')).toHaveClass(/\bdark\b/)
-    await page.locator('main').getByText(SPLIT_DESC).first().click()
-    await expect(page.getByRole('dialog').getByText('Frutas y vegetales')).toBeVisible()
+    await moveRow(page.locator('main'), SPLIT_DESC).first().getByTestId('move-row-title').click()
+    await expect(page.getByRole('dialog').getByTestId('detail-item-name').filter({ hasText: 'Frutas y vegetales' })).toBeVisible()
     await snap(page, '44-track2a-detail-desktop-dark', errors)
 
     await page.setViewportSize({ width: 390, height: 844 })
@@ -208,11 +213,15 @@ test.describe.serial('Track 2A: Buscador, Comprobante y Desglose', () => {
     // 3) Third-party transfer with DGII automatic subtransactions
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.keyboard.press('Escape')
-    await page.locator('main').getByText(TRANSFER_DESC).first().click()
+    await moveRow(page.locator('main'), TRANSFER_DESC).first().getByTestId('move-row-title').click()
     const transferSheet = page.getByRole('dialog')
-    await expect(transferSheet.getByText(/Traspaso a tercera persona/)).toBeVisible()
-    await expect(transferSheet.getByText('Otra persona')).toBeVisible()
-    await expect(transferSheet.getByText(/DGII|Impuesto/i).first()).toBeVisible()
+    await expect(transferSheet.getByTestId('transaction-detail')).toHaveAttribute('data-kind', 'transferThirdParty')
+    // The automatic DGII tax is a subtransaction of the transfer: the sheet lists every item the DB has.
+    const items = (where: string) =>
+      sql(`select count(*) from transaction_items i join transactions t on t.id = i.transaction_id
+           where t.user_id = '${userId}' and t.description = '${TRANSFER_DESC}' ${where}`)
+    expect(Number(items('and i.tax_rule_id is not null'))).toBeGreaterThan(0)
+    await expect(transferSheet.getByTestId('detail-items')).toHaveAttribute('data-count', items(''))
     await expect(transferSheet.getByRole('button', { name: 'Editar traspaso' })).toBeVisible()
     await snap(page, '44-track2a-transfer-dgii', errors)
 

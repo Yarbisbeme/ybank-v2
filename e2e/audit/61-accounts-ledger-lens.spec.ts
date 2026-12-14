@@ -78,7 +78,6 @@ test.describe.serial('Cuentas: libreta viva (componente 2b)', () => {
 
     await expect(spend).toHaveAttribute('aria-pressed', 'true')
     await expect(movements(page).getByTestId('accounts-movements-title')).toHaveAttribute('data-lens', 'expense')
-    await expect(movements(page).locator('h2').first()).toContainText('Gastos de')
     await expect(movements(page).getByTestId('move-row')).toHaveCount(2)
     expect(await listSum(page)).toBe(38450)
     // Nothing pushes the content: same header height, no filter chips.
@@ -99,7 +98,6 @@ test.describe.serial('Cuentas: libreta viva (componente 2b)', () => {
     await spend.click()
     await expect(spend).toHaveAttribute('aria-pressed', 'false')
     await expect(movements(page).getByTestId('accounts-movements-title')).toHaveCount(0)
-    await expect(movements(page).locator('h2').first()).toHaveText('Movimientos')
   })
 
   test('traspasos: la lista muestra el traspaso del mes y suma lo que dice la fila', async ({ page }) => {
@@ -136,7 +134,7 @@ test.describe.serial('Cuentas: libreta viva (componente 2b)', () => {
     }, ids.card)
     const cardRow = panel(page).getByTestId('credit-month-spend-row')
     await expect(cardRow).toHaveAttribute('aria-pressed', 'true')
-    await expect(movements(page).locator('h2').first()).toContainText('Consumos de')
+    await expect(movements(page).getByTestId('accounts-movements-title')).toHaveAttribute('data-kind', 'cardExpense')
     await expect(movements(page).getByTestId('move-row')).toHaveCount(1)
     expect(await listSum(page)).toBe(9870)
     await snap(page, '186-accounts-lens-card', errors)

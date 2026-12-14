@@ -37,8 +37,12 @@ import { AppearanceTabPanel } from './AppearanceTabPanel';
 import { BankEmailsTabPanel } from './BankEmailsTabPanel';
 import { ImportAccountsTabPanel } from './ImportAccountsTabPanel';
 import { SettingsHero } from './SettingsHero';
+import { IdeasTabPanel } from './ideas/IdeasTabPanel';
+import { WorkshopTabPanel } from './ideas/WorkshopTabPanel';
+import { useIsIdeasAdmin, useMyIdeas, useWorkshopIdeas } from '@/hooks/useSuggestions';
+import { unreadTotal } from '@/features/suggestions/core/ideas';
 
-type SettingsTabId = 'currency' | 'appearance' | 'goals' | 'emails' | 'import' | 'profile';
+type SettingsTabId = 'currency' | 'appearance' | 'goals' | 'emails' | 'import' | 'profile' | 'ideas' | 'taller';
 
 interface ProfileRecord {
   id?: string;
@@ -61,7 +65,22 @@ interface ProfileDraftState {
   goalInput?: string;
 }
 
-const SETTINGS_TAB_IDS: SettingsTabId[] = ['currency', 'appearance', 'goals', 'emails', 'import', 'profile'];
+const SETTINGS_TAB_IDS: SettingsTabId[] = ['currency', 'appearance', 'goals', 'emails', 'import', 'profile', 'ideas'];
+/** Only the workshop's admin gets this tab; for anyone else "?tab=taller" opens Moneda. */
+const ADMIN_TAB_IDS: SettingsTabId[] = ['taller'];
+
+/** A tab's small counter, worded for screen readers by the caller. */
+function TabCount({ count, label, testId }: { count: number; label: string; testId: string }) {
+  return (
+    <span
+      data-testid={testId}
+      className="min-w-[18px] rounded-full bg-action px-1.5 text-center text-[11px] font-semibold leading-[18px] text-action-ink"
+    >
+      <span aria-hidden="true">{count}</span>
+      <span className="sr-only">{label}</span>
+    </span>
+  );
+}
 
 /** Tabbed YBank 2.0 Settings studio replacing stacked cards with flush hero wash and live previews. */
 export default function PreferencesSection() {
@@ -75,7 +94,13 @@ export default function PreferencesSection() {
   const t = useTranslations('settings');
   const tp = useTranslations('prefs');
   const { locale, setLocale } = useLocalePreference();
-  const settingsTabs: TabOption<SettingsTabId>[] = SETTINGS_TAB_IDS.map((id) => ({
+  const { data: isIdeasAdmin = false } = useIsIdeasAdmin();
+  const { data: myIdeas = [] } = useMyIdeas();
+  const { data: workshopIdeas = [] } = useWorkshopIdeas(isIdeasAdmin);
+  const unreadNotes = unreadTotal(myIdeas);
+  const newCards = workshopIdeas.filter((idea) => idea.status === 'new').length;
+  const visibleTabIds = isIdeasAdmin ? [...SETTINGS_TAB_IDS, ...ADMIN_TAB_IDS] : SETTINGS_TAB_IDS;
+  const settingsTabs: TabOption<SettingsTabId>[] = visibleTabIds.map((id) => ({
     value: id,
     label: t(`tabs.${id}`),
     mobileLabel:
@@ -83,7 +108,15 @@ export default function PreferencesSection() {
         ? t('tabs.emailsShort')
         : id === 'import'
           ? t('tabs.importShort')
-          : undefined,
+          : id === 'ideas'
+            ? t('tabs.ideasShort')
+            : undefined,
+    badge:
+      id === 'ideas' && unreadNotes > 0 ? (
+        <TabCount count={unreadNotes} label={t('tabs.unreadBadge', { count: unreadNotes })} testId="tab-ideas-count" />
+      ) : id === 'taller' && newCards > 0 ? (
+        <TabCount count={newCards} label={t('tabs.newBadge', { count: newCards })} testId="tab-taller-count" />
+      ) : undefined,
   }));
   // Each language is named in itself, so it can be found whatever language is on screen.
   const languageOptions = LOCALES.map((value) => ({ value, label: t(`language.${value}`) }));
@@ -98,13 +131,15 @@ export default function PreferencesSection() {
   // ?tab= opens a tab directly: the guide's focus ("Muéstrame") lands on bank emails or import.
   const searchParams = useSearchParams();
   const tabParam = searchParams.get('tab');
-  const requestedTab = SETTINGS_TAB_IDS.find((id) => id === tabParam) ?? null;
-  const [activeTab, setActiveTab] = useState<SettingsTabId>(requestedTab ?? 'currency');
+  const requestedTab = [...SETTINGS_TAB_IDS, ...ADMIN_TAB_IDS].find((id) => id === tabParam) ?? null;
+  const [chosenTab, setActiveTab] = useState<SettingsTabId>(requestedTab ?? 'currency');
   const [lastRequestedTab, setLastRequestedTab] = useState(requestedTab);
   if (requestedTab !== lastRequestedTab) {
     setLastRequestedTab(requestedTab);
     if (requestedTab) setActiveTab(requestedTab);
   }
+  const activeTab: SettingsTabId =
+    ADMIN_TAB_IDS.includes(chosenTab) && !isIdeasAdmin ? 'currency' : chosenTab;
   const [isUploading, setIsUploading] = useState(false);
   const [draft, setDraft] = useState<ProfileDraftState>({});
 
@@ -209,11 +244,11 @@ export default function PreferencesSection() {
       return;
     }
     if (!file.type.startsWith('image/')) {
-      toast.error(tp('toasts.invalidImage'));
+      toast.error(tp('toasts.invalidImage'), { testId: 'avatar-error-invalid' });
       return;
     }
     if (file.size > 2 * 1024 * 1024) {
-      toast.error(tp('toasts.imageTooBig'));
+      toast.error(tp('toasts.imageTooBig'), { testId: 'avatar-error-too-big' });
       return;
     }
 
@@ -278,7 +313,7 @@ export default function PreferencesSection() {
   const handleSaveGoal = () => {
     const numericGoal = Number(currentGoalInput);
     if (!Number.isFinite(numericGoal) || numericGoal < 0) {
-      toast.error(tp('toasts.goalInvalid'));
+      toast.error(tp('toasts.goalInvalid'), { testId: 'goal-error-invalid' });
       return;
     }
     updateProfile(
@@ -346,6 +381,8 @@ export default function PreferencesSection() {
 
   return (
     <div className="flex flex-col">
+      {/* The workshop takes the whole width: the account card belongs to the person's own tabs. */}
+      {activeTab === 'taller' ? null : (
       <SettingsHero
         fullName={currentFullName}
         email={profileData?.email}
@@ -362,6 +399,7 @@ export default function PreferencesSection() {
         onEditCard={(accountId) => openModal('account', { accountId })}
         onAddAccount={() => openModal('account')}
       />
+      )}
 
       <div className="mx-auto w-full max-w-6xl px-5 md:px-6 lg:px-10 pt-5 md:pt-6">
         <Tabs
@@ -593,6 +631,28 @@ export default function PreferencesSection() {
           className="y2-tab-panel w-full"
         >
           <ImportAccountsTabPanel />
+        </div>
+      ) : null}
+
+      {activeTab === 'ideas' ? (
+        <div
+          id="settings-panel-ideas"
+          role="tabpanel"
+          aria-labelledby="settings-ideas"
+          className="y2-tab-panel w-full"
+        >
+          <IdeasTabPanel />
+        </div>
+      ) : null}
+
+      {activeTab === 'taller' ? (
+        <div
+          id="settings-panel-taller"
+          role="tabpanel"
+          aria-labelledby="settings-taller"
+          className="y2-tab-panel w-full"
+        >
+          <WorkshopTabPanel />
         </div>
       ) : null}
 

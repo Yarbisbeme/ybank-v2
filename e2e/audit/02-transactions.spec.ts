@@ -5,11 +5,11 @@ import { balanceOf, expectBalance, signIn, snap, watch } from './helpers'
 
 async function openNewOperation(page: Page) {
   await page.getByRole('button', { name: /registrar movimiento|nuevo movimiento/i }).first().click()
-  await expect(page.getByPlaceholder('0.00').last()).toBeVisible()
+  await expect(page.locator('#tx-amount').last()).toBeVisible()
 }
 
-async function pick(page: Page, placeholder: string, option: string) {
-  const input = page.getByRole('combobox', { name: placeholder }).last()
+async function pick(page: Page, field: string, option: string) {
+  const input = page.locator(field).last()
   await input.click()
   await input.fill(option)
   await page.getByRole('option').filter({ hasText: option }).first().click()
@@ -28,10 +28,10 @@ test('create expense, income and transfer; balances follow in the DB', async ({ 
   await openNewOperation(page)
   await snap(page, '10-new-operation-modal', errors)
   await page.getByRole('radio', { name: 'Salida', exact: true }).click()
-  await page.getByPlaceholder('0.00').last().fill('1500')
-  await pick(page, 'Seleccionar cuenta...', 'Nómina')
-  await pick(page, 'Buscar categoría...', 'Supermercado').catch(() => { })
-  await page.getByPlaceholder('Nota u observación...').fill('Audit gasto')
+  await page.locator('#tx-amount').last().fill('1500')
+  await pick(page, '#tx-account', 'Nómina')
+  await pick(page, '#tx-category', 'Supermercado').catch(() => { })
+  await page.locator('#tx-note').fill('Audit gasto')
   await submit(page)
   await expectBalance('Nómina', 23500, 'expense debits the account')
   await snap(page, '11-after-expense', errors)
@@ -39,9 +39,9 @@ test('create expense, income and transfer; balances follow in the DB', async ({ 
   // --- Income: 3,000 into Nómina
   await openNewOperation(page)
   await page.getByRole('radio', { name: 'Entrada', exact: true }).click()
-  await page.getByPlaceholder('0.00').last().fill('3000')
-  await pick(page, 'Seleccionar cuenta...', 'Nómina')
-  await page.getByPlaceholder('Nota u observación...').fill('Audit ingreso')
+  await page.locator('#tx-amount').last().fill('3000')
+  await pick(page, '#tx-account', 'Nómina')
+  await page.locator('#tx-note').fill('Audit ingreso')
   await submit(page)
   await expectBalance('Nómina', 26500, 'income credits the account')
   await snap(page, '12-after-income', errors)
@@ -49,10 +49,10 @@ test('create expense, income and transfer; balances follow in the DB', async ({ 
   // --- Transfer: 1,000 Nómina -> Efectivo (own accounts, same currency)
   await openNewOperation(page)
   await page.getByRole('radio', { name: 'Traspaso', exact: true }).click()
-  await page.getByPlaceholder('0.00').last().fill('1000')
-  await pick(page, 'Seleccionar cuenta...', 'Nómina')
-  await pick(page, 'Seleccionar destino...', 'Efectivo')
-  await page.getByPlaceholder('Nota u observación...').fill('Audit traspaso')
+  await page.locator('#tx-amount').last().fill('1000')
+  await pick(page, '#tx-account', 'Nómina')
+  await pick(page, '#tx-destination', 'Efectivo')
+  await page.locator('#tx-note').fill('Audit traspaso')
   await submit(page)
   await expectBalance('Efectivo', 1000, 'transfer credits the destination')
   // Own accounts are exempt from the DGII tax (Phase 2.2): the source pays exactly 1,000.

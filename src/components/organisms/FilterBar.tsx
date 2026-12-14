@@ -124,6 +124,7 @@ export function FilterBar({
                 value={search ?? ''}
                 placeholder={t('search')}
                 aria-label={t('searchLabel')}
+                data-testid="filter-search"
                 onChange={(e) => onSearchChange(e.target.value)}
                 className="pl-9"
               />
@@ -203,6 +204,8 @@ export function FilterBar({
             {activeChips.map((chip) => (
               <span
                 key={chip.id}
+                data-testid="filter-chip"
+                data-filter={chip.id}
                 className="inline-flex items-center gap-1.5 rounded-chip border border-line bg-surface px-2 py-1 label text-ink"
               >
                 <span>{chip.label}</span>

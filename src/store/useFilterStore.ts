@@ -9,7 +9,7 @@ interface FilterState {
   type: FilterTransactionType;
   startDate: string | null;
   endDate: string | null;
-  search: string | null; // 💡 NUEVO: Estado global para búsquedas por texto libre
+  search: string | null;
 
   setFilter: <K extends keyof Omit<FilterState, 'setFilter' | 'setFilters' | 'clearFilters'>>(
     key: K, 

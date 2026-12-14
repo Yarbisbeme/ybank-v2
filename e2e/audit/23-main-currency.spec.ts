@@ -23,7 +23,7 @@ function setup() {
 }
 
 const preference = () => sql(`select currency_preference from profiles where id = '${userId}'`)
-const hero = (page: Page) => page.getByRole('region', { name: 'Balance general' })
+const hero = (page: Page) => page.getByRole('region', { name: 'Saldo general' })
 const heroTotal = (page: Page) => hero(page).locator('[data-total-kind]')
 
 /** The big figure in Inicio, as a number in its currency. */
@@ -56,9 +56,8 @@ test.describe.serial('Moneda principal y totales en varias monedas', () => {
     const escapedUsd = usdText.replace('.', '\\.')
     // The amount carries its own sign: the sentence never puts an operator in front of it.
     const sign = dollars < 0 ? '[−-]\\s?' : ''
-    await expect(
-      hero(page).getByText(new RegExp(`Incluye ${sign}USD ${escapedUsd}( \\(Tasa \\d+\\.\\d{2}\\))?`)),
-    ).toBeVisible()
+    await expect(hero(page).getByTestId('home-total-detail')).toHaveAttribute('data-kind', 'combined')
+    await expect(hero(page).getByTestId('home-total-detail')).toContainText(new RegExp(`${sign}USD ${escapedUsd}`))
     // Regression: "+ − USD 1,750.00" read as money added when it was subtracted.
     expect(await hero(page).innerText()).not.toMatch(/\+\s*[−-]/)
     const { currency, amount } = await heroAmount(page)
@@ -75,7 +74,7 @@ test.describe.serial('Moneda principal y totales en varias monedas', () => {
     await expect(heroTotal(page)).toHaveAttribute('data-total-kind', 'combined')
     const without = await heroAmount(page)
     await hero(page).getByRole('radio', { name: 'Con deudas' }).click()
-    await expect(hero(page).getByText('Balance neto')).toBeVisible()
+    await expect(hero(page).getByTestId('home-total-label')).toHaveAttribute('data-mode', 'net')
     await expect(heroTotal(page)).toHaveAttribute('data-total-kind', 'combined')
     const debts = Number(sql(`select coalesce(sum(current_balance), 0) from accounts where user_id = '${userId}' and type = 'credit_card' and is_active and current_balance < 0 and currency = 'DOP'`))
     const usdDebts = Number(sql(`select coalesce(sum(current_balance), 0) from accounts where user_id = '${userId}' and type = 'credit_card' and is_active and current_balance < 0 and currency = 'USD'`))
