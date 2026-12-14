@@ -1128,8 +1128,10 @@
  * Nav items fade their colour on hover. During a route change that fade would
  * start just before the snapshot is taken, freezing the previous tab as active
  * for the whole transition and then jumping: switch the active tab instantly.
+ * That covers what is inside the tab too (the bottom bar's icon fill and scale).
  */
-:root:active-view-transition nav a {
+:root:active-view-transition nav a,
+:root:active-view-transition nav a * {
   transition: none;
 }
 
