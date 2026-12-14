@@ -56,7 +56,7 @@ Sin sesión, las rutas con sesión mandan a `/sign-in` (`shared/auth/route-gate.
 11. **Importar cuentas en lote** (`settings/ImportAccountsTabPanel.tsx`): plantilla → subir → validar → errores por fila → crear → listo.
 12. **Buscar** (`organisms/CommandPalette.tsx`, ⌘K o lupa): cuentas, movimientos, categorías, etiquetas.
 13. **Ajustes:** Moneda, Apariencia, Metas, Correos del banco, Importar cuentas, Perfil (foto, nombre, teléfono, bio, idioma, repetir guía, código fuente, cerrar sesión), Ideas y, solo para el admin, Taller. Encabezado con avatar y resumen (`SettingsHero.tsx`), que no sale en Taller.
-    - **Ideas** (`settings/ideas/IdeasTabPanel.tsx`, `?tab=ideas`): ficha en blanco (Idea, Mejora o Algo no funciona), mazo con deslizar o botones, talón que se perfora por etapa, dorso con notas, retirar con confirmación, logro con «Muéstrame». La pestaña cuenta las notas sin leer.
+    - **Ideas** (`settings/ideas/IdeasTabPanel.tsx`, `?tab=ideas`): ficha en blanco (Idea, Mejora o Algo no funciona), mazo con deslizar o botones, talón que se perfora por etapa (con la etapa actual escrita y su color), dorso con las notas como papelitos, ficha de tamaño fijo, retirar con confirmación, logro con «Muéstrame». En pantallas grandes, formulario a la izquierda y «Mis ideas» a la derecha. La pestaña cuenta las notas sin leer.
     - **Taller** (`WorkshopTabPanel.tsx`, `?tab=taller`; para los demás abre Moneda): montones por tipo, sellar la etapa siguiente, descartar con razón, destino al terminar, nota interna. La pestaña cuenta las fichas nuevas.
 14. **Movimientos:** filtros por tipo, categoría, fechas (atajo Hoy), búsqueda, etiqueta, chips de filtros activos, lista por día, paginación.
 

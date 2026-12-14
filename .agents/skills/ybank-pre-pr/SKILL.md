@@ -57,10 +57,9 @@ En español, para el dueño:
 - ❓ <lo que no se pudo verificar y por qué>
 
 ## Examen de director de arte        ← solo si toca UI (salida de /ybank-examen-diseno)
-
-🤖 Generated with [Claude Code](https://claude.com/claude-code)
 ```
 - **Nunca** montos de producción, datos de personas ni correos reales (AGENTS.md §8). Solo conteos.
+- Sin firma de IA en commits, PRs ni comentarios (dueño, 2026-12-14).
 - Commits en inglés, Conventional Commits, explicando el porqué.
 
 ## 6. Abrir y vigilar

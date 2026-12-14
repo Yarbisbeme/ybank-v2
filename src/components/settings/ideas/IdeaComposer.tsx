@@ -14,6 +14,7 @@ import {
   titleProblem,
   type IdeaKind,
 } from '@/features/suggestions/core/ideas';
+import { useAutoHeight } from './useAutoHeight';
 
 const KIND_SWATCH: Record<IdeaKind, string> = {
   idea: 'var(--card-ultramar)',
@@ -53,6 +54,7 @@ export function IdeaComposer({ onHandedIn }: IdeaComposerProps) {
   const [clientId, setClientId] = useState(newClientId);
   const { mutate, isPending, error, reset } = useSubmitIdea();
 
+  const titleRef = useAutoHeight<HTMLTextAreaElement>(title);
   const problem = titleProblem(title);
   const titleError = tried && problem ? t(TITLE_MESSAGE[problem]) : undefined;
 
@@ -87,7 +89,7 @@ export function IdeaComposer({ onHandedIn }: IdeaComposerProps) {
         handIn();
       }}
       className={cn(
-        'relative w-full overflow-hidden rounded-card bg-surface shadow-card-flat transition-[transform,opacity] duration-300 ease-[var(--ease-standard)]',
+        'relative w-full overflow-hidden rounded-card border border-[var(--idea-edge)] bg-[var(--idea-paper)] shadow-card-flat transition-[transform,opacity] duration-300 ease-[var(--ease-standard)]',
         isPending && 'motion-safe:-translate-y-3 opacity-60',
       )}
     >
@@ -131,8 +133,11 @@ export function IdeaComposer({ onHandedIn }: IdeaComposerProps) {
           <label htmlFor="idea-title" className="label text-ink-2">
             {t('composer.titleLabel')}
           </label>
-          <input
+          {/* One sentence, but it wraps: on a phone the question and most titles need two lines. */}
+          <textarea
+            ref={titleRef}
             id="idea-title"
+            rows={1}
             data-testid="idea-title"
             value={title}
             maxLength={IDEA_TITLE_MAX + 20}
@@ -140,11 +145,16 @@ export function IdeaComposer({ onHandedIn }: IdeaComposerProps) {
             aria-invalid={titleError ? true : undefined}
             aria-describedby={titleError ? 'idea-title-error' : undefined}
             onChange={(event) => {
-              setTitle(event.target.value);
+              setTitle(event.target.value.replace(/\s*\n\s*/g, ' '));
               edited();
             }}
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+              event.preventDefault();
+              handIn();
+            }}
             className={cn(
-              'w-full border-0 border-b bg-transparent pb-1.5 font-display text-[20px] font-extrabold leading-tight text-ink placeholder:font-semibold placeholder:text-ink-3 focus:outline-none',
+              'block min-h-[57px] w-full resize-none overflow-hidden border-0 border-b bg-transparent pb-1.5 font-display text-[20px] font-extrabold leading-[25px] md:min-h-8 text-ink placeholder:font-semibold placeholder:text-ink-3 focus:outline-none',
               titleError ? 'border-debit' : 'border-line-strong focus:border-action',
             )}
           />
@@ -174,7 +184,6 @@ export function IdeaComposer({ onHandedIn }: IdeaComposerProps) {
           <textarea
             id="idea-body"
             data-testid="idea-body"
-            rows={5}
             maxLength={IDEA_BODY_MAX}
             value={body}
             placeholder={t('composer.bodyPlaceholder')}
@@ -183,12 +192,7 @@ export function IdeaComposer({ onHandedIn }: IdeaComposerProps) {
               setBody(event.target.value);
               edited();
             }}
-            style={{
-              backgroundImage:
-                'repeating-linear-gradient(to bottom, transparent 0, transparent 27px, var(--line) 27px, var(--line) 28px)',
-              backgroundAttachment: 'local',
-            }}
-            className="w-full resize-none border-0 bg-transparent body leading-[28px] text-ink placeholder:text-ink-3 focus:outline-none"
+            className="h-[140px] w-full resize-none border-0 bg-transparent body y2-ruled lg:h-[196px] text-ink placeholder:text-ink-3 focus:outline-none"
           />
           <p id="idea-body-hint" className="small text-ink-3">
             {t('composer.privacy')}

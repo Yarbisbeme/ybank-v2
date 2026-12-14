@@ -202,7 +202,7 @@ test.describe('Ideas y mejoras', () => {
     await card.getByTestId('idea-flip').click()
     const back = page.getByTestId('idea-notes')
     await expect(back.getByTestId('idea-note')).toHaveCount(1)
-    await expect(back.getByTestId('idea-note-signature')).toContainText('· YBANK')
+    await expect(back.getByTestId('idea-note-signature')).toContainText('YBank')
     await expect(page.getByTestId('tab-ideas-count')).toHaveCount(0)
     await evidence(page, testInfo, 'ideas-dorso-escritorio')
 
@@ -316,22 +316,117 @@ test.describe('Ideas y mejoras', () => {
     await page.getByTestId('idea-prev').focus()
     await page.keyboard.press('Enter')
     await expect(page.getByTestId('idea-position')).toContainText('Ficha 1 de')
-    // The stage names under the stub's holes never run into each other.
+    // One stage name under the holes, on one line; the five are still there for screen readers.
     await showInDeck(page, 'Ver el gasto del mes por semana')
-    const names = await deckCard(page).getByTestId('idea-stage').evaluateAll((stages) =>
-      stages.map((stage) => {
-        const range = document.createRange()
-        range.selectNodeContents(stage)
-        const { left, right } = range.getBoundingClientRect()
-        return { left, right }
-      }),
-    )
-    expect(names).toHaveLength(5)
-    for (let i = 1; i < names.length; i++) expect(names[i].left).toBeGreaterThan(names[i - 1].right)
+    const stageName = deckCard(page).getByTestId('idea-stage-name')
+    await expect(stageName).toHaveText('En YBank')
+    expect((await stageName.boundingBox())?.height).toBeLessThanOrEqual(18)
+    await expect(deckCard(page).getByTestId('idea-stage')).toHaveCount(5)
     await evidence(page, testInfo, 'ideas-movil-390')
 
     await openWorkshop(page)
     await evidence(page, testInfo, 'taller-movil-390')
+  })
+
+  test('390 px: cambiar, voltear y leer notas no mueve la pantalla', async ({ page }, testInfo) => {
+    const title = 'Ver el gasto del mes por semana'
+    // A long conversation: it has to scroll inside the card, opened at the latest note.
+    sql(`insert into suggestion_messages (suggestion_id, author_id, author_role, body, visible_to_author)
+      select '${idOf(title)}', '${userId}', 'admin', 'Nota larga QA ' || n || repeat(' con detalle', 8), true from generate_series(1, 6) n`)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await signIn(page)
+    await openIdeas(page)
+    await expect(page.getByTestId('idea-next')).toBeVisible()
+    // Opening the screen animates nothing.
+    await expect(page.getByTestId('idea-holder')).toHaveAttribute('data-motion', 'none')
+    await page.getByTestId('idea-next').scrollIntoViewIfNeeded()
+
+    const top = async () => Math.round((await page.getByTestId('idea-next').boundingBox())?.y ?? -1)
+    const start = await top()
+    const total = Number((await page.getByTestId('idea-position').textContent())?.match(/de (\d+)/)?.[1])
+    for (let i = 0; i < total; i++) {
+      await page.getByTestId('idea-next').click()
+      expect(await top()).toBe(start)
+    }
+
+    await showInDeck(page, title)
+    await page.getByTestId('idea-flip').click()
+    expect(await top()).toBe(start)
+    const back = page.getByTestId('idea-notes')
+    await expect(back.getByTestId('idea-note').last()).toBeInViewport()
+    await expect(back.getByTestId('idea-note').first()).not.toBeInViewport()
+    expect(await top()).toBe(start)
+    await expect(page.getByTestId('idea-flip')).toBeFocused()
+    await evidence(page, testInfo, 'ideas-dorso-movil-390')
+
+    // The send button is as tall as the field beside it.
+    // Layout heights, not boxes: on a slow machine the card may still be turning, and a box
+    // measured mid-turn is skewed by the rotation.
+    const height = (id: string) => back.getByTestId(id).evaluate((el) => (el as HTMLElement).offsetHeight)
+    expect(await height('idea-reply-send')).toBe(await height('idea-reply'))
+
+    await page.getByTestId('idea-flip').click()
+    await expect(deckCard(page)).toBeVisible()
+    expect(await top()).toBe(start)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+  })
+
+  test('las notas que no cargan ofrecen Reintentar sin encoger la ficha', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.route('**/rpc/suggestion_notes', (route) =>
+      route.fulfill({ status: 400, contentType: 'application/json', body: '{"message":"boom"}' }),
+    )
+    await signIn(page)
+    await openIdeas(page)
+    await showInDeck(page, 'Ver el gasto del mes por semana')
+    const front = await deckCard(page).evaluate((el) => (el as HTMLElement).offsetHeight)
+    await page.getByTestId('idea-flip').click()
+    const back = page.getByTestId('idea-notes')
+    await expect(back.getByTestId('idea-notes-error')).toBeVisible({ timeout: 20_000 })
+    expect(await back.evaluate((el) => (el as HTMLElement).offsetHeight)).toBe(front)
+    await page.unroute('**/rpc/suggestion_notes')
+    await back.getByTestId('idea-notes-retry').click()
+    await expect(back.getByTestId('idea-note').last()).toBeVisible()
+  })
+
+  test('al escribir, el texto va sobre los renglones y la pregunta cabe entera', async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await signIn(page)
+    await openIdeas(page)
+    const title = page.getByTestId('idea-title')
+    const empty = (await title.boundingBox())?.height ?? 0
+    expect(empty).toBeGreaterThanOrEqual(50)
+    expect(await title.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(0)
+    await title.fill('Corto')
+    expect((await title.boundingBox())?.height).toBe(empty)
+    await title.fill('Ver el gasto del mes por semana, por cuenta, por categoría y también por tarjeta')
+    expect(await title.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(0)
+    const body = page.getByTestId('idea-body')
+    await body.fill('Quiero ver cuánto gasté cada semana y compararlo con la semana anterior.\nTambién por cuenta.')
+    const ruled = await body.evaluate((el) => {
+      const style = getComputedStyle(el)
+      return { line: style.lineHeight, image: style.backgroundImage, height: el.clientHeight % 28 }
+    })
+    expect(ruled.line).toBe('28px')
+    expect(ruled.image).toContain('28px')
+    expect(ruled.height).toBe(0)
+    await evidence(page, testInfo, 'ideas-escribir-movil-390')
+    // Enter hands the card in, as it did on one line: it never adds a line break.
+    await title.fill('')
+    await title.press('Enter')
+    await expect(page.getByTestId('idea-title-error')).toBeVisible()
+    await expect(title).toHaveValue('')
+  })
+
+  test('escritorio: el formulario y "Mis ideas" empiezan a la misma altura', async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await signIn(page)
+    await openIdeas(page)
+    const heading = await page.getByRole('heading', { name: 'Ideas y mejoras' }).boundingBox()
+    const deck = await page.getByRole('heading', { name: 'Mis ideas' }).boundingBox()
+    expect(Math.abs((heading?.y ?? 0) - (deck?.y ?? 999))).toBeLessThanOrEqual(12)
+    expect(deck?.x ?? 0).toBeGreaterThan((heading?.x ?? 0) + 400)
+    await evidence(page, testInfo, 'ideas-dos-columnas')
   })
 
   test('modo oscuro: Ideas y Taller', async ({ page }, testInfo) => {
@@ -342,7 +437,16 @@ test.describe('Ideas y mejoras', () => {
       await signIn(page)
       await openIdeas(page)
       await showInDeck(page, 'Ver el gasto del mes por semana')
+      const tone = (id: string) => page.getByTestId(id).first().evaluate((el) => getComputedStyle(el).backgroundColor)
+      const canvas = await page.evaluate(() => getComputedStyle(document.body).backgroundColor)
+      expect(new Set([canvas, await tone('idea-card'), await tone('idea-stub')]).size).toBe(3)
       await evidence(page, testInfo, 'ideas-oscuro')
+      await page.getByTestId('idea-flip').click()
+      // The slips are paper: same colour whatever the theme.
+      const slip = page.getByTestId('idea-notes').locator('[data-testid="idea-note"][data-role="admin"]').first()
+      await expect(slip).toBeVisible()
+      expect(await slip.evaluate((el) => getComputedStyle(el).getPropertyValue('--slip').trim())).toBe('#ffe27a')
+      await evidence(page, testInfo, 'ideas-dorso-oscuro')
       await openWorkshop(page)
       await evidence(page, testInfo, 'taller-oscuro')
     } finally {

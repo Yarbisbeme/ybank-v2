@@ -39,7 +39,7 @@ export function Tabs<T extends string>({
   const listRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const indicatorRef = useRef<HTMLSpanElement>(null);
-  const hasMountedRef = useRef(false);
+  const shownValueRef = useRef(value);
   const [hasRightOverflow, setHasRightOverflow] = useState(false);
 
   const syncOverflow = useCallback(() => {
@@ -88,10 +88,10 @@ export function Tabs<T extends string>({
   }, [options, syncOverflow, value]);
 
   useEffect(() => {
-    if (!hasMountedRef.current) {
-      hasMountedRef.current = true;
-      return;
-    }
+    // Only when the person goes to another tab: the options also change when a counter does, and
+    // that must not drag the page up to the tabs while they read something further down.
+    if (shownValueRef.current === value) return;
+    shownValueRef.current = value;
     const activeIdx = options.findIndex((opt) => opt.value === value);
     const activeBtn = activeIdx >= 0 ? tabRefs.current[activeIdx] : null;
     if (!activeBtn || typeof activeBtn.scrollIntoView !== 'function') {
