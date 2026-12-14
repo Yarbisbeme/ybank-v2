@@ -10,7 +10,7 @@ Esta skill es la fuente para **cómo se diseña, construye, prueba y despliega e
 que se aprendió haciéndolo. La interfaz tiene su propia skill: `.agents/skills/ybank-design/`.
 
 Skills hermanas: `ybank-pre-pr` (receta para abrir y vigilar un PR) y `ybank-orquestar` (repartir
-trabajo entre agentes baratos). Actualizada el 2026-12-14.
+trabajo entre agentes baratos). Actualizada el 2026-12-14 (catálogo hasta `20261214100000`).
 Desde esa fecha las skills están **en el repo** (público): se cambian por PR, como el código, y sin datos reales.
 
 Referencias (léelas cuando la tarea las toque):
@@ -98,23 +98,23 @@ Decenas de usuarios, miles de movimientos: no se optimiza para millones. Sí se 
 3. **Escenarios** Dado/Cuando/Entonces (E1…En) para reglas de dinero o ingesta, incluidos los bordes (otro monto, fuera de la ventana, ya confirmado, sin tasa). Se escriben en el doc de arquitectura correspondiente.
 4. **Pruebas primero** cuando se puede: SQL en `supabase/tests/*.test.sql` (una comprobación por escenario + `account_balance_check`), unitarias para TS puro (`ingestion-core`), golden para parsers.
 5. **Implementar** con una migración nueva por cambio ([migraciones-y-pruebas.md](references/migraciones-y-pruebas.md)), aplicar en local y correr **toda** la suite SQL (`npm run test:sql`).
-6. **Verificar**: `typecheck`, `test`, lint de lo tocado, specs E2E afectados (con `01` primero), y el caso real cuando exista (en staging, o un correo real descargado a una carpeta temporal y nunca subido).
-7. **PR pequeño hacia `dev`** desde un worktree propio, siguiendo la skill `ybank-pre-pr`. **Antes de abrirlo, y antes de pedir que se fusione:** `git fetch origin`, mirar `HEAD..origin/dev` **y** `HEAD..origin/<tu-rama>` (el dueño pulsa "Update branch" en GitHub), `git merge` de ambos (nunca rebase ni force-push), repetir los checks y comprobar que tu migración siga teniendo el timestamp más reciente. Descripción con porqué, qué cambia, ✅/❓, y "después de fusionar" (qué se aplica). **Vigilar el CI** antes de decir que está listo.
+6. **Verificar**: `typecheck`, `test`, `lint`, `build`, specs E2E afectados (con `01` primero), y el caso real cuando exista (en staging, o un correo real descargado a una carpeta temporal y nunca subido).
+7. **PR pequeño hacia `dev`** siguiendo la skill **`ybank-pre-pr`** (traer `dev` y tu rama remota, checks, descripción con ✅/❓, vigilar el CI). Lo propio del backend: tras traer `dev`, comprueba que tu migración siga teniendo el timestamp más reciente, y di en la descripción qué se aplica después de fusionar (migración en staging, Worker, reencolar).
 8. **Tras la fusión:** aplicar la migración en staging y comprobarla con una consulta o un caso real. Las **Edge Functions las despliega la CI** (`deploy-functions.yml`) al fusionar en `dev`/`main` si cambió `supabase/functions/` o `src/features/ingestion/core/`: comprueba que ese workflow quedó en verde, no despliegues a mano. Si la función espera algo nuevo de la BD, la migración va **antes** de fusionar. Producción solo en el release, con autorización y medición antes/después.
 
    El **Email Worker** de Cloudflare no lo despliega la CI: un PR que toque `workers/email-ingest/` no está activo hasta correr `wrangler deploy` en cada entorno, con autorización del dueño.
 
 ## 8. Restricciones (no negociables)
 
-- No fusionar PRs ni hacer push a `main`/`dev`; no saltarse el check `verify`; no reescribir historial compartido.
-- **Hooks:** `.githooks/` (los activa `npm install`; lógica en `check.mjs`): `pre-commit` rechaza secretos y datos bancarios reales; `pre-push` rechaza push a `main`/`dev`, borrarlas y los force-push. Además hay un *guard hook* global de Claude Code que bloquea lo mismo (y stash, merge, PR de UI sin examen) y pregunta antes de tocar producción. **Nunca `--no-verify`**: si un hook te frena, arregla lo que señala; saltarlo es decisión del dueño.
+Las generales no se copian aquí, para que no se desfasen: **`AGENTS.md` §3, §8 y §11** (no fusionar, no push a `main`/`dev`, hooks sin `--no-verify`, un worktree por tarea, sin secretos ni datos reales) y **`ybank-pre-pr`** (sin `git stash`, PRs hacia `dev` sin encadenar, sin firma de IA). Además, en el backend:
+
 - No escribir en producción sin autorización explícita del dueño **para ese cambio**. Diagnóstico en producción: `--read-only`, agregados, **conteos y hashes, nunca montos** publicados en PRs, commits o docs.
 - Nunca editar una migración ya aplicada; nunca SQL pegado en el dashboard.
-- Nunca subir secretos ni datos reales; los secretos se generan y guardan sin imprimirlos.
+- Los secretos se generan y guardan sin imprimirlos.
 - No cambiar la configuración de Vercel, Supabase, Cloudflare o Google sin que el dueño lo pida o autorice.
-- No reintroducir n8n ni servicios pagos.
-- Un worktree por tarea (`git worktree add ../ybank-v2-<tarea> -b <rama> origin/dev`); no tocar carpetas, puertos ni servidores de otras sesiones; no usar `git stash` (es compartido entre worktrees).
-- PRs siempre hacia `dev`, nunca encadenados sobre otra rama de PR.
+- No tocar puertos, servidores ni datos de prueba de otras sesiones; no `db reset` en la BD local compartida.
+
+**Al cambiar una skill:** rama y PR hacia `dev`, como el código. Los agentes leen las skills de la **copia principal** (`ybank-v2`, enlazada desde `~/.claude/skills/`), no de `dev`: tras la fusión, avanza esa copia (`git -C ../ybank-v2 merge --ff-only origin/dev`, solo si está en `dev` y limpia) y avisa en el buzón. Si no está limpia o no está en `dev`, no la toques: escribe en el buzón.
 
 ## 9. Checklist antes del PR
 
@@ -124,8 +124,9 @@ Decenas de usuarios, miles de movimientos: no se optimiza para millones. Sí se 
 - [ ] Errores con `app_error` y clave `ybank.*`; textos de la bandeja (`inbox.reasons.<code>`) en es/en si hay un `reason_code` nuevo.
 - [ ] Prueba SQL con los escenarios y `account_balance_check() = 0`; `npm run test:sql` completo en verde.
 - [ ] `database.types.ts` actualizado a mano solo en lo que cambió (el generador local reformatea todo el archivo).
-- [ ] `typecheck`, `test`, lint de lo tocado; E2E afectados.
+- [ ] `typecheck`, `test`, `lint`, `build`; E2E afectados.
 - [ ] Doc de arquitectura actualizado (regla, escenarios, estado ✅).
 - [ ] Ningún dato real en el diff (fixtures anonimizados y revisados).
 - [ ] Coordinado con la sesión de UI (buzón) si cambia un contrato que ella consume.
 - [ ] `origin/dev` y `origin/<tu-rama>` fusionados en tu rama justo antes de abrir o pedir fusión; checks repetidos tras el merge.
+- [ ] Si cambió el esquema o una función: [catalogo-bd.md](references/catalogo-bd.md) al día en el mismo PR (y su "última migración revisada"); si fue una decisión del dueño, [decisiones.md](references/decisiones.md).
