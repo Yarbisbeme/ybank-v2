@@ -82,9 +82,9 @@ Decisiones de pantalla en funciones puras junto al componente o en `src/lib/` (`
 ## La tarjeta (`YCard`)
 
 Cinco capas independientes: **base** (plana, degradado, materia) · **color** · **forma** (`none`,
-`hojas`, `geo`, `dots`, `curve`, `waves`, `lines`, `malla`; intensidad 0–2) · **acabado** (mate,
+`geo`, `dots`, `curve`, `waves`, `lines`, `malla`; intensidad 0–2) · **acabado** (mate,
 metal, holo) · **detalles** (nombre, banco, red, últimos 4).
 
 - Tarjeta de crédito: la cara dice **"Disponible ≈"** grande y "Debes DOP · USD" debajo (de `credit_card_summary`). Una tarjeta bimoneda es **una** tarjeta: la parte en USD vive dentro de la principal.
-- La forma por defecto es **`curve`**: tarjeta sin forma guardada, tarjeta nueva en el editor y la de inicio de sesión. `hojas` (el patrón de la marca) solo si se pide explícitamente. Respetar siempre la forma que eligió la persona.
+- La forma por defecto es **`curve`**: tarjeta sin forma guardada, tarjeta nueva en el editor y la de inicio de sesión. El patrón de hojas del logo (`hojas`) está retirado: no va en ninguna tarjeta. Respetar siempre la forma que eligió la persona.
 - Nunca copiar el diseño de un banco real.

@@ -192,6 +192,11 @@ describe('YCard contrast and color helpers', () => {
     expect(mapDbPatternToCardShape('not-a-shape')).toBe('curve');
   });
 
+  // Owner's decision (2026-12-14): the logo-leaf pattern is retired; a leftover value gets curves.
+  it('the retired leaf pattern falls back to curves', () => {
+    expect(mapDbPatternToCardShape('hojas')).toBe('curve');
+  });
+
   it('a chosen shape is kept', () => {
     expect(mapDbPatternToCardShape('dots')).toBe('dots');
     expect(mapDbPatternToCardShape('waves')).toBe('waves');

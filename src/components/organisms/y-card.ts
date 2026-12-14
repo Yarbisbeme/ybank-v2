@@ -10,7 +10,6 @@ import type {
 export type CardBase = 'plana' | 'degradado' | 'materia';
 export type CardShape =
   | 'none'
-  | 'hojas'
   | 'geo'
   | 'dots'
   | 'curve'
@@ -51,10 +50,6 @@ export const CARD_PALETTE: Record<CardColorKey, string> = {
 };
 
 export const CARD_METAL_HEX = '#b9b8b3';
-export const YMARK_BIG_PATH =
-  'M794.0 223.0 C945.6 309.2 812.3 573.2 653.0 495.0 C779.6 445.3 798.8 347.3 794.0 223.0Z';
-export const YMARK_SMALL_PATH =
-  'M651.0 223.0 C640.3 321.5 731.3 334.4 696.0 430.0 C803.7 374.2 754.0 245.0 651.0 223.0Z';
 
 function parseHexRgb(hex: string): [number, number, number] | null {
   const clean = hex.trim().replace(/^#/, '');
@@ -200,9 +195,8 @@ export function mapDbPatternToCardShape(
       return 'waves';
     case 'lines':
       return 'lines';
-    case 'hojas':
-      return 'hojas';
-    // Soft curves by default (owner's decision): the logo pattern made cards busy.
+    // Soft curves by default (owner's decision). The old logo-leaf pattern ("hojas") was retired:
+    // it did not match YBank's identity, so any value left from it also gets curves.
     default:
       return 'curve';
   }

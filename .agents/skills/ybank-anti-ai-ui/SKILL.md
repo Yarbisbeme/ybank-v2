@@ -63,7 +63,7 @@ Todos los tokens viven en `src/styles/tokens.css` y se mapean a Tailwind v4 en `
 - **`YCard` (5 capas independientes):**
   1. **Base:** `plana` · `degradado` (dos colores) · `materia` (gradiente mismo color a 155°, highlight superior inset y `--shadow-card`).
   2. **Color:** paleta `card-*` o picker.
-  3. **Forma:** `none` · `hojas` (marca) · `geo` · `dots` · `curve` · `waves` · `lines` · `malla`, en intensidades sutil (`0`), media (`1`) o fuerte (`2`).
+  3. **Forma:** `none` · `geo` · `dots` · `curve` · `waves` · `lines` · `malla`, en intensidades sutil (`0`), media (`1`) o fuerte (`2`).
   4. **Acabado:** `mate` · `metal` · `holo`.
   5. **Detalles:** nombre, banco (texto/logo, nunca copiar trade dress bancario), red (`VISA`, `Mastercard`, `""`), últimos 4 dígitos.
 
