@@ -8,7 +8,7 @@ Dos skills resumen cómo trabajar en cada lado:
 - **Backend** (BD, migraciones, RPC, RLS, ingesta, entornos, despliegue): [`.agents/skills/ybank-backend/`](.agents/skills/ybank-backend/SKILL.md).
 - **Interfaz** (diseño, UI/UX, movimiento): [`.agents/skills/ybank-design/`](.agents/skills/ybank-design/SKILL.md) (ver §10).
 
-Las skills viven en `.agents/skills/`, la fuente común de todos los agentes. Esa carpeta y `.claude/` son **locales**: están en `.gitignore` y no forman parte del repo, así que no aparecen en un clon nuevo ni en un worktree; léelas desde la copia principal.
+Las skills viven en `.agents/skills/`, la fuente común de todos los agentes. **Están en el repo**: se cambian en una rama con su PR hacia `dev`, como el código, y sin secretos ni datos reales (§8). Todos los agentes usan la misma carpeta: avisa en el buzón antes de editarlas y no las edites en la copia principal. El resto de `.agents/` y `.claude/` sigue siendo local.
 
 ---
 

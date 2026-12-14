@@ -61,5 +61,7 @@ next-env.d.ts
 
 # n8n workflow export: contains OAuth credentials, never commit
 /docs/Gastibiris.json
-/.agents/
+# Agent tooling is local, except the skills: every agent shares them through the repo.
+/.agents/*
+!/.agents/skills/
 /.claude/
