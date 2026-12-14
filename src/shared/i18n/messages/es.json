@@ -1917,7 +1917,7 @@
       "declined": "Descartada"
     },
     "stageLine": "Etapa: {stage}",
-    "stubHint": "Etapas de la idea",
+    "stubHint": "El talón se perfora en cada etapa",
     "composer": {
       "titleLabel": "Tu idea en una frase",
       "titlePlaceholder": "¿Qué te gustaría que YBank hiciera?",
@@ -1956,7 +1956,7 @@
       "showMe": "Muéstrame",
       "declined": "Descartada",
       "declinedReason": "Por qué: {reason}",
-      "cutStub": "No siguió adelante",
+      "cutStub": "El talón quedó cortado",
       "loadError": "No pudimos cargar tus ideas.",
       "empty": "Tu primera ficha aparecerá aquí."
     },

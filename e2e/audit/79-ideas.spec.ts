@@ -315,6 +315,18 @@ test.describe('Ideas y mejoras', () => {
     await page.getByTestId('idea-prev').focus()
     await page.keyboard.press('Enter')
     await expect(page.getByTestId('idea-position')).toContainText('Ficha 1 de')
+    // The stage names under the stub's holes never run into each other.
+    await showInDeck(page, 'Ver el gasto del mes por semana')
+    const names = await deckCard(page).getByTestId('idea-stage').evaluateAll((stages) =>
+      stages.map((stage) => {
+        const range = document.createRange()
+        range.selectNodeContents(stage)
+        const { left, right } = range.getBoundingClientRect()
+        return { left, right }
+      }),
+    )
+    expect(names).toHaveLength(5)
+    for (let i = 1; i < names.length; i++) expect(names[i].left).toBeGreaterThan(names[i - 1].right)
     await evidence(page, testInfo, 'ideas-movil-390')
 
     await openWorkshop(page)
