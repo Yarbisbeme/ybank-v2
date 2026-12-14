@@ -217,7 +217,7 @@ export default function SavingsGoal() {
               style={{ width: `${view.pct}%` }}
             />
           </div>
-          <p className="caption text-ink-2 tabular-nums">
+          <p className="caption text-ink-2 tabular-nums" data-testid="savings-goal-note">
             {view.met
               ? t('metBody')
               : view.saved < 0

@@ -90,12 +90,14 @@ test.describe.serial('Idioma de la app', () => {
     await expect(editor.getByLabel('Current balance')).toBeVisible()
     await expect(editor.getByText('Include in capital')).toBeVisible()
     await expect(editor.getByRole('button', { name: 'Save changes' })).toBeVisible()
-    await editor.getByRole('tab', { name: 'Finish' }).click()
-    // The option itself: the hint under the card repeats it when the card already has that finish
-    // (06 leaves "Nómina" metallic in a full run).
-    await expect(editor.getByRole('button', { name: /^Metallic/ })).toContainText('Preview · after 30 days with us')
+    await editor.getByTestId('editor-tab-acabado').click()
+    // The status depends on what this person earned and on the finish 06 left on "Nómina": check
+    // that each finish says something, and below that none of it is in Spanish.
+    for (const finish of ['mate', 'metal', 'holo']) {
+      await expect(editor.getByTestId(`finish-status-${finish}`)).not.toBeEmpty()
+    }
     await expect(
-      editor.getByText(/Nombre de la tarjeta|Guardar cambios|Día de corte|Acabado|Vista previa/),
+      editor.getByText(/Nombre de la tarjeta|Guardar cambios|Día de corte|Acabado|Vista previa|Ganado|Disponible|Ya lo tiene|Completa Primeros|Fija tu meta|Cumple tu meta/),
     ).toHaveCount(0)
   })
 
