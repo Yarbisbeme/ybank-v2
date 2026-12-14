@@ -24,7 +24,7 @@ import { IdeaCard, useStampDate } from './IdeaCard';
 import { IdeaComposer } from './IdeaComposer';
 import { IdeaNoteForm, IdeaNotesList, RULED_PAPER } from './IdeaNotes';
 
-/** Long enough for the last fresh segment of a five-stage jump to finish filling. */
+/** Long enough for the last fresh hole of a five-stage jump to finish punching. */
 const PUNCH_SETTLE_MS = 1600;
 const SWIPE_MIN_PX = 48;
 
@@ -93,7 +93,7 @@ function IdeaDeck({ ideas, position, onMove, ref }: IdeaDeckProps) {
   const flipped = flippedId === idea.id;
   const unread = unreadTotal(ideas);
 
-  // New stages fill once: after the animation has played, tell the database they were seen.
+  // New stages punch once: after the animation has played, tell the database they were seen.
   const hasFresh = ideas.some((i) => stubHoles(i.status, i.seenStatus).some((h) => h.fresh));
   useEffect(() => {
     if (!hasFresh) return;
