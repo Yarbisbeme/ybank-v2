@@ -35,16 +35,10 @@ test.describe.serial('Ajustes y buscador en inglés', () => {
     await expect(themeGroup.getByRole('radio', { name: 'Ink' })).toBeVisible()
     await expect(themeGroup.getByRole('radio', { name: 'Automatic' })).toBeVisible()
 
-    await page.getByRole('tab', { name: 'Goals' }).click()
-    await expect(page.getByText('Monthly savings goal')).toBeVisible()
-
-    await page.getByRole('tab', { name: 'Bank emails' }).click()
-    await expect(page.getByRole('heading', { name: 'Steps in Gmail' })).toBeVisible()
-
-    await page.getByRole('tab', { name: 'Import accounts' }).click()
-    await expect(page.getByRole('heading', { name: 'Import accounts' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Download template (.xlsx)' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Choose file' })).toBeVisible()
+    // Goals, Bank emails and Import accounts left Ajustes (plan step 7): only four tabs remain.
+    await expect(page.getByRole('tab', { name: 'Goals' })).toHaveCount(0)
+    await expect(page.getByRole('tab', { name: 'Bank emails' })).toHaveCount(0)
+    await expect(page.getByRole('tab', { name: 'Import accounts' })).toHaveCount(0)
 
     await page.getByRole('tab', { name: 'Profile' }).click()
     await expect(page.getByRole('button', { name: 'Start quick tour' })).toBeVisible()
@@ -53,6 +47,23 @@ test.describe.serial('Ajustes y buscador en inglés', () => {
     await expect(
       page.getByText(/Patrimonio combinado|Objetivo mensual|Cómo configurarlo|Guía rápida|Cerrar sesión|Toca el botón|Importar cuentas|Descargar plantilla|Elegir archivo/),
     ).toHaveCount(0)
+  })
+
+  test('correos, importar y meta en inglés en sus nuevos lugares', async ({ page }) => {
+    await signIn(page)
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    await page.goto('/transactions/emails')
+    await expect(page.getByRole('heading', { level: 1, name: 'Bank emails' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Steps in Gmail' })).toBeVisible()
+
+    await page.goto('/accounts/import-accounts')
+    await expect(page.getByRole('heading', { level: 1, name: 'Import accounts' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Download template (.xlsx)' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Choose file' })).toBeVisible()
+
+    await page.goto('/dashboard')
+    await expect(page.getByTestId('savings-goal').getByRole('heading', { name: /^Saved in / })).toBeVisible()
+    await expect(page.getByText(/Correos del banco|Importar cuentas|Ahorro de|Fijar meta|Cambiar meta/)).toHaveCount(0)
   })
 
   test('el buscador en inglés', async ({ page }) => {

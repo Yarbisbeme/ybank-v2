@@ -12,6 +12,9 @@ export const metricsKeys = {
   cardCycle: (cardId: string, day: string) => ['metrics', 'card-cycle', cardId, day] as const,
   /** credit_health in one currency on a given day (days_to_cutoff changes daily). */
   creditHealth: (currency: string, day: string) => ['metrics', 'credit-health', currency, day] as const,
+  /** month_savings for the month that starts on monthStart, in the person's currency. */
+  savings: (currency: string, monthStart: string) => ['metrics', 'savings', currency, monthStart] as const,
+  savingsAll: ['metrics', 'savings'] as const,
   /** DGII rate that applies to a transfer between two accounts (NULL when exempt). */
   transferTax: (sourceId: string, destinationId: string, day: string) =>
     ['metrics', 'transfer-tax', sourceId, destinationId, day] as const,

@@ -20,7 +20,9 @@
     "settings": "Settings",
     "signIn": "Sign in",
     "signUp": "Create account",
-    "onboarding": "Set up your account"
+    "onboarding": "Set up your account",
+    "bankEmails": "Bank emails",
+    "importAccounts": "Import accounts"
   },
   "landing": {
     "home": "YBank Home",
@@ -246,11 +248,6 @@
     "tabs": {
       "currency": "Currency",
       "appearance": "Appearance",
-      "goals": "Goals",
-      "emails": "Bank emails",
-      "emailsShort": "Emails",
-      "import": "Import accounts",
-      "importShort": "Import",
       "profile": "Profile",
       "ideas": "Ideas and improvements",
       "ideasShort": "Ideas",
@@ -614,7 +611,25 @@
     "today": "today",
     "yesterday": "yesterday",
     "openInbox": "Open inbox",
-    "walletRegion": "What you have"
+    "walletRegion": "What you have",
+    "savings": {
+      "title": "Saved in {month}",
+      "loading": "Loading this month's savings",
+      "change": "Change goal",
+      "set": "Set a goal",
+      "noGoalBody": "Set how much you want to put aside each month and you'll see how far along you are here.",
+      "inputLabel": "Monthly goal in {currency}",
+      "presets": "Suggestions",
+      "cancel": "Cancel",
+      "save": "Save goal",
+      "of": "of {goal}",
+      "met": "Goal met",
+      "metBody": "You've put aside what you planned this month.",
+      "left": "{amount} left to reach your goal.",
+      "negative": "This month you've spent more than you've earned.",
+      "noRate": "Your goal is {goal}. There's no rate today to add up your currencies, so we can't measure it.",
+      "barLabel": "Saved {saved} of {goal}"
+    }
   },
   "health": {
     "title": "Financial health",
@@ -702,7 +717,9 @@
       "used": "Used",
       "limit": "Limit",
       "cutoff": "Closes on the {day}"
-    }
+    },
+    "importSheet": "Import accounts from a spreadsheet",
+    "importSheetBack": "Accounts"
   },
   "accounts": {
     "archived": {
@@ -1325,6 +1342,12 @@
       "open": "Open inbox →",
       "drafts": "{count, plural, one {# bank receipt waiting for your OK} other {# bank receipts waiting for your OK}}",
       "notices": "{count, plural, one {You have # notice in your inbox} other {You have # notices in your inbox}}"
+    },
+    "emails": {
+      "title": "Bank emails",
+      "back": "Transactions",
+      "connect": "Connect emails",
+      "receiving": "Receiving emails"
     }
   },
   "inbox": {

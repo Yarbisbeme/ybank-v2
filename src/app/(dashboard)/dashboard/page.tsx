@@ -11,6 +11,7 @@ import MonthlyCategoryBreakdown from '@/components/dashboard/MonthlyCategoryBrea
 import HeroBalance from '@/components/dashboard/NetWorth/HeroBalance';
 import PendingReviewPreview from '@/components/dashboard/PendingReviewPreview';
 import PendingReviewRow from '@/components/dashboard/PendingReviewRow';
+import SavingsGoal from '@/components/dashboard/SavingsGoal';
 import ClientTransactionTable from '@/components/Transactions/ClientTransactionTable';
 
 /**
@@ -19,7 +20,7 @@ import ClientTransactionTable from '@/components/Transactions/ClientTransactionT
  *    Then, while the person is starting, "Primeros pasos" (gone once done or hidden).
  *    Phones put the quiet credit row between the total and the cards, and a "Por revisar" row
  *    under the cards when bank emails are waiting.
- * 2. How I'm doing: the month (left) and what asks for attention (right: credit, then to review).
+ * 2. How I'm doing: the month's savings against the goal and its spending (left) and what asks for attention (right: credit, then to review).
  * 3. What happened: recent activity.
  */
 export default function DashboardPage() {
@@ -48,7 +49,10 @@ export default function DashboardPage() {
       <GettingStarted />
 
       <div className="md:grid md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:gap-8 lg:gap-10">
-        <MonthlyCategoryBreakdown />
+        <div className="flex flex-col md:gap-8">
+          <SavingsGoal />
+          <MonthlyCategoryBreakdown />
+        </div>
         <div className="hidden md:flex md:flex-col md:gap-8 md:border-l md:border-line md:pl-8 lg:pl-10">
           <CreditRail />
           <PendingReviewPreview />
