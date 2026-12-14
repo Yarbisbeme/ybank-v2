@@ -429,6 +429,99 @@
   }
 }
 
+/* Ideas: going to another card deals it from the side it comes from. */
+@keyframes y2-card-deal {
+  from {
+    transform: translateX(var(--deal-from, 28px));
+    opacity: 0.35;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+/* Ideas and its workshop: paper tones of the cards, and one ink per stage (seal and current hole).
+   In dark the card, its stub and the fields step away from the canvas, or they all read as black. */
+.y2-ideas {
+  --idea-paper: var(--surface);
+  --idea-stub: var(--surface-sunk);
+  --idea-edge: transparent;
+  --idea-under: var(--surface);
+  --idea-field: var(--surface);
+  --idea-rule: rgba(14, 14, 16, 0.12);
+  --stage-new: #5c5b57;
+  --stage-reviewing: #b54708;
+  --stage-planned: #5b2a86;
+  --stage-in_progress: #00747a;
+  --stage-done: var(--action);
+  --stage-declined: #b42318;
+}
+
+.dark .y2-ideas {
+  --ink-2: #bdbcb5;
+  --ink-3: #a9a8a1;
+  --line: rgba(244, 243, 239, 0.16);
+  --line-strong: rgba(244, 243, 239, 0.32);
+  --idea-paper: #25252a;
+  --idea-stub: #33333a;
+  --idea-edge: rgba(244, 243, 239, 0.16);
+  --idea-under: #2c2c32;
+  --idea-field: #17171a;
+  --idea-rule: rgba(244, 243, 239, 0.17);
+  --stage-new: #d0cfc8;
+  --stage-reviewing: #fdb022;
+  --stage-planned: #c9a5f0;
+  --stage-in_progress: #4fd1d1;
+  --stage-done: #9bb3ff;
+  --stage-declined: #f97066;
+}
+
+/* Ruled paper: the line height is the rule's, so the text always sits on its line. */
+.y2-ruled {
+  line-height: 28px;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 27px,
+    var(--idea-rule) 27px,
+    var(--idea-rule) 28px
+  );
+  background-position-y: -3px;
+  background-attachment: local;
+}
+
+/* A slip of paper stuck on the back of a card. Real paper: same colour and ink in both themes. */
+.y2-slip {
+  --slip: #ffe27a;
+  --slip-fold: #e3bf45;
+  --slip-tilt: -0.6deg;
+  position: relative;
+  max-width: 88%;
+  padding: 9px 14px 12px;
+  border-radius: 2px;
+  color: #0e0e10;
+  background: linear-gradient(315deg, transparent 10px, var(--slip) 10.5px);
+  filter: drop-shadow(0 1px 1px rgba(14, 14, 16, 0.22));
+  transform: rotate(var(--slip-tilt));
+}
+
+.y2-slip[data-role='user'] {
+  --slip: #f7c3cf;
+  --slip-fold: #dd9bab;
+  --slip-tilt: 0.6deg;
+}
+
+.y2-slip::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 15px;
+  height: 15px;
+  background: linear-gradient(135deg, var(--slip-fold) 50%, transparent 51%);
+}
+
 /* Unticking a step by hand: the ink leaves the circle, shorter than it came in. */
 @keyframes y2-step-lift {
   from {

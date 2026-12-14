@@ -1939,11 +1939,7 @@
       "improvement": "Mejora",
       "problem": "Algo falla"
     },
-    "kindBand": {
-      "idea": "FICHA · IDEA",
-      "improvement": "FICHA · MEJORA",
-      "problem": "FICHA · ALGO NO FUNCIONA"
-    },
+    "band": "FICHA",
     "kindLegend": "Tipo de ficha",
     "stages": {
       "new": "Recibida",
@@ -1999,19 +1995,19 @@
     },
     "notes": {
       "title": "Notas al dorso",
-      "yours": "TU FICHA · {date}",
-      "you": "TÚ · {date}",
-      "admin": "{name} · YBANK · {date}",
-      "adminNoName": "YBANK · {date}",
-      "ai": "BORRADOR DE IA · {date}",
+      "you": "Tú",
+      "admin": "{name}, de YBank",
+      "adminNoName": "YBank",
+      "ai": "Borrador de IA",
       "internal": "Interna",
       "replyLabel": "Tu nota",
-      "replyPlaceholder": "Escribe en el siguiente renglón",
+      "replyPlaceholder": "Escribe tu nota",
       "send": "Enviar nota",
       "sending": "Enviando…",
       "hiddenHint": "Las notas internas del taller nunca se ven aquí.",
       "loadError": "No pudimos cargar las notas.",
-      "none": "Todavía no hay notas."
+      "none": "Todavía no hay notas. Escribe la primera.",
+      "retry": "Reintentar"
     },
     "workshop": {
       "title": "Taller",

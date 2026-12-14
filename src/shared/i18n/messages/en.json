@@ -1939,11 +1939,7 @@
       "improvement": "Improvement",
       "problem": "Something's wrong"
     },
-    "kindBand": {
-      "idea": "CARD · IDEA",
-      "improvement": "CARD · IMPROVEMENT",
-      "problem": "CARD · SOMETHING'S WRONG"
-    },
+    "band": "CARD",
     "kindLegend": "Card type",
     "stages": {
       "new": "Received",
@@ -1999,19 +1995,19 @@
     },
     "notes": {
       "title": "Notes on the back",
-      "yours": "YOUR CARD · {date}",
-      "you": "YOU · {date}",
-      "admin": "{name} · YBANK · {date}",
-      "adminNoName": "YBANK · {date}",
-      "ai": "AI DRAFT · {date}",
+      "you": "You",
+      "admin": "{name}, from YBank",
+      "adminNoName": "YBank",
+      "ai": "AI draft",
       "internal": "Internal",
       "replyLabel": "Your note",
-      "replyPlaceholder": "Write on the next line",
+      "replyPlaceholder": "Write your note",
       "send": "Send note",
       "sending": "Sending…",
       "hiddenHint": "The workshop's internal notes never show here.",
       "loadError": "We couldn't load the notes.",
-      "none": "No notes yet."
+      "none": "No notes yet. Write the first one.",
+      "retry": "Try again"
     },
     "workshop": {
       "title": "Workshop",
