@@ -95,6 +95,12 @@ Pruebas: `supabase/tests/ingestion_pipeline.test.sql` (58 comprobaciones).
 | `banks/index.ts` | `ingestion-core` | Registro de adaptadores. Hoy solo `gmail-forwarding`: el correo de confirmación de reenvío de Gmail queda `ignored` con motivo `gmail_forwarding_confirmation` (el código va en el asunto). |
 
 - La lógica vive en `supabase/functions/_shared/*.ts` (probada con Vitest); cada `index.ts` solo la conecta con Supabase. `ingestion-core` usa imports relativos con `.ts` para que Deno, Next y Vitest lean el mismo código (lo exige `purity.test.ts`).
+- **Correos de más de 5 MB** (`core/mime/oversized.ts`): ni rebotan ni se pierden. El Worker no carga el cuerpo: envía solo los encabezados, con la marca `x-ybank-oversized` encima y firmados como cualquier correo. El lector devuelve `needs_review` con motivo `email_too_large` y sin evento, así que nunca se registra un movimiento.
+  - **O1.** Dado un correo de 15 MB de un banco conocido, entonces queda un aviso en el Buzón con su asunto, y dice que el estado se puede subir en «Importar estado».
+  - **O2.** Dado un asunto que normalmente se ignora (una clave, una promoción), entonces también avisa: sin el cuerpo no se decide que no importaba.
+  - **O3.** Dado el mismo correo entregado dos veces, entonces hay un solo aviso (se conserva el `Message-ID`).
+  - **O4.** Dado un destinatario desconocido, entonces rebota, como siempre.
+  - **Orden:** primero la función (la CI, al fusionar) y después el Worker, que se despliega a mano. Al revés, el correo sale como formato desconocido.
 - **Secretos por entorno** (nunca en el repo): `INGEST_WEBHOOK_SECRET` (función `receive-email` + Worker) e `INGEST_CRON_SECRET` (función `process-emails` + Vault).
 - **Un solo dominio, un solo destino:** la regla *catch-all* de `ybankapp.com` apunta a un único Worker. Mientras la ingesta se prueba, apunta a **staging**; al pasar a producción, producción toma el dominio y staging pasa a un subdominio.
 

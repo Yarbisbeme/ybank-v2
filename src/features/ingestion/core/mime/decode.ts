@@ -1,4 +1,5 @@
 import PostalMime from 'postal-mime'
+import { OVERSIZED_HEADER } from './oversized.ts'
 
 /**
  * Stage 1 (doc 06 §4): decode the raw email (MIME). postal-mime handles charsets,
@@ -15,6 +16,8 @@ export interface DecodedEmail {
   sentAt: string | null
   html: string | null
   text: string | null
+  /** Too big to be read: only its headers arrived (oversized.ts). */
+  oversized?: true
 }
 
 export async function decodeEmail(raw: string | ArrayBuffer | Uint8Array): Promise<DecodedEmail> {
@@ -29,5 +32,6 @@ export async function decodeEmail(raw: string | ArrayBuffer | Uint8Array): Promi
     sentAt: sent && !Number.isNaN(sent.getTime()) ? sent.toISOString() : null,
     html: email.html ?? null,
     text: email.text ?? null,
+    ...(email.headers.some((h) => h.key === OVERSIZED_HEADER) ? { oversized: true as const } : {}),
   }
 }

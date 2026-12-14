@@ -87,6 +87,18 @@ describe('parseDecoded', () => {
     expect(r).toMatchObject({ status: 'unknown_template', bankId: 'demo-bank', reason: 'no template matched' })
   })
 
+  it('turns an email too big to be read into a notice, whoever sent it and whatever its subject says', () => {
+    const big = { html: null, text: null, oversized: true as const }
+    for (const subject of ['Notificación de consumo', 'Tu código de verificación', 'Nuevo formato']) {
+      const r = parseDecoded(email({ ...big, subject }), [demoBank])
+      expect(r).toMatchObject({ status: 'needs_review', reason: 'email_too_large', bankId: 'demo-bank' })
+      expect(r.event).toBeUndefined()
+    }
+    const stranger = parseDecoded(email({ ...big, fromDomain: 'otro-banco.test' }), [demoBank])
+    expect(stranger).toMatchObject({ status: 'needs_review', reason: 'email_too_large' })
+    expect(stranger.bankId).toBeUndefined()
+  })
+
   it('does not apply any bank rule to an unknown sender', () => {
     const r = parseDecoded(email({ fromAddress: 'x@otro-banco.test', fromDomain: 'otro-banco.test' }), [demoBank])
     expect(r).toMatchObject({ status: 'unknown_template', reason: 'unknown sender otro-banco.test' })
