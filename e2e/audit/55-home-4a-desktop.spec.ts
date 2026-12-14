@@ -135,6 +135,9 @@ test.describe.serial('Bloque 4A: Inicio en tableta y escritorio', () => {
     expect(await washOf(page, '[data-home-wallet]')).not.toBe('rgba(0, 0, 0, 0)')
     await expect(hero.getByTestId('home-total-savings')).toBeVisible()
     await expect(hero.getByTestId('home-total-checking-cash')).toBeVisible()
+    // Under the total, how much sits in each group: an amount, never a count of accounts.
+    await expect(hero.getByTestId('home-total-savings').locator('dd')).toHaveText(/(DOP|USD) [\d,]+\.\d{2}/)
+    await expect(hero.getByTestId('home-total-checking-cash').locator('dd')).toHaveText(/(DOP|USD) [\d,]+\.\d{2}/)
 
     // No arrows; the dashes choose the card.
     await expect(cards.getByRole('button', { name: 'Tarjeta anterior' })).toHaveCount(0)
@@ -293,6 +296,31 @@ test.describe.serial('Bloque 4A: Inicio en tableta y escritorio', () => {
       await page.setViewportSize({ width: 834, height: 2000 })
       await page.screenshot({ path: resolve(CAPTURE_DIR, 'tablet-834-light-full.png') })
     }
+    expect(errors).toEqual([])
+  })
+
+  test('teléfono: una fila corta de Por revisar abre el buzón', async ({ page }) => {
+    const errors = watch(page)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await signIn(page)
+
+    const row = page.getByTestId('home-review-row')
+    await expect(row).toBeVisible()
+    await expect(row).toContainText('Por revisar (4)')
+    await expect(row).toContainText('Aún no cuentan en tus cifras')
+    // The full list stays on tablet and desktop.
+    await expect(page.getByRole('region', { name: 'Por revisar (4)' })).toBeHidden()
+    // Under the cards, before the month.
+    const cards = page.getByRole('region', { name: 'Tus tarjetas' })
+    const monthRegion = page.getByRole('region', { name: `En qué se fue ${month()}` })
+    const [cardsBox, rowBox, monthBox] = await Promise.all([cards.boundingBox(), row.boundingBox(), monthRegion.boundingBox()])
+    expect(cardsBox!.y + cardsBox!.height).toBeLessThanOrEqual(rowBox!.y + 1)
+    expect(rowBox!.y).toBeLessThan(monthBox!.y)
+    expect(rowBox!.height).toBeGreaterThanOrEqual(44)
+
+    await row.click()
+    await expect(page.getByRole('dialog', { name: 'Buzón' })).toBeVisible()
+    expect(await overflowX(page)).toBeLessThanOrEqual(0)
     expect(errors).toEqual([])
   })
 

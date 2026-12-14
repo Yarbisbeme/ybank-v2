@@ -139,7 +139,7 @@ function AccountYCard({ account }: { account: Account }) {
       last4={account.last_4_digits}
       color={account.color || account.institution?.brand_color_primary}
       {...getAccountCardStyle(account)}
-      shape={mapDbPatternToCardShape(account.custom_pattern || account.institution?.card_pattern)}
+      shape={mapDbPatternToCardShape(account.custom_pattern || account.institution?.card_pattern, account.type)}
     />
   )
 }

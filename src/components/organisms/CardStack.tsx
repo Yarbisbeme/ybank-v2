@@ -228,6 +228,7 @@ export function CardStack({
               {...getAccountCardStyle(acc)}
               shape={mapDbPatternToCardShape(
                 acc.custom_pattern || acc.institution?.card_pattern,
+                acc.type,
               )}
               active={false}
               tilt={isActive}
