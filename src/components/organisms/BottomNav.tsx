@@ -81,6 +81,8 @@ export function BottomNav({ onNewTransaction, badges, className }: BottomNavProp
             <Link
               key={item.href}
               href={item.href}
+              // Load the whole tab ahead, so a tap opens it at once instead of waiting on the server.
+              prefetch
               data-testid={`bottom-nav-${item.labelKey}`}
               aria-current={current ? 'page' : undefined}
               data-active={marked ? 'true' : undefined}
