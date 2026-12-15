@@ -25,7 +25,6 @@ async function signUp(page: Page, email: string) {
   // Seeded reference data: the bank is chosen by its name.
   await page.locator('#institution').selectOption({ label: 'Banco Popular' })
   await page.locator('#accountName').fill('Nómina')
-  await page.getByTestId('onboarding-account-save').click()
   await page.getByTestId('onboarding-enter').click()
   await page.waitForURL(/dashboard/, { timeout: 30_000 })
 }

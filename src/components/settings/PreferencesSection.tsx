@@ -21,6 +21,7 @@ import { useTranslations } from 'next-intl';
 import { LOCALES, type Locale } from '@/shared/i18n/locales';
 import { LICENSE_LABEL, SOURCE_CODE_URL } from '@/shared/config/app';
 import { cn } from '@/lib/utils';
+import { settingsCurrencySummary, waitingForRate } from '@/lib/currency-totals';
 import { Button, Money, Skeleton, formatMoney } from '@/components/atoms';
 import {
   Field,
@@ -96,11 +97,12 @@ export default function PreferencesSection() {
   const queryClient = useQueryClient();
   const { theme: activeNextTheme, setTheme } = useTheme();
   const openModal = useModalStore((state) => state.openModal);
-  const { preferredRate, updateRateContext } = useYBankStore();
+  const { preferredRate, rateUnavailable, updateRateContext } = useYBankStore();
   // One main currency for the whole app (same as Inicio's switch), saved in the profile.
   const { currency: activeCurrency, setCurrency: setCurrencyPreference } = useCurrencyPreference();
   const t = useTranslations('settings');
   const tp = useTranslations('prefs');
+  const th = useTranslations('home');
   const { locale, setLocale } = useLocalePreference();
   const { data: isIdeasAdmin = false } = useIsIdeasAdmin();
   const { data: myIdeas = [] } = useMyIdeas();
@@ -228,39 +230,17 @@ export default function PreferencesSection() {
     updateRateContext,
   ]);
 
+  // The same total as Inicio without debts, so the two screens never show different figures.
   const currencySummary = useMemo(() => {
-    const nonCredit = accounts.filter((acc: Account) => acc.type !== 'credit_card');
-    let dopTotal = 0;
-    let usdTotal = 0;
-
-    for (const acc of nonCredit) {
-      const bal = Number(acc.current_balance) || 0;
-      if (acc.currency === 'USD') {
-        usdTotal += bal;
-      } else {
-        dopTotal += bal;
-      }
-    }
-
     const rate = preferredRate?.rate || null;
-    const hasMixedCurrencies = dopTotal !== 0 && usdTotal !== 0;
-
-    let combinedTotal = activeCurrency === 'USD' ? usdTotal : dopTotal;
-    if (rate) {
-      combinedTotal =
-        activeCurrency === 'USD'
-          ? usdTotal + dopTotal / rate
-          : dopTotal + usdTotal * rate;
-    }
-
-    return {
-      dopTotal,
-      usdTotal,
-      combinedTotal,
-      rate,
-      canCombine: !hasMixedCurrencies || Boolean(rate),
-    };
+    return { ...settingsCurrencySummary(accounts, activeCurrency, rate), rate };
   }, [accounts, activeCurrency, preferredRate]);
+  const currencyTotal = currencySummary.total;
+  const waitingTotal = waitingForRate(
+    currencyTotal.kind === 'separate',
+    Boolean(currencySummary.rate),
+    rateUnavailable,
+  );
 
   const isProfileDirty =
     currentFullName !== baseFullName ||
@@ -443,19 +423,36 @@ export default function PreferencesSection() {
                 <p className="small health-card-ink-muted">
                   {tp('currency.combined')}
                 </p>
-                {currencySummary.canCombine ? (
-                  <Money
-                    value={currencySummary.combinedTotal}
-                    currency={activeCurrency}
-                    size="l"
-                    className="mt-1 block text-current"
-                  />
-                ) : (
-                  <p className="title text-current mt-1 tabular-nums">
-                    {formatMoney(currencySummary.dopTotal, { currency: 'DOP' })} +{' '}
-                    {formatMoney(currencySummary.usdTotal, { currency: 'USD' })}
-                  </p>
-                )}
+                <div
+                  data-testid="settings-currency-total"
+                  data-kind={waitingTotal ? 'waiting' : currencyTotal.kind}
+                  data-total={currencyTotal.kind === 'separate' ? undefined : currencyTotal.total}
+                  data-currency={currencyTotal.kind === 'separate' ? undefined : currencyTotal.currency}
+                >
+                  {waitingTotal ? (
+                    <Skeleton variant="line" className="mt-2 h-8 w-48" />
+                  ) : currencyTotal.kind === 'separate' ? (
+                    <p className="title text-current mt-1 tabular-nums">
+                      {currencyTotal.totals
+                        .map((t) => formatMoney(t.amount, { currency: t.currency as CurrencyCode }))
+                        .join(' + ')}
+                    </p>
+                  ) : (
+                    <div className="mt-1 flex items-baseline gap-2">
+                      {currencyTotal.kind === 'combined' ? (
+                        <span aria-label={th('approximate')} className="title health-card-ink-muted">
+                          ≈
+                        </span>
+                      ) : null}
+                      <Money
+                        value={currencyTotal.total}
+                        currency={currencyTotal.currency as CurrencyCode}
+                        size="l"
+                        className="block text-current"
+                      />
+                    </div>
+                  )}
+                </div>
               </div>
 
               <div className="flex flex-col items-start sm:items-end gap-1.5">

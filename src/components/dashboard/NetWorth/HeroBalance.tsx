@@ -9,6 +9,7 @@ import {
   netWorthEntries,
   partitionNetWorthAccounts,
   typeEntries,
+  waitingForRate,
   type CombinedTotal,
 } from '@/lib/currency-totals';
 import { useYBankStore } from '@/store/useYBankStore';
@@ -17,7 +18,6 @@ import {
   Button,
   Money,
   Skeleton,
-  YMark,
   formatMoney,
   type CurrencyCode,
 } from '@/components/atoms';
@@ -36,7 +36,7 @@ function groupAmount(total: CombinedTotal): string {
 
 /** Protagonist balance panel: only what you have (the month's spending lives in "En qué se fue"). */
 export default function HeroBalance() {
-  const { preferredRate, isCalculatingRate, updateRateContext } = useYBankStore();
+  const { preferredRate, rateUnavailable, updateRateContext } = useYBankStore();
   // Currency is configured in Ajustes -> Moneda and shared across Inicio.
   const { currency } = useCurrencyPreference();
   const [includeCredit, setIncludeCredit] = useState(false);
@@ -150,6 +150,8 @@ export default function HeroBalance() {
       : '';
   const numericRate = preferredRate?.rate;
   const hasNumericRate = typeof numericRate === 'number' && Number.isFinite(numericRate) && numericRate > 0;
+  // First launch with dollars and no rate yet: a placeholder, not "Falta tasa" for a second.
+  const waiting = waitingForRate(total.kind === 'separate', hasNumericRate, rateUnavailable);
 
   return (
     <section
@@ -158,18 +160,13 @@ export default function HeroBalance() {
     >
       <div className="flex flex-col gap-1.5">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2">
-            <span
-              data-testid="home-total-label"
-              data-mode={includeCredit ? 'net' : 'total'}
-              className="small md:body text-ink-2"
-            >
-              {includeCredit ? tr('net') : tr('total')}
-            </span>
-            {isCalculatingRate ? (
-              <YMark size={16} animation="loop" tone="action" />
-            ) : null}
-          </div>
+          <span
+            data-testid="home-total-label"
+            data-mode={includeCredit ? 'net' : 'total'}
+            className="small md:body text-ink-2"
+          >
+            {includeCredit ? tr('net') : tr('total')}
+          </span>
 
           <Segmented<'without' | 'with'>
             aria-label={tr('includeDebts')}
@@ -181,8 +178,17 @@ export default function HeroBalance() {
           />
         </div>
 
+        {waiting ? (
+          <div data-testid="home-total-skeleton" className="flex flex-col gap-2 mt-1">
+            <Skeleton variant="tile" className="h-14 max-w-xs" label={tr('loadingBalance')} />
+            <Skeleton variant="line" className="w-56" />
+          </div>
+        ) : (
         <div
+          data-testid="home-total-figure"
           data-total-kind={total.kind}
+          data-total={total.kind === 'separate' ? undefined : total.total}
+          data-currency={total.kind === 'separate' ? undefined : total.currency}
           className="flex flex-col gap-1 mt-1"
         >
           {total.kind === 'separate' ? (
@@ -235,17 +241,22 @@ export default function HeroBalance() {
             </span>
           </div>
         </div>
+        )}
       </div>
 
       {/* Desktop only, inside the tinted block: what the total is made of. */}
       <dl className="hidden lg:flex flex-wrap gap-x-10 gap-y-3 border-t border-line-strong pt-4">
         <div data-testid="home-total-savings" className="flex flex-col gap-0.5">
           <dt className="label text-ink-2 whitespace-nowrap">{tr('savingsAccounts')}</dt>
-          <dd className="title text-ink tabular-nums whitespace-nowrap">{groupAmount(savingsTotal)}</dd>
+          <dd className="title text-ink tabular-nums whitespace-nowrap">
+            {waiting ? <Skeleton variant="line" className="h-6 w-32" /> : groupAmount(savingsTotal)}
+          </dd>
         </div>
         <div data-testid="home-total-checking-cash" className="flex flex-col gap-0.5">
           <dt className="label text-ink-2 whitespace-nowrap">{tr('checkingCash')}</dt>
-          <dd className="title text-ink tabular-nums whitespace-nowrap">{groupAmount(checkingCashTotal)}</dd>
+          <dd className="title text-ink tabular-nums whitespace-nowrap">
+            {waiting ? <Skeleton variant="line" className="h-6 w-32" /> : groupAmount(checkingCashTotal)}
+          </dd>
         </div>
       </dl>
     </section>

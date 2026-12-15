@@ -108,32 +108,29 @@ function DueRow({ view, today }: { view: DueRowView; today: string }) {
     );
   };
 
-  const onSkip = () => {
+  // Skipping closes this row, so what follows hangs from the promise: callbacks given to mutate()
+  // do not run once the row is gone, and «Deshacer» would leave it hidden.
+  const onUnskip = async () => {
+    try {
+      await skip.mutateAsync({ id: row.schedule_id, date: row.due_date, skipped: false });
+      store.unskip(occurrenceId);
+    } catch (error) {
+      toast.error(t('notSaved'), { description: (error as Error).message });
+    }
+  };
+
+  const onSkip = async () => {
     store.skip(occurrenceId);
-    skip.mutate(
-      { id: row.schedule_id, date: row.due_date, skipped: true },
-      {
-        onSuccess: () =>
-          toast(t('skipped', { name }), {
-            testId: 'due-skipped',
-            action: {
-              label: t('undo'),
-              onClick: () =>
-                skip.mutate(
-                  { id: row.schedule_id, date: row.due_date, skipped: false },
-                  {
-                    onSuccess: () => store.unskip(occurrenceId),
-                    onError: (error) => toast.error(t('notSaved'), { description: error.message }),
-                  },
-                ),
-            },
-          }),
-        onError: (error) => {
-          store.unskip(occurrenceId);
-          toast.error(t('notSaved'), { description: error.message });
-        },
-      },
-    );
+    try {
+      await skip.mutateAsync({ id: row.schedule_id, date: row.due_date, skipped: true });
+      toast(t('skipped', { name }), {
+        testId: 'due-skipped',
+        action: { label: t('undo'), onClick: () => void onUnskip() },
+      });
+    } catch (error) {
+      store.unskip(occurrenceId);
+      toast.error(t('notSaved'), { description: (error as Error).message });
+    }
   };
 
   const busy = confirm.isPending || undo.isPending || skip.isPending;
@@ -243,7 +240,7 @@ function DueRow({ view, today }: { view: DueRowView; today: string }) {
                   className="w-20 bg-transparent text-right tabular-nums text-ink outline-none"
                 />
               </span>
-              <Button variant="ghost" size="sm" data-testid="due-skip" disabled={busy} onClick={onSkip}>
+              <Button variant="ghost" size="sm" data-testid="due-skip" disabled={busy} onClick={() => void onSkip()}>
                 {t('skip')}
               </Button>
               <Button

@@ -26,12 +26,10 @@ test('sign up with email → onboarding → dashboard', async ({ page }) => {
   await page.locator('select').first().selectOption({ label: 'Banco Popular' })
   await page.locator('#accountName').fill('Nómina')
   await page.locator('#initialBalance').fill('25000')
-  await page.getByRole('button', { name: /guardar cuenta/i }).click()
-  await snap(page, '04-onboarding-step4', errors)
+  await snap(page, '04-onboarding-account', errors)
 
-  // Step 4 (currency). Clicked by name: it waits for the step to render (clicking "the last
-  // button" while step 3 was on screen pressed step 3's "next" again).
-  await page.getByRole('button', { name: /entrar a ybank/i }).click()
+  // The account step is the last one: its currency (DOP by default) is also the profile's.
+  await page.getByTestId('onboarding-enter').click()
   await page.waitForURL(/dashboard/, { timeout: 30_000 })
   // A new user gets the tour, which covers the whole screen. It opens once the profile loads,
   // so wait for it: an instant isVisible() check missed it and left it blocking every later spec.

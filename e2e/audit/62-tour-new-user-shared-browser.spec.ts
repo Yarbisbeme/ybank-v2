@@ -54,7 +54,6 @@ test('un usuario nuevo en un navegador ya usado ve la guía y su propio perfil',
   await page.locator('select').first().selectOption({ label: 'Banco Popular' })
   await page.locator('#accountName').fill('Nómina')
   await page.locator('#initialBalance').fill('25000')
-  await page.getByRole('button', { name: /guardar cuenta/i }).click()
   await page.getByRole('button', { name: /entrar a ybank/i }).click()
   await page.waitForURL(/dashboard/, { timeout: 30_000 })
 

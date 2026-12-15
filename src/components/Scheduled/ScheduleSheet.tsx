@@ -79,19 +79,21 @@ function ScheduleDetail({ rule, onEnded }: { rule: ScheduleRule; onEnded: () => 
       { onError: (error) => toast.error(t('notSaved'), { description: error.message }) },
     );
 
-  const endRule = () =>
-    end.mutate(
-      { id: rule.id, ended: true },
-      {
-        onSuccess: () => {
-          onEnded();
-          toast.success(t('ended', { name: text.name(rule) }), {
-            action: { label: t('undo'), onClick: () => end.mutate({ id: rule.id, ended: false }) },
-          });
-        },
-        onError: (error) => toast.error(t('notSaved'), { description: error.message }),
-      },
-    );
+  // An ended rule leaves the list and closes this sheet before the write settles, so what follows
+  // hangs from the promise: callbacks given to mutate() do not run once the sheet is gone.
+  const setEnded = async (ended: boolean) => {
+    try {
+      await end.mutateAsync({ id: rule.id, ended });
+    } catch (error) {
+      toast.error(t('notSaved'), { description: (error as Error).message });
+      return;
+    }
+    if (!ended) return;
+    onEnded();
+    toast.success(t('ended', { name: text.name(rule) }), {
+      action: { label: t('undo'), onClick: () => void setEnded(false) },
+    });
+  };
 
   const skippedAhead = (dates ?? []).filter((d) => statusOf.get(d) === 'skipped');
 
@@ -218,7 +220,7 @@ function ScheduleDetail({ rule, onEnded }: { rule: ScheduleRule; onEnded: () => 
             {t('edit')}
           </Button>
           {/* Ending keeps what was recorded and can be undone: never a red button. */}
-          <Button type="button" variant="secondary" data-testid="schedule-end" loading={end.isPending} onClick={endRule}>
+          <Button type="button" variant="secondary" data-testid="schedule-end" loading={end.isPending} onClick={() => void setEnded(true)}>
             {t('end')}
           </Button>
         </div>

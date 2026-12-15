@@ -725,6 +725,11 @@
   .money-hero {
     font-size: 28px;
   }
+  /* The month's savings sits under the total on Inicio: one step below it, never above it. */
+  [data-savings-figure] .money-l {
+    font-size: 22px;
+    letter-spacing: -0.02em;
+  }
 }
 
 .amount-hero-input {
