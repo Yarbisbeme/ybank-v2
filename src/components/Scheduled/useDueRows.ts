@@ -15,6 +15,9 @@ export interface DueRowView {
   recorded: boolean;
 }
 
+/** One empty list for every render: a fresh [] each time would look like new rows below. */
+const NO_ROWS: UpcomingRow[] = [];
+
 const idOf = (row: UpcomingRow) => row.occurrence_id ?? `${row.schedule_id}|${row.due_date}`;
 const order = (a: UpcomingRow, b: UpcomingRow) =>
   a.due_date < b.due_date ? -1 : a.due_date > b.due_date ? 1 : idOf(a) < idOf(b) ? -1 : 1;
@@ -29,7 +32,7 @@ export function useDueRows(
   enabled = true,
 ) {
   const today = useTodayRd();
-  const { data = [], isFetched } = useDueScheduled(today, enabled);
+  const { data = NO_ROWS, isFetched } = useDueScheduled(today, enabled);
   const confirmed = useDueStore((s) => s.confirmed);
   const skipped = useDueStore((s) => s.skipped);
   const returning = useDueStore((s) => s.returning);
@@ -42,7 +45,7 @@ export function useDueRows(
 
   const filterKey = JSON.stringify(filter);
   const live = useMemo(() => {
-    if (!enabled) return [];
+    if (!enabled) return NO_ROWS;
     const pending = dueNow(data, today, filter).filter((r) => !skipped[idOf(r)]);
     const ids = new Set(pending.map(idOf));
     const kept = dueNow(
@@ -55,7 +58,10 @@ export function useDueRows(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, today, filterKey, confirmed, skipped, enabled]);
 
-  // Rows that left since the last render close their height (never on a filter change).
+  // Rows that left since the last render close their height (never on a filter change). This
+  // compares by reference, so `live` must stay the same array while nothing changed: with a fresh
+  // [] each render (no data yet, or Hoy not shown, as on Inicio and Cuentas) every re-render set
+  // state again and React stopped the page with «Too many re-renders».
   const [seen, setSeen] = useState({ rows: live, filterKey, leaving: [] as UpcomingRow[] });
   if (seen.rows !== live || seen.filterKey !== filterKey) {
     const ids = new Set(live.map(idOf));
