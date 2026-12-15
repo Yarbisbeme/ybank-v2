@@ -191,9 +191,10 @@ test('Por revisar y la hoja de la regla enseñan el desglose', async ({ page }) 
   const errors = watch(page)
   const due = makeSplitDue('e2e transporte desglosado')
   await signIn(page)
-  await page.goto('/transactions')
+  // The inbox opens from Inicio (#309).
+  await page.goto('/dashboard')
 
-  await page.getByTestId('inbox-trigger').click()
+  await page.getByTestId('inbox-trigger').filter({ visible: true }).click()
   const card = page.getByTestId('review-scheduled')
   await expect(card).toHaveAttribute('data-occurrence-id', due.occurrence)
   await expect(card.getByTestId('review-scheduled-parts')).toHaveAttribute('data-count', '2')

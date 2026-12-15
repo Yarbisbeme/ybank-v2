@@ -39,9 +39,9 @@ export async function snap(page: Page, name: string, errors: string[]) {
 
 /** SQL against the LOCAL Supabase database container (test fixtures and assertions only). */
 export function sql(query: string): string {
+  // -q: only the rows, without the "INSERT 0 1" tag that broke ids taken from "returning id".
   // stderr is captured (not printed) so server warnings don't flood the report; it is still in the thrown error.
-  // -q drops the command tag ("INSERT 0 1"), so `insert … returning id` gives just the id.
-  return execFileSync('docker', ['exec', 'supabase_db_ybank-v2', 'psql', '-U', 'postgres', '-tAq', '-v', 'ON_ERROR_STOP=1', '-c', query], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
+  return execFileSync('docker', ['exec', 'supabase_db_ybank-v2', 'psql', '-U', 'postgres', '-qtA', '-v', 'ON_ERROR_STOP=1', '-c', query], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
 }
 
 export function saveAuditUser(user: { email: string; password: string }) {
