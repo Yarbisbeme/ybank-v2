@@ -351,6 +351,8 @@ export interface YBankStore {
   updateRateContext: (institutionId: string) => Promise<void>;
   preferredAccountId: string | null;
   isCalculatingRate: boolean;
+  /** The last ask for a rate came back empty or failed. Not kept across launches. */
+  rateUnavailable: boolean;
 }
 
 // ==========================================

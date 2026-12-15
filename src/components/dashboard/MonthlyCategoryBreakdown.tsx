@@ -9,6 +9,7 @@ import { useDashboardSpending } from '@/hooks/useMetrics';
 import { categoryDistribution, monthSpendTotals, paceBar, type CategoryDistributionItem } from '@/lib/spending';
 import { INTL_LOCALE } from '@/shared/i18n/catalogs';
 import { useYBankStore } from '@/store/useYBankStore';
+import { waitingForRate } from '@/lib/currency-totals';
 import { Button, Money, Skeleton, formatMoney } from '@/components/atoms';
 import { EmptyState } from '@/components/molecules';
 
@@ -19,7 +20,7 @@ const segmentTone = (item: CategoryDistributionItem, idx: number) =>
 
 /** The month's spending: one figure, the same-day comparison, and where it went (top 3 + Otros). */
 export default function MonthlyCategoryBreakdown() {
-  const { currency, preferredRate } = useYBankStore();
+  const { currency, preferredRate, rateUnavailable } = useYBankStore();
   const t = useTranslations('home');
   const locale = useLocale();
   // Complete figures from Postgres (the table only holds one page of movements).
@@ -106,7 +107,10 @@ export default function MonthlyCategoryBreakdown() {
     </div>
   ) : null;
 
-  if (isLoading) {
+  // Spending in the other currency and no rate yet: wait with the total, not "Solo gastos en DOP".
+  const rateWait = waitingForRate(totals.excluded.length > 0, Boolean(preferredRate?.rate), rateUnavailable);
+
+  if (isLoading || rateWait) {
     return (
       <div className="py-5 border-b border-line md:border-b-0 md:py-0 flex flex-col gap-3.5">
         <Skeleton variant="line" className="w-40" />
