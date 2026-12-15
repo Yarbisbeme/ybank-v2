@@ -86,7 +86,10 @@ export function RepeatSection({
 
   const problem = open ? repeatProblem(repeat) : null;
   const rule = open && !problem ? repeatRule(repeat) : null;
-  const { data: dates, isError, isPending } = useScheduleNextDates(rule);
+  const { data: dates, isError, isPending, refetch, isFetching } = useScheduleNextDates(rule);
+  // Placeholders mean «the dates are coming»: they show only while they are, never after a failure.
+  const waiting = rule !== null && isPending && !isError;
+  const failed = rule !== null && isError && !dates;
   const notes = repeatNotes(view, today);
   const pickDays = view.frequency === 'daily' || view.frequency === 'weekly';
 
@@ -167,7 +170,24 @@ export function RepeatSection({
               aria-busy={isPending && rule !== null ? true : undefined}
               className="flex flex-wrap gap-1.5"
             >
-              {Array.from({ length: 5 }, (_, i) => {
+              {failed ? (
+                <li
+                  data-testid="form-next-dates-failed"
+                  className="y2-row-enter flex min-h-7 items-center gap-3 small text-ink-2"
+                >
+                  <span>{t('datesFailed')}</span>
+                  <button
+                    type="button"
+                    data-testid="form-next-dates-retry"
+                    disabled={isFetching}
+                    onClick={() => void refetch()}
+                    className="rounded-chip px-2 py-1 small font-medium text-ink underline underline-offset-4 hover:bg-surface-sunk disabled:opacity-50 cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+                  >
+                    {t('datesRetry')}
+                  </button>
+                </li>
+              ) : null}
+              {failed || (!waiting && !dates) ? null : Array.from({ length: 5 }, (_, i) => {
                 const date = dates?.[i];
                 if (!date || problem) {
                   // Five places are always kept, so the dates arriving never move what is below.
@@ -202,8 +222,6 @@ export function RepeatSection({
                 <span id="form-repeat-problem" data-testid="form-repeat-problem" className="text-debit">
                   {t(`problems.${problem}`)}
                 </span>
-              ) : isError ? (
-                <span>{t('datesFailed')}</span>
               ) : dates && dates.length === 0 ? (
                 <span>{t('noDates')}</span>
               ) : null}
