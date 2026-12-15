@@ -102,7 +102,7 @@ export function SettingsHero({
       style={{
         backgroundColor: hexToWash(activeColor ?? '', getCardWashAlpha(isDark)),
       }}
-      className="w-full px-5 md:px-6 lg:px-10 pt-9 pb-6 md:pt-14 md:pb-7 lg:py-8 transition-colors duration-250"
+      className="w-full max-md:snap-start px-5 md:px-6 lg:px-10 pt-9 pb-6 md:pt-14 md:pb-7 lg:py-8 transition-colors duration-250"
     >
       <div className="mx-auto max-w-6xl grid grid-cols-1 gap-6 items-start md:flex md:flex-row md:items-center md:justify-center md:gap-10 lg:gap-14">
         <div className="w-fit max-w-84 mx-auto md:w-auto md:max-w-72 md:mx-0 md:shrink-0 flex flex-row md:flex-col items-center md:text-center gap-3.5 md:gap-4">
