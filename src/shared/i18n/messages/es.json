@@ -1003,6 +1003,8 @@
       "suggestion_destination_required": "Elige a qué pantalla lleva «Muéstrame»",
       "schedule_invalid_rule": "Revisa cada cuánto se repite",
       "schedule_no_dates": "Con esas fechas no se repite nunca",
+      "schedule_part_invalid": "La parte {index} necesita su categoría y un monto mayor que 0",
+      "schedule_split_amount": "Para cambiar el monto, cambia las partes",
       "schedule_not_found": "No encontramos esa programación",
       "schedule_ended": "Esta programación ya terminó",
       "schedule_account_inactive": "La cuenta de esta programación está archivada",
