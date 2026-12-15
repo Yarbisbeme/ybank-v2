@@ -58,6 +58,7 @@ Usar siempre estas clases, no tamaños sueltos. Dinero con `Money` / `formatMone
 | Tarjeta que se llena o se vacía de su color | `LiquidCard` + `card-liquid.ts` | llenar 1.8s, vaciar 0.45–1s; agua, tinta o miel sin repetir. Solo tras reactivar, crear o deshacer |
 | Botón que guarda | `Button loading` + `BusyLiquid` | se mece a un tercio de altura, sin subir; aparece a los 200ms |
 | Cambio de tema (Apariencia) | `themeLiquidFrames` + View Transition | el tema nuevo sube como tinta, 1.8s; toda la pantalla es una sola imagen mientras tanto |
+| Aceptar un recibo del Buzón (aprobado, **sin construir**) | `createLiquidRun('ink', …)` + `liquidClipPath` | la pantalla nueva sube como tinta sobre la de antes, 0.9s, un solo borde |
 
 ## Componentes (`src/components/`)
 
