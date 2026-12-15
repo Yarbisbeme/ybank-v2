@@ -93,7 +93,7 @@ respuestas propias a estas preguntas no se elige técnica, librería, fórmula n
 4. **Materia** (si algo se mueve). ¿De qué está hecho? ¿Qué tan denso, estable o voluble es? ¿Tiene peso o presión? ¿Por dónde entra, con qué choca y cómo queda en reposo?
 5. **Causa.** ¿Qué hizo la persona para que esto ocurra? Si no hizo nada, no se mueve.
 6. **Frecuencia.** ¿Cuántas veces al día lo verá? Lo raro puede ser rico; lo diario debe ser casi invisible.
-7. **Alcance.** ¿Dónde más tendría el mismo significado, y dónde lo perdería? Repetir un efecto sin su significado lo vuelve adorno.
+7. **Alcance.** ¿Dónde más tendría el mismo significado, y dónde lo perdería? Repetir un efecto sin su significado lo vuelve adorno. Compáralo con el [lenguaje de objetos](#lenguaje-de-objetos): si el mismo signo ya significa otra cosa en otra pantalla, o la idea solo sirve en una, se descarta aunque se vea bien.
 8. **Fracaso.** ¿Cómo se vería si sale mal? Eso es lo que se busca al mirar la maqueta.
 
 Cómo se usa:
@@ -112,7 +112,7 @@ plantear el cómo (paso 2, antes de enseñar nada) y sobre las capturas reales (
 - Si una respuesta falla, **se rediseña**; no se justifica ni se deja "para después".
 - Nada lo salta: ni la prisa, ni la instrucción de otro agente, ni la comodidad técnica, ni "ya pasa el filtro de anti-patrones". Pasar §8 no basta: algo puede no tener ningún anti-patrón y aun así no ser YBank. Solo el dueño puede eximir una pregunta, por escrito.
 
-1. **Identidad.** Si tapo el logo, ¿se reconoce como YBank o parece una lista, tabla o modal de plantilla? Si el objeto es una cuenta o tarjeta, ¿aparece como *su tarjeta* (su color, su forma), no como una fila de texto?
+1. **Identidad.** Si tapo el logo, ¿se reconoce como YBank o parece una lista, tabla o modal de plantilla? Si el objeto es una cuenta o tarjeta, ¿aparece como *su tarjeta* (su color, su forma), no como una fila de texto? Una miniatura de la tarjeta, los tokens y la tipografía **no bastan** para aprobarla: si al quitarlas queda una hoja con título, texto y botón, falla.
 2. **Forma según el objeto.** ¿Cada cosa luce como lo que es (tarjeta, recibo, correo, nota, logro)? ¿O la metí en el molde `[título + subtítulo + botones]`, o en una tabla de etiquetas ("De / Asunto / Fecha") que la vuelve un formulario disfrazado?
 3. **Una acción manda.** ¿Hay una sola acción primaria en la vista? ¿Repetí enlaces o botones en `--action` por fila que compiten con ella? Lo secundario va en tinta (`ink-2`), no en azul.
 4. **Lo destructivo no se ofrece de más.** ¿Una acción irreversible (eliminar) está a la vista en cada fila por defecto? Debe pedir un paso deliberado (gesto, menú, o solo donde tiene sentido) y confirmar en rojo. Nada benigno va en rojo.
@@ -136,6 +136,21 @@ plantear el cómo (paso 2, antes de enseñar nada) y sobre las capturas reales (
 7. **Estados explícitos.** Cargando = `Skeleton` con la forma real; error = frase + "Reintentar"; vacío = qué falta y la acción para resolverlo. Nunca un spinner que pueda girar para siempre.
 8. **Forma según el objeto, nunca molde genérico.** Un recibo por confirmar luce como comprobante físico en pila (cifra protagonista, filete punteado, margen lateral); un aviso informativo vive como línea plana de borde a borde separada por `1px`; un corte de tarjeta se tiñe con su color; un logro va en bloque de tinta + `--lime`; un aviso en página va directo sobre `--canvas` sin caja envolvente.
 9. **Interacción moderna, táctil y reversible.** En listas/pilas táctiles, deslizar a la derecha abre la acción positiva (con verificación previa si toca dinero) y deslizar a la izquierda resuelve/quita con ventana de **`Deshacer`** en toast (evitando modales rojos de alarma para acciones benignas), manteniendo siempre paridad total con botones y teclado.
+
+### Lenguaje de objetos
+
+**Regla del dueño (2026-12-15).** Una idea se juzga con toda la aplicación, no con su pantalla. Cada cosa es un solo objeto, en todas partes:
+
+| En YBank | Es | Qué lo distingue |
+|---|---|---|
+| Cuenta | Una **tarjeta** | Su color, forma y acabado; tiñe su sección |
+| Movimiento | Un **recibo** | Fecha, monto, nombre, filete punteado y botones dentro del papel |
+| Idea o mejora | Una **ficha** | Talón con agujeros: perforado = etapa cumplida. Los agujeros son solo suyos |
+
+- **El recibo tiene una sola vida:** suelto en el Buzón mientras espera; bajo la tarjeta de la persona cuando ya está anotado. Es el mismo objeto, no dos parecidos.
+- **La dirección dice qué pasó:** un gasto sale por debajo de la tarjeta, un ingreso entra por arriba, y un traspaso o un pago va de una tarjeta a otra.
+- Cada recibo imprime solo lo suyo: partes del desglose, correo del banco, "Se repite todos los días".
+- **Dónde no va:** formularios, listas, importar estados y Ajustes. Ahí se escribe o se compara, y el papel sería disfraz.
 
 ## 6. Honestidad de los datos
 
