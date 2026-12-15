@@ -10,6 +10,7 @@ import { newAuditEmail, snap, sql, watch } from './helpers'
 //   Escenario A4: Ajustes → Moneda muestra el mismo total que Inicio (sin deudas, sin las cuentas que dejé fuera)
 //   Escenario A5: una tarjeta bimoneda cuenta como una; su lado en dólares no se elige como principal;
 //                 la tarjeta de Ajustes y la vista previa del editor muestran su disponible, como en Cuentas
+//   Escenario M4: mi ahorro del mes incluye la otra moneda → se marca "≈", como el total
 //
 // Its own new user, so counts and totals do not depend on other specs. UI found by data-testid.
 
@@ -143,5 +144,17 @@ test.describe.serial('Verdad de los datos', () => {
     await page.getByTestId('settings-primary-picker').click()
     await card.getByRole('button').click()
     await expect(page.getByTestId('account-form-preview')).toHaveAttribute('data-face', 'available')
+  })
+
+  test('M4: el ahorro del mes con la otra moneda convertida lleva "≈"', async ({ page }) => {
+    // Main currency USD (A1); pesos earned this month are converted at today's market rate.
+    const pesos = sql(`select id from accounts where user_id = '${userId}' and name = 'Nómina pesos'`)
+    sql(`update profiles set monthly_savings_goal = 100 where id = '${userId}'`)
+    sql(`insert into transactions (user_id, account_id, type, amount, description, date)
+         values ('${userId}', '${pesos}', 'income', 6000, 'Ingreso QA', (now() at time zone 'America/Santo_Domingo')::date)`)
+    await signIn(page)
+    const savings = page.getByTestId('savings-goal')
+    await expect(savings).toHaveAttribute('data-state', /progress|met/)
+    await expect(savings.getByTestId('savings-goal-approx')).toBeVisible()
   })
 })
