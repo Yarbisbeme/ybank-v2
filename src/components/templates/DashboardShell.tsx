@@ -217,7 +217,8 @@ export function DashboardShell({
               tabIndex={-1}
               className={
                 isSettings
-                  ? 'focus:outline-none flex-1 overflow-y-auto overflow-x-hidden px-0 pt-[env(safe-area-inset-top)] pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-12 flex flex-col'
+                  ? // Phones: the page rests on the profile card or on the sections (PreferencesSection).
+                    'focus:outline-none flex-1 overflow-y-auto overflow-x-hidden px-0 pt-[env(safe-area-inset-top)] pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-12 flex flex-col max-md:snap-y max-md:snap-proximity max-md:scroll-pt-[env(safe-area-inset-top)]'
                   : isAccounts
                     ? 'focus:outline-none flex-1 overflow-y-auto overflow-x-hidden px-5 md:px-6 lg:px-10 pt-[env(safe-area-inset-top)] md:pt-5 lg:pt-6 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-12 flex flex-col'
                     : 'focus:outline-none flex-1 overflow-y-auto overflow-x-hidden px-5 md:px-6 lg:px-10 pt-[calc(0.75rem+env(safe-area-inset-top))] md:pt-5 lg:pt-6 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-12 flex flex-col'
