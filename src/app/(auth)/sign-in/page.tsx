@@ -127,6 +127,7 @@ export default function SignInPage() {
           variant="primary"
           size="lg"
           fullWidth
+          data-testid="signin-submit"
           loading={loading}
           loadingLabel={t('signIn.loading')}
         >
