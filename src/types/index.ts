@@ -392,6 +392,8 @@ export interface ModalState {
     forceEditMode?: boolean;
     /** Bank email being confirmed from the review queue (doc 06 §3.3). */
     reviewEmailId?: string | null;
+    /** A scheduled rule opened from Programados to change it (the + form, prefilled). */
+    editSchedule?: import('@/lib/schedules').ScheduleRule | null;
     /** New account filled from a bank email naming an account YBank does not have (Buzón). */
     accountPrefill?: { institutionId: string; last4: string | null; currency: string } | null;
     /** That email: read again once the new account is saved. */

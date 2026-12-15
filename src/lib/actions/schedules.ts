@@ -19,6 +19,7 @@ export async function saveSchedule(payload: unknown) {
   const supabase = await createSupabaseClient()
   const { data: id, error } = await supabase.rpc('save_schedule', {
     p_rule: {
+      ...(v.id ? { id: v.id } : {}),
       client_id: v.clientId,
       type: v.type,
       account_id: v.accountId,

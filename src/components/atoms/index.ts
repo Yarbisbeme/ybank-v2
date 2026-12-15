@@ -12,6 +12,7 @@ export {
   type FormatMoneyOptions,
   type MoneySignMode,
 } from './money-format';
+export { Reveal } from './Reveal';
 export { Skeleton, type SkeletonProps, type SkeletonVariant } from './Skeleton';
 export { Switch, type SwitchProps } from './Switch';
 export { Toaster, toast } from './Toast';

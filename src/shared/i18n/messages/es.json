@@ -22,7 +22,8 @@
     "signUp": "Crear cuenta",
     "onboarding": "Configura tu cuenta",
     "bankEmails": "Correos del banco",
-    "importAccounts": "Importar cuentas"
+    "importAccounts": "Importar cuentas",
+    "scheduled": "Programados"
   },
   "landing": {
     "home": "YBank Inicio",
@@ -1374,6 +1375,74 @@
       "back": "Movimientos",
       "connect": "Conectar correos",
       "receiving": "Recibiendo correos"
+    },
+    "scheduled": {
+      "entry": "Programados",
+      "weekAhead": {
+        "title": "Esta semana viene",
+        "notCounted": "No cuenta en tus saldos",
+        "seeAll": "{count, plural, one {Ver el programado} other {Ver los # programados}}"
+      },
+      "title": "Programados",
+      "back": "Movimientos",
+      "summary": "Hasta el {date}, si todo se cumple",
+      "income": "Entran",
+      "expense": "Salen",
+      "nothingLeft": "No falta nada más este mes.",
+      "groups": {
+        "ask": "Te preguntan el día que toca",
+        "auto": "Se anotan solos"
+      },
+      "paused": "En pausa",
+      "pausedArchived": "En pausa: archivaste la cuenta",
+      "next": "Próxima: {date}",
+      "noNext": "Sin fechas por venir",
+      "emptyTitle": "Aún no tienes programados",
+      "emptyBody": "Un programado repite un movimiento por ti, como el pasaje de cada día o lo que mandas cada mes. Se crea desde el +, eligiendo «Se repite».",
+      "loadFailed": "No se pudieron cargar",
+      "retry": "Reintentar",
+      "rule": {
+        "everyDay": "Todos los días",
+        "weekdays": "De lunes a viernes",
+        "days": "Los {days}",
+        "weekly": "Cada {day}",
+        "semimonthly": "El 15 y el último día",
+        "monthly": "Cada mes el {day}"
+      },
+      "unnamed": {
+        "expense": "Salida",
+        "income": "Entrada",
+        "transfer": "Traspaso",
+        "payment": "Pago"
+      },
+      "sheet": {
+        "nextDates": "Próximas fechas",
+        "skipHint": "Toca una fecha para saltarla esa vez.",
+        "skipped": "Saltada esa vez: {date}",
+        "undo": "Deshacer",
+        "skip": "Saltar el {date}",
+        "unskip": "Volver a contar el {date}",
+        "pause": "Pausar",
+        "pausedNote": "No se anota ni se pregunta hasta que la reanudes, y los días en pausa no se recuperan.",
+        "edit": "Editar",
+        "end": "Terminar",
+        "ended": "Terminaste {name}. Lo ya anotado se queda.",
+        "history": "Lo que ya pasó",
+        "historyEmpty": "Todavía no ha tocado ninguna fecha.",
+        "status": {
+          "recorded": "Anotado",
+          "skipped": "Saltado",
+          "pending": "Por confirmar"
+        },
+        "modes": {
+          "ask": "El día que toca te pregunta",
+          "auto": "El día que toca se anota solo"
+        },
+        "account": "Desde {account}",
+        "to": "De {from} a {to}",
+        "notSaved": "No se guardó",
+        "loadFailed": "No se pudieron cargar las fechas"
+      }
     }
   },
   "inbox": {
@@ -1657,7 +1726,9 @@
       "savedToday": "Programado, y el de hoy ya se anotó",
       "notSaved": "No se guardó",
       "retry": "Reintentar",
-      "notWithSplit": "Un recibo desglosado no se puede repetir."
+      "notWithSplit": "Un recibo desglosado no se puede repetir.",
+      "editTitle": "Editar programado",
+      "updated": "Programado actualizado"
     }
   },
   "statements": {

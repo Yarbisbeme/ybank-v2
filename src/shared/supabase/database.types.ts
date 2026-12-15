@@ -498,6 +498,131 @@ export type Database = {
           },
         ]
       }
+      // Written only by functions (20261215100000_scheduled_transactions.sql); read through RLS.
+      scheduled_occurrences: {
+        Row: {
+          amount: number | null
+          created_at: string
+          due_date: string
+          id: string
+          reason_code: string | null
+          reason_params: Json
+          resolved_at: string | null
+          schedule_id: string
+          status: string
+          transaction_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount?: number | null
+          created_at?: string
+          due_date?: string
+          id?: string
+          reason_code?: string | null
+          reason_params?: Json
+          resolved_at?: string | null
+          schedule_id?: string
+          status?: string
+          transaction_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          amount?: number | null
+          created_at?: string
+          due_date?: string
+          id?: string
+          reason_code?: string | null
+          reason_params?: Json
+          resolved_at?: string | null
+          schedule_id?: string
+          status?: string
+          transaction_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      // Written only by functions (20261215100000_scheduled_transactions.sql); read through RLS.
+      scheduled_transactions: {
+        Row: {
+          account_id: string
+          amount: number
+          category_id: string | null
+          client_id: string
+          created_at: string
+          description: string
+          ends_on: string | null
+          ended_at: string | null
+          frequency: string
+          generate_from: string
+          id: string
+          mode: string
+          month_day: number | null
+          pause_reason: string | null
+          paused_at: string | null
+          payment_method: Database["public"]["Enums"]["payment_method"] | null
+          starts_on: string
+          tag_ids: string[]
+          transfer_to_account_id: string | null
+          type: Database["public"]["Enums"]["transaction_type"]
+          updated_at: string
+          user_id: string
+          weekdays: number[] | null
+        }
+        Insert: {
+          account_id?: string
+          amount?: number
+          category_id?: string | null
+          client_id?: string
+          created_at?: string
+          description?: string
+          ends_on?: string | null
+          ended_at?: string | null
+          frequency?: string
+          generate_from?: string
+          id?: string
+          mode?: string
+          month_day?: number | null
+          pause_reason?: string | null
+          paused_at?: string | null
+          payment_method?: Database["public"]["Enums"]["payment_method"] | null
+          starts_on?: string
+          tag_ids?: string[]
+          transfer_to_account_id?: string | null
+          type?: Database["public"]["Enums"]["transaction_type"]
+          updated_at?: string
+          user_id?: string
+          weekdays?: number[] | null
+        }
+        Update: {
+          account_id?: string
+          amount?: number
+          category_id?: string | null
+          client_id?: string
+          created_at?: string
+          description?: string
+          ends_on?: string | null
+          ended_at?: string | null
+          frequency?: string
+          generate_from?: string
+          id?: string
+          mode?: string
+          month_day?: number | null
+          pause_reason?: string | null
+          paused_at?: string | null
+          payment_method?: Database["public"]["Enums"]["payment_method"] | null
+          starts_on?: string
+          tag_ids?: string[]
+          transfer_to_account_id?: string | null
+          type?: Database["public"]["Enums"]["transaction_type"]
+          updated_at?: string
+          user_id?: string
+          weekdays?: number[] | null
+        }
+        Relationships: []
+      }
       statement_imports: {
         Row: {
           account_id: string
