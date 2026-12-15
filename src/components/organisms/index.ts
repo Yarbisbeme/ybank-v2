@@ -74,7 +74,7 @@ export {
   getCardSurfaceStops,
   getCardTextureStyle,
   getCardWashAlpha,
-  getNavFillColor,
+  getNavTileColor,
   getNavMarkColor,
   hexToWash,
   mapDbPatternToCardShape,

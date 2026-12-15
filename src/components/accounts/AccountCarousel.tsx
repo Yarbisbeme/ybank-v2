@@ -9,10 +9,11 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
+import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from '@teispace/next-themes';
 import { useTranslations } from 'next-intl';
-import { CreditCard, FileDown, FileSpreadsheet, Plus } from 'lucide-react';
+import { ArrowRight, CreditCard, FileDown, FileSpreadsheet, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SmoothHeight } from './SmoothHeight';
 import type { Account } from '@/types';
@@ -419,7 +420,18 @@ export default function AccountCarousel({
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="title text-ink">{title ?? t('yourCards')}</h2>
-            {addButton}
+            <div className="flex items-center gap-2">
+              {addButton}
+              {/* Phones have no Cuentas tab: this and the card itself lead there. */}
+              <Link
+                href="/accounts"
+                data-testid="home-see-all-cards"
+                className="md:hidden small text-ink-2 hover:text-ink transition-colors inline-flex min-h-11 items-center gap-1 whitespace-nowrap px-1"
+              >
+                <span>{t('seeAllCards')}</span>
+                <ArrowRight size={13} strokeWidth={2} aria-hidden="true" />
+              </Link>
+            </div>
           </div>
           <div className="-mx-5 md:-mx-6 lg:mx-0 lg:-mr-8">
             <CardStack

@@ -83,7 +83,7 @@ test.describe.serial('PWA: barra inferior libre, color-scheme e iconos PNG níti
       .toBe(true)
 
     const lightBottomNavBg = await page
-      .locator('nav.y2-vt-bottom-nav')
+      .getByTestId('bottom-nav-bar')
       .evaluate((el) => getComputedStyle(el).backgroundColor)
     expect(lightBottomNavBg).toBe('rgb(255, 255, 255)')
 
@@ -110,7 +110,7 @@ test.describe.serial('PWA: barra inferior libre, color-scheme e iconos PNG níti
       .toBe(true)
 
     const darkBottomNavBg = await page
-      .locator('nav.y2-vt-bottom-nav')
+      .getByTestId('bottom-nav-bar')
       .evaluate((el) => getComputedStyle(el).backgroundColor)
     expect(darkBottomNavBg).toBe('rgb(32, 32, 36)')
 
@@ -133,7 +133,7 @@ test.describe.serial('PWA: barra inferior libre, color-scheme e iconos PNG níti
       .toBe(true)
 
     const reloadedBottomNavBg = await page
-      .locator('nav.y2-vt-bottom-nav')
+      .getByTestId('bottom-nav-bar')
       .evaluate((el) => getComputedStyle(el).backgroundColor)
     expect(reloadedBottomNavBg).toBe('rgb(32, 32, 36)')
 

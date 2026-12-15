@@ -63,6 +63,7 @@ export function Sidebar({
                 <Link
                   key={item.href}
                   href={item.href}
+                  data-testid={`sidebar-${item.labelKey}`}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
                     'flex h-10 items-center gap-3 rounded-control px-3 body-strong transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
