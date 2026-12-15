@@ -100,7 +100,7 @@ Decenas de usuarios, miles de movimientos: no se optimiza para millones. Sí se 
 5. **Implementar** con una migración nueva por cambio ([migraciones-y-pruebas.md](references/migraciones-y-pruebas.md)), aplicar en local y correr **toda** la suite SQL (`npm run test:sql`).
 6. **Verificar**: `typecheck`, `test`, `lint`, `build`, specs E2E afectados (con `01` primero), y el caso real cuando exista (en staging, o un correo real descargado a una carpeta temporal y nunca subido).
 7. **PR pequeño hacia `dev`** siguiendo la skill **`ybank-pre-pr`** (traer `dev` y tu rama remota, checks, descripción con ✅/❓, vigilar el CI). Lo propio del backend: tras traer `dev`, comprueba que tu migración siga teniendo el timestamp más reciente, y di en la descripción qué se aplica después de fusionar (migración en staging, Worker, reencolar).
-8. **Tras la fusión:** aplicar la migración en staging y comprobarla con una consulta o un caso real. Las **Edge Functions las despliega la CI** (`deploy-functions.yml`) al fusionar en `dev`/`main` si cambió `supabase/functions/` o `src/features/ingestion/core/`: comprueba que ese workflow quedó en verde, no despliegues a mano. Si la función espera algo nuevo de la BD, la migración va **antes** de fusionar. Producción solo en el release, con autorización y medición antes/después.
+8. **Tras la fusión:** aplicar la migración en staging y comprobarla con una consulta o un caso real. Las **Edge Functions las despliega la CI** (`deploy-functions.yml`) al fusionar en `dev`/`main` si cambió `supabase/functions/` o `src/features/ingestion/core/`: comprueba que ese workflow quedó en verde, no despliegues a mano. Si la función espera algo nuevo de la BD, la migración va **antes** de fusionar. Producción solo en el release, con autorización, **respaldo previo** ([infraestructura.md](references/infraestructura.md#respaldo-de-producción)) y medición antes/después.
 
    El **Email Worker** de Cloudflare no lo despliega la CI: un PR que toque `workers/email-ingest/` no está activo hasta correr `wrangler deploy` en cada entorno, con autorización del dueño.
 
@@ -108,7 +108,7 @@ Decenas de usuarios, miles de movimientos: no se optimiza para millones. Sí se 
 
 Las generales no se copian aquí, para que no se desfasen: **`AGENTS.md` §3, §8 y §11** (no fusionar, no push a `main`/`dev`, hooks sin `--no-verify`, un worktree por tarea, sin secretos ni datos reales) y **`ybank-pre-pr`** (sin `git stash`, PRs hacia `dev` sin encadenar, sin firma de IA). Además, en el backend:
 
-- No escribir en producción sin autorización explícita del dueño **para ese cambio**. Diagnóstico en producción: `--read-only`, agregados, **conteos y hashes, nunca montos** publicados en PRs, commits o docs.
+- No escribir en producción sin autorización explícita del dueño **para ese cambio**, ni sin un respaldo comprobado tomado justo antes. Diagnóstico en producción: `--read-only`, agregados, **conteos y hashes, nunca montos** publicados en PRs, commits o docs.
 - Nunca editar una migración ya aplicada; nunca SQL pegado en el dashboard.
 - Los secretos se generan y guardan sin imprimirlos.
 - No cambiar la configuración de Vercel, Supabase, Cloudflare o Google sin que el dueño lo pida o autorice.

@@ -85,8 +85,28 @@ npx wrangler deploy --config workers/email-ingest/wrangler.jsonc --env staging
 1. PR de release con la lista de PRs y **migraciones pendientes en producción** (`migration list`).
 2. Pedir autorización al dueño nombrando cada migración.
 3. Medir producción antes: conteos por tabla, `account_balance_check()` (diferencias = 0), hash de saldos (`md5(string_agg(id||':'||current_balance …))`). Si alguna migración hace `UPDATE` sobre `transactions`, contar primero las filas heredadas que tocaría.
-4. `db push` a producción; desplegar funciones si cambiaron; medir después: deben coincidir (salvo lo que la migración cambia a propósito, explicado).
-5. Reportar solo conteos y "idénticos": **nunca montos** de producción en PRs, commits o docs.
-6. Las Edge Functions de producción las despliega la CI al fusionar en `main`: comprobar que quedó en verde.
+4. **Respaldo** justo antes del `db push` (ver [Respaldo de producción](#respaldo-de-producción)). Sin respaldo completo, no hay `db push`.
+5. `db push` a producción; desplegar funciones si cambiaron; medir después: deben coincidir (salvo lo que la migración cambia a propósito, explicado).
+6. Reportar solo conteos y "idénticos": **nunca montos** de producción en PRs, commits o docs.
+7. Las Edge Functions de producción las despliega la CI al fusionar en `main`: comprobar que quedó en verde.
+
+## Respaldo de producción
+
+El plan Free **no tiene backups automáticos** y producción ya se reinició una vez sin copia (2026-12-07). Por eso, antes de **cualquier escritura autorizada en producción** (`db push` de un release, un `UPDATE` de reparación, `requeue_inbound_emails`…), se saca un respaldo. Sacarlo es solo lectura; lo que se respalda son datos reales, así que se trata como el dato más sensible del proyecto.
+
+```bash
+D=../ybank-respaldos/$(date +%Y-%m-%d-%H%M)-<motivo>   # p. ej. 2026-12-14-1530-release
+mkdir -p "$D"
+npx supabase db dump --remote=cizbokgdcvvapncempdu -f "$D/schema.sql"                          # estructura
+npx supabase db dump --remote=cizbokgdcvvapncempdu --data-only --use-copy -f "$D/data.sql"     # datos
+npx supabase migration list --remote=cizbokgdcvvapncempdu > "$D/migrations.txt"
+```
+
+- **Qué trae:** filas de `public`, `auth` (usuarios, sesiones), `storage` (solo el índice: los archivos del bucket **no**) y `pgmq`. No trae los secretos del Vault ni de las Edge Functions (no hacen falta: se regeneran). Comprobado en staging el 2026-12-14.
+- **Comprobar antes de seguir:** los dos archivos existen y no están vacíos, y `data.sql` tiene un `COPY public.transactions` y un `COPY auth.users`. Si falla o queda incompleto, **no** se hace el `db push`: se avisa al dueño.
+- **Dónde:** `../ybank-respaldos/`, carpeta hermana del repo, **fuera de git**. Nunca en el repo, el buzón, la carpeta temporal de una sesión, un PR, un chat ni un servicio en la nube. Contiene montos, nombres y hashes de sesión.
+- **Cuántos:** se conservan los 3 más recientes; los anteriores se borran al crear uno nuevo.
+- **En el reporte:** solo la ruta de la carpeta y que pasó la comprobación. Nunca su contenido.
+- **Restaurar** es una escritura en producción: solo lo decide el dueño. Aún no se ha ensayado: antes se prueba en una BD local **aparte** (no la compartida) (`psql` con `schema.sql` y luego `data.sql` con `SET session_replication_role = replica`, para que los triggers de saldos no recalculen nada).
 
 **Tras el reinicio (2026-12-07):** el dueño volvió a entrar en producción y cargó sus datos él mismo (confirmado 2026-12-09); **no se migra nada desde staging** (duplicaría sus datos).
