@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getSupabaseBrowserClient } from '@/shared/supabase/browser';
 import { transactionKeys } from '@/lib/transaction-keys';
 import { metricsKeys } from '@/lib/metrics-keys';
+import { scheduleKeys } from '@/lib/schedule-keys';
 import { ingestionKeys } from '@/lib/ingestion-keys';
 import { DATA_VERSION_POLL_MS, dataVersionKeys, versionMoved } from '@/lib/data-version';
 
@@ -42,6 +43,8 @@ export function DataVersionSync() {
       // Bank emails move the version too (an email that records nothing, like Gmail's forwarding
       // confirmation, included): the forwarding status, the inbox and its badge follow.
       queryClient.invalidateQueries({ queryKey: ingestionKeys.all });
+      // The 06:05 engine and confirmations from another device move scheduled dates too.
+      queryClient.invalidateQueries({ queryKey: scheduleKeys.all });
     }
     lastSeen.current = data;
   }, [data, queryClient]);

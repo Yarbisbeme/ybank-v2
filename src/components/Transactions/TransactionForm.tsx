@@ -55,6 +55,7 @@ import {
   type RepeatState,
 } from '@/lib/schedule-form';
 import { RepeatSection } from './RepeatSection';
+import type { ScheduleRule } from '@/lib/schedules';
 
 type TxFormType = 'expense' | 'income' | 'transfer';
 
@@ -66,6 +67,8 @@ export interface TransactionFormProps {
   defaultAccountId?: string | null;
   /** Bank email being confirmed (review queue): saving records it with confirm_inbound_email. */
   reviewEmailId?: string | null;
+  /** A scheduled rule being changed: the form starts from it and saves the rule (save_schedule). */
+  schedule?: ScheduleRule | null;
   onSuccess: () => void;
   /** Tells the sheet when the movement became a card payment, so its title says so. */
   onPayingChange?: (paying: boolean) => void;
@@ -116,6 +119,7 @@ export default function TransactionForm({
   initialData,
   defaultAccountId,
   reviewEmailId = null,
+  schedule = null,
   onSuccess,
   onPayingChange,
 }: TransactionFormProps) {
@@ -201,13 +205,17 @@ export default function TransactionForm({
 
   // «Se repite» (docs/propuestas/movimientos-programados.md §2). The first date is the form's date.
   const [today] = useState(() => toLocalIso(new Date()));
-  const [repeatFields, setRepeatFields] = useState<Omit<RepeatState, 'startsOn'>>({
-    frequency: 'none',
-    weekdays: [],
-    monthDay: 0,
-    endsOn: null,
-  });
-  const [chosenDueMode, setChosenDueMode] = useState<DueMode | null>(null);
+  const [repeatFields, setRepeatFields] = useState<Omit<RepeatState, 'startsOn'>>(() =>
+    schedule
+      ? {
+          frequency: schedule.frequency,
+          weekdays: (schedule.weekdays ?? []) as RepeatState['weekdays'],
+          monthDay: schedule.month_day ?? 0,
+          endsOn: schedule.ends_on,
+        }
+      : { frequency: 'none', weekdays: [], monthDay: 0, endsOn: null },
+  );
+  const [chosenDueMode, setChosenDueMode] = useState<DueMode | null>(schedule?.mode ?? null);
   // One id per form: a retry after a lost answer saves the same rule, never a second one.
   const [scheduleClientId] = useState(() => crypto.randomUUID());
   const { mutate: saveRule, isPending: isSavingRule } = useSaveSchedule();
@@ -272,7 +280,8 @@ export default function TransactionForm({
       : null;
   const paying = payCard !== null;
   // A rule repeats a plain movement: not an edit, an email to review, a card payment or a split.
-  const canRepeat = !isEditing && !reviewEmailId && !paying && !(type === 'expense' && isSplit);
+  const canRepeat =
+    schedule !== null || (!isEditing && !reviewEmailId && !paying && !(type === 'expense' && isSplit));
   const repeat: RepeatState = { ...repeatFields, startsOn: date };
   const repeating = canRepeat && repeat.frequency !== 'none';
   const dueMode: DueMode = chosenDueMode ?? defaultDueMode(selectedAccount?.type);
@@ -464,6 +473,7 @@ export default function TransactionForm({
     const recordsToday = dueMode === 'auto' && ruleDates?.[0] === today;
     saveRule(
       {
+        id: schedule?.id,
         clientId: scheduleClientId,
         type,
         amount: parseFloat(amount) || 0,
@@ -481,7 +491,7 @@ export default function TransactionForm({
       },
       {
         onSuccess: () => {
-          toast.success(tRepeat(recordsToday ? 'savedToday' : 'saved'));
+          toast.success(tRepeat(schedule ? 'updated' : recordsToday ? 'savedToday' : 'saved'));
           onSuccess();
         },
         // Everything typed stays; the person can try again from the toast or the button.
@@ -730,6 +740,7 @@ export default function TransactionForm({
             repeat={repeat}
             dueMode={dueMode}
             today={today}
+            allowNone={schedule === null}
             onFrequencyChange={changeFrequency}
             onToggleWeekday={(day) =>
               setRepeatFields((prev) => ({ ...prev, weekdays: toggleWeekday(prev.frequency, prev.weekdays, day) }))
@@ -806,7 +817,9 @@ export default function TransactionForm({
                   : isEditing
                     ? t('saveChanges')
                     : repeating
-                      ? tRepeat('save')
+                      ? schedule
+                        ? t('saveChanges')
+                        : tRepeat('save')
                       : paying
                       ? Number(amount) > 0
                         ? tPay('payAmount', { amount: formatMoney(Number(amount), { currency: payCurrency }) })
