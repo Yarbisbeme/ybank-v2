@@ -140,6 +140,17 @@ export const saveScheduleSchema = z.object({
   monthDay: z.number().int().min(1).max(31).nullable().optional(),
   startsOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'dateInvalid'),
   endsOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'dateInvalid').nullable().optional(),
+  // A split expense: its parts, each with a category; the amount is their sum (save_schedule checks).
+  items: z
+    .array(
+      z.object({
+        name: z.string().max(100),
+        categoryId: z.string().uuid('partCategoryRequired'),
+        amount: z.coerce.number().positive('amountPositive').finite(),
+      }),
+    )
+    .max(30)
+    .optional(),
 })
 
 // "Registrar corte" (doc 09 §4.2): figures from the bank's statement for the last cutoff.

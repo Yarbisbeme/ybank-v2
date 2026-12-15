@@ -1208,6 +1208,29 @@
   }
 }
 
+/* The opposite of y2-row-collapse: a row that is added opens its space instead of pushing what is
+ * below at once (a part added to a breakdown). */
+.y2-row-expand {
+  display: grid;
+  animation: y2-row-expand 240ms var(--ease-standard) both;
+}
+
+.y2-row-expand > * {
+  min-height: 0;
+  overflow: hidden;
+}
+
+@keyframes y2-row-expand {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+  to {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+}
+
 /*
  * Previous results stay on screen while the next query loads; they dim (after a
  * beat, so fast answers do not flash) instead of vanishing or jumping.
@@ -1340,6 +1363,7 @@ html.y2-theme-transition::view-transition-new(root) {
   .y2-row-enter,
   .y2-row-highlight::after,
   .y2-row-collapse,
+  .y2-row-expand,
   .y2-ymark-lb,
   .y2-ymark-ls {
     animation: none !important;

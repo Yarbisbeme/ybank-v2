@@ -1,13 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { Repeat } from 'lucide-react';
+import { ChevronDown, Repeat } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useAccounts } from '@/hooks/useCatalogs';
 import { useConfirmOccurrence, useSkipDate, useUndoOccurrence } from '@/hooks/useSchedules';
 import { cn } from '@/lib/utils';
 import { isKnownDbErrorKey } from '@/shared/i18n/error-lookup';
-import { Button, Money, toast, type CurrencyCode } from '@/components/atoms';
+import { Button, ChangedValue, Expand, Money, toast, type CurrencyCode } from '@/components/atoms';
+import { changedParts, sumParts } from '@/lib/schedules';
 import { useDueStore } from '@/store/useDueStore';
 import { useRuleText } from './useRuleText';
 import { DUE_COLLAPSE_MS, type DueRowView } from './useDueRows';
@@ -44,6 +45,7 @@ export function DueRows({ rows, today }: { rows: DueRowView[]; today: string }) 
 
 function DueRow({ view, today }: { view: DueRowView; today: string }) {
   const t = useTranslations('movements.scheduled.due');
+  const tm = useTranslations('movements');
   const tErr = useTranslations('errors.db');
   const text = useRuleText();
   const { data: accounts = [] } = useAccounts();
@@ -54,7 +56,15 @@ function DueRow({ view, today }: { view: DueRowView; today: string }) {
   const { row, recorded, motion } = view;
   const occurrenceId = row.occurrence_id!;
   const [amountText, setAmountText] = useState(String(row.amount));
-  const amount = parseAmount(amountText);
+  // A split rule (approved «Regla con desglose»): its items are changed, never a loose total; the
+  // total is their sum and follows them.
+  const planned = row.items ?? [];
+  const split = planned.length > 0;
+  const [partTexts, setPartTexts] = useState(() => planned.map((p) => String(p.amount)));
+  const [partsOpen, setPartsOpen] = useState(false);
+  const parts = split ? changedParts(planned, partTexts) : null;
+  const partsInvalid = parts === 'invalid';
+  const amount = split ? (partsInvalid ? null : sumParts(partTexts)) : parseAmount(amountText);
   const account = accounts.find((a) => a.id === row.account_id);
   const currency = (row.currency ?? account?.currency ?? 'DOP') as CurrencyCode;
   const name = text.name({ description: row.description ?? '', category_id: row.category_id, type: row.type });
@@ -76,7 +86,9 @@ function DueRow({ view, today }: { view: DueRowView; today: string }) {
   const onConfirm = () => {
     if (amount === null) return;
     confirm.mutate(
-      { occurrenceId, amount: amount === row.amount ? null : amount },
+      split
+        ? { occurrenceId, amount: null, items: parts === 'invalid' ? null : parts }
+        : { occurrenceId, amount: amount === row.amount ? null : amount },
       {
         onSuccess: (transactionId) => {
           store.confirm({ ...row, amount }, transactionId ?? '');
@@ -170,9 +182,48 @@ function DueRow({ view, today }: { view: DueRowView; today: string }) {
 
           {recorded ? (
             <div className="flex items-center gap-2">
-              <Money value={row.amount} currency={currency} size="amount" tone={row.type === 'income' ? 'income' : 'default'} sign={row.type === 'income' ? 'positive' : row.type === 'expense' ? 'negative' : 'none'} />
+              <Money value={amount ?? row.amount} currency={currency} size="amount" tone={row.type === 'income' ? 'income' : 'default'} sign={row.type === 'income' ? 'positive' : row.type === 'expense' ? 'negative' : 'none'} />
               <Button variant="ghost" size="sm" data-testid="due-undo" disabled={busy} onClick={onUndoConfirm}>
                 {t('undo')}
+              </Button>
+            </div>
+          ) : split ? (
+            <div className="flex w-full items-center justify-end gap-2 sm:w-auto">
+              <button
+                type="button"
+                data-testid="due-parts-toggle"
+                aria-expanded={partsOpen}
+                aria-controls={`due-parts-${occurrenceId}`}
+                aria-label={t('showParts', { name })}
+                onClick={() => setPartsOpen((open) => !open)}
+                className="inline-flex h-8 items-center gap-1.5 rounded-control border border-line bg-surface px-2 small text-ink-2 hover:text-ink cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+              >
+                <span data-testid="due-amount" data-amount={amount ?? ''} className="tabular-nums text-ink">
+                  <ChangedValue value={amount}>
+                    {amount === null ? '—' : <Money value={amount} currency={currency} size="small" tone="default" />}
+                  </ChangedValue>
+                </span>
+                <span>· {tm('items', { count: planned.length })}</span>
+                <ChevronDown
+                  size={14}
+                  strokeWidth={2}
+                  aria-hidden="true"
+                  className={cn('transition-transform duration-150 motion-reduce:transition-none', partsOpen && 'rotate-180')}
+                />
+              </button>
+              <Button variant="ghost" size="sm" data-testid="due-skip" disabled={busy} onClick={onSkip}>
+                {t('skip')}
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                data-testid="due-confirm"
+                disabled={busy || amount === null}
+                loading={confirm.isPending}
+                loadingLabel={t('confirming')}
+                onClick={onConfirm}
+              >
+                {t('confirm')}
               </Button>
             </div>
           ) : (
@@ -209,6 +260,49 @@ function DueRow({ view, today }: { view: DueRowView; today: string }) {
             </div>
           )}
         </div>
+        {split && !recorded ? (
+          <Expand open={partsOpen} testId="due-parts">
+            <div id={`due-parts-${occurrenceId}`} className="flex flex-col border-b border-line py-1 pl-8">
+              {planned.map((part, i) => {
+                const label = part.name.trim() || text.category(part.category_id) || t('noCategory');
+                return (
+                  <div key={i} data-testid={`due-part-${i}`} className="flex items-center justify-between gap-3 py-1.5">
+                    <span className="min-w-0 flex flex-col small">
+                      <span className="truncate text-ink">{label}</span>
+                      {part.name.trim() ? (
+                        <span className="truncate text-ink-2">{text.category(part.category_id) ?? t('noCategory')}</span>
+                      ) : null}
+                    </span>
+                    <label className="sr-only" htmlFor={`due-part-${occurrenceId}-${i}`}>
+                      {t('partAmount', { name: label })}
+                    </label>
+                    <span className="inline-flex h-8 items-center gap-1 rounded-control border border-line bg-surface px-2 small text-ink-2 focus-within:border-action">
+                      {currency}
+                      <input
+                        id={`due-part-${occurrenceId}-${i}`}
+                        data-testid={`due-part-amount-${i}`}
+                        inputMode="decimal"
+                        value={partTexts[i] ?? ''}
+                        onChange={(e) => {
+                          const next = [...partTexts];
+                          next[i] = e.target.value;
+                          setPartTexts(next);
+                        }}
+                        aria-invalid={!(Number(String(partTexts[i] ?? '').replace(/,/g, '')) > 0) || undefined}
+                        className="w-20 bg-transparent text-right tabular-nums text-ink outline-none"
+                      />
+                    </span>
+                  </div>
+                );
+              })}
+              {partsInvalid ? (
+                <p data-testid="due-parts-invalid" role="status" className="small text-pending py-1">
+                  {t('partsInvalid')}
+                </p>
+              ) : null}
+            </div>
+          </Expand>
+        ) : null}
       </div>
     </div>
   );

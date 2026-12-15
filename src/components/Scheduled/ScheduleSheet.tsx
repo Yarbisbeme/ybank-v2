@@ -18,6 +18,7 @@ import {
 import { ruleDatesInput, type ScheduleRule } from '@/lib/schedules';
 import { cn } from '@/lib/utils';
 import { useModalStore } from '@/store/useModalStore';
+import { ScheduleParts } from './ScheduleParts';
 import { useRuleText } from './useRuleText';
 
 /**
@@ -115,6 +116,15 @@ function ScheduleDetail({ rule, onEnded }: { rule: ScheduleRule; onEnded: () => 
               : null}
         </p>
       </div>
+
+      {rule.items.length > 0 ? (
+        <section aria-labelledby="schedule-parts" className="flex flex-col gap-1">
+          <h3 id="schedule-parts" className="label text-ink-2">
+            {t('parts')}
+          </h3>
+          <ScheduleParts parts={rule.items} currency={currency} testId="schedule-parts" />
+        </section>
+      ) : null}
 
       <section aria-labelledby="schedule-dates" className="flex flex-col gap-2">
         <div className="flex flex-col">
