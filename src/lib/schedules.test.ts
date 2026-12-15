@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import {
   addDays,
+  changedParts,
   dueNow,
   endOfMonth,
   groupRules,
   monthLeft,
   nextDates,
+  parseScheduleItems,
   pendingOccurrences,
   ruleDatesInput,
   ruleSummary,
+  sumParts,
   weekAhead,
   type ScheduleRule,
   type UpcomingRow,
@@ -51,6 +54,7 @@ const rule = (over: Partial<ScheduleRule>): ScheduleRule => ({
   pause_reason: null,
   ended_at: null,
   created_at: '2026-12-01T10:00:00Z',
+  items: [],
   ...over,
 })
 
@@ -167,5 +171,42 @@ describe('dueNow', () => {
 
   it('counts every pending date for Por revisar, whatever the screen filters', () => {
     expect(pendingOccurrences(rows, today)).toHaveLength(2)
+  })
+})
+
+describe('split rules', () => {
+  const bus = { name: 'Guagua', category_id: 'c1', amount: 50 }
+  const moto = { name: 'Motoconcho', category_id: 'c2', amount: 100 }
+
+  it('reads the parts the database stores and leaves out anything broken', () => {
+    expect(parseScheduleItems([{ name: 'Guagua', category_id: 'c1', amount: '50' }, { name: 'x', amount: 0 }, null, 'y'])).toEqual([
+      { name: 'Guagua', category_id: 'c1', amount: 50 },
+    ])
+    expect(parseScheduleItems(null)).toEqual([])
+    expect(parseScheduleItems({ amount: 3 })).toEqual([])
+  })
+
+  it('keeps a part whose category was deleted, without one', () => {
+    expect(parseScheduleItems([{ name: 'Guagua', category_id: null, amount: 50 }])).toEqual([{ name: 'Guagua', category_id: null, amount: 50 }])
+  })
+
+  it('adds the parts in cents: the total is their sum', () => {
+    expect(sumParts(['0.10', '0.20'])).toBe(0.3)
+    expect(sumParts([600, '400', '', null, undefined])).toBe(1000)
+    expect(sumParts(['1,250.50', 'abc'])).toBe(1250.5)
+  })
+
+  it('confirms as planned when no part changed', () => {
+    expect(changedParts([bus, moto], ['50', '100.00'])).toBeNull()
+  })
+
+  it('sends every part when one changed', () => {
+    expect(changedParts([bus, moto], ['50', '125'])).toEqual([bus, { ...moto, amount: 125 }])
+  })
+
+  it('sends nothing while a part is empty, zero or not a number', () => {
+    expect(changedParts([bus, moto], ['50', ''])).toBe('invalid')
+    expect(changedParts([bus, moto], ['0', '100'])).toBe('invalid')
+    expect(changedParts([bus, moto], ['50'])).toBe('invalid')
   })
 })

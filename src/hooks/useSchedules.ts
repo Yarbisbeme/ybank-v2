@@ -12,7 +12,16 @@ import { accountKeys } from '@/lib/account-keys';
 import { metricsKeys } from '@/lib/metrics-keys';
 import type { Json } from '@/shared/supabase/database.types';
 import { rdDateOf } from '@/lib/rd-date';
-import { addDays, DUE_LOOKBACK_DAYS, pendingOccurrences, UPCOMING_DAYS, type ScheduleRule, type UpcomingRow } from '@/lib/schedules';
+import {
+  addDays,
+  DUE_LOOKBACK_DAYS,
+  parseScheduleItems,
+  pendingOccurrences,
+  UPCOMING_DAYS,
+  type ScheduleItem,
+  type ScheduleRule,
+  type UpcomingRow,
+} from '@/lib/schedules';
 
 /**
  * The next dates of a rule being filled in, from the database (schedule_next_dates), so web and
@@ -62,6 +71,9 @@ export function useSaveSchedule() {
   });
 }
 
+/** A date as the screens read it: numbers as numbers, and its parts read safely. */
+const upcomingRow = (r: UpcomingRow): UpcomingRow => ({ ...r, amount: Number(r.amount), items: parseScheduleItems(r.items) });
+
 /** Today in Santo Domingo: the day the engine and upcoming_scheduled count from. */
 export function useTodayRd(): string {
   return rdDateOf(new Date().toISOString());
@@ -76,12 +88,12 @@ export function useSchedules() {
       const { data, error } = await getSupabaseBrowserClient()
         .from('scheduled_transactions')
         .select(
-          'id, type, account_id, transfer_to_account_id, amount, category_id, description, tag_ids, mode, frequency, weekdays, month_day, starts_on, ends_on, generate_from, paused_at, pause_reason, ended_at, created_at',
+          'id, type, account_id, transfer_to_account_id, amount, category_id, description, tag_ids, mode, frequency, weekdays, month_day, starts_on, ends_on, generate_from, paused_at, pause_reason, ended_at, created_at, items',
         )
         .is('ended_at', null)
         .order('created_at', { ascending: true });
       if (error) throw new Error(dbErrorText(error));
-      return (data ?? []).map((r) => ({ ...r, amount: Number(r.amount) }) as ScheduleRule);
+      return (data ?? []).map((r) => ({ ...r, amount: Number(r.amount), items: parseScheduleItems(r.items) }) as ScheduleRule);
     },
   });
 }
@@ -98,7 +110,7 @@ export function useUpcomingScheduled(today: string, enabled = true) {
         p_to: addDays(today, UPCOMING_DAYS),
       });
       if (error) throw new Error(dbErrorText(error));
-      return ((data ?? []) as UpcomingRow[]).map((r) => ({ ...r, amount: Number(r.amount) }));
+      return ((data ?? []) as UpcomingRow[]).map(upcomingRow);
     },
   });
 }
@@ -213,7 +225,7 @@ export function useDueScheduled(today: string, enabled = true) {
         p_to: today,
       });
       if (error) throw new Error(dbErrorText(error));
-      return ((data ?? []) as UpcomingRow[]).map((r) => ({ ...r, amount: Number(r.amount) }));
+      return ((data ?? []) as UpcomingRow[]).map(upcomingRow);
     },
   });
 }
@@ -236,12 +248,15 @@ function useMoneyWrite<V, R>(write: (vars: V) => PromiseLike<{ data: R | null; e
   });
 }
 
-/** Records a pending date (with another amount when the person changed it). Returns the movement. */
+/**
+ * Records a pending date: with another amount when the person changed it, or, on a split rule,
+ * with the parts they changed (the total is their sum). Returns the movement.
+ */
 export function useConfirmOccurrence() {
-  return useMoneyWrite((v: { occurrenceId: string; amount: number | null }) =>
+  return useMoneyWrite((v: { occurrenceId: string; amount: number | null; items?: ScheduleItem[] | null }) =>
     getSupabaseBrowserClient().rpc('confirm_occurrence', {
       p_occurrence: v.occurrenceId,
-      ...(v.amount === null ? {} : { p_amount: v.amount }),
+      ...(v.items ? { p_items: v.items as unknown as Json } : v.amount === null ? {} : { p_amount: v.amount }),
     }) as unknown as PromiseLike<{ data: string | null; error: { message: string } | null }>,
   );
 }
