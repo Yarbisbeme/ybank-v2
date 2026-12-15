@@ -9,6 +9,7 @@ import type { UpcomingRow } from '@/lib/schedules';
 import { cn } from '@/lib/utils';
 import { isKnownDbErrorKey } from '@/shared/i18n/error-lookup';
 import { Button, Money, type CurrencyCode } from '@/components/atoms';
+import { ScheduleParts } from './ScheduleParts';
 import { useRuleText } from './useRuleText';
 
 interface Drag {
@@ -193,6 +194,10 @@ export function ScheduledReceiptCard({
             <h3 className="title-s text-ink">{name}</h3>
             {account ? <p className="small text-ink-2">{account.name}</p> : null}
           </div>
+
+          {row.items && row.items.length > 0 ? (
+            <ScheduleParts parts={row.items} currency={row.currency as CurrencyCode} testId="review-scheduled-parts" />
+          ) : null}
 
           <div className="flex flex-col gap-3 border-t border-dashed border-line-strong pt-3">
             <p className="small text-ink-2" data-testid="review-scheduled-reason" data-reason={code ?? undefined}>

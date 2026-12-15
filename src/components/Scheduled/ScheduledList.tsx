@@ -142,6 +142,7 @@ export function ScheduledList() {
 
 function RuleRow({ rule, next, onOpen }: { rule: ScheduleRule; next: string | null; onOpen: () => void }) {
   const t = useTranslations('movements.scheduled');
+  const tm = useTranslations('movements');
   const text = useRuleText();
   const { data: accounts = [] } = useAccounts();
   const account = accounts.find((a) => a.id === rule.account_id);
@@ -166,6 +167,12 @@ function RuleRow({ rule, next, onOpen }: { rule: ScheduleRule; next: string | nu
           <span className={cn('body truncate', paused ? 'text-ink-2' : 'text-ink')}>{text.name(rule)}</span>
           <span className="small truncate text-ink-2">
             {text.repeat(rule)}
+            {rule.items.length > 0 ? (
+              <span data-testid="scheduled-row-parts" data-count={rule.items.length}>
+                {' · '}
+                {tm('items', { count: rule.items.length })}
+              </span>
+            ) : null}
             {' · '}
             {paused
               ? rule.pause_reason === 'account_archived'
