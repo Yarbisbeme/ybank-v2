@@ -1455,7 +1455,7 @@
         "confirmed": "Anotado: {name}"
       },
       "origin": {
-        "from": "Viene de {name}",
+        "repeats": "Se repite {repeat}",
         "ended": "Viene de {name}, que ya terminó"
       }
     }
@@ -1619,7 +1619,6 @@
       "loading": "Cargando...",
       "fromEmail": "Registrar desde el correo",
       "new": "Nuevo movimiento",
-      "detail": "Detalle del movimiento",
       "edit": "Editar movimiento"
     },
     "loading": "Cargando movimiento",
@@ -1684,32 +1683,25 @@
       "itemAmount": "Monto del ítem",
       "removeItem": "Eliminar ítem"
     },
-    "detail": {
+    "receipt": {
+      "edit": "Editar",
+      "parts": "Partes del movimiento",
       "noDescription": "Movimiento sin descripción",
-      "editTransfer": "Editar traspaso",
-      "editMovement": "Editar movimiento",
-      "origin": "Desde",
-      "destination": "Hacia",
-      "thirdParty": "Otra persona",
-      "account": "Cuenta",
-      "category": "Categoría",
       "unknownAccount": "Cuenta desconocida",
-      "destinationFallback": "Cuenta destino",
-      "multipleCategories": "Múltiples categorías",
-      "items": "Desglose de ítems",
-      "breakdown": "Desglose",
-      "subtransactionsCount": "{count, plural, one {# ítem} other {# ítems}}",
-      "total": "Total {amount}",
-      "transferOwnType": "Traspaso entre tus cuentas",
-      "transferThirdPartyType": "Traspaso a tercera persona",
-      "expenseSplitType": "Compra desglosada",
-      "incomeSplitType": "Ingreso desglosado",
-      "expenseType": "Gasto",
-      "incomeType": "Ingreso",
-      "noItems": "Sin ítems registrados",
-      "noItemsBody": "Este movimiento no tiene desglose por recibo.",
-      "item": "Ítem",
-      "noCategory": "Sin categoría"
+      "noCategory": "Sin categoría",
+      "unnamed": "Ítem",
+      "sent": "Lo que enviaste",
+      "tax": "Impuesto DGII",
+      "arrivedAt": "Llegaron {amount}, tasa {rate}",
+      "arrived": "Llegaron {amount}",
+      "fromEmail": "Llegó en un correo del banco",
+      "fromStatement": "Vino de un estado de cuenta",
+      "email": "Recibo",
+      "offline": "Sin conexión: solo puedes verlo",
+      "failed": "No pudimos traer lo demás.",
+      "loading": "Cargando el resto del movimiento",
+      "loadFailed": "No pudimos traer este movimiento.",
+      "taxAt": "Impuesto DGII ({rate})"
     },
     "repeat": {
       "label": "Se repite",

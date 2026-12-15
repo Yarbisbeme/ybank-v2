@@ -171,7 +171,7 @@ test.describe.serial('Track 2A: Buscador, Comprobante y Desglose', () => {
     expect(errors).toEqual([])
   })
 
-  test('TransactionDetailView: comprobante plano con fecha, etiquetas, mini-tarjeta y subtransacciones DGII', async ({ page }) => {
+  test('MovementReceipt: el desglose, las etiquetas y el impuesto DGII van impresos en el recibo', async ({ page }) => {
     const errors = watch(page)
     await signIn(page)
     await page.goto('/transactions')
@@ -187,9 +187,8 @@ test.describe.serial('Track 2A: Buscador, Comprobante y Desglose', () => {
     await expect(sheet.getByTestId('detail-items')).toHaveAttribute('data-count', '2')
     const fruit = sheet.getByTestId('detail-item-name').filter({ hasText: 'Frutas y vegetales' })
     await expect(fruit).toBeVisible()
-    await expect(sheet.getByRole('button', { name: 'Editar movimiento' })).toBeVisible()
-    // No nested card wrapper inside the detail sheet and no presence animation on rows.
-    await expect(sheet.locator('.bg-surface.rounded-panel')).toHaveCount(0)
+    await expect(sheet.getByTestId('receipt-edit')).toBeVisible()
+    // No presence animation on rows.
     const rowAnim = await fruit.evaluate((el) => getComputedStyle(el).animationName)
     expect(rowAnim).toBe('none')
 
@@ -222,7 +221,7 @@ test.describe.serial('Track 2A: Buscador, Comprobante y Desglose', () => {
            where t.user_id = '${userId}' and t.description = '${TRANSFER_DESC}' ${where}`)
     expect(Number(items('and i.tax_rule_id is not null'))).toBeGreaterThan(0)
     await expect(transferSheet.getByTestId('detail-items')).toHaveAttribute('data-count', items(''))
-    await expect(transferSheet.getByRole('button', { name: 'Editar traspaso' })).toBeVisible()
+    await expect(transferSheet.getByTestId('receipt-edit')).toBeVisible()
     await snap(page, '44-track2a-transfer-dgii', errors)
 
     expect(errors).toEqual([])
