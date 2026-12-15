@@ -136,9 +136,10 @@ test.describe('escritorio', () => {
     const errors = watch(page)
     const due = makeDue('e2e transporte')
     await signIn(page)
-    await page.goto('/transactions')
 
-    await page.getByTestId('inbox-trigger').click()
+    // The Buzón opens from Inicio only (owner 2026-12-14).
+    await page.goto('/dashboard')
+    await page.getByTestId('inbox-trigger').filter({ visible: true }).click()
     const card = page.getByTestId('review-scheduled')
     await expect(card).toBeVisible()
     await expect(card).toHaveAttribute('data-occurrence-id', due.late)
