@@ -69,7 +69,7 @@ export default function ModalProvider() {
     <>
       {type === 'transaction' ? (
         <TransactionModalWrapper
-          key={`${payload?.transactionId}-${payload?.forceEditMode}`}
+          key={`${payload?.transactionId}-${payload?.forceEditMode}-${payload?.editSchedule?.id ?? ''}`}
           transactionId={payload?.transactionId}
           defaultAccountId={defaultSourceAccountId({
             requested: payload?.accountId,
@@ -83,6 +83,7 @@ export default function ModalProvider() {
           initialData={payload?.initialData}
           forceEditMode={payload?.forceEditMode}
           reviewEmailId={payload?.reviewEmailId}
+          editSchedule={payload?.editSchedule ?? null}
           accounts={accounts}
           tags={tags}
           categoriesTree={categoriesTree}

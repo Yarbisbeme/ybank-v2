@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { ChangedValue, Skeleton } from '@/components/atoms';
+import { ChangedValue, Reveal, Skeleton } from '@/components/atoms';
 import { DatePicker, Field, Segmented, TextInput } from '@/components/molecules';
 import { INTL_LOCALE } from '@/shared/i18n/catalogs';
 import type { Locale } from '@/shared/i18n/locales';
@@ -25,49 +25,13 @@ export interface RepeatSectionProps {
   repeat: RepeatState;
   dueMode: DueMode;
   today: string;
+  /** False while changing an existing rule: «No» would not be a change of the rule. */
+  allowNone?: boolean;
   onFrequencyChange: (next: RepeatFrequency) => void;
   onToggleWeekday: (day: IsoWeekday) => void;
   onMonthDayChange: (day: number) => void;
   onEndsOnChange: (date: string | null) => void;
   onDueModeChange: (mode: DueMode) => void;
-}
-
-/**
- * Opens and closes its space instead of appearing or vanishing at once (approved scenario: «nada
- * aparece ni desaparece de golpe»). The content stays while it closes, so nothing blinks; the
- * height only animates after a change the person made, never on the first paint.
- */
-function Reveal({ open, children }: { open: boolean; children: React.ReactNode }) {
-  const innerRef = useRef<HTMLDivElement>(null);
-  const [height, setHeight] = useState(0);
-  // Derived during render: the first paint never animates, any later open or close does.
-  const [seen, setSeen] = useState({ open, touched: false });
-  if (seen.open !== open) setSeen({ open, touched: true });
-  const touched = seen.touched;
-
-  useEffect(() => {
-    const el = innerRef.current;
-    if (!el) return;
-    const observer = new ResizeObserver(() => setHeight(Math.round(el.getBoundingClientRect().height)));
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  return (
-    <div
-      data-testid="form-repeat-reveal"
-      data-motion={!touched ? 'none' : open ? 'enter' : 'collapse'}
-      aria-hidden={!open || undefined}
-      inert={!open || undefined}
-      style={{ height: open ? height : 0 }}
-      className={cn(
-        'overflow-hidden',
-        touched && 'transition-[height] duration-250 ease-[var(--ease-standard)] motion-reduce:transition-none',
-      )}
-    >
-      <div ref={innerRef}>{children}</div>
-    </div>
-  );
 }
 
 function sameRepeat(a: RepeatState, b: RepeatState) {
@@ -103,6 +67,7 @@ export function RepeatSection({
   repeat,
   dueMode,
   today,
+  allowNone = true,
   onFrequencyChange,
   onToggleWeekday,
   onMonthDayChange,
@@ -137,7 +102,7 @@ export function RepeatSection({
           fullWidth
           value={repeat.frequency}
           onChange={onFrequencyChange}
-          options={REPEAT_FREQUENCIES.map((value) => ({
+          options={REPEAT_FREQUENCIES.filter((value) => allowNone || value !== 'none').map((value) => ({
             value,
             label: t(`options.${value}`),
             testId: REPEAT_TEST_IDS[value],
@@ -145,7 +110,7 @@ export function RepeatSection({
         />
       </div>
 
-      <Reveal open={open}>
+      <Reveal open={open} testId="form-repeat-reveal">
         <div className="flex flex-col gap-4 pt-1">
           {pickDays ? (
             <div className="flex flex-col gap-1.5">
