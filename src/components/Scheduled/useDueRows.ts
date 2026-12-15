@@ -15,6 +15,9 @@ export interface DueRowView {
   recorded: boolean;
 }
 
+/** One list for «no data yet»: a new [] each render would look like a change and never settle. */
+const NO_ROWS: UpcomingRow[] = [];
+
 const idOf = (row: UpcomingRow) => row.occurrence_id ?? `${row.schedule_id}|${row.due_date}`;
 const order = (a: UpcomingRow, b: UpcomingRow) =>
   a.due_date < b.due_date ? -1 : a.due_date > b.due_date ? 1 : idOf(a) < idOf(b) ? -1 : 1;
@@ -29,7 +32,7 @@ export function useDueRows(
   enabled = true,
 ) {
   const today = useTodayRd();
-  const { data = [], isFetched } = useDueScheduled(today, enabled);
+  const { data = NO_ROWS, isFetched } = useDueScheduled(today, enabled);
   const confirmed = useDueStore((s) => s.confirmed);
   const skipped = useDueStore((s) => s.skipped);
   const returning = useDueStore((s) => s.returning);
