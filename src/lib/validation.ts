@@ -121,6 +121,25 @@ export const saveTransactionSchema = z.object({
   }
 })
 
+// A rule that repeats a movement (docs/propuestas/movimientos-programados.md). save_schedule()
+// checks the rest (ownership, dates that never come, the movement itself).
+export const saveScheduleSchema = z.object({
+  clientId: z.string().uuid(),
+  type: z.enum(['income', 'expense', 'transfer']),
+  amount: z.coerce.number().positive('amountPositive').finite(),
+  accountId: z.string().uuid('accountInvalid'),
+  destinationAccountId: z.string().uuid().nullable().optional(),
+  categoryId: z.string().uuid().nullable().optional(),
+  note: z.string().max(200).optional(),
+  tagIds: z.array(z.string().uuid()).optional(),
+  mode: z.enum(['ask', 'auto']),
+  frequency: z.enum(['daily', 'weekly', 'semimonthly', 'monthly']),
+  weekdays: z.array(z.number().int().min(1).max(7)).nullable().optional(),
+  monthDay: z.number().int().min(1).max(31).nullable().optional(),
+  startsOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'dateInvalid'),
+  endsOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'dateInvalid').nullable().optional(),
+})
+
 // "Registrar corte" (doc 09 §4.2): figures from the bank's statement for the last cutoff.
 // Every figure is optional; what is left out keeps its recorded or computed value.
 const statementFigure = z.coerce.number().nonnegative('amountNonNegative').finite().optional()

@@ -1092,6 +1092,47 @@ export type Database = {
           spent: number | null
         }[]
       }
+      // Scheduled movements (20261215100000_scheduled_transactions.sql).
+      confirm_occurrence: {
+        Args: { p_amount?: number; p_occurrence: string }
+        Returns: string
+      }
+      end_schedule: { Args: { p_ended: boolean; p_id: string }; Returns: undefined }
+      pause_schedule: { Args: { p_id: string; p_paused: boolean }; Returns: undefined }
+      save_schedule: { Args: { p_rule: Json }; Returns: string }
+      schedule_next_dates: {
+        Args: { p_count?: number; p_rule: Json }
+        Returns: string[]
+      }
+      skip_occurrence: {
+        Args: { p_date: string; p_schedule: string }
+        Returns: string
+      }
+      undo_occurrence: { Args: { p_occurrence: string }; Returns: undefined }
+      unskip_occurrence: {
+        Args: { p_date: string; p_schedule: string }
+        Returns: undefined
+      }
+      upcoming_scheduled: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          account_id: string
+          amount: number
+          category_id: string | null
+          currency: Database["public"]["Enums"]["currency_code"]
+          description: string | null
+          due_date: string
+          mode: string
+          occurrence_id: string | null
+          reason_code: string | null
+          reason_params: Json | null
+          schedule_id: string
+          status: string
+          transaction_id: string | null
+          transfer_to_account_id: string | null
+          type: Database["public"]["Enums"]["transaction_type"]
+        }[]
+      }
       refresh_card_unlocks: { Args: Record<PropertyKey, never>; Returns: Json }
       today_rd: { Args: Record<PropertyKey, never>; Returns: string }
       transfer_tax_rule: {

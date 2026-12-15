@@ -42,6 +42,19 @@ import {
 import ExpenseSplitSection from './ExpenseSplitSection';
 import { sourceAmountForDestination, transferSourceAmount } from '@/lib/transfer-amount';
 import { useIsOnline } from '@/hooks/useIsOnline';
+import { useSaveSchedule, useScheduleNextDates } from '@/hooks/useSchedules';
+import {
+  defaultDueMode,
+  defaultMonthDay,
+  defaultWeekdays,
+  repeatProblem,
+  repeatRule,
+  toggleWeekday,
+  type DueMode,
+  type RepeatFrequency,
+  type RepeatState,
+} from '@/lib/schedule-form';
+import { RepeatSection } from './RepeatSection';
 
 type TxFormType = 'expense' | 'income' | 'transfer';
 
@@ -59,6 +72,13 @@ export interface TransactionFormProps {
 }
 
 const TX_TYPES: TxFormType[] = ['expense', 'income', 'transfer'];
+
+function toLocalIso(day: Date): string {
+  const y = day.getFullYear();
+  const m = String(day.getMonth() + 1).padStart(2, '0');
+  const d = String(day.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
 
 function getSafeType(rawType?: string): TxFormType {
   const t = String(rawType || '').toLowerCase().trim();
@@ -104,6 +124,7 @@ export default function TransactionForm({
   const t = useTranslations('movementForm');
   const tc = useTranslations('common');
   const tPay = useTranslations('pay');
+  const tRepeat = useTranslations('movementForm.repeat');
   const { mutate: createTagOptimistic } = useSaveTag();
   const { mutate: saveTx, isPending: isSaving } = useSaveTransaction();
   const { mutate: confirmEmail, isPending: isConfirming } = useConfirmInboundEmail();
@@ -175,12 +196,21 @@ export default function TransactionForm({
     if (initialData?.date) {
       return initialData.date.split('T')[0].split(' ')[0];
     }
-    const now = new Date();
-    const y = now.getFullYear();
-    const m = String(now.getMonth() + 1).padStart(2, '0');
-    const d = String(now.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
+    return toLocalIso(new Date());
   });
+
+  // «Se repite» (docs/propuestas/movimientos-programados.md §2). The first date is the form's date.
+  const [today] = useState(() => toLocalIso(new Date()));
+  const [repeatFields, setRepeatFields] = useState<Omit<RepeatState, 'startsOn'>>({
+    frequency: 'none',
+    weekdays: [],
+    monthDay: 0,
+    endsOn: null,
+  });
+  const [chosenDueMode, setChosenDueMode] = useState<DueMode | null>(null);
+  // One id per form: a retry after a lost answer saves the same rule, never a second one.
+  const [scheduleClientId] = useState(() => crypto.randomUUID());
+  const { mutate: saveRule, isPending: isSavingRule } = useSaveSchedule();
 
   const [availableTags, setAvailableTags] = useState<Tag[]>(tags);
   const [selectedTags, setSelectedTags] = useState<string[]>(() =>
@@ -200,6 +230,18 @@ export default function TransactionForm({
     });
     return () => window.cancelAnimationFrame(frame);
   }, [isDeleteConfirmOpen]);
+
+  const changeFrequency = (frequency: RepeatFrequency) => {
+    setRepeatFields((prev) => ({
+      ...prev,
+      frequency,
+      weekdays: frequency === prev.frequency ? prev.weekdays : defaultWeekdays(frequency, date),
+      monthDay: frequency === 'monthly' && prev.monthDay === 0 ? defaultMonthDay(date) : prev.monthDay,
+    }));
+    if (frequency !== 'none') {
+      setIsSplit(false);
+    }
+  };
 
   const handleTypeChange = (nextType: TxFormType) => {
     setType(nextType);
@@ -229,6 +271,13 @@ export default function TransactionForm({
       ? (accounts.find((acc) => acc.id === destinationAccountId && acc.type === 'credit_card') ?? null)
       : null;
   const paying = payCard !== null;
+  // A rule repeats a plain movement: not an edit, an email to review, a card payment or a split.
+  const canRepeat = !isEditing && !reviewEmailId && !paying && !(type === 'expense' && isSplit);
+  const repeat: RepeatState = { ...repeatFields, startsOn: date };
+  const repeating = canRepeat && repeat.frequency !== 'none';
+  const dueMode: DueMode = chosenDueMode ?? defaultDueMode(selectedAccount?.type);
+  const ruleProblem = repeating ? repeatProblem(repeat) : null;
+  const { data: ruleDates } = useScheduleNextDates(repeating && !ruleProblem ? repeatRule(repeat) : null);
   // Without a cutoff day there is no cycle: only «Todo» can be offered.
   const hasCycle = payCard?.cutoff_day != null;
   const { data: cycle = null, isFetched: cycleFetched } = useCreditCardCycle(hasCycle ? payCard?.id : null);
@@ -336,6 +385,11 @@ export default function TransactionForm({
       }
     }
 
+    if (repeating) {
+      submitRule();
+      return;
+    }
+
     if (crossCurrency && rate === null) {
       toast.error(t('errors.rate'));
       return;
@@ -401,6 +455,44 @@ export default function TransactionForm({
     }
     saveTx(payload, { onSuccess: () => onSuccess() });
   };
+
+  // The rule, not one movement: the bank rate of each day is applied when it is recorded.
+  function submitRule() {
+    if (ruleProblem || isSavingRule) {
+      return;
+    }
+    const recordsToday = dueMode === 'auto' && ruleDates?.[0] === today;
+    saveRule(
+      {
+        clientId: scheduleClientId,
+        type,
+        amount: parseFloat(amount) || 0,
+        accountId: sourceAccountId || '',
+        destinationAccountId: type === 'transfer' ? targetAccountId || null : null,
+        categoryId: type === 'transfer' ? null : categoryId || null,
+        note,
+        tagIds: selectedTags,
+        mode: dueMode,
+        frequency: repeat.frequency as Exclude<RepeatFrequency, 'none'>,
+        weekdays: repeat.frequency === 'daily' || repeat.frequency === 'weekly' ? repeat.weekdays : null,
+        monthDay: repeat.frequency === 'monthly' ? repeat.monthDay : null,
+        startsOn: repeat.startsOn,
+        endsOn: repeat.endsOn,
+      },
+      {
+        onSuccess: () => {
+          toast.success(tRepeat(recordsToday ? 'savedToday' : 'saved'));
+          onSuccess();
+        },
+        // Everything typed stays; the person can try again from the toast or the button.
+        onError: (error) =>
+          toast.error(tRepeat('notSaved'), {
+            description: error.message,
+            action: { label: tRepeat('retry'), onClick: submitRule },
+          }),
+      },
+    );
+  }
 
   const handleConfirmDelete = () => {
     if (!initialData?.id) {
@@ -515,7 +607,7 @@ export default function TransactionForm({
                 <label htmlFor="tx-category" className="label text-ink-2">
                   {t('category')}
                 </label>
-                {type === 'expense' ? (
+                {type === 'expense' && !repeating ? (
                   <Button
                     variant="ghost"
                     size="sm"
@@ -596,7 +688,7 @@ export default function TransactionForm({
             </div>
           ) : null}
 
-          <Field label={t('date')} htmlFor="tx-date">
+          <Field label={repeating ? tRepeat('startsOn') : t('date')} htmlFor="tx-date">
             <DatePicker
               id="tx-date"
               mode="single"
@@ -632,6 +724,21 @@ export default function TransactionForm({
             />
           </Field>
         </div>
+
+        {canRepeat ? (
+          <RepeatSection
+            repeat={repeat}
+            dueMode={dueMode}
+            today={today}
+            onFrequencyChange={changeFrequency}
+            onToggleWeekday={(day) =>
+              setRepeatFields((prev) => ({ ...prev, weekdays: toggleWeekday(prev.frequency, prev.weekdays, day) }))
+            }
+            onMonthDayChange={(monthDay) => setRepeatFields((prev) => ({ ...prev, monthDay }))}
+            onEndsOnChange={(endsOn) => setRepeatFields((prev) => ({ ...prev, endsOn }))}
+            onDueModeChange={setChosenDueMode}
+          />
+        ) : null}
 
         {type === 'expense' && isSplit ? (
           <ExpenseSplitSection
@@ -683,22 +790,24 @@ export default function TransactionForm({
               <Button
                 data-testid="tx-submit"
                 data-state={!isOnline ? 'offline' : isSubmitting ? 'saving' : 'ready'}
-                data-action={isEditing ? 'save' : paying ? 'pay' : 'create'}
+                data-action={isEditing ? 'save' : paying ? 'pay' : repeating ? 'repeat' : 'create'}
                 type="submit"
                 form="tx-form"
                 variant="primary"
                 size="lg"
                 fullWidth
-                loading={isSubmitting}
+                loading={isSubmitting || isSavingRule}
                 loadingLabel={t('saving')}
-                disabled={isDeleting || !isOnline}
-                aria-describedby={isOnline ? undefined : 'tx-form-offline'}
+                disabled={isDeleting || !isOnline || ruleProblem !== null}
+                aria-describedby={!isOnline ? 'tx-form-offline' : ruleProblem ? 'form-repeat-problem' : undefined}
               >
                 {!isOnline
                   ? t('offline')
                   : isEditing
                     ? t('saveChanges')
-                    : paying
+                    : repeating
+                      ? tRepeat('save')
+                      : paying
                       ? Number(amount) > 0
                         ? tPay('payAmount', { amount: formatMoney(Number(amount), { currency: payCurrency }) })
                         : tPay('pay')

@@ -1000,7 +1000,17 @@
       "suggestion_closed": "That card can't be changed anymore",
       "suggestion_note_invalid": "Write a note of up to {max} characters",
       "suggestion_reason_required": "Write why it's declined",
-      "suggestion_destination_required": "Pick the screen “Show me” opens"
+      "suggestion_destination_required": "Pick the screen “Show me” opens",
+      "schedule_invalid_rule": "Check how often it repeats",
+      "schedule_no_dates": "With those dates it never repeats",
+      "schedule_not_found": "That schedule was not found",
+      "schedule_ended": "This schedule has ended",
+      "schedule_account_inactive": "The account of this schedule is archived",
+      "occurrence_not_found": "That scheduled date was not found",
+      "occurrence_recorded": "That day is already recorded: delete it from the movement",
+      "occurrence_skipped": "That day was skipped: undo the skip to record it",
+      "insufficient_balance": "The balance of {accountName} does not cover it",
+      "credit_limit_exceeded": "The available credit of {accountName} does not cover it"
     },
     "auth": {
       "invalid_credentials": "Wrong email or password",
@@ -1602,6 +1612,52 @@
       "noItemsBody": "This transaction has no receipt breakdown.",
       "item": "Item",
       "noCategory": "No category"
+    },
+    "repeat": {
+      "label": "Repeats",
+      "options": {
+        "none": "No",
+        "daily": "Daily",
+        "weekly": "Weekly",
+        "semimonthly": "Semimonthly",
+        "monthly": "Monthly"
+      },
+      "weekdays": "Days",
+      "weekday": "Day of the week",
+      "monthDay": "Day of the month",
+      "nextDates": "Next dates",
+      "today": "today",
+      "loadingDates": "Working out the dates",
+      "datesFailed": "The dates could not be worked out.",
+      "noDates": "With those dates it never repeats.",
+      "dueMode": "On the day",
+      "dueModes": {
+        "ask": "Ask me",
+        "auto": "Record it"
+      },
+      "dueModeHint": {
+        "ask": "That day I ask you before recording it.",
+        "auto": "It is recorded on its own that day, if the balance covers it."
+      },
+      "ends": "Ends",
+      "endsPlaceholder": "No end date",
+      "startsOn": "First date",
+      "notes": {
+        "shorterMonth": "If the month is shorter, its last day.",
+        "semimonthly": "The 15th and the last day of each month.",
+        "pastStart": "Dates already gone are not recorded: it starts on the next one."
+      },
+      "problems": {
+        "weekdays": "Choose at least one day",
+        "monthDay": "Choose a day of the month from 1 to 31",
+        "endsBeforeStart": "The end date is before the first one"
+      },
+      "save": "Save and repeat",
+      "saved": "Movement scheduled",
+      "savedToday": "Scheduled, and today's is already recorded",
+      "notSaved": "Not saved",
+      "retry": "Try again",
+      "notWithSplit": "A split receipt cannot repeat."
     }
   },
   "statements": {
