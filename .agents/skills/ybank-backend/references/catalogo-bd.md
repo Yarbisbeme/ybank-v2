@@ -1,6 +1,6 @@
 # Catálogo de la base de datos
 
-Estado a 2026-12-14 (última migración revisada: `20261214100000`). **Verifica antes de confiar**: la definición viva manda
+Estado a 2026-12-15 (última migración revisada: `20261215100000`). **Verifica antes de confiar**: la definición viva manda
 (`select pg_get_functiondef('public.<fn>(<args>)'::regprocedure)`). Esquema: `supabase/migrations/`.
 `*` = `SECURITY DEFINER`.
 
@@ -11,7 +11,7 @@ Estado a 2026-12-14 (última migración revisada: `20261214100000`). **Verifica 
 | `profiles` | perfil (nombre, idioma, moneda principal, tema, `monthly_savings_goal`). `card_unlocks` (acabados ganados → fecha) solo lo escribe `refresh_card_unlocks()`: el trigger `guard_card_unlocks` lo rechaza desde la API (`ybank.card_unlocks_readonly`). Nunca `select('*')`: `PROFILE_COLUMNS` |
 | `institutions` | bancos de referencia; `bank_code` = `bankId` del adaptador; márgenes de tasa (`exchange_rate_adjustment` venta, `exchange_rate_buy_adjustment` compra) |
 | `accounts` | cuentas y tarjetas; `current_balance` lo mueve el trigger; `last_4_digits`; `linked_card_id` (tarjeta bimoneda); `include_in_net_worth` |
-| `transactions` | movimientos. `amount` incluye el impuesto en transferencias; `target_amount` = lo que llega (otra moneda o sin impuesto); `exchange_rate`; `transfer_kind`; `is_balance_adjustment`; `origin` (manual, email_auto, email_reviewed, adjustment, statement); `client_id` (idempotencia de `save_transaction`); `covered_side` (lado de una transferencia que no mueve su cuenta) |
+| `transactions` | movimientos. `amount` incluye el impuesto en transferencias; `target_amount` = lo que llega (otra moneda o sin impuesto); `exchange_rate`; `transfer_kind`; `is_balance_adjustment`; `origin` (manual, email_auto, email_reviewed, adjustment, statement, scheduled); `client_id` (idempotencia de `save_transaction`); `covered_side` (lado de una transferencia que no mueve su cuenta) |
 | `statement_imports` | estados de cuenta aplicados (RLS solo lectura; se escribe por `statement_apply`); `current_balance` + `current_balance_date` = el saldo de hoy que la persona confirmó |
 | `suggestions`, `suggestion_messages` | Ideas y mejoras: fichas y sus notas. RLS de solo lectura (las propias, o todas si es admin); se escriben por funciones. Las columnas `ai_*` existen, pero nada las llena |
 | `app_admins` | quién es admin de la app. Nadie la lee ni la escribe por la API; se llena con SQL en cada entorno, con autorización del dueño. Va aparte de `profiles` porque cada persona puede editar su perfil |
@@ -26,6 +26,7 @@ Estado a 2026-12-14 (última migración revisada: `20261214100000`). **Verifica 
 | `account_digit_aliases` | otros 4 dígitos de una cuenta = sus **tarjetas de débito** (`network`, `expiry_date` MM/YY; nunca número completo ni CVV), aprendidos, manuales o de un estado |
 | `beneficiary_aliases` | apodos de beneficiario confirmados → cuenta propia (§5.6) |
 | `market_rates`, `market_rate_requests` | tasa USD/DOP por día y peticiones pg_net pendientes |
+| `scheduled_transactions`, `scheduled_occurrences` | movimientos programados: la regla y cada fecha que llegó (`pending`, `recorded`, `skipped`, con `reason_code` + `reason_params`). RLS solo lectura; se escriben por funciones |
 
 ## Funciones por dominio
 
@@ -52,6 +53,8 @@ Estado a 2026-12-14 (última migración revisada: `20261214100000`). **Verifica 
 
 **Ideas y mejoras** (`20261213100000_suggestions.sql`): `submit_suggestion` (idempotente por `client_id`, 5 por día de RD), `my_suggestions`, `suggestion_notes`, `post_suggestion_message`, `mark_suggestion_read`, `mark_suggestions_seen`, `withdraw_suggestion` (solo en `new`); solo admin: `set_suggestion_status` (solo avanza; `declined` pide razón y `done` pide destino), `admin_list_suggestions`; `is_app_admin()`. Etapas: `new` → `reviewing` → `planned` → `in_progress` → `done`, más `declined` y `withdrawn`. `p_workshop` dice desde qué asiento se habla (autor o taller): un admin puede ser también autor. Errores `ybank.suggestion_*`.
 
+**Movimientos programados** (`20261215100000_scheduled_transactions.sql`, `docs/propuestas/movimientos-programados.md`): `schedule_next_dates(rule, count)`, `save_schedule*` (idempotente por `client_id`; si hoy toca, registra el de hoy), `pause_schedule*`, `end_schedule*`, `skip_occurrence*`, `unskip_occurrence*`, `confirm_occurrence*`, `undo_occurrence*`, `upcoming_scheduled(from, to)` (planned/pending/recorded/skipped), `scheduled_tick*` (cron 10:05 UTC = 6:05 RD; solo backend), `scheduled_record*` (interna; registra como el dueño con `ybank.origin = scheduled` y `client_id` = id de la fecha). Frecuencias `daily` (por `weekdays`), `weekly`, `semimonthly` (15 y último día), `monthly` (31 → último día). Archivar la cuenta pausa sus reglas. Errores `ybank.schedule_*`, `ybank.occurrence_*`.
+
 **Primeros pasos**: `getting_started_progress()` (5 marcas: accounts, emails, statement, move, style), `set_getting_started_mark`, `accounts_mark_style_customized`.
 
 **Ahorro y logros** (`20261214100000_card_unlocks.sql`): `month_savings(p_month?)` (ingresos menos gastos de un mes contra la meta, en la moneda de la persona; transferencias propias, pagos de tarjeta y ajustes no cuentan; sin tasa reciente → totales NULL), `refresh_card_unlocks()*` (comprueba los logros, guarda los nuevos con fecha, nunca quita uno ganado, y devuelve lo ganado y el progreso). Acabados: `metal`, `holo`, `free_color`.
@@ -71,7 +74,7 @@ Estado a 2026-12-14 (última migración revisada: `20261214100000`). **Verifica 
 `set_config('<nombre>', valor, true)`: viven hasta el fin de la transacción y se revierten con la subtransacción.
 - `ybank.amounts_final = on`: `save_transaction` ya calculó importes; el trigger no los recalcula.
 - `ybank.ingest_paired = on`: la ingesta reutilizó un movimiento existente (→ `paired_with_existing_movement`).
-- `ybank.origin`: `email_auto` / `email_reviewed` para el `origin` del movimiento; solo la ponen funciones del backend.
+- `ybank.origin`: `email_auto` / `email_reviewed` / `scheduled` para el `origin` del movimiento; solo la ponen funciones del backend.
 - `request.jwt.claims`: la ingesta actúa como el dueño para `save_transaction` y la limpia al terminar.
 
 ## Contrato de errores
@@ -92,6 +95,8 @@ ingesta, el código (sin `ybank.`) se guarda en `inbound_emails.reason_code` y l
 `transfer_destination_unknown {sourceAccountId,sourceAccountName,suggestedAccountId?,suggestedAccountName?}`,
 `own_transfer_to_confirm {transactionId|outgoingEmailId,sourceAccountId,sourceAccountName,destinationAccountId,date}`,
 `cross_currency_card_payment`, `statement_received` (estado de cuenta llegado por correo), `email_too_large` (más de 5 MB: solo llegaron sus encabezados, sin evento).
+
+`reason_code` de una fecha programada pendiente: `missed_day`, `insufficient_balance {accountId,accountName}`, `credit_limit_exceeded {accountId,accountName}`, `schedule_account_inactive`, `exchange_rate_unavailable`, `unexpected_error` (o la clave sin `ybank.` de otro error de `save_transaction`).
 
 ## Lecturas del navegador
 

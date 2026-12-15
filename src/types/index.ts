@@ -64,7 +64,7 @@ export const TaxType = {
 export type TaxType = typeof TaxType[keyof typeof TaxType];
 
 /** Who created a movement (transactions.origin, doc 06 §5.8). */
-export type TransactionOrigin = 'manual' | 'email_auto' | 'email_reviewed' | 'adjustment'
+export type TransactionOrigin = 'manual' | 'email_auto' | 'email_reviewed' | 'adjustment' | 'scheduled'
 
 export const Operation = {
   BUY: 'buy',
