@@ -182,3 +182,26 @@ test('Anotar solo: guarda la regla, anota el de hoy y nada atrasado', async ({ p
               where o.schedule_id = '${id}'`)).toBe('scheduled|150')
   expect(errors).toEqual([])
 })
+
+test('si las fechas no se pueden calcular, no quedan cuadros vacíos y se puede reintentar', async ({ page }) => {
+  const errors = watch(page)
+  let fail = true
+  await page.route('**/rest/v1/rpc/schedule_next_dates', (route) =>
+    fail ? route.fulfill({ status: 503, contentType: 'application/json', body: '{"message":"unavailable"}' }) : route.continue(),
+  )
+  await signIn(page)
+  await openForm(page)
+  await page.getByTestId('form-repeat-daily').click()
+
+  // A failure says so, with a retry, and leaves no loading placeholders behind.
+  await expect(page.getByTestId('form-next-dates-failed')).toBeVisible()
+  await expect(page.getByTestId('form-next-date-0')).toHaveCount(0)
+  await expect(page.getByTestId('form-next-dates').locator('[aria-hidden="true"]')).toHaveCount(0)
+
+  fail = false
+  await page.getByTestId('form-next-dates-retry').click()
+  await expect(page.getByTestId('form-next-dates-failed')).toHaveCount(0)
+  await expect(page.getByTestId('form-next-date-0')).toBeVisible()
+  // The failed request is expected noise in the console; everything else must be clean.
+  expect(errors.filter((e) => !/503|schedule_next_dates/.test(e))).toEqual([])
+})

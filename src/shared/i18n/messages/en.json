@@ -1657,7 +1657,8 @@
       "savedToday": "Scheduled, and today's is already recorded",
       "notSaved": "Not saved",
       "retry": "Try again",
-      "notWithSplit": "A split receipt cannot repeat."
+      "notWithSplit": "A split receipt cannot repeat.",
+      "datesRetry": "Try again"
     }
   },
   "statements": {

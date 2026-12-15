@@ -1657,7 +1657,8 @@
       "savedToday": "Programado, y el de hoy ya se anotó",
       "notSaved": "No se guardó",
       "retry": "Reintentar",
-      "notWithSplit": "Un recibo desglosado no se puede repetir."
+      "notWithSplit": "Un recibo desglosado no se puede repetir.",
+      "datesRetry": "Reintentar"
     }
   },
   "statements": {
