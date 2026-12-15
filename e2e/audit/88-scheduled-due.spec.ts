@@ -192,12 +192,15 @@ test.describe('teléfono', () => {
 
   test('Inicio cuenta los programados en Por revisar', async ({ page }) => {
     const errors = watch(page)
+    // With nothing to review there is no row, so the first two dates are there before looking.
+    makeDue('e2e transporte')
     await signIn(page)
     const row = page.getByTestId('home-review-row')
     await expect(row).toBeVisible()
+    await expect.poll(async () => Number(await row.getAttribute('data-count'))).toBeGreaterThanOrEqual(2)
     const before = Number(await row.getAttribute('data-count'))
 
-    makeDue('e2e transporte')
+    makeDue('e2e almuerzo')
     await page.reload()
     await expect(page.getByTestId('home-review-row')).toHaveAttribute('data-count', String(before + 2))
     expect(errors).toEqual([])

@@ -58,8 +58,12 @@ test('sin reglas, Movimientos se ve como siempre', async ({ page }) => {
   await page.goto('/transactions')
   await expect(page.getByTestId('new-transaction')).toBeVisible()
   await expect(page.getByTestId('scheduled-entry')).toHaveCount(0)
-  await expect(page.getByTestId('upcoming-block')).toHaveCount(0)
-  await expect(page.getByTestId('upcoming-reveal')).toHaveAttribute('data-motion', 'none')
+  // Reveal keeps its content mounted to animate a later opening: closed, it takes no height and is inert.
+  const reveal = page.getByTestId('upcoming-reveal')
+  await expect(reveal).toHaveAttribute('aria-hidden', 'true')
+  await expect(reveal).toHaveAttribute('data-motion', 'none')
+  await expect(reveal).toHaveCSS('height', '0px')
+  await expect(page.getByTestId('upcoming-row')).toHaveCount(0)
   expect(errors).toEqual([])
 })
 
