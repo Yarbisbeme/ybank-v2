@@ -33,11 +33,13 @@ test('signed-in app offers the source code (tablet menu)', async ({ page }) => {
   await expect(link).toHaveAttribute('href', SOURCE)
 })
 
-test('signed-in app offers the source code (phone: Ajustes)', async ({ page }) => {
+test('signed-in app offers the source code (phone: Ajustes → Perfil)', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await signIn(page)
   await page.goto('/settings')
-  const link = page.getByRole('link', { name: /código fuente/i }).filter({ visible: true }).first()
+  // On phones the licence lives in Perfil only, like on desktop.
+  await page.getByTestId('tab-profile').click()
+  const link = page.getByTestId('settings-source-link')
   await expect(link).toBeVisible()
   await expect(link).toHaveAttribute('href', SOURCE)
 })

@@ -36,7 +36,12 @@ test('móvil 390px: deslizar las tarjetas no mueve la página y la barra respond
   // A sideways swipe that also drifts upwards, as a thumb does.
   const box = (await stage.boundingBox())!
   const y = box.y + box.height / 2
-  const towardNext = (await stack.getByTestId('card-stack-next').isEnabled()) ? -1 : 1
+  // On Inicio the stack shows one dot per account; swipe toward a card that exists.
+  const dots = stack.getByTestId('card-stack-dot')
+  const total = await dots.count()
+  expect(total).toBeGreaterThan(1)
+  const current = await dots.evaluateAll((els) => els.findIndex((el) => el.getAttribute('aria-selected') === 'true'))
+  const towardNext = current < total - 1 ? -1 : 1
   await touchDrag(
     page,
     { x: 195 - towardNext * 110, y },
