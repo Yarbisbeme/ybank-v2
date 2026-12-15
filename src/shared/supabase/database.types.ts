@@ -1209,6 +1209,7 @@ export type Database = {
       month_savings: {
         Args: { p_month?: string }
         Returns: {
+          converted: boolean
           currency: string
           goal: number
           income: number | null
