@@ -22,7 +22,8 @@
     "signUp": "Create account",
     "onboarding": "Set up your account",
     "bankEmails": "Bank emails",
-    "importAccounts": "Import accounts"
+    "importAccounts": "Import accounts",
+    "scheduled": "Scheduled"
   },
   "landing": {
     "home": "YBank Home",
@@ -1374,6 +1375,74 @@
       "back": "Transactions",
       "connect": "Connect emails",
       "receiving": "Receiving emails"
+    },
+    "scheduled": {
+      "entry": "Scheduled",
+      "weekAhead": {
+        "title": "Coming this week",
+        "notCounted": "Not counted in your balances",
+        "seeAll": "{count, plural, one {See the scheduled one} other {See all # scheduled}}"
+      },
+      "title": "Scheduled",
+      "back": "Movements",
+      "summary": "Until {date}, if everything happens",
+      "income": "In",
+      "expense": "Out",
+      "nothingLeft": "Nothing else is due this month.",
+      "groups": {
+        "ask": "Ask me on the day",
+        "auto": "Written down on their own"
+      },
+      "paused": "Paused",
+      "pausedArchived": "Paused: you archived the account",
+      "next": "Next: {date}",
+      "noNext": "No dates ahead",
+      "emptyTitle": "No scheduled movements yet",
+      "emptyBody": "A scheduled movement repeats one for you, like a daily fare or what you send every month. Create it from +, choosing «Repeats».",
+      "loadFailed": "Couldn't load them",
+      "retry": "Try again",
+      "rule": {
+        "everyDay": "Every day",
+        "weekdays": "Monday to Friday",
+        "days": "On {days}",
+        "weekly": "Every {day}",
+        "semimonthly": "The 15th and the last day",
+        "monthly": "Every month on the {day}"
+      },
+      "unnamed": {
+        "expense": "Expense",
+        "income": "Income",
+        "transfer": "Transfer",
+        "payment": "Payment"
+      },
+      "sheet": {
+        "nextDates": "Next dates",
+        "skipHint": "Tap a date to skip it that time.",
+        "skipped": "Skipped that time: {date}",
+        "undo": "Undo",
+        "skip": "Skip {date}",
+        "unskip": "Count {date} again",
+        "pause": "Pause",
+        "pausedNote": "Nothing is written down or asked until you resume it, and paused days are not made up.",
+        "edit": "Edit",
+        "end": "End",
+        "ended": "You ended {name}. What was already recorded stays.",
+        "history": "What already happened",
+        "historyEmpty": "No date has come yet.",
+        "status": {
+          "recorded": "Recorded",
+          "skipped": "Skipped",
+          "pending": "To confirm"
+        },
+        "modes": {
+          "ask": "Asks you on the day",
+          "auto": "Written down on the day"
+        },
+        "account": "From {account}",
+        "to": "From {from} to {to}",
+        "notSaved": "Not saved",
+        "loadFailed": "Couldn't load the dates"
+      }
     }
   },
   "inbox": {
@@ -1657,7 +1726,9 @@
       "savedToday": "Scheduled, and today's is already recorded",
       "notSaved": "Not saved",
       "retry": "Try again",
-      "notWithSplit": "A split receipt cannot repeat."
+      "notWithSplit": "A split receipt cannot repeat.",
+      "editTitle": "Edit scheduled movement",
+      "updated": "Scheduled movement updated"
     }
   },
   "statements": {

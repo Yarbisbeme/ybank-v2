@@ -124,6 +124,8 @@ export const saveTransactionSchema = z.object({
 // A rule that repeats a movement (docs/propuestas/movimientos-programados.md). save_schedule()
 // checks the rest (ownership, dates that never come, the movement itself).
 export const saveScheduleSchema = z.object({
+  // A rule being changed (Programados → Editar); absent for a new one.
+  id: z.string().uuid().optional(),
   clientId: z.string().uuid(),
   type: z.enum(['income', 'expense', 'transfer']),
   amount: z.coerce.number().positive('amountPositive').finite(),

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { Account, CategoryTree, Tag, TransactionFormData } from '@/types';
+import type { ScheduleRule } from '@/lib/schedules';
 import { getTransactionById } from '@/lib/actions/transactions';
 import { Skeleton } from '@/components/atoms';
 import { Sheet } from '@/components/organisms';
@@ -16,10 +17,26 @@ export interface TransactionModalWrapperProps {
   forceEditMode?: boolean;
   /** Confirming a bank email from the review queue: the form starts pre-filled from it. */
   reviewEmailId?: string | null;
+  /** A scheduled rule to change: the form opens with it and saves the rule, not a movement. */
+  editSchedule?: ScheduleRule | null;
   accounts: Account[];
   tags: Tag[];
   categoriesTree: CategoryTree[];
   onClose: () => void;
+}
+
+/** A rule as the form's starting values: a new movement (no id), dated on the rule's first day. */
+function scheduleFormData(rule: ScheduleRule): TransactionFormData {
+  return {
+    type: rule.type,
+    account_id: rule.account_id,
+    transfer_to_account_id: rule.transfer_to_account_id,
+    category_id: rule.category_id,
+    description: rule.description,
+    date: rule.starts_on,
+    amount: rule.amount,
+    tags: rule.tag_ids,
+  };
 }
 
 /** Modal host switching between loading skeleton, split detail view, and transaction form. */
@@ -29,6 +46,7 @@ export default function TransactionModalWrapper({
   initialData: passedInitialData,
   forceEditMode = false,
   reviewEmailId = null,
+  editSchedule = null,
   accounts,
   tags,
   categoriesTree,
@@ -70,7 +88,8 @@ export default function TransactionModalWrapper({
     };
   }, [transactionId, passedInitialData]);
 
-  const data =
+  const data: TransactionFormData | null =
+    (editSchedule ? scheduleFormData(editSchedule) : null) ??
     passedInitialData ??
     (fetchedState && fetchedState.id === transactionId ? fetchedState.data : null);
   const isLoading =
@@ -86,7 +105,9 @@ export default function TransactionModalWrapper({
   const hasSplitItems =
     Boolean(data?.items && data.items.length > 0) && !isForcedEdit;
 
-  const title = isLoading
+  const title = editSchedule
+    ? t('repeat.editTitle')
+    : isLoading
     ? t('titles.loading')
     : reviewEmailId
       ? t('titles.fromEmail')
@@ -121,6 +142,7 @@ export default function TransactionModalWrapper({
           initialData={data}
           defaultAccountId={defaultAccountId}
           reviewEmailId={reviewEmailId}
+          schedule={editSchedule}
           onSuccess={onClose}
           onPayingChange={setPaying}
         />
