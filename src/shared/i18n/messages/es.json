@@ -1727,6 +1727,7 @@
       "notSaved": "No se guardó",
       "retry": "Reintentar",
       "notWithSplit": "Un recibo desglosado no se puede repetir.",
+      "datesRetry": "Reintentar",
       "editTitle": "Editar programado",
       "updated": "Programado actualizado"
     }
