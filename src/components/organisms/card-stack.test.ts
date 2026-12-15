@@ -4,6 +4,8 @@ import {
   computeCardFrame,
   computeLiveDragOffset,
   isStackDrag,
+  STACK_AXIS_LOCK_PX,
+  stackGestureAxis,
 } from './card-stack';
 
 describe('computeCardFrame', () => {
@@ -85,5 +87,19 @@ describe('isStackDrag', () => {
   it('turns into a swipe past the allowance, in either direction', () => {
     expect(isStackDrag(STACK_TAP_SLOP_PX + 1)).toBe(true);
     expect(isStackDrag(-(STACK_TAP_SLOP_PX + 1))).toBe(true);
+  });
+});
+
+describe('stackGestureAxis', () => {
+  it('waits until the touch has travelled far enough to tell', () => {
+    expect(stackGestureAxis(STACK_AXIS_LOCK_PX - 1, 0)).toBeNull();
+  });
+
+  it('reads a mostly sideways move as a swipe of the cards', () => {
+    expect(stackGestureAxis(-12, 5)).toBe('x');
+  });
+
+  it('reads a mostly vertical move as a scroll of the page', () => {
+    expect(stackGestureAxis(3, -10)).toBe('y');
   });
 });

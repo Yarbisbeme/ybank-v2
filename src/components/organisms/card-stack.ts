@@ -10,6 +10,18 @@ export function isStackDrag(deltaX: number): boolean {
   return Math.abs(deltaX) > STACK_TAP_SLOP_PX;
 }
 
+/** Travel, in CSS px, after which a touch on the stack is read as either sideways or vertical. */
+export const STACK_AXIS_LOCK_PX = 4;
+
+/**
+ * Which way a touch on the stack is going once it has travelled far enough: 'x' for a swipe of the
+ * cards, 'y' for a scroll of the page, or null while it is still too short to tell.
+ */
+export function stackGestureAxis(dx: number, dy: number): 'x' | 'y' | null {
+  if (Math.hypot(dx, dy) < STACK_AXIS_LOCK_PX) return null;
+  return Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+}
+
 export interface CardStackFrame {
   x: number;
   scale: number;
