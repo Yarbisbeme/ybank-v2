@@ -177,16 +177,10 @@
       "name": "Account name",
       "namePlaceholder": "E.g. Payroll",
       "balance": "Opening balance",
-      "save": "Save account"
-    },
-    "currency": {
-      "title": "Main currency",
-      "body": "We'll use this currency to sum up your total balance.",
-      "label": "Currency",
-      "dop": "DOP — Dominican peso",
-      "usd": "USD — US dollar",
-      "saving": "Saving...",
-      "enter": "Enter YBank"
+      "currency": "Account currency",
+      "currencyHint": "Your total balance will also be summed up in this currency. You can change it in Settings.",
+      "enter": "Enter YBank",
+      "saving": "Saving..."
     }
   },
   "tour": {
@@ -286,7 +280,7 @@
       "profileError": "Couldn't save the profile: {message}"
     },
     "currency": {
-      "combined": "Combined net worth on Home",
+      "combined": "Your total",
       "main": "Main currency",
       "choose": "Choose main currency",
       "note": "Saved instantly. It unifies Home's totals without changing your accounts' own balances.",

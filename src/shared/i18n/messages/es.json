@@ -177,16 +177,10 @@
       "name": "Nombre de la cuenta",
       "namePlaceholder": "Ej. Nómina",
       "balance": "Saldo inicial",
-      "save": "Guardar cuenta"
-    },
-    "currency": {
-      "title": "Moneda principal",
-      "body": "Usaremos esta moneda para resumir tu saldo total.",
-      "label": "Moneda",
-      "dop": "DOP — Peso dominicano",
-      "usd": "USD — Dólar estadounidense",
-      "saving": "Guardando...",
-      "enter": "Entrar a YBank"
+      "currency": "Moneda de la cuenta",
+      "currencyHint": "Tu saldo total también se resumirá en esta moneda. Puedes cambiarla en Ajustes.",
+      "enter": "Entrar a YBank",
+      "saving": "Guardando..."
     }
   },
   "tour": {
@@ -286,7 +280,7 @@
       "profileError": "Error al guardar perfil: {message}"
     },
     "currency": {
-      "combined": "Patrimonio combinado en Inicio",
+      "combined": "Tienes en total",
       "main": "Moneda principal",
       "choose": "Seleccionar moneda principal",
       "note": "Se guarda al instante y unifica los totales de Inicio sin alterar los saldos individuales de tus cuentas.",

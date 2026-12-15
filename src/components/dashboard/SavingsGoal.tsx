@@ -22,6 +22,7 @@ import { useYBankStore } from '@/store/useYBankStore';
 export default function SavingsGoal() {
   const t = useTranslations('home.savings');
   const tp = useTranslations('prefs');
+  const th = useTranslations('home');
   const locale = useLocale();
   const currency = useYBankStore((s) => s.currency);
   const queryClient = useQueryClient();
@@ -191,7 +192,16 @@ export default function SavingsGoal() {
         </p>
       ) : (
         <div className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+          <div data-savings-figure className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            {view.approx ? (
+              <span
+                data-testid="savings-goal-approx"
+                aria-label={th('approximate')}
+                className="title text-ink-2"
+              >
+                ≈
+              </span>
+            ) : null}
             <Money value={view.saved} currency={currency} size="l" className="text-ink" />
             <span className="small text-ink-2 tabular-nums">
               {t('of', { goal: formatMoney(view.goal, { currency }) })}

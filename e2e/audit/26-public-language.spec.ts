@@ -29,10 +29,9 @@ test.describe('Páginas públicas en inglés', () => {
     await page.waitForURL(/onboarding|dashboard/, { timeout: 20_000 })
 
     await expect(page.getByRole('heading', { name: 'Set up your account' })).toBeVisible()
-    await expect(page.getByText('Step 3 of 4')).toBeVisible()
+    await expect(page.getByText('Step 3 of 3')).toBeVisible()
     await page.locator('select').first().selectOption({ label: 'Banco Popular' })
     await page.getByPlaceholder('E.g. Payroll').fill('Payroll')
-    await page.getByRole('button', { name: 'Save account' }).click()
     await page.getByRole('button', { name: 'Enter YBank' }).click()
     await page.waitForURL(/dashboard/, { timeout: 30_000 })
 
