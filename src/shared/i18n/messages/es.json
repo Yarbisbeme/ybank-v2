@@ -1000,7 +1000,17 @@
       "suggestion_closed": "Esa ficha ya no se puede cambiar",
       "suggestion_note_invalid": "Escribe una nota de hasta {max} caracteres",
       "suggestion_reason_required": "Escribe por qué se descarta",
-      "suggestion_destination_required": "Elige a qué pantalla lleva «Muéstrame»"
+      "suggestion_destination_required": "Elige a qué pantalla lleva «Muéstrame»",
+      "schedule_invalid_rule": "Revisa cada cuánto se repite",
+      "schedule_no_dates": "Con esas fechas no se repite nunca",
+      "schedule_not_found": "No encontramos esa programación",
+      "schedule_ended": "Esta programación ya terminó",
+      "schedule_account_inactive": "La cuenta de esta programación está archivada",
+      "occurrence_not_found": "No encontramos esa fecha programada",
+      "occurrence_recorded": "Ese día ya se anotó: bórralo desde el movimiento",
+      "occurrence_skipped": "Ese día se saltó: deshaz el salto para anotarlo",
+      "insufficient_balance": "No alcanza el saldo de {accountName}",
+      "credit_limit_exceeded": "No alcanza el disponible de {accountName}"
     },
     "auth": {
       "invalid_credentials": "Credenciales incorrectas",
@@ -1602,6 +1612,52 @@
       "noItemsBody": "Este movimiento no tiene desglose por recibo.",
       "item": "Ítem",
       "noCategory": "Sin categoría"
+    },
+    "repeat": {
+      "label": "Se repite",
+      "options": {
+        "none": "No",
+        "daily": "Diario",
+        "weekly": "Semanal",
+        "semimonthly": "Quincena",
+        "monthly": "Mensual"
+      },
+      "weekdays": "Días",
+      "weekday": "Día de la semana",
+      "monthDay": "Día del mes",
+      "nextDates": "Próximas fechas",
+      "today": "hoy",
+      "loadingDates": "Calculando fechas",
+      "datesFailed": "No se pudieron calcular las fechas.",
+      "noDates": "Con esas fechas no se repite nunca.",
+      "dueMode": "El día que toca",
+      "dueModes": {
+        "ask": "Preguntarme",
+        "auto": "Anotar solo"
+      },
+      "dueModeHint": {
+        "ask": "Ese día te pregunto antes de anotarlo.",
+        "auto": "Se anota solo ese día, si alcanza el saldo."
+      },
+      "ends": "Termina",
+      "endsPlaceholder": "Sin fecha final",
+      "startsOn": "Primera fecha",
+      "notes": {
+        "shorterMonth": "Si el mes es más corto, el último día.",
+        "semimonthly": "El 15 y el último día de cada mes.",
+        "pastStart": "Las fechas que ya pasaron no se anotan: empieza en la próxima que toca."
+      },
+      "problems": {
+        "weekdays": "Elige al menos un día",
+        "monthDay": "Elige un día del mes entre 1 y 31",
+        "endsBeforeStart": "La fecha final es antes de la primera"
+      },
+      "save": "Guardar y repetir",
+      "saved": "Movimiento programado",
+      "savedToday": "Programado, y el de hoy ya se anotó",
+      "notSaved": "No se guardó",
+      "retry": "Reintentar",
+      "notWithSplit": "Un recibo desglosado no se puede repetir."
     }
   },
   "statements": {

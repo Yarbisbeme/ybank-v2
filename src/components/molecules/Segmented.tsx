@@ -8,6 +8,8 @@ export interface SegmentedOption<T extends string> {
   label: string;
   icon?: React.ReactNode;
   disabled?: boolean;
+  /** Stable id for E2E (`data-testid` on this option's button). */
+  testId?: string;
 }
 
 export interface SegmentedProps<T extends string> {
@@ -93,6 +95,7 @@ export function Segmented<T extends string>({
             type="button"
             role="radio"
             data-value={opt.value}
+            data-testid={opt.testId}
             aria-checked={isActive}
             disabled={isDisabled}
             tabIndex={isActive ? 0 : -1}
