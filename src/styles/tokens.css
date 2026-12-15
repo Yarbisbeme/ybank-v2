@@ -713,6 +713,20 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Phones: the big steps come down one notch so a page title, a total or a balance does not
+   outweigh the rest of the screen (approved scale mockup, 15 Dec). Body text keeps its size. */
+@media (width < 48rem) {
+  .title-l {
+    font-size: 24px;
+  }
+  .money-l {
+    font-size: 32px;
+  }
+  .money-hero {
+    font-size: 28px;
+  }
+}
+
 .amount-hero-input {
   font-family: var(--font-display);
   font-size: clamp(36px, 6vw, 56px);

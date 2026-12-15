@@ -22,7 +22,8 @@ export interface BottomNavProps {
 
 /**
  * Mobile bottom navigation, in two pieces that float over the content: a bar with Inicio,
- * Movimientos and Ajustes as icons, and the + set apart on its right at the same height. Each
+ * Movimientos and Ajustes as icons, and the + set apart on its right at the same height (56px,
+ * 8px above the system area, so it covers as little of the page as it can). Each
  * tab keeps its name for screen readers. The active tab sits on a tile tinted with the colour of
  * the card in focus (a quiet ink when none is, or when that colour would get lost on the bar),
  * so it reads apart from the others by shape, not only by colour.
@@ -51,20 +52,20 @@ export function BottomNav({ onNewTransaction, badges, className }: BottomNavProp
       aria-label={t('nav.mobile')}
       data-testid="bottom-nav"
       className={cn(
-        'y2-vt-bottom-nav md:hidden fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-sticky flex h-[66px] items-stretch gap-2.5',
+        'y2-vt-bottom-nav md:hidden fixed inset-x-3 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-sticky flex h-14 items-stretch gap-2',
         className,
       )}
     >
       <div
         data-testid="bottom-nav-bar"
-        className="relative flex min-w-0 flex-1 items-center gap-1 rounded-sheet border border-line bg-surface-raised p-[7px] shadow-overlay"
+        className="relative flex min-w-0 flex-1 items-center gap-1 rounded-sheet border border-line bg-surface-raised p-1.5 shadow-overlay"
       >
-        {/* Three tabs share the bar's inner width with two 4px gaps: (100% - 14px padding - 8px) / 3. */}
+        {/* Three tabs share the bar's inner width with two 4px gaps: (100% - 12px padding - 8px) / 3. */}
         <span
           aria-hidden="true"
           data-testid="bottom-nav-mark"
           data-index={markedIndex}
-          className="absolute inset-y-[7px] left-[7px] w-[calc((100%_-_22px)/3)] rounded-tile shadow-[inset_0_0_0_1px_var(--line)] transition-[transform,background-color,opacity] duration-200 ease-[var(--ease-standard)] motion-reduce:transition-none"
+          className="absolute inset-y-1.5 left-1.5 w-[calc((100%_-_20px)/3)] rounded-tile shadow-[inset_0_0_0_1px_var(--line)] transition-[transform,background-color,opacity] duration-200 ease-[var(--ease-standard)] motion-reduce:transition-none"
           style={{
             backgroundColor: tileColor,
             transform: `translateX(calc(${Math.max(markedIndex, 0)} * (100% + 4px)))`,
@@ -84,13 +85,13 @@ export function BottomNav({ onNewTransaction, badges, className }: BottomNavProp
               aria-current={current ? 'page' : undefined}
               data-active={marked ? 'true' : undefined}
               className={cn(
-                'relative flex h-[50px] min-w-11 flex-1 basis-0 select-none items-center justify-center rounded-tile transition-colors duration-150 ease-[var(--ease-standard)] motion-reduce:transition-none [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
+                'relative flex h-[42px] min-w-11 flex-1 basis-0 select-none items-center justify-center rounded-tile transition-colors duration-150 ease-[var(--ease-standard)] motion-reduce:transition-none [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
                 marked ? 'text-ink' : 'text-ink-2 hover:text-ink',
               )}
             >
-              <span className="relative flex h-[22px] w-7 shrink-0 items-center justify-center">
+              <span className="relative flex h-5 w-7 shrink-0 items-center justify-center">
                 <Icon
-                  size={22}
+                  size={20}
                   strokeWidth={2}
                   aria-hidden="true"
                   data-testid={marked ? 'bottom-nav-active-icon' : undefined}
@@ -112,9 +113,9 @@ export function BottomNav({ onNewTransaction, badges, className }: BottomNavProp
         size="lg"
         aria-label={t('actions.newMovement')}
         onClick={onNewTransaction}
-        className="h-[66px] w-[66px] shrink-0 rounded-sheet shadow-overlay [-webkit-tap-highlight-color:transparent]"
+        className="h-14 w-14 shrink-0 rounded-sheet shadow-overlay [-webkit-tap-highlight-color:transparent]"
       >
-        <Plus size={26} strokeWidth={2.2} />
+        <Plus size={24} strokeWidth={2.2} />
       </IconButton>
     </nav>
   );

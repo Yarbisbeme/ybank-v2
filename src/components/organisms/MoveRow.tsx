@@ -100,7 +100,7 @@ export function MoveRow({
           className,
         )}
       >
-      <div className={cn('flex items-center gap-3 py-3', bare ? 'px-0' : 'px-3 sm:px-4')}>
+      <div className={cn('flex items-center gap-3 py-2.5 md:py-3', bare ? 'px-0' : 'px-3 sm:px-4')}>
         {canSelect && onToggleSelect ? (
           <button
             type="button"

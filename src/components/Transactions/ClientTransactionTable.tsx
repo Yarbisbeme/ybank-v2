@@ -389,7 +389,7 @@ export default function ClientTransactionTable({
         <div
           role="region"
           aria-label={t('selection.region')}
-          className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-sticky flex items-center gap-3 rounded-panel border border-line-strong bg-surface-raised px-4 py-2.5 shadow-overlay max-w-[calc(100vw-24px)]"
+          className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] md:bottom-6 left-1/2 -translate-x-1/2 z-sticky flex items-center gap-3 rounded-panel border border-line-strong bg-surface-raised px-4 py-2.5 shadow-overlay max-w-[calc(100vw-24px)]"
         >
           <span className="inline-flex items-center rounded-chip bg-surface-sunk px-2.5 py-1 label text-ink shrink-0">
             {t('items', { count: selectionSummary.count })}
