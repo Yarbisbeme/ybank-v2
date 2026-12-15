@@ -21,7 +21,13 @@ describe('savingsView', () => {
   })
 
   it('measures the month against the goal (RD$9,000 of RD$15,000 is 60%)', () => {
-    expect(savingsView(row('9000', '15000'))).toEqual({ kind: 'progress', saved: 9000, goal: 15000, pct: 60, met: false, left: 6000 })
+    expect(savingsView(row('9000', '15000'))).toEqual({ kind: 'progress', saved: 9000, goal: 15000, pct: 60, met: false, left: 6000, approx: false })
+  })
+
+  it('dollars converted at today\'s rate: the figure is approximate, like the total', () => {
+    expect(savingsView({ ...row(9000, 15000), converted: true })).toMatchObject({ kind: 'progress', approx: true })
+    // An older server without the flag: not marked.
+    expect(savingsView(row(9000, 15000))).toMatchObject({ approx: false })
   })
 
   it('a met goal is full and leaves nothing', () => {
