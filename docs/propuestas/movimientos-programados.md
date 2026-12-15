@@ -81,6 +81,25 @@ El `origin` del movimiento es `scheduled`.
 2. **Formulario:** Repetir, días, próximas fechas, modo.
 3. **Movimientos:** Próximos y la pantalla Programados.
 4. **Pendientes:** confirmar, cambiar el monto y omitir, en Movimientos y en Inicio.
+5. **Regla con desglose** (escenarios aprobados el 2026-12-15, §7): primero la base, luego las pantallas.
+
+## 7. Regla con desglose
+
+Un gasto que se repite puede llevar partes, igual que «Desglosar recibo»: Transporte = guagua +
+motoconcho. Cada día queda **un** movimiento con sus partes adentro.
+
+| Caso | Qué pasa |
+|---|---|
+| Total | Es la suma de las partes, en todos lados (también en el desglose normal). No se escribe aparte |
+| Partes | Cada una con categoría y monto mayor que 0. Solo un gasto se desglosa |
+| Cada día | Un movimiento, sin categoría propia, con las partes y sus categorías |
+| Otro monto al confirmar | Se cambian las partes de ese día; un total suelto no se acepta (`schedule_split_amount`) |
+| Editar la regla | Cambian los días que vienen; lo registrado queda con sus partes |
+| Categoría borrada después | Ese día se registra igual; esa parte queda sin categoría |
+
+Datos: `scheduled_transactions.items` (`[{name, category_id, amount}]`, vacío = sin desglose) y
+`scheduled_occurrences.items` (las partes de un día confirmado con otras). `save_schedule` acepta
+`items`, `confirm_occurrence` acepta `p_items` y `upcoming_scheduled` devuelve `items` por día.
 
 ## 6. Abierto
 

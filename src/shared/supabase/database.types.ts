@@ -1217,9 +1217,10 @@ export type Database = {
           spent: number | null
         }[]
       }
-      // Scheduled movements (20261215100000_scheduled_transactions.sql).
+      // Scheduled movements (20261215100000_scheduled_transactions.sql; parts in
+      // 20261215200000_scheduled_split.sql).
       confirm_occurrence: {
-        Args: { p_amount?: number; p_occurrence: string }
+        Args: { p_amount?: number; p_items?: Json; p_occurrence: string }
         Returns: string
       }
       end_schedule: { Args: { p_ended: boolean; p_id: string }; Returns: undefined }
@@ -1247,6 +1248,7 @@ export type Database = {
           currency: Database["public"]["Enums"]["currency_code"]
           description: string | null
           due_date: string
+          items: Json
           mode: string
           occurrence_id: string | null
           reason_code: string | null

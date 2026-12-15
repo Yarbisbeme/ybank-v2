@@ -1005,6 +1005,8 @@
       "suggestion_destination_required": "Pick the screen “Show me” opens",
       "schedule_invalid_rule": "Check how often it repeats",
       "schedule_no_dates": "With those dates it never repeats",
+      "schedule_part_invalid": "Part {index} needs its category and an amount above 0",
+      "schedule_split_amount": "To change the amount, change the parts",
       "schedule_not_found": "That schedule was not found",
       "schedule_ended": "This schedule has ended",
       "schedule_account_inactive": "The account of this schedule is archived",
