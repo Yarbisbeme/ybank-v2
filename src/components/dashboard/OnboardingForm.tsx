@@ -8,7 +8,7 @@ import type { CurrencyCode } from '@/types';
 import { completeOnboarding } from '@/lib/actions/auth';
 import { cn } from '@/lib/utils';
 import { Button, IconButton } from '@/components/atoms';
-import { AmountInput, Field, TextInput } from '@/components/molecules';
+import { AmountInput, Field, Segmented, TextInput } from '@/components/molecules';
 
 interface InstitutionItem {
   id: string;
@@ -21,7 +21,10 @@ export interface OnboardingFormProps {
   institutions: InstitutionItem[];
 }
 
-/** Four-step account setup wizard styled with flat YBank 2.0 controls. */
+/** Steps in the wizard. The main account's currency is also the profile's, so it has no step of its own. */
+const TOTAL_STEPS = 3;
+
+/** Three-step account setup wizard styled with flat YBank 2.0 controls. */
 export default function OnboardingForm({
   initialStep,
   defaultName,
@@ -81,9 +84,16 @@ export default function OnboardingForm({
   return (
     <div className="rounded-panel border border-line bg-surface p-6 sm:p-8 flex flex-col gap-6">
       <div className="flex items-center justify-between gap-3">
-        <span className="label text-ink-2 tabular-nums">{t('step', { step, total: 4 })}</span>
+        <span
+          className="label text-ink-2 tabular-nums"
+          data-testid="onboarding-step"
+          data-step={step}
+          data-total={TOTAL_STEPS}
+        >
+          {t('step', { step, total: TOTAL_STEPS })}
+        </span>
         <div className="flex items-center gap-1.5" aria-hidden="true">
-          {[1, 2, 3, 4].map((s) => (
+          {Array.from({ length: TOTAL_STEPS }, (_, i) => i + 1).map((s) => (
             <span
               key={s}
               className={cn(
@@ -231,6 +241,20 @@ export default function OnboardingForm({
             </Field>
           </div>
 
+          <Field label={t('account.currency')} hint={t('account.currencyHint')}>
+            <Segmented<CurrencyCode>
+              aria-label={t('account.currency')}
+              data-testid="onboarding-account-currency"
+              fullWidth
+              value={formData.currency}
+              options={[
+                { value: 'DOP', label: 'DOP', testId: 'onboarding-account-currency-DOP', disabled: loading },
+                { value: 'USD', label: 'USD', testId: 'onboarding-account-currency-USD', disabled: loading },
+              ]}
+              onChange={(currency) => setFormData((prev) => ({ ...prev, currency }))}
+            />
+          </Field>
+
           <Field label={t('account.balance')} htmlFor="initialBalance">
             <AmountInput
               id="initialBalance"
@@ -249,6 +273,7 @@ export default function OnboardingForm({
               size="lg"
               variant="surface"
               aria-label={t('back')}
+              disabled={loading}
               onClick={handleBack}
             >
               <ArrowLeft size={18} strokeWidth={2} />
@@ -259,71 +284,20 @@ export default function OnboardingForm({
               size="lg"
               fullWidth
               disabled={!isValidStep3}
-              data-testid="onboarding-account-save"
-              rightIcon={<ArrowRight size={16} strokeWidth={2} />}
-              onClick={handleNext}
-            >
-              {t('account.save')}
-            </Button>
-          </div>
-        </div>
-      ) : null}
-
-      {step === 4 ? (
-        <div className="flex flex-col gap-5">
-          <div>
-            <h2 className="title text-ink">{t('currency.title')}</h2>
-            <p className="small text-ink-2 mt-1">
-              {t('currency.body')}
-            </p>
-          </div>
-
-          <Field label={t('currency.label')} htmlFor="currency">
-            <select
-              id="currency"
-              value={formData.currency}
-              disabled={loading}
-              onChange={(e) =>
-                setFormData((prev) => ({
-                  ...prev,
-                  currency: e.target.value as CurrencyCode,
-                }))
-              }
-              className="h-10 w-full rounded-control border border-line-strong bg-surface px-3 body text-ink focus:border-action focus:outline-none disabled:opacity-50"
-            >
-              <option value="DOP">{t('currency.dop')}</option>
-              <option value="USD">{t('currency.usd')}</option>
-            </select>
-          </Field>
-
-          <div className="flex items-center gap-3">
-            <IconButton
-              size="lg"
-              variant="surface"
-              aria-label={t('back')}
-              disabled={loading}
-              onClick={handleBack}
-            >
-              <ArrowLeft size={18} strokeWidth={2} />
-            </IconButton>
-
-            <Button
-              variant="primary"
-              size="lg"
-              fullWidth
               data-testid="onboarding-enter"
               loading={loading}
-              loadingLabel={t('currency.saving')}
+              loadingLabel={t('account.saving')}
               leftIcon={<CheckCircle2 size={16} strokeWidth={2} />}
               onClick={() => {
                 void handleSubmit();
               }}
             >
-              {t('currency.enter')}
+              {t('account.enter')}
             </Button>
           </div>
         </div>
       ) : null}
+
     </div>
   );
 }

@@ -191,7 +191,7 @@ export default function SavingsGoal() {
         </p>
       ) : (
         <div className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+          <div data-savings-figure className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
             <Money value={view.saved} currency={currency} size="l" className="text-ink" />
             <span className="small text-ink-2 tabular-nums">
               {t('of', { goal: formatMoney(view.goal, { currency }) })}
