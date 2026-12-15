@@ -101,3 +101,19 @@ export function creditFaceFromSummary(row: CardSummaryRow, hasRate: boolean): Cr
   }
   return { kind: 'available', available: Number(row.available), ...amounts }
 }
+
+/**
+ * The editor's card preview for a dual card: the face Cuentas shows, following the "available"
+ * field while it is edited. A new limit moves only the available; editing the available itself
+ * moves the peso debt by the same amount (the field's rule: debt follows available - limit). The
+ * dollar side does not change here.
+ */
+export function previewCreditFace(
+  face: CreditFace | null,
+  shownAvailable: number | null,
+  debtDelta: number,
+): CreditFace | null {
+  if (!face || face.kind !== 'available' || shownAvailable === null || !Number.isFinite(shownAvailable)) return face
+  if (shownAvailable === face.available && debtDelta === 0) return face
+  return { ...face, available: shownAvailable, debtPrimary: Math.max(0, face.debtPrimary + debtDelta) }
+}

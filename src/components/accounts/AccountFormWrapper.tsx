@@ -27,7 +27,7 @@ import {
   normalizeFreeHex,
   type CardUnlockKey,
 } from '@/lib/card-unlocks';
-import { availableCredit, cardDebt } from '@/lib/credit-card';
+import { availableCredit, cardDebt, previewCreditFace } from '@/lib/credit-card';
 import { estimatedPrimaryDebt, linkableDollarCards } from '@/lib/dual-card-form';
 import { accountFormFields } from '@/lib/account-form-fields';
 import {
@@ -217,7 +217,7 @@ export default function AccountFormWrapper({
     () => (isDualPrimary && initialData?.id ? allAccounts.filter((a) => a.id === initialData.id) : []),
     [isDualPrimary, initialData?.id, allAccounts],
   );
-  const { summaries } = useCreditCardSummaries(cardForSummary);
+  const { summaries, faces: dualFaces } = useCreditCardSummaries(cardForSummary);
   const dualSummary = initialData?.id ? summaries.get(initialData.id) ?? null : null;
   const appRate = useYBankStore((s) => s.preferredRate?.rate ?? null);
   const [hasDollars, setHasDollars] = useState(false);
@@ -325,6 +325,12 @@ export default function AccountFormWrapper({
       : null
     : availableCredit(Number(initialData?.current_balance || 0), cardLimit);
   const shownAvailable = availableText ?? (defaultAvailable === null ? '' : String(defaultAvailable));
+  // A dual card's preview shows both debts, like its face in Cuentas, and follows the edited field.
+  const storedFace = initialData?.id ? dualFaces.get(initialData.id) ?? null : null;
+  const previewFace =
+    isDualPrimary && shownAvailable !== '' && defaultAvailable !== null
+      ? previewCreditFace(storedFace, Number(shownAvailable), defaultAvailable - Number(shownAvailable))
+      : storedFace;
 
   const dollarCurrency = accountData.currency === 'DOP' ? 'USD' : 'DOP';
   const withDollars = isDualPrimary || hasDollars;
@@ -596,6 +602,7 @@ export default function AccountFormWrapper({
       // An account has no network: the logo belongs to a card (doc tarjetas-de-debito).
       network={fields.network ? network : ''}
       {...cardLook}
+      creditFace={previewFace}
       inspectable={inspectable}
     />
   );
@@ -678,7 +685,13 @@ export default function AccountFormWrapper({
                 />
               ) : (
                 <>
-                  <div className="max-w-sm w-full">{accountCard(true)}</div>
+                  <div
+                    className="max-w-sm w-full"
+                    data-testid="account-form-preview"
+                    data-face={previewFace?.kind ?? 'balance'}
+                  >
+                    {accountCard(true)}
+                  </div>
                   <p className="small text-ink-2 text-center">{stageHint}</p>
                 </>
               )}
