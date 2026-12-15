@@ -1729,6 +1729,7 @@
       "notSaved": "Not saved",
       "retry": "Try again",
       "notWithSplit": "A split receipt cannot repeat.",
+      "datesRetry": "Try again",
       "editTitle": "Edit scheduled movement",
       "updated": "Scheduled movement updated"
     }
