@@ -45,6 +45,12 @@ const nextConfig: NextConfig = {
   // PageTransition can animate them.
   experimental: {
     viewTransition: true,
+    // A tab already opened comes back from the router's own memory for five minutes instead of
+    // waiting on the server again (Next keeps dynamic pages 0s by default). The pages are client
+    // components whose data lives in TanStack Query, which still refreshes it behind the scenes.
+    staleTimes: {
+      dynamic: 300,
+    },
   },
   // Bank logos live in public/logos (no longer in Supabase Storage, whose free egress they used
   // up). A changed logo gets a new file name, so a long immutable cache is safe.

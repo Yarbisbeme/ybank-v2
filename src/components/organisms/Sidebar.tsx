@@ -63,6 +63,8 @@ export function Sidebar({
                 <Link
                   key={item.href}
                   href={item.href}
+                  // Same as the bottom bar: the main pages load ahead so a click opens them at once.
+                  prefetch
                   data-testid={`sidebar-${item.labelKey}`}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
