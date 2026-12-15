@@ -75,6 +75,11 @@ export interface TransactionTableProps {
   listKey?: string;
   /** The rows are the previous query's while the next one loads: dim them. */
   isStale?: boolean;
+  /**
+   * Rows that open today's group, above its movements (the scheduled dates waiting for the
+   * person). Only with groupByDay; when there is no movement today, today's group holds them alone.
+   */
+  todayLead?: React.ReactNode;
 }
 
 /** Flat or day-grouped list of MoveRow items with explicit loading, error, empty, and pagination states. */
@@ -105,6 +110,7 @@ export function TransactionTable({
   className,
   listKey,
   isStale = false,
+  todayLead,
 }: TransactionTableProps) {
   const t = useTranslations('movements');
   const tc = useTranslations('common');
@@ -228,7 +234,9 @@ export function TransactionTable({
     displayRows.splice(at, 0, { exiting: true, id: leaving.id, tx: leaving.tx });
   }
 
-  if (transactions.length === 0) {
+  const leadsToday = groupByDay && Boolean(todayLead);
+
+  if (transactions.length === 0 && !leadsToday) {
     return (
       <div
         data-testid="movements-empty"
@@ -410,6 +418,12 @@ export function TransactionTable({
       }
       bucket.push(row);
     }
+    const todayIndex = groups.findIndex((g) => dayGroup(g.dateKey).key === 'today');
+    if (leadsToday && todayIndex === -1) {
+      groups.unshift({ dateKey: 'today', label: tc('today'), rows: [] });
+    }
+    const leadOf = (group: { dateKey: string }) =>
+      leadsToday && (group.dateKey === 'today' || dayGroup(group.dateKey).key === 'today') ? todayLead : null;
 
     if (bare) {
       return (
@@ -423,7 +437,10 @@ export function TransactionTable({
                 <h2 className="border-b border-line pb-2 small font-medium text-ink-2">
                   {group.label}
                 </h2>
-                <div className="flex flex-col">{group.rows.map(renderRow)}</div>
+                <div className="flex flex-col">
+                  {leadOf(group)}
+                  {group.rows.map(renderRow)}
+                </div>
               </section>
             ))}
           </div>
@@ -445,6 +462,7 @@ export function TransactionTable({
                 {group.label}
               </h2>
               <div className="rounded-panel border border-line bg-surface overflow-hidden">
+                {leadOf(group)}
                 {group.rows.map(renderRow)}
               </div>
             </div>

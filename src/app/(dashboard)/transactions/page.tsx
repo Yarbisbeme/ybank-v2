@@ -64,6 +64,7 @@ export default function TransactionsLedgerPage() {
           bare
           groupByDay
           showAccountName
+          showDue
         />
       </section>
     </div>

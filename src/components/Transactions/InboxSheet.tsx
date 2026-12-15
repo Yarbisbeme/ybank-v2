@@ -11,6 +11,10 @@ import { useAccounts, useInstitutions } from '@/hooks/useCatalogs';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useDigitAliases, useDismissInboundEmail, usePendingReviews, useRetryInboundEmail } from '@/hooks/useIngestion';
 import { useReactivateAccount } from '@/hooks/useArchivedAccounts';
+import { useConfirmOccurrence, usePendingScheduled, useSkipDate, useUndoOccurrence } from '@/hooks/useSchedules';
+import { ScheduledReceiptCard } from '@/components/Scheduled/ScheduledReceiptCard';
+import { useRuleText } from '@/components/Scheduled/useRuleText';
+import type { UpcomingRow } from '@/lib/schedules';
 import { StatementCardMark } from '@/components/statements/StatementCardMark';
 import { canReadStatementFrom } from '@/features/statements/core/mail-statement';
 import { rdDateOf } from '@/lib/rd-date';
@@ -617,6 +621,11 @@ export default function InboxSheet() {
   const closeEmail = viewEmail.close;
 
   const { data: rows = [] } = usePendingReviews();
+  const { rows: scheduledRows, today } = usePendingScheduled();
+  const confirmScheduled = useConfirmOccurrence();
+  const undoScheduled = useUndoOccurrence();
+  const skipScheduled = useSkipDate();
+  const ruleText = useRuleText();
   const { data: accounts = [] } = useAccounts();
   const { data: aliases = [] } = useDigitAliases();
   const { data: institutions = [] } = useInstitutions();
@@ -671,11 +680,20 @@ export default function InboxSheet() {
     };
   }, []);
 
-  const visibleRows = useMemo(
+  const visibleEmails = useMemo(
     () => rows.filter((row) => !hiddenIds.has(row.id)),
     [rows, hiddenIds],
   );
-  const { drafts, notices, statements } = useMemo(() => partitionReviewRows(visibleRows), [visibleRows]);
+  // Scheduled dates to confirm lead the pile: each one is due today or already late.
+  const visibleScheduled = useMemo(
+    () => scheduledRows.filter((row) => !hiddenIds.has(`scheduled-${row.occurrence_id}`)),
+    [scheduledRows, hiddenIds],
+  );
+  const visibleRows = useMemo(
+    () => [...visibleScheduled.map((row) => ({ id: `scheduled-${row.occurrence_id}` })), ...visibleEmails],
+    [visibleScheduled, visibleEmails],
+  );
+  const { drafts, notices, statements } = useMemo(() => partitionReviewRows(visibleEmails), [visibleEmails]);
 
   const undoDismiss = useCallback((id: string) => {
     const pendingTimer = timersRef.current.get(id);
@@ -772,8 +790,12 @@ export default function InboxSheet() {
     [handleClose, openModal],
   );
 
-  const safeDeckIndex = Math.min(deckIndex, Math.max(0, drafts.length - 1));
-  const activeDraft = drafts[safeDeckIndex] ?? null;
+  const scheduledCount = visibleScheduled.length;
+  const deckTotal = scheduledCount + drafts.length;
+  const deckPosition = Math.min(deckIndex, Math.max(0, deckTotal - 1));
+  const activeScheduled = deckPosition < scheduledCount ? visibleScheduled[deckPosition] : null;
+  const safeDeckIndex = Math.max(0, deckPosition - scheduledCount);
+  const activeDraft = activeScheduled ? null : (drafts[safeDeckIndex] ?? null);
   const activeDraftItem = activeDraft ? reviewItemView(activeDraft) : null;
   const ownTransfer = activeDraft ? ownTransferConfirmation(activeDraft, accounts) : null;
   const ownAccount =
@@ -822,7 +844,71 @@ export default function InboxSheet() {
     })();
   };
   const stepDeck = (delta: number) =>
-    setDeckIndex(Math.max(0, Math.min(drafts.length - 1, safeDeckIndex + delta)));
+    setDeckIndex(Math.max(0, Math.min(deckTotal - 1, deckPosition + delta)));
+
+  const hideKey = (key: string, hidden: boolean) =>
+    setHiddenIds((prev) => {
+      const next = new Set(prev);
+      if (hidden) next.add(key);
+      else next.delete(key);
+      return next;
+    });
+
+  /** Confirm (swipe right) or skip (swipe left) a scheduled date; both offer «Deshacer». */
+  const resolveScheduled = (row: UpcomingRow, how: 'confirm' | 'skip') => {
+    const key = `scheduled-${row.occurrence_id}`;
+    const name = ruleText.name({ description: row.description ?? '', category_id: row.category_id, type: row.type });
+    if (visibleRows.length <= 1) setJustCleared(true);
+    hideKey(key, true);
+    const failed = (error: Error) => {
+      hideKey(key, false);
+      setJustCleared(false);
+      toast.error(t('scheduled.notSaved'), { description: error.message });
+    };
+    if (how === 'confirm') {
+      confirmScheduled.mutate(
+        { occurrenceId: row.occurrence_id!, amount: null },
+        {
+          onSuccess: () =>
+            toast.success(t('scheduled.confirmed', { name }), {
+              testId: 'inbox-scheduled-confirmed',
+              action: {
+                label: t('scheduled.undo'),
+                onClick: () => {
+                  setJustCleared(false);
+                  undoScheduled.mutate(
+                    { occurrenceId: row.occurrence_id! },
+                    { onSuccess: () => hideKey(key, false), onError: failed },
+                  );
+                },
+              },
+            }),
+          onError: failed,
+        },
+      );
+    } else {
+      skipScheduled.mutate(
+        { id: row.schedule_id, date: row.due_date, skipped: true },
+        {
+          onSuccess: () =>
+            toast(t('scheduled.skipped', { name }), {
+              testId: 'inbox-scheduled-skipped',
+              action: {
+                label: t('scheduled.undo'),
+                onClick: () => {
+                  setJustCleared(false);
+                  skipScheduled.mutate(
+                    { id: row.schedule_id, date: row.due_date, skipped: false },
+                    { onSuccess: () => hideKey(key, false), onError: failed },
+                  );
+                },
+              },
+            }),
+          onError: failed,
+        },
+      );
+    }
+  };
 
   return (
     <ViewEmailProvider value={viewEmail}>
@@ -861,13 +947,26 @@ export default function InboxSheet() {
         </div>
       ) : (
         <>
-          {activeDraft && ownTransfer ? (
+          {activeScheduled ? (
+            <ScheduledReceiptCard
+              key={activeScheduled.occurrence_id}
+              row={activeScheduled}
+              index={deckPosition}
+              total={deckTotal}
+              today={today}
+              reduceMotion={reduceMotion}
+              busy={confirmScheduled.isPending || skipScheduled.isPending}
+              onStep={stepDeck}
+              onConfirm={() => resolveScheduled(activeScheduled, 'confirm')}
+              onSkip={() => resolveScheduled(activeScheduled, 'skip')}
+            />
+          ) : activeDraft && ownTransfer ? (
             <OwnTransferCard
               key={activeDraft.id}
               emailId={activeDraft.id}
               confirmation={ownTransfer}
-              index={safeDeckIndex}
-              total={drafts.length}
+              index={scheduledCount + safeDeckIndex}
+              total={deckTotal}
               onStep={stepDeck}
               onOtherIncome={() => openOtherIncomeFromTransfer(activeDraft, ownTransfer)}
               onResolved={markClearedIfEmpty}
@@ -878,8 +977,8 @@ export default function InboxSheet() {
               emailId={activeDraft.id}
               confirmation={ownAccount}
               accounts={accounts}
-              index={safeDeckIndex}
-              total={drafts.length}
+              index={scheduledCount + safeDeckIndex}
+              total={deckTotal}
               onStep={stepDeck}
               onResolved={() => markClearedIfEmpty(1)}
             />
@@ -889,8 +988,8 @@ export default function InboxSheet() {
               emailId={activeDraft.id}
               confirmation={unknownDestination}
               accounts={accounts}
-              index={safeDeckIndex}
-              total={drafts.length}
+              index={scheduledCount + safeDeckIndex}
+              total={deckTotal}
               onStep={stepDeck}
               onResolved={() => markClearedIfEmpty(1)}
             />
@@ -899,8 +998,8 @@ export default function InboxSheet() {
               key={activeDraft.id}
               row={activeDraft}
               item={activeDraftItem}
-              index={safeDeckIndex}
-              total={drafts.length}
+              index={scheduledCount + safeDeckIndex}
+              total={deckTotal}
               reduceMotion={reduceMotion}
               onStep={stepDeck}
               onReview={() => openMovementFromRow(activeDraft)}

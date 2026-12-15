@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { ChevronLeft, ChevronRight, Repeat } from 'lucide-react';
 import { Button, Money, Skeleton, type CurrencyCode } from '@/components/atoms';
@@ -24,7 +25,9 @@ export function ScheduledList() {
   const rulesQuery = useSchedules();
   const upcomingQuery = useUpcomingScheduled(today);
   const text = useRuleText();
-  const [openId, setOpenId] = useState<string | null>(null);
+  // «Viene de» in a movement's detail opens its rule here (?regla=…), on the page and not over the detail.
+  const searchParams = useSearchParams();
+  const [openId, setOpenId] = useState<string | null>(() => searchParams.get('regla'));
 
   const rules = rulesQuery.data ?? [];
   const rows = upcomingQuery.data ?? [];

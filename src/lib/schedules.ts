@@ -44,6 +44,9 @@ export interface UpcomingRow {
   amount: number
   category_id: string | null
   description: string | null
+  /** Why a pending date was not recorded on its own (an app error code, or missed_day). */
+  reason_code?: string | null
+  reason_params?: unknown
 }
 
 /** How far ahead the screens read: covers the next date of any rule (a month is 31 days at most). */
@@ -112,6 +115,32 @@ export function weekAhead(rows: UpcomingRow[], today: string, filter: UpcomingFi
       (!filter.accountId || row.account_id === filter.accountId || row.transfer_to_account_id === filter.accountId),
   )
 }
+
+/** How far back «Por confirmar» looks: a date the engine left pending while the server was off. */
+export const DUE_LOOKBACK_DAYS = 60
+
+const matchesFilter = (row: UpcomingRow, filter: Partial<UpcomingFilter>) =>
+  (!filter.type || row.type === filter.type || (filter.type === 'transfer' && row.type === 'payment')) &&
+  (!filter.accountId || row.account_id === filter.accountId || row.transfer_to_account_id === filter.accountId)
+
+/**
+ * «Por confirmar» at the top of Hoy: the dates that wait for the person (today's and any older one
+ * the engine left pending), oldest first. Hidden when the date filter leaves today out.
+ */
+export function dueNow(
+  rows: UpcomingRow[],
+  today: string,
+  filter: Partial<UpcomingFilter> & { startDate?: string | null },
+): UpcomingRow[] {
+  if (filter.endDate && filter.endDate < today) return []
+  if (filter.startDate && filter.startDate > today) return []
+  return rows
+    .filter((row) => row.status === 'pending' && row.occurrence_id !== null && row.due_date <= today && matchesFilter(row, filter))
+    .sort((a, b) => (a.due_date < b.due_date ? -1 : a.due_date > b.due_date ? 1 : 0))
+}
+
+/** The pending dates for Por revisar and Inicio's count: every one, with no screen filter. */
+export const pendingOccurrences = (rows: UpcomingRow[], today: string) => dueNow(rows, today, {})
 
 export interface MonthLeft {
   currency: string

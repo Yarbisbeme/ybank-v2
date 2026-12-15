@@ -22,6 +22,8 @@ export interface MoveRowData {
   id?: string;
   type: string;
   original_type?: string;
+  /** Where the movement came from ('scheduled': a programmed rule recorded it). */
+  origin?: string | null;
   description: string;
   date: string;
   amount: number;

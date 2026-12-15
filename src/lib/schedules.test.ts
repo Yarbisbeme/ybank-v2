@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
   addDays,
+  dueNow,
   endOfMonth,
   groupRules,
   monthLeft,
   nextDates,
+  pendingOccurrences,
   ruleDatesInput,
   ruleSummary,
   weekAhead,
@@ -135,5 +137,35 @@ describe('nextDates and groups', () => {
   it('counts a rule’s dates from where it really starts', () => {
     expect(ruleDatesInput(rule({})).starts_on).toBe('2026-12-15')
     expect(ruleDatesInput(rule({ starts_on: '2027-01-05' })).starts_on).toBe('2027-01-05')
+  })
+})
+
+describe('dueNow', () => {
+  const today = '2026-12-15'
+  const rows = [
+    row({ schedule_id: 's1', due_date: '2026-12-15', status: 'pending', occurrence_id: 'o1' }),
+    row({ schedule_id: 's2', due_date: '2026-12-14', status: 'pending', occurrence_id: 'o2', type: 'income', account_id: 'a2' }),
+    row({ schedule_id: 's3', due_date: '2026-12-15', status: 'recorded', occurrence_id: 'o3', transaction_id: 't3' }),
+    row({ schedule_id: 's4', due_date: '2026-12-16', status: 'planned' }),
+    row({ schedule_id: 's5', due_date: '2026-12-15', status: 'skipped', occurrence_id: 'o5' }),
+  ]
+
+  it('keeps what waits for the person today and before, oldest first', () => {
+    expect(dueNow(rows, today, {}).map((r) => r.occurrence_id)).toEqual(['o2', 'o1'])
+  })
+
+  it('follows the type and account filters', () => {
+    expect(dueNow(rows, today, { type: 'expense' }).map((r) => r.occurrence_id)).toEqual(['o1'])
+    expect(dueNow(rows, today, { accountId: 'a2' }).map((r) => r.occurrence_id)).toEqual(['o2'])
+  })
+
+  it('hides when the date filter leaves today out', () => {
+    expect(dueNow(rows, today, { endDate: '2026-12-10' })).toEqual([])
+    expect(dueNow(rows, today, { startDate: '2026-12-20' })).toEqual([])
+    expect(dueNow(rows, today, { startDate: '2026-12-01', endDate: '2026-12-31' })).toHaveLength(2)
+  })
+
+  it('counts every pending date for Por revisar, whatever the screen filters', () => {
+    expect(pendingOccurrences(rows, today)).toHaveLength(2)
   })
 })

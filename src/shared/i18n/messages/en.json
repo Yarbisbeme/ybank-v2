@@ -632,7 +632,8 @@
       "barLabel": "Saved {saved} of {goal}",
       "error": "We couldn't read your savings for this month.",
       "retry": "Try again"
-    }
+    },
+    "reviewScheduled": "Scheduled · {when}"
   },
   "health": {
     "title": "Financial health",
@@ -1357,7 +1358,8 @@
       "showSplit": "Show breakdown",
       "hideSplit": "Hide breakdown",
       "splitTitle": "Breakdown ({items})",
-      "edit": "Edit"
+      "edit": "Edit",
+      "scheduled": "Scheduled"
     },
     "items": "{count, plural, one {# item} other {# items}}",
     "selection": {
@@ -1444,6 +1446,23 @@
         "to": "From {from} to {to}",
         "notSaved": "Not saved",
         "loadFailed": "Couldn't load the dates"
+      },
+      "due": {
+        "waiting": "To confirm",
+        "late": "To confirm, was due {date}",
+        "notRecorded": "Could not be recorded on its own",
+        "notSaved": "Not saved",
+        "skipped": "Skipped this time: {name}",
+        "undo": "Undo",
+        "amount": "Amount of {name}",
+        "skip": "Skip",
+        "confirm": "Confirm",
+        "confirming": "Confirming",
+        "confirmed": "Recorded: {name}"
+      },
+      "origin": {
+        "from": "From {name}",
+        "ended": "From {name}, which has ended"
       }
     }
   },
@@ -1585,6 +1604,20 @@
       "swipeDismiss": "← Dismiss",
       "viewEmail": "View the email of the {bank} statement",
       "yourBank": "Your bank"
+    },
+    "scheduled": {
+      "label": "Scheduled · {date}",
+      "today": "Due today. Confirming it records it and moves your balance.",
+      "late": "Was due {date} and is still waiting.",
+      "notRecorded": "Could not be recorded on its own.",
+      "swipeRight": "Confirm",
+      "swipeLeft": "Skip",
+      "confirm": "Confirm",
+      "skip": "Skip this time",
+      "confirmed": "Recorded: {name}",
+      "skipped": "Skipped this time: {name}",
+      "undo": "Undo",
+      "notSaved": "Not saved"
     }
   },
   "movementForm": {
