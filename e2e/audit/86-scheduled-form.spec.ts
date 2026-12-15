@@ -178,7 +178,7 @@ test('Anotar solo: guarda la regla, anota el de hoy y nada atrasado', async ({ p
          where o.schedule_id = '${id}' and o.status = 'recorded' and o.due_date ${op} '${today}'`)
   expect(recorded('<')).toBe('0')
   expect(recorded('=')).toBe('1')
-  expect(sql(`select origin || '|' || amount from transactions t join scheduled_occurrences o on o.transaction_id = t.id
+  expect(sql(`select t.origin || '|' || t.amount::float8 from transactions t join scheduled_occurrences o on o.transaction_id = t.id
               where o.schedule_id = '${id}'`)).toBe('scheduled|150')
   expect(errors).toEqual([])
 })
