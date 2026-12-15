@@ -81,9 +81,10 @@ export function CardStack({
   const canSwipe = accounts.length > 1;
 
   // A swipe of the cards must not also scroll the page. touch-action: pan-y still lets the
-  // vertical part of a sideways swipe move the page a little, and on iPhone that leaves the page
-  // gliding or bouncing; the next tap anywhere (the bottom bar, the card) then only stops that
-  // glide and has to be repeated. Once a touch is plainly sideways, its moves are kept from
+  // vertical part of a sideways swipe move the page a little and leave it gliding (a fling). Phones
+  // spend the next tap anywhere (the bottom bar, the card) on stopping that glide: Chrome on Android
+  // suppresses the tap that cancels a fling, and Safari on iPhone does the same, so it had to be
+  // repeated. Once a touch is plainly sideways, its moves are kept from
   // scrolling. touchmove must be non-passive for that, so it is added here and not through React.
   useEffect(() => {
     const stage = stageRef.current;

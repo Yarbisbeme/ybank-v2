@@ -1,8 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
 import { signIn, watch } from './helpers'
 
-// After a sideways swipe of the card stack on Inicio, the page must not have moved: on iPhone a
-// page left gliding swallows the next tap, so the bottom bar and the card needed two taps.
+// After a sideways swipe of the card stack on Inicio, the page must not have moved: a page left
+// gliding swallows the next tap (Chrome on Android drops the tap that stops a fling), so the bottom
+// bar and the card needed two taps.
 // Elements are found by test id only. Needs the shared audit user with two or more accounts (01).
 
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } })
