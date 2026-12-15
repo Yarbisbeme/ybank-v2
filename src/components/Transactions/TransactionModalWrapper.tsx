@@ -36,6 +36,14 @@ function scheduleFormData(rule: ScheduleRule): TransactionFormData {
     date: rule.starts_on,
     amount: rule.amount,
     tags: rule.tag_ids,
+    // A split rule opens with its items, and its total is their sum.
+    items: (rule.items ?? []).map((part) => ({
+      _id: crypto.randomUUID(),
+      name: part.name,
+      unit_price: String(part.amount),
+      quantity: 1,
+      category_id: part.category_id ?? '',
+    })),
   };
 }
 

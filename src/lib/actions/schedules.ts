@@ -34,6 +34,10 @@ export async function saveSchedule(payload: unknown) {
       month_day: v.monthDay ?? null,
       starts_on: v.startsOn,
       ends_on: v.endsOn ?? null,
+      // Only an expense is split; an empty list keeps (or makes) the rule a plain one.
+      items: v.type === 'expense'
+        ? (v.items ?? []).map((part) => ({ name: part.name, category_id: part.categoryId, amount: part.amount }))
+        : [],
     },
   })
   if (error) return failure(dbErrorRef(error))

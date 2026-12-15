@@ -47,5 +47,8 @@ export function useRuleText() {
     }
   };
 
-  return { name, repeat, date };
+  /** A part's category name, or null when it has none (it was deleted). */
+  const category = (id: string | null) => (id ? (categories.get(id) ?? null) : null);
+
+  return { name, repeat, date, category };
 }

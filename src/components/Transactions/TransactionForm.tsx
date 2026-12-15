@@ -11,7 +11,7 @@ import {
   useSaveTransaction,
 } from '@/hooks/useCatalogs';
 import { useConfirmInboundEmail } from '@/hooks/useIngestion';
-import { Button, formatMoney, type CurrencyCode } from '@/components/atoms';
+import { Button, Expand, formatMoney, type CurrencyCode } from '@/components/atoms';
 import { useCreditCardCycle, useCreditCardSummaries, useTransferTaxRate } from '@/hooks/useMetrics';
 import { useYBankStore } from '@/store/useYBankStore';
 import { visibleCards } from '@/lib/credit-card';
@@ -55,7 +55,7 @@ import {
   type RepeatState,
 } from '@/lib/schedule-form';
 import { RepeatSection } from './RepeatSection';
-import type { ScheduleRule } from '@/lib/schedules';
+import { sumParts, type ScheduleRule } from '@/lib/schedules';
 
 type TxFormType = 'expense' | 'income' | 'transfer';
 
@@ -246,9 +246,6 @@ export default function TransactionForm({
       weekdays: frequency === prev.frequency ? prev.weekdays : defaultWeekdays(frequency, date),
       monthDay: frequency === 'monthly' && prev.monthDay === 0 ? defaultMonthDay(date) : prev.monthDay,
     }));
-    if (frequency !== 'none') {
-      setIsSplit(false);
-    }
   };
 
   const handleTypeChange = (nextType: TxFormType) => {
@@ -279,9 +276,9 @@ export default function TransactionForm({
       ? (accounts.find((acc) => acc.id === destinationAccountId && acc.type === 'credit_card') ?? null)
       : null;
   const paying = payCard !== null;
-  // A rule repeats a plain movement: not an edit, an email to review, a card payment or a split.
-  const canRepeat =
-    schedule !== null || (!isEditing && !reviewEmailId && !paying && !(type === 'expense' && isSplit));
+  // A rule repeats a movement: not an edit, an email to review or a card payment. A split expense
+  // repeats with its items (approved «Regla con desglose»).
+  const canRepeat = schedule !== null || (!isEditing && !reviewEmailId && !paying);
   const repeat: RepeatState = { ...repeatFields, startsOn: date };
   const repeating = canRepeat && repeat.frequency !== 'none';
   const dueMode: DueMode = chosenDueMode ?? defaultDueMode(selectedAccount?.type);
@@ -300,6 +297,30 @@ export default function TransactionForm({
     if (next === amount) return;
     setAmount(next);
     setAmountFlash((n) => n + 1);
+  };
+  // A split's total is the sum of its items (approved: everywhere). It is not typed: it follows
+  // the items, with the same settle animation as any figure that changes.
+  const splitting = type === 'expense' && isSplit;
+  const itemsTotal = sumParts(items.map((item) => item.unit_price));
+  const shownAmount = splitting ? (itemsTotal > 0 ? itemsTotal.toFixed(2) : '') : amount;
+  const [flashedTotal, setFlashedTotal] = useState(itemsTotal);
+  if (splitting && itemsTotal !== flashedTotal) {
+    setFlashedTotal(itemsTotal);
+    setAmountFlash((n) => n + 1);
+  }
+  const toggleSplit = () => {
+    if (splitting) {
+      // Closing keeps the total that was there.
+      setAmount(shownAmount);
+      setIsSplit(false);
+      return;
+    }
+    // Opening: the first item starts with what was typed, so the total does not change.
+    if (items.length === 1 && !String(items[0].unit_price ?? '').trim() && Number(amount) > 0) {
+      setItems([{ ...items[0], unit_price: amount }]);
+      setFlashedTotal(Number(amount));
+    }
+    setIsSplit(true);
   };
   // Choosing a card (or its other currency) opens on «Al corte», as «Pagar» does. Coming back to
   // the card already chosen keeps what is there.
@@ -379,13 +400,9 @@ export default function TransactionForm({
       return;
     }
 
-    if (type === 'expense' && isSplit) {
-      const splitTotal = items.reduce(
-        (sum, item) => sum + Number(item.unit_price || 0),
-        0,
-      );
-      if (Math.abs(splitTotal - Number(amount)) > 0.01) {
-        toast.error(t('errors.splitTotal'));
+    if (splitting) {
+      if (items.some((item) => !(Number(String(item.unit_price ?? '').replace(/,/g, '')) > 0))) {
+        toast.error(t('errors.splitAmounts'));
         return;
       }
       if (items.some((item) => !item.category_id)) {
@@ -411,7 +428,7 @@ export default function TransactionForm({
       date,
       note,
       tagIds: selectedTags,
-      amount: parseFloat(amount) || 0,
+      amount: parseFloat(shownAmount) || 0,
     };
 
     if (type === 'transfer') {
@@ -431,10 +448,9 @@ export default function TransactionForm({
       payload.items = [];
     } else {
       payload.destinationAccountId = null;
-      payload.categoryId =
-        type === 'expense' && isSplit ? null : categoryId || null;
+      payload.categoryId = splitting ? null : categoryId || null;
       payload.items =
-        type === 'expense' && isSplit
+        splitting
           ? items.map((item) => {
             const price = parseFloat(String(item.unit_price)) || 0;
             const qty = Number(item.quantity) || 1;
@@ -476,10 +492,17 @@ export default function TransactionForm({
         id: schedule?.id,
         clientId: scheduleClientId,
         type,
-        amount: parseFloat(amount) || 0,
+        amount: parseFloat(shownAmount) || 0,
         accountId: sourceAccountId || '',
         destinationAccountId: type === 'transfer' ? targetAccountId || null : null,
-        categoryId: type === 'transfer' ? null : categoryId || null,
+        categoryId: type === 'transfer' || splitting ? null : categoryId || null,
+        items: splitting
+          ? items.map((item) => ({
+              name: item.name ?? '',
+              categoryId: item.category_id ?? '',
+              amount: parseFloat(String(item.unit_price ?? '').replace(/,/g, '')) || 0,
+            }))
+          : [],
         note,
         tagIds: selectedTags,
         mode: dueMode,
@@ -529,7 +552,7 @@ export default function TransactionForm({
         />
 
         <Field
-          label={type === 'expense' && isSplit ? t('amountSplit') : t('amount')}
+          label={splitting ? t('amountSplit') : t('amount')}
           htmlFor="tx-amount"
           required
         >
@@ -543,8 +566,8 @@ export default function TransactionForm({
               id="tx-amount"
               variant="hero"
               currency={paying ? payCurrency : activeCurrency}
-              value={amount}
-              disabled={type === 'expense' && isSplit}
+              value={shownAmount}
+              disabled={splitting}
               placeholder="0.00"
               onChange={(next) => {
                 setAmount(next);
@@ -617,13 +640,14 @@ export default function TransactionForm({
                 <label htmlFor="tx-category" className="label text-ink-2">
                   {t('category')}
                 </label>
-                {type === 'expense' && !repeating ? (
+                {type === 'expense' ? (
                   <Button
                     variant="ghost"
                     size="sm"
                     data-testid="tx-split-toggle"
+                    data-state={splitting ? 'on' : 'off'}
                     leftIcon={<SplitSquareHorizontal size={14} strokeWidth={2} />}
-                    onClick={() => setIsSplit((prev) => !prev)}
+                    onClick={toggleSplit}
                     // -my-1: the 24 px button overflows the 16 px label row instead of making it
                     // taller, so «Categoría» starts level with «Cuenta» on desktop.
                     className="h-6 -my-1 px-2 text-ink-2 hover:text-ink"
@@ -751,15 +775,14 @@ export default function TransactionForm({
           />
         ) : null}
 
-        {type === 'expense' && isSplit ? (
+        <Expand open={splitting} testId="form-split-reveal">
           <ExpenseSplitSection
             items={items}
             setItems={setItems}
             categoryOptions={categoryOptions}
-            amount={amount}
             currency={activeCurrency}
           />
-        ) : null}
+        </Expand>
 
         <div className="border-t border-line pt-4">
           {isDeleteConfirmOpen ? (

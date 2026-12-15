@@ -26,6 +26,15 @@ export interface ScheduleRule {
   pause_reason: 'by_user' | 'account_archived' | null
   ended_at: string | null
   created_at: string
+  /** The parts of a split expense; empty when the rule has none (its amount is their sum). */
+  items: ScheduleItem[]
+}
+
+/** One part of a split rule or of one of its days (scheduled_transactions.items). */
+export interface ScheduleItem {
+  name: string
+  category_id: string | null
+  amount: number
 }
 
 /** One date of one rule (upcoming_scheduled). */
@@ -47,6 +56,8 @@ export interface UpcomingRow {
   /** Why a pending date was not recorded on its own (an app error code, or missed_day). */
   reason_code?: string | null
   reason_params?: unknown
+  /** The parts this date records with: the day's own when it was confirmed with others. */
+  items?: ScheduleItem[]
 }
 
 /** How far ahead the screens read: covers the next date of any rule (a month is 31 days at most). */
@@ -191,4 +202,45 @@ export function ruleDatesInput(rule: ScheduleRule): Record<string, unknown> {
     starts_on: rule.generate_from > rule.starts_on ? rule.generate_from : rule.starts_on,
     ends_on: rule.ends_on,
   }
+}
+
+/**
+ * The parts as the database stores them (jsonb), read safely: anything that is not a part with a
+ * positive amount is left out, so a screen never shows a broken part.
+ */
+export function parseScheduleItems(raw: unknown): ScheduleItem[] {
+  if (!Array.isArray(raw)) return []
+  return raw.flatMap((part) => {
+    if (!part || typeof part !== 'object') return []
+    const p = part as Record<string, unknown>
+    const amount = Number(p.amount)
+    if (!Number.isFinite(amount) || amount <= 0) return []
+    return [{
+      name: typeof p.name === 'string' ? p.name : '',
+      category_id: typeof p.category_id === 'string' ? p.category_id : null,
+      amount: Math.round(amount * 100) / 100,
+    }]
+  })
+}
+
+/** What the parts add up to, in cents so 0.1 + 0.2 is 0.3: the total of a split, everywhere. */
+export function sumParts(amounts: (number | string | null | undefined)[]): number {
+  const cents = amounts.reduce<number>((sum, value) => {
+    const n = typeof value === 'string' ? Number(value.replace(/,/g, '').trim() || 0) : Number(value ?? 0)
+    return sum + (Number.isFinite(n) ? Math.round(n * 100) : 0)
+  }, 0)
+  return cents / 100
+}
+
+/**
+ * The parts a split date is confirmed with: null when they are the planned ones (the date records
+ * as planned), else every part with its new amount. 'invalid' while any amount is not a positive
+ * number, so nothing half-typed is sent.
+ */
+export function changedParts(planned: ScheduleItem[], typed: string[]): ScheduleItem[] | null | 'invalid' {
+  const amounts = typed.map((text) => Number(text.replace(/,/g, '').trim()))
+  if (amounts.length !== planned.length || amounts.some((n) => !Number.isFinite(n) || n <= 0)) return 'invalid'
+  const rounded = amounts.map((n) => Math.round(n * 100) / 100)
+  if (rounded.every((n, i) => n === planned[i].amount)) return null
+  return planned.map((part, i) => ({ ...part, amount: rounded[i] }))
 }
