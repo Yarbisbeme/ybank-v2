@@ -7,6 +7,7 @@ import { getCategoryIcon } from '@/lib/utils';
 import { DEFAULT_LOCALE, isLocale, type Locale } from '@/shared/i18n/locales';
 import { shortDate } from '@/shared/i18n/format';
 import { Button, CategoryChip, Money, formatMoney } from '@/components/atoms';
+import { ScheduleOriginLine } from '@/components/Scheduled/ScheduleOriginLine';
 import {
   getAccountCardStyle,
   getCardBackgroundStyle,
@@ -241,7 +242,11 @@ export default function TransactionDetailView({
         </section>
       ) : null}
 
-      <div className="flex justify-end border-t border-line pt-4">
+      {/* «Viene de» shares the edit row, which keeps its height, so nothing moves when it shows up. */}
+      <div className="flex min-h-11 items-center justify-end gap-3 border-t border-line pt-4">
+        <div className="min-w-0 flex-1">
+          <ScheduleOriginLine transactionId={transaction.id ?? null} />
+        </div>
         <Button
           variant="secondary"
           leftIcon={<Pencil size={14} strokeWidth={2} />}

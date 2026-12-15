@@ -1,5 +1,6 @@
 'use client';
 
+import { useMemo } from 'react';
 import { keepPreviousData, onlineManager, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { getSupabaseBrowserClient } from '@/shared/supabase/browser';
@@ -11,7 +12,7 @@ import { accountKeys } from '@/lib/account-keys';
 import { metricsKeys } from '@/lib/metrics-keys';
 import type { Json } from '@/shared/supabase/database.types';
 import { rdDateOf } from '@/lib/rd-date';
-import { addDays, UPCOMING_DAYS, type ScheduleRule, type UpcomingRow } from '@/lib/schedules';
+import { addDays, DUE_LOOKBACK_DAYS, pendingOccurrences, UPCOMING_DAYS, type ScheduleRule, type UpcomingRow } from '@/lib/schedules';
 
 /**
  * The next dates of a rule being filled in, from the database (schedule_next_dates), so web and
@@ -128,6 +129,43 @@ export function useScheduleOccurrences(scheduleId: string | null) {
   });
 }
 
+export interface ScheduleOrigin {
+  id: string;
+  description: string;
+  category_id: string | null;
+  type: ScheduleRule['type'];
+  frequency: ScheduleRule['frequency'];
+  weekdays: ScheduleRule['weekdays'];
+  month_day: ScheduleRule['month_day'];
+  ended_at: string | null;
+}
+
+/** The rule a movement was recorded from, or null when no rule recorded it. */
+export function useScheduleOfTransaction(transactionId: string | null) {
+  return useQuery({
+    queryKey: scheduleKeys.fromTransaction(transactionId ?? ''),
+    enabled: transactionId !== null,
+    staleTime: 1000 * 60,
+    queryFn: async (): Promise<ScheduleOrigin | null> => {
+      const supabase = getSupabaseBrowserClient();
+      const { data: occurrence, error } = await supabase
+        .from('scheduled_occurrences')
+        .select('schedule_id')
+        .eq('transaction_id', transactionId!)
+        .maybeSingle();
+      if (error) throw new Error(dbErrorText(error));
+      if (!occurrence) return null;
+      const { data: rule, error: ruleError } = await supabase
+        .from('scheduled_transactions')
+        .select('id, description, category_id, type, frequency, weekdays, month_day, ended_at')
+        .eq('id', occurrence.schedule_id)
+        .maybeSingle();
+      if (ruleError) throw new Error(dbErrorText(ruleError));
+      return (rule as ScheduleOrigin | null) ?? null;
+    },
+  });
+}
+
 /** Writes on a rule (pause, end, skip a date): refreshes everything that shows its dates. */
 function useScheduleWrite<V>(write: (vars: V) => PromiseLike<{ error: { message: string } | null }>) {
   const queryClient = useQueryClient();
@@ -158,4 +196,70 @@ export function useSkipDate() {
       ? getSupabaseBrowserClient().rpc('skip_occurrence', { p_schedule: v.id, p_date: v.date })
       : getSupabaseBrowserClient().rpc('unskip_occurrence', { p_schedule: v.id, p_date: v.date }),
   );
+}
+
+/**
+ * The dates that wait for the person: today's and any older one still pending (Hoy, Por revisar,
+ * Inicio's count). Also brings what was recorded today, so a confirmed row keeps its place.
+ */
+export function useDueScheduled(today: string, enabled = true) {
+  return useQuery({
+    queryKey: scheduleKeys.due(today),
+    enabled,
+    staleTime: 1000 * 60,
+    queryFn: async (): Promise<UpcomingRow[]> => {
+      const { data, error } = await getSupabaseBrowserClient().rpc('upcoming_scheduled', {
+        p_from: addDays(today, -DUE_LOOKBACK_DAYS),
+        p_to: today,
+      });
+      if (error) throw new Error(dbErrorText(error));
+      return ((data ?? []) as UpcomingRow[]).map((r) => ({ ...r, amount: Number(r.amount) }));
+    },
+  });
+}
+
+/** Confirm and undo move money: the balances, the list and the metrics follow. */
+function useMoneyWrite<V, R>(write: (vars: V) => PromiseLike<{ data: R | null; error: { message: string } | null }>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (vars: V) => {
+      const { data, error } = await write(vars);
+      if (error) throw new Error(dbErrorText(error as Parameters<typeof dbErrorText>[0]));
+      return data as R;
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: scheduleKeys.all });
+      void queryClient.invalidateQueries({ queryKey: transactionKeys.all });
+      void queryClient.invalidateQueries({ queryKey: accountKeys.all });
+      void queryClient.invalidateQueries({ queryKey: metricsKeys.all });
+    },
+  });
+}
+
+/** Records a pending date (with another amount when the person changed it). Returns the movement. */
+export function useConfirmOccurrence() {
+  return useMoneyWrite((v: { occurrenceId: string; amount: number | null }) =>
+    getSupabaseBrowserClient().rpc('confirm_occurrence', {
+      p_occurrence: v.occurrenceId,
+      ...(v.amount === null ? {} : { p_amount: v.amount }),
+    }) as unknown as PromiseLike<{ data: string | null; error: { message: string } | null }>,
+  );
+}
+
+/** «Deshacer» a confirmation: the movement goes, the balance comes back, the date waits again. */
+export function useUndoOccurrence() {
+  return useMoneyWrite((v: { occurrenceId: string }) =>
+    getSupabaseBrowserClient().rpc('undo_occurrence', { p_occurrence: v.occurrenceId }) as unknown as PromiseLike<{
+      data: null;
+      error: { message: string } | null;
+    }>,
+  );
+}
+
+/** The scheduled dates waiting for the person (Por revisar, Inicio's count, the badges). */
+export function usePendingScheduled() {
+  const today = useTodayRd();
+  const query = useDueScheduled(today);
+  const rows = useMemo(() => pendingOccurrences(query.data ?? [], today), [query.data, today]);
+  return { ...query, rows, today };
 }

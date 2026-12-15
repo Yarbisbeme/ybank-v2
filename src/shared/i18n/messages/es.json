@@ -632,7 +632,8 @@
       "barLabel": "Ahorrado {saved} de {goal}",
       "error": "No pudimos leer tu ahorro del mes.",
       "retry": "Reintentar"
-    }
+    },
+    "reviewScheduled": "Programado · {when}"
   },
   "health": {
     "title": "Salud financiera",
@@ -1355,7 +1356,8 @@
       "showSplit": "Ver desglose",
       "hideSplit": "Ocultar desglose",
       "splitTitle": "Desglose ({items})",
-      "edit": "Editar"
+      "edit": "Editar",
+      "scheduled": "Programado"
     },
     "items": "{count, plural, one {# ítem} other {# ítems}}",
     "selection": {
@@ -1442,6 +1444,23 @@
         "to": "De {from} a {to}",
         "notSaved": "No se guardó",
         "loadFailed": "No se pudieron cargar las fechas"
+      },
+      "due": {
+        "waiting": "Por confirmar",
+        "late": "Por confirmar, tocaba el {date}",
+        "notRecorded": "No se pudo anotar solo",
+        "notSaved": "No se guardó",
+        "skipped": "Saltada esa vez: {name}",
+        "undo": "Deshacer",
+        "amount": "Monto de {name}",
+        "skip": "Saltar",
+        "confirm": "Confirmar",
+        "confirming": "Confirmando",
+        "confirmed": "Anotado: {name}"
+      },
+      "origin": {
+        "from": "Viene de {name}",
+        "ended": "Viene de {name}, que ya terminó"
       }
     }
   },
@@ -1583,6 +1602,20 @@
       "swipeDismiss": "← Descartar",
       "viewEmail": "Ver el correo del estado de {bank}",
       "yourBank": "Tu banco"
+    },
+    "scheduled": {
+      "label": "Programado · {date}",
+      "today": "Toca hoy. Al confirmarlo se anota y mueve tu saldo.",
+      "late": "Tocaba el {date} y sigue esperando.",
+      "notRecorded": "No se pudo anotar solo.",
+      "swipeRight": "Confirmar",
+      "swipeLeft": "Saltar",
+      "confirm": "Confirmar",
+      "skip": "Saltar esta vez",
+      "confirmed": "Anotado: {name}",
+      "skipped": "Saltada esa vez: {name}",
+      "undo": "Deshacer",
+      "notSaved": "No se guardó"
     }
   },
   "movementForm": {

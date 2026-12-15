@@ -3,15 +3,14 @@
 import { useTranslations } from 'next-intl';
 import { Inbox } from 'lucide-react';
 import { IconButton } from '@/components/atoms';
-import { usePendingReviews } from '@/hooks/useIngestion';
+import { useReviewCount } from '@/hooks/useReviewCount';
 import { useInboxStore } from '@/store/useInboxStore';
 
-/** Global Buzón icon button showing a numeric pending badge when bank emails await review. */
+/** Global Buzón icon button showing a numeric pending badge when bank emails or scheduled dates await review. */
 export function InboxTriggerButton() {
   const t = useTranslations();
-  const { data: rows = [] } = usePendingReviews();
+  const count = useReviewCount();
   const openInbox = useInboxStore((s) => s.openInbox);
-  const count = rows.length;
 
   return (
     <div className="relative inline-flex shrink-0">
