@@ -27,3 +27,36 @@ export const NAV_ITEMS: NavItem[] = [
 export function isRouteActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
+
+/**
+ * Phone bottom bar: three tabs. Cuentas has no tab of its own; it opens from the card stack or
+ * from "Ver todas" on Inicio, so while it is open Inicio stays marked.
+ */
+export const MOBILE_NAV_ITEMS: NavItem[] = NAV_ITEMS.filter((item) => item.href !== '/accounts');
+
+/** Index of the bottom-bar tab that stands for this route, or -1 when none does. */
+export function mobileNavIndex(pathname: string): number {
+  if (isRouteActive(pathname, '/accounts')) return 0;
+  return MOBILE_NAV_ITEMS.findIndex((item) => isRouteActive(pathname, item.href));
+}
+
+/**
+ * Order of the main routes from left to right, so a change of page can enter from the side it
+ * was reached from. Cuentas sits just right of Inicio: it is one step in from there.
+ */
+const ROUTE_ORDER = ['/dashboard', '/accounts', '/transactions', '/settings'];
+
+function routeRank(pathname: string): number {
+  return ROUTE_ORDER.findIndex((href) => isRouteActive(pathname, href));
+}
+
+/**
+ * Which way a route change moves along the bar: 'forward' to the right, 'back' to the left, or
+ * null when either route is not one of the main ones or both are the same.
+ */
+export function navDirection(from: string, to: string): 'forward' | 'back' | null {
+  const a = routeRank(from);
+  const b = routeRank(to);
+  if (a < 0 || b < 0 || a === b) return null;
+  return b > a ? 'forward' : 'back';
+}
