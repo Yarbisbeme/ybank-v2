@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -35,6 +35,7 @@ import {
 } from '@/components/organisms';
 import { AppearanceTabPanel } from './AppearanceTabPanel';
 import { SettingsHero } from './SettingsHero';
+import { SWIPE_EDGE_PX, startsInSidewaysControl, swipeTarget } from './swipe-tabs';
 import { IdeasTabPanel } from './ideas/IdeasTabPanel';
 import { WorkshopTabPanel } from './ideas/WorkshopTabPanel';
 import { useIsIdeasAdmin, useMyIdeas, useWorkshopIdeas } from '@/hooks/useSuggestions';
@@ -144,6 +145,34 @@ export default function PreferencesSection() {
   }
   const activeTab: SettingsTabId =
     ADMIN_TAB_IDS.includes(chosenTab) && !isIdeasAdmin ? 'currency' : chosenTab;
+
+  // Phones: a sideways swipe over the sections moves to the next or previous one, in the order of
+  // the tabs. Vertical scrolling, the tab rail and anything that scrolls or edits sideways keep
+  // their own gestures, and so do touches at the screen's edges.
+  const swipeStart = useRef<{ x: number; y: number; at: number } | null>(null);
+  const handleSwipeStart = (event: React.TouchEvent<HTMLDivElement>) => {
+    swipeStart.current = null;
+    if (event.touches.length !== 1) return;
+    if (!window.matchMedia('(width < 48rem)').matches) return;
+    const touch = event.touches[0];
+    if (touch.clientX < SWIPE_EDGE_PX || touch.clientX > window.innerWidth - SWIPE_EDGE_PX) return;
+    if (startsInSidewaysControl(event.target, event.currentTarget)) return;
+    swipeStart.current = { x: touch.clientX, y: touch.clientY, at: event.timeStamp };
+  };
+  const handleSwipeEnd = (event: React.TouchEvent<HTMLDivElement>) => {
+    const start = swipeStart.current;
+    swipeStart.current = null;
+    if (!start || event.changedTouches.length !== 1) return;
+    const touch = event.changedTouches[0];
+    const next = swipeTarget(
+      visibleTabIds,
+      activeTab,
+      touch.clientX - start.x,
+      touch.clientY - start.y,
+      event.timeStamp - start.at,
+    );
+    if (next) setActiveTab(next);
+  };
   const [isUploading, setIsUploading] = useState(false);
   const [draft, setDraft] = useState<ProfileDraftState>({});
 
@@ -379,6 +408,17 @@ export default function PreferencesSection() {
       />
       )}
 
+      {/* Phones: the sections fill at least one screen so the profile card can always scroll away,
+          and the page rests either on the card or on the tabs (scroll snap on the shell's main). */}
+      <div
+        data-testid="settings-sections"
+        onTouchStart={handleSwipeStart}
+        onTouchEnd={handleSwipeEnd}
+        onTouchCancel={() => {
+          swipeStart.current = null;
+        }}
+        className="flex flex-col max-md:snap-start max-md:min-h-[calc(100dvh-env(safe-area-inset-top))]"
+      >
       <div className="mx-auto w-full max-w-6xl px-5 md:px-6 lg:px-10 pt-5 md:pt-6">
         <Tabs
           aria-label={t('sections')}
@@ -650,6 +690,7 @@ export default function PreferencesSection() {
                   href={SOURCE_CODE_URL}
                   target="_blank"
                   rel="noopener noreferrer"
+                  data-testid="settings-source-link"
                   className="small font-medium text-action hover:underline self-start"
                 >
                   {tp('profile.sourceOnGithub')}
@@ -667,6 +708,7 @@ export default function PreferencesSection() {
             </div>
           </div>
       ) : null}
+      </div>
     </div>
   );
 }
