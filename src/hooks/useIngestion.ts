@@ -127,6 +127,7 @@ export function useRetryInboundEmail() {
 }
 
 export function useConfirmInboundEmail() {
+  const queryClient = useQueryClient();
   const invalidate = useInvalidateAfterReview();
   return useMutation({
     mutationFn: async ({ emailId, payload }: { emailId: string; payload: Record<string, unknown> }) => {
@@ -135,6 +136,9 @@ export function useConfirmInboundEmail() {
       if (!res.success) throw Object.assign(new Error(res.error), { code: res.errorKey });
       return res;
     },
+    // Before the form closes and the Buzón comes back: the saved email must already be gone,
+    // so the Buzón opens on the next one and not on the one just recorded.
+    onSuccess: (_res, { emailId }) => dropPendingReview(queryClient, emailId),
     onSettled: invalidate,
   });
 }

@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { AchievementBadge, Button, Money, Skeleton, YMark, toast, type CurrencyCode } from '@/components/atoms';
+import { AchievementBadge, Button, Money, Skeleton, TOUCH_AREA, YMark, toast, type CurrencyCode } from '@/components/atoms';
 import { Sheet } from '@/components/organisms';
 import { useAccounts, useInstitutions } from '@/hooks/useCatalogs';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
@@ -29,6 +29,7 @@ import {
   ownTransferConfirmation,
   partitionReviewRows,
   prefillFromEvent,
+  receiptSign,
   resolveSwipeAction,
   reviewItemView,
   transferDestinationConfirmation,
@@ -248,7 +249,10 @@ function ReceiptCard({
                   disabled={index === 0}
                   onClick={() => onStep(-1)}
                   data-testid="inbox-previous" aria-label={t('receipt.previous')}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-control text-ink-2 hover:bg-surface-sunk hover:text-ink disabled:opacity-35 cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+                  className={cn(
+                    TOUCH_AREA,
+                    'relative inline-flex h-9 w-9 items-center justify-center rounded-control text-ink-2 hover:bg-surface-sunk hover:text-ink disabled:opacity-35 cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
+                  )}
                 >
                   <ChevronLeft size={16} strokeWidth={2} />
                 </button>
@@ -260,7 +264,10 @@ function ReceiptCard({
                   disabled={index === total - 1}
                   onClick={() => onStep(1)}
                   data-testid="inbox-next" aria-label={t('receipt.next')}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-control text-ink-2 hover:bg-surface-sunk hover:text-ink disabled:opacity-35 cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+                  className={cn(
+                    TOUCH_AREA,
+                    'relative inline-flex h-9 w-9 items-center justify-center rounded-control text-ink-2 hover:bg-surface-sunk hover:text-ink disabled:opacity-35 cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
+                  )}
                 >
                   <ChevronRight size={16} strokeWidth={2} />
                 </button>
@@ -272,12 +279,15 @@ function ReceiptCard({
 
           <div className="flex flex-col gap-1">
             {item.amount !== null ? (
-              <Money
-                value={item.amount}
-                currency={item.currency as CurrencyCode}
-                size="l"
-                tone="default"
-              />
+              <span data-testid="inbox-receipt-amount" data-sign={receiptSign(item.type)}>
+                <Money
+                  value={item.amount}
+                  currency={item.currency as CurrencyCode}
+                  size="l"
+                  tone={item.type === 'income' ? 'income' : 'default'}
+                  sign={receiptSign(item.type)}
+                />
+              </span>
             ) : null}
             <h3 className="title-s text-ink">{itemTitle(item, t('fallbackTitle'))}</h3>
           </div>
@@ -314,10 +324,11 @@ function ReceiptCard({
               </Button>
               <button
                 type="button"
+                data-testid="inbox-dismiss"
                 onClick={onDismiss}
-                className="rounded-chip px-2 py-1 small font-medium text-ink-2 hover:bg-surface-sunk hover:text-ink transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+                className={QUIET_ACTION}
               >
-                {t('receipt.notExpense')}
+                {t('receipt.dismiss')}
               </button>
             </div>
           </div>
@@ -433,8 +444,10 @@ const ROW_SURFACE =
   'relative flex bg-canvas px-5 py-3.5 touch-pan-y select-none cursor-grab active:cursor-grabbing';
 const TITLE_LINK =
   'text-left underline decoration-dotted decoration-line-strong underline-offset-2 hover:decoration-solid hover:decoration-current cursor-pointer rounded-chip focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2';
-const QUIET_ACTION =
-  'small font-medium text-ink-2 hover:text-ink hover:bg-surface-sunk rounded-chip px-2 py-1 transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2';
+const QUIET_ACTION = cn(
+  TOUCH_AREA,
+  'relative small font-medium text-ink-2 hover:text-ink hover:bg-surface-sunk rounded-chip px-2 py-1 transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
+);
 
 function PlainNoteRow({
   row,
@@ -507,7 +520,11 @@ function PlainNoteRow({
             <button
               type="button"
               onClick={onManual}
-              className="small font-medium text-ink-2 underline underline-offset-2 decoration-line-strong hover:text-ink transition-colors cursor-pointer rounded-chip px-1 py-0.5 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+              data-testid="inbox-note-annotate"
+              className={cn(
+                TOUCH_AREA,
+                'relative small font-medium text-ink-2 underline underline-offset-2 decoration-line-strong hover:text-ink transition-colors cursor-pointer rounded-chip px-1 py-0.5 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
+              )}
             >
               {t('note.annotate')}
             </button>
@@ -630,7 +647,7 @@ export default function InboxSheet() {
   const viewEmail = useViewEmailState();
   const closeEmail = viewEmail.close;
 
-  const { data: rows = [] } = usePendingReviews();
+  const { data: rows = [], isSuccess: rowsReady } = usePendingReviews();
   const { rows: scheduledRows, today } = usePendingScheduled();
   const confirmScheduled = useConfirmOccurrence();
   const undoScheduled = useUndoOccurrence();
@@ -811,6 +828,14 @@ export default function InboxSheet() {
   const activeScheduled = deckPosition < scheduledCount ? visibleScheduled[deckPosition] : null;
   const safeDeckIndex = Math.max(0, deckPosition - scheduledCount);
   const activeDraft = activeScheduled ? null : (drafts[safeDeckIndex] ?? null);
+  // A form opened from the deck keeps the deck's place: after a save the next receipt takes it.
+  const fromDeck = (open: () => void) => {
+    setDeckIndex(deckPosition);
+    open();
+  };
+  // Back from a form whose receipt was saved: it has left the queue. If it was the last one,
+  // «todo al día» greets the person the same way as when the last receipt is cleared here.
+  const savedOnReturn = focusId !== null && rowsReady && !rows.some((row) => row.id === focusId);
   const activeDraftItem = activeDraft ? reviewItemView(activeDraft) : null;
   const ownTransfer = activeDraft ? ownTransferConfirmation(activeDraft, accounts) : null;
   const ownAccount =
@@ -963,7 +988,7 @@ export default function InboxSheet() {
           <YMark
             size={56}
             tone="action"
-            animation={justCleared ? 'logro' : 'none'}
+            animation={justCleared || savedOnReturn ? 'logro' : 'none'}
           />
           <AchievementBadge label={t('clearBadge')} />
           <div className="flex flex-col gap-1">
@@ -1026,7 +1051,7 @@ export default function InboxSheet() {
               onUndone={() => setAnswered(null)}
               onTwo={() => {
                 markAnother(outgoing.id);
-                openOtherIncomeFromTransfer(activeDraft, ownTransfer);
+                fromDeck(() => openOtherIncomeFromTransfer(activeDraft, ownTransfer));
               }}
               onSearchAgain={() => void search.refetch()}
             />
@@ -1038,7 +1063,7 @@ export default function InboxSheet() {
               index={scheduledCount + safeDeckIndex}
               total={deckTotal}
               onStep={stepDeck}
-              onOtherIncome={() => openOtherIncomeFromTransfer(activeDraft, ownTransfer)}
+              onOtherIncome={() => fromDeck(() => openOtherIncomeFromTransfer(activeDraft, ownTransfer))}
               onResolved={markClearedIfEmpty}
             />
           ) : activeDraft && ownAccount ? (
@@ -1072,7 +1097,7 @@ export default function InboxSheet() {
               total={deckTotal}
               reduceMotion={reduceMotion}
               onStep={stepDeck}
-              onReview={() => openMovementFromRow(activeDraft)}
+              onReview={() => fromDeck(() => openMovementFromRow(activeDraft))}
               onDismiss={() => scheduleDismiss(activeDraft.id, 'draft')}
               offer={offer}
               offerBusy={offerBusyId === activeDraft.id}

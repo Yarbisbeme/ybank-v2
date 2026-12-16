@@ -2,6 +2,7 @@
 
 import { useRef } from 'react';
 import { cn } from '@/lib/utils';
+import { TOUCH_AREA_Y } from '@/components/atoms';
 
 export interface SegmentedOption<T extends string> {
   value: T;
@@ -102,7 +103,8 @@ export function Segmented<T extends string>({
             onClick={() => onChange(opt.value)}
             onKeyDown={(e) => handleKeyDown(e, index)}
             className={cn(
-              'inline-flex items-center justify-center rounded-chip font-sans whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
+              'relative inline-flex items-center justify-center rounded-chip font-sans whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
+              TOUCH_AREA_Y,
               size === 'sm' ? 'h-7 px-2.5 label' : 'h-8 px-3 small',
               fullWidth && 'flex-1',
               isActive
