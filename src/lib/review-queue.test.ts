@@ -39,6 +39,7 @@ describe('reasonText', () => {
     expect(reasonText('declined', 'needs_review')).toBe('El banco rechazó esta operación.')
     expect(reasonText('schedule_notice', 'needs_review')).toBe('Es un aviso de un pago programado, no un movimiento.')
     expect(reasonText('paired_with_existing_movement', 'recorded')).toBe('Emparejado con un movimiento que ya existía.')
+    expect(reasonText('repeat_of_deleted_movement', 'ignored')).toBe('Es otro aviso de un movimiento que borraste.')
   })
 
   it('without a reason, the status explains it', () => {

@@ -1,6 +1,6 @@
 # Catálogo de la base de datos
 
-Estado a 2026-12-15 (última migración revisada: `20261215100000`). **Verifica antes de confiar**: la definición viva manda
+Estado a 2026-12-15 (última migración revisada: `20261215100000`; más `20261216100000`). **Verifica antes de confiar**: la definición viva manda
 (`select pg_get_functiondef('public.<fn>(<args>)'::regprocedure)`). Esquema: `supabase/migrations/`.
 `*` = `SECURITY DEFINER`.
 
@@ -65,7 +65,7 @@ Estado a 2026-12-15 (última migración revisada: `20261215100000`). **Verifica 
 
 **Ingesta viva** (`docs/propuestas/ingesta-viva.md`): `ingest_enrich`, `merchant_key`, `display_name`, `auto_tag`, `learn_merchant_rule`, `transactions_set_match_key`. Orden por campo: lo enseñado (`merchant_rules`) → catálogo RD → plantilla por tipo; solo cambia descripción, categoría y tags, **nunca importes, cuentas ni saldos**.
 
-**Ingesta (doc 06)**: `ingestion_receive*`, `ingestion_read_batch*`, `ingestion_tick*` (cron), `ingest_bank_transaction*` (guarda el resultado y registra), `ingest_record_event` (evento → `save_transaction` como el dueño), `ingest_find_account`, `ingest_find_bank_account`, `ingest_learn_digits*`, `add_account_digits*`, `resolve_inbound_email*`, `confirm_inbound_email`, `dismiss_inbound_email`, `confirm_own_transfer*`, `requeue_inbound_emails*` (operador), `ingestion_report_error*`, `my_ingestion_address*`, `normalize_nickname`, `nickname_is_own`, `nickname_bank_account`, `ingest_reason_code`, `ingest_reason_params`, `usual_own_destination`, `inbound_email_body`, `ingest_missing_account_hint`, `retry_inbound_email(id)` (la persona reencola un pendiente suyo tras reactivar o crear la cuenta), `ingestion_list_stale_raw*` / `ingestion_mark_raw_deleted*` (borran el `.eml` y `body_text` al resolver). Un aviso con la misma referencia, banco, tipo, monto y moneda que otro ya registrado se enlaza a ese movimiento (correos duplicados del banco).
+**Ingesta (doc 06)**: `ingestion_receive*`, `ingestion_read_batch*`, `ingestion_tick*` (cron), `ingest_bank_transaction*` (guarda el resultado y registra), `ingest_record_event` (evento → `save_transaction` como el dueño), `ingest_find_notice` (¿es otro aviso de un movimiento ya registrado o borrado?), `ingest_find_account`, `ingest_find_bank_account`, `ingest_learn_digits*`, `add_account_digits*`, `resolve_inbound_email*`, `confirm_inbound_email`, `dismiss_inbound_email`, `confirm_own_transfer*`, `requeue_inbound_emails*` (operador), `ingestion_report_error*`, `my_ingestion_address*`, `normalize_nickname`, `nickname_is_own`, `nickname_bank_account`, `ingest_reason_code`, `ingest_reason_params`, `usual_own_destination`, `inbound_email_body`, `ingest_missing_account_hint`, `retry_inbound_email(id)` (la persona reencola un pendiente suyo tras reactivar o crear la cuenta), `ingestion_list_stale_raw*` / `ingestion_mark_raw_deleted*` (borran el `.eml` y `body_text` al resolver). Un aviso con la misma referencia, banco, tipo, monto y moneda que otro ya registrado se enlaza a ese movimiento (correos duplicados del banco).
 
 **Varios**: `app_error`, `today_rd()`, `complete_onboarding`, `handle_new_user*`, `handle_auth_user_sync*`, `owns_transaction`, `is_usable_category`.
 
@@ -73,7 +73,7 @@ Estado a 2026-12-15 (última migración revisada: `20261215100000`). **Verifica 
 
 `set_config('<nombre>', valor, true)`: viven hasta el fin de la transacción y se revierten con la subtransacción.
 - `ybank.amounts_final = on`: `save_transaction` ya calculó importes; el trigger no los recalcula.
-- `ybank.ingest_paired = on`: la ingesta reutilizó un movimiento existente (→ `paired_with_existing_movement`).
+- `ybank.ingest_paired = on`: la ingesta reutilizó un movimiento existente (→ `paired_with_existing_movement`); `deleted`: el aviso repite uno que la persona borró (→ `ignored`, `repeat_of_deleted_movement`).
 - `ybank.origin`: `email_auto` / `email_reviewed` / `scheduled` para el `origin` del movimiento; solo la ponen funciones del backend.
 - `request.jwt.claims`: la ingesta actúa como el dueño para `save_transaction` y la limpia al terminar.
 
