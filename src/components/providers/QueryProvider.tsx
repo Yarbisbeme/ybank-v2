@@ -19,7 +19,9 @@ const MAX_AGE = 1000 * 60 * 60 * 24 * 7
 const NOT_PERSISTED = new Set(['global-search', 'inbound-email-body', 'suggestions'])
 // An account's card digits (its debit card) are small and must be what the DB has: a restored copy
 // brought back the old card after saving and reloading, until it went stale an hour later.
-const NOT_PERSISTED_KEYS = new Set(['ingestion/digit-aliases'])
+// Whether a notice is already recorded is asked each time: an old answer would offer to join a
+// movement that changed.
+const NOT_PERSISTED_KEYS = new Set(['ingestion/digit-aliases', 'ingestion/matches'])
 function shouldPersist(query: Query): boolean {
   return (
     query.state.status === 'success' &&

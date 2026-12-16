@@ -11,3 +11,15 @@ export function dropPendingReview(queryClient: QueryClient, emailId: string): vo
     rows?.filter((row) => row.id !== emailId),
   )
 }
+
+/** An undone answer puts its emails back in the cached queue right away, newest first as the server gives them. */
+export function restorePendingReviews(
+  queryClient: QueryClient,
+  restored: Array<{ id: string; received_at: string }>,
+): void {
+  queryClient.setQueryData<Array<{ id: string; received_at: string }>>(ingestionKeys.pending, (rows = []) =>
+    [...rows.filter((row) => !restored.some((r) => r.id === row.id)), ...restored].sort((a, b) =>
+      b.received_at.localeCompare(a.received_at),
+    ),
+  )
+}

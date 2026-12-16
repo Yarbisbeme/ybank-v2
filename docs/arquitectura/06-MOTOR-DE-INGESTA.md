@@ -507,6 +507,31 @@ Notas:
 - `resolve_inbound_email` aprende los dígitos de un aviso recibido en la cuenta **donde llegó el dinero** (el destino de una transferencia), no en la de origen.
 - La UI necesita el botón "Sí, es mi transferencia" para `own_transfer_to_confirm` (`rpc('confirm_own_transfer', { p_email_id })`); `reason_params`: `transactionId` u `outgoingEmailId`, `sourceAccountId`, `sourceAccountName`, `destinationAccountId`, `date` y, en W1, `linked: true` (el traspaso ya llega a esta cuenta: la tarjeta lo dice y confirmar no mueve saldos).
 
+### 5.10 El Buzón pregunta antes de anotar lo que ya existe (`20261216200000_inbox_already_recorded.sql`) ✅
+
+Confirmar un correo creaba siempre un movimiento. Si la persona ya lo había anotado a mano, o el aviso del otro banco ya había anotado la llegada, el mismo dinero quedaba dos veces. Aprobado por el dueño el 2026-12-15.
+
+**Parecido** = misma cuenta, misma dirección y moneda, **mismo monto** y fecha a 3 días o menos (hasta 7 entre la salida y la llegada de un traspaso), sin un aviso propio del mismo lado. Lo decide `inbox_matches(email, cuenta?)`. La base de datos solo ofrece; **nunca une sola**: la persona responde.
+
+| # | Dado | Cuando | Entonces |
+|---|---|---|---|
+| B1 | un movimiento anotado a mano y un aviso parecido | abre el aviso | ve su tarjeta con el recibo y «Ya tienes este movimiento. ¿Es el mismo?» |
+| B2 | B1 | «Sí» (`link_inbound_email`) | el aviso queda unido, hay un movimiento y ningún saldo cambia |
+| B3 | B2 | «Deshacer» (`unlink_inbound_email`) | el aviso vuelve como estaba, con su texto |
+| B4 | B1 | «No, es otro» | se anota aparte |
+| B5 | varios parecidos | abre el aviso | ninguno viene marcado |
+| B6 | la llegada ya anotada sola como ingreso | confirma que es la misma | el ingreso pasa a ser el traspaso y el origen baja una vez |
+| B7 | salida y llegada esperando | abre el Buzón | una sola pregunta; «Sí» crea un traspaso y cierra las dos; se deshace |
+| B8 | B7 | responde la salida por otro camino | la llegada se reconsidera (`inbox_reconsider`): se une, vuelve a preguntar o se anota |
+| B9 | lo anota a mano con el aviso esperando | confirma el aviso | se busca otra vez (`p_check_existing`) y falla con `ybank.already_recorded` |
+| B10 | el movimiento cambió o se borró | «Sí» | `ybank.link_changed`: no se une nada |
+| B11 | otro monto, otra cuenta o fecha lejana | abre el aviso | no pregunta |
+| B12 | dos traspasos iguales, uno ya con su aviso | llega el aviso del otro | solo se ofrece el que no tiene |
+
+- **Deshacer** usa `inbound_emails.link_undo`: por qué esperaba el correo, su texto y, si se cambió o creó el movimiento, cómo estaba. Si alguien lo tocó después, no se deshace nada. Se borra con la siguiente respuesta o, como mucho, una hora después (`ingestion_tick`).
+- **Contrato:** `p_check_existing` es `false` por defecto en `confirm_inbound_email` y `confirm_own_transfer`; un cliente viejo sigue igual.
+- **Fuera de esto** (se preguntará aparte): montos que no coinciden por una comisión, y avisos que se anotan solos cuando ya había un gasto a mano o programado.
+
 ## 6. IA: solo como asistente, nunca como fuente de verdad
 
 - Opcional, en la capa gratuita de Gemini.
