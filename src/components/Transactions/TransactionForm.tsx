@@ -158,10 +158,22 @@ export default function TransactionForm({
   const initialSource = cardSideOf(initialData?.account_id || defaultAccountId || '', accounts);
   const [accountId, setAccountIdRaw] = useState(initialSource.cardId);
   const [accountSide, setAccountSide] = useState<CardSideKey>(initialSource.side);
+  const [accountPicked, setAccountPicked] = useState(false);
   const setAccountId = (next: string) => {
+    setAccountPicked(true);
     setAccountIdRaw(next);
     setAccountSide('primary');
   };
+  // A new movement opened before the main account or the accounts arrived (a new device, or the
+  // copy of another release thrown away) starts empty: the default fills «Cuenta» when it comes,
+  // unless the person already picked one (CI 2026-12-16, e2e 70).
+  const [seededFrom, setSeededFrom] = useState(defaultAccountId || '');
+  if (!initialData && !accountPicked && !accountId && defaultAccountId && defaultAccountId !== seededFrom) {
+    const next = cardSideOf(defaultAccountId, accounts);
+    setSeededFrom(defaultAccountId);
+    setAccountIdRaw(next.cardId);
+    setAccountSide(next.side);
+  }
   const [note, setNote] = useState(
     initialData?.description || initialData?.note || '',
   );
