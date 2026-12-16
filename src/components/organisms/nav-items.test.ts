@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MOBILE_NAV_ITEMS, mobileNavIndex, navDirection } from './nav-items';
+import { MOBILE_NAV_ITEMS, mobileNavIndex, navDirection, reviewBadges } from './nav-items';
 
 describe('MOBILE_NAV_ITEMS', () => {
   it('has Inicio, Movimientos and Ajustes, without Cuentas', () => {
@@ -40,5 +40,15 @@ describe('navDirection', () => {
     expect(navDirection('/settings', '/settings')).toBeNull();
     expect(navDirection('/accounts', '/accounts/import-accounts')).toBeNull();
     expect(navDirection('/onboarding', '/dashboard')).toBeNull();
+  });
+});
+
+describe('reviewBadges', () => {
+  it('puts the review count on Inicio, where the Buzón opens, and not on Movimientos (audit A2)', () => {
+    expect(reviewBadges(3)).toEqual({ '/dashboard': 3 });
+  });
+
+  it('counts nothing when nothing waits', () => {
+    expect(reviewBadges(0)).toEqual({ '/dashboard': 0 });
   });
 });

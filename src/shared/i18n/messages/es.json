@@ -23,7 +23,9 @@
     "onboarding": "Configura tu cuenta",
     "bankEmails": "Correos del banco",
     "importAccounts": "Importar cuentas",
-    "scheduled": "Programados"
+    "scheduled": "Programados",
+    "forgotPassword": "Recuperar contraseña",
+    "resetPassword": "Nueva contraseña"
   },
   "landing": {
     "home": "YBank Inicio",
@@ -129,7 +131,8 @@
       "loading": "Entrando...",
       "submit": "Iniciar sesión",
       "or": "o continúa con",
-      "google": "Continuar con Google"
+      "google": "Continuar con Google",
+      "forgot": "¿Olvidaste tu contraseña?"
     },
     "google": {
       "failed": "No pudimos entrar con Google. Intenta de nuevo o usa tu correo.",
@@ -148,6 +151,30 @@
       "submit": "Comenzar ahora",
       "or": "o regístrate con",
       "google": "Registrarse con Google"
+    },
+    "forgot": {
+      "title": "Recuperar contraseña",
+      "subtitle": "Escribe el correo con el que entras y te mandamos un enlace para poner una contraseña nueva.",
+      "submit": "Mandar enlace",
+      "loading": "Mandando...",
+      "sent": "Si hay una cuenta con ese correo, te mandamos un enlace para poner una contraseña nueva. Míralo también en spam.",
+      "rateLimited": "Ya te mandamos uno hace poco. Espera un minuto y vuelve a intentarlo.",
+      "offline": "No se pudo enviar. Revisa tu conexión y vuelve a intentarlo.",
+      "failed": "No se pudo enviar el enlace. Vuelve a intentarlo en un rato.",
+      "backToSignIn": "Volver a iniciar sesión"
+    },
+    "reset": {
+      "title": "Nueva contraseña",
+      "subtitle": "Usa al menos 6 caracteres, como al crear la cuenta.",
+      "label": "Contraseña nueva",
+      "placeholder": "Mínimo 6 caracteres",
+      "submit": "Guardar contraseña",
+      "loading": "Guardando...",
+      "done": "Listo, ya tienes contraseña nueva",
+      "offline": "No se pudo guardar. Revisa tu conexión y vuelve a intentarlo.",
+      "expiredTitle": "Este enlace ya no sirve",
+      "expiredBody": "Cada enlace sirve una sola vez y vence en una hora. Pide otro y úsalo enseguida.",
+      "requestAnother": "Pedir otro"
     }
   },
   "onboarding": {

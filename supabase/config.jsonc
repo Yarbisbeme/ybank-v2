@@ -282,6 +282,15 @@
       //   "sender_name": "Admin"
       // },
 
+      // Recovery link with token_hash (audit A9): /auth/confirm verifies it in any browser. Staging
+      // and production need the same template set in the dashboard (Authentication → Emails).
+      "template": {
+        "recovery": {
+          "subject": "Tu enlace para poner una contraseña nueva en YBank",
+          "content_path": "./supabase/templates/recovery.html"
+        }
+      },
+
       // Uncomment to customize email template
       // "template": {
       //   "invite": {

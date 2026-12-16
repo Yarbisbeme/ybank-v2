@@ -24,6 +24,15 @@ export const NAV_ITEMS: NavItem[] = [
   { href: '/settings', labelKey: 'settings', icon: Settings },
 ];
 
+/**
+ * The count of things waiting in the Buzón, keyed by the nav item that leads to it. The Buzón
+ * opens on Inicio (owner, 2026-12-14), so the count sits there: a number on Movimientos sent the
+ * person to a screen with nothing to review (audit A2).
+ */
+export function reviewBadges(count: number): Partial<Record<string, number>> {
+  return { '/dashboard': count };
+}
+
 export function isRouteActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }

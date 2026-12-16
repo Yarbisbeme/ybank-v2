@@ -23,7 +23,9 @@
     "onboarding": "Set up your account",
     "bankEmails": "Bank emails",
     "importAccounts": "Import accounts",
-    "scheduled": "Scheduled"
+    "scheduled": "Scheduled",
+    "forgotPassword": "Recover password",
+    "resetPassword": "New password"
   },
   "landing": {
     "home": "YBank Home",
@@ -129,7 +131,8 @@
       "loading": "Signing in...",
       "submit": "Sign in",
       "or": "or continue with",
-      "google": "Continue with Google"
+      "google": "Continue with Google",
+      "forgot": "Forgot your password?"
     },
     "google": {
       "failed": "We couldn't sign you in with Google. Try again or use your email.",
@@ -148,6 +151,30 @@
       "submit": "Get started",
       "or": "or sign up with",
       "google": "Sign up with Google"
+    },
+    "forgot": {
+      "title": "Recover your password",
+      "subtitle": "Type the email you sign in with and we will send you a link to set a new password.",
+      "submit": "Send link",
+      "loading": "Sending...",
+      "sent": "If there is an account with that email, we sent a link to set a new password. Check your spam folder too.",
+      "rateLimited": "We sent you one a moment ago. Wait a minute and try again.",
+      "offline": "It could not be sent. Check your connection and try again.",
+      "failed": "The link could not be sent. Try again in a while.",
+      "backToSignIn": "Back to sign in"
+    },
+    "reset": {
+      "title": "New password",
+      "subtitle": "Use at least 6 characters, as when you created the account.",
+      "label": "New password",
+      "placeholder": "At least 6 characters",
+      "submit": "Save password",
+      "loading": "Saving...",
+      "done": "Done, you have a new password",
+      "offline": "It could not be saved. Check your connection and try again.",
+      "expiredTitle": "This link no longer works",
+      "expiredBody": "Each link works once and expires in an hour. Ask for another and use it right away.",
+      "requestAnother": "Ask for another"
     }
   },
   "onboarding": {
