@@ -193,13 +193,19 @@ export function groupRules(rules: ScheduleRule[]): { ask: ScheduleRule[]; auto: 
   return { ask: active.filter((r) => r.mode === 'ask'), auto: active.filter((r) => r.mode === 'auto') }
 }
 
-/** The repeat part of a rule, as schedule_next_dates reads it, counted from where it really starts. */
-export function ruleDatesInput(rule: ScheduleRule): Record<string, unknown> {
+/**
+ * The repeat part of a rule, as schedule_next_dates reads it, counted from where it really starts.
+ * Null when no date is left (on its last day the next one would come after its end): the database
+ * answers that with an error, and it is not one.
+ */
+export function ruleDatesInput(rule: ScheduleRule): Record<string, unknown> | null {
+  const startsOn = rule.generate_from > rule.starts_on ? rule.generate_from : rule.starts_on
+  if (rule.ends_on && rule.ends_on < startsOn) return null
   return {
     frequency: rule.frequency,
     weekdays: rule.weekdays,
     month_day: rule.month_day,
-    starts_on: rule.generate_from > rule.starts_on ? rule.generate_from : rule.starts_on,
+    starts_on: startsOn,
     ends_on: rule.ends_on,
   }
 }

@@ -124,7 +124,7 @@ export function MonthLedgerPanel({ account, row, metrics, status, onRetry }: Mon
           className={LINK_CLASSES}
           onClick={() => {
             const id = metrics.firstUncategorizedId;
-            if (id) openModal('transaction', { transactionId: id, accountId: account.id });
+            if (id) openModal('transaction', { transactionId: id, accountId: account.id, forceEditMode: true });
           }}
         >
           {t('summary.review')}

@@ -9,6 +9,8 @@ export const ingestionKeys = {
   arrivals: ['ingestion', 'arrivals'] as const,
   /** Emails waiting for the person (review queue and its badge). */
   pending: ['ingestion', 'pending'] as const,
+  /** The bank email behind a recorded movement (only its id). */
+  ofMovement: (transactionId: string) => ['ingestion', 'of-movement', transactionId] as const,
   /** Card digits learned or added per account (account_digit_aliases). */
   digitAliases: ['ingestion', 'digit-aliases'] as const,
   /**
