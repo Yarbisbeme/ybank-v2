@@ -112,6 +112,16 @@ export default function SignInPage() {
           </div>
         </Field>
 
+        {/* Audit A9: the way out sits where the person gets stuck. min-h-11 keeps a 44 px touch
+            area; the negative margin pulls it under the field instead of a full gap away. */}
+        <Link
+          href="/forgot-password"
+          data-testid="signin-forgot"
+          className="-mt-3 self-end inline-flex min-h-11 items-center rounded-control small text-ink-2 underline-offset-4 hover:text-action hover:underline focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+        >
+          {t('signIn.forgot')}
+        </Link>
+
         {formError ? (
           <div
             role="alert"
