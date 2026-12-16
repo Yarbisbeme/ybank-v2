@@ -287,6 +287,18 @@ No todos los bancos avisan cuando **reciben** una transferencia (APAP sí, con l
   - **lo recibido no llega antes de lo enviado:** como mucho un día antes (aviso a las 23:59, correo del banco que envía después de medianoche); y **si el aviso de recibido dice quién envió, tiene que parecer el usuario** (`nickname_is_own`). Caso real 2026-12-01: un Toke de otra persona (D-1) se fundió con la transferencia propia del día D y Qik quedó 2,000 por debajo (`20261201360000_ingest_pairing_order_and_sender.sql`, pruebas P1-P4).
 - **Concurrencia:** los correos de un usuario se procesan de a uno (`pg_advisory_xact_lock`).
 - **Cómo se marca:** el correo emparejado queda `recorded` con `reason = 'paired_with_existing_movement'` y el `transaction_id` del movimiento existente.
+- **Varios avisos del mismo banco para una sola transferencia** (`20261216100000_ingest_repeated_notice.sql`, función `ingest_find_notice`, pruebas N1-N8). BHD manda hasta tres: dos con número de confirmación y «Pagos al Instante en Proceso», sin número. Caso real 2026-12-14: el tercero creó un segundo movimiento.
+
+  | Dado un aviso ya registrado, cuando llega otro | Entonces |
+  |---|---|
+  | con el mismo número, monto y moneda | es el mismo movimiento |
+  | de transferencia enviada, sin número en **uno** de los dos, con las mismas cuentas, monto, día y minuto | es el mismo movimiento, en cualquier orden |
+  | igual en todo, pero con **otro** número | son dos transferencias y se anotan las dos |
+  | sin hora, o sin número en ninguno de los dos | no hay prueba: no se unen |
+  | de una compra igual | no se unen: pueden ser dos compras reales |
+  | de un movimiento que la persona **borró** | no vuelve a crearse: `ignored`, motivo `repeat_of_deleted_movement` |
+
+  Un aviso que no dice la cuenta de origen no puede servir de puente entre dos cuentas: se miran todos los avisos del movimiento. `account_balance_check()` **no** detecta un duplicado, porque compara el saldo con los movimientos, no con la realidad.
 - **Fuera de alcance:** transferencias propias **entre monedas**. Hoy el destino no se reconoce si la moneda difiere, así que se registran como enviada a terceros.
 
 ### 5.4 Dígitos de tarjeta de débito (I4c, `20261130140000_account_digit_aliases.sql`) ✅

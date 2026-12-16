@@ -1570,6 +1570,7 @@
       "account_statement": "Es un estado de cuenta, no un movimiento.",
       "email_too_large": "Pesa demasiado y no pudimos leerlo. Si trae tu estado de cuenta, descárgalo y súbelo en «Importar estado».",
       "paired_with_existing_movement": "Emparejado con un movimiento que ya existía.",
+      "repeat_of_deleted_movement": "Es otro aviso de un movimiento que borraste.",
       "unknown_sender": "No reconocemos al remitente {domain}.",
       "unknown_template": "Aún no reconocemos este formato de correo.",
       "extraction_failed": "Reconocimos el correo, pero no pudimos leer sus datos.",
