@@ -26,6 +26,7 @@ import {
   type SidebarUser,
 } from '@/components/organisms';
 import { NavCount } from '@/components/organisms/NavCount';
+import { reviewBadges } from '@/components/organisms/nav-items';
 import { DataVersionSync } from '@/components/providers/DataVersionSync';
 import InboxSheet from '@/components/Transactions/InboxSheet';
 import { InboxTriggerButton } from '@/components/Transactions/InboxTriggerButton';
@@ -70,9 +71,10 @@ export function DashboardShell({
   const t = useTranslations();
   const locale = useLocale();
   const setFilter = useFilterStore((state) => state.setFilter);
-  // Bank emails and scheduled dates waiting for the person: counted on "Movimientos", where the queue lives.
+  const clearFilters = useFilterStore((state) => state.clearFilters);
+  // Bank emails and scheduled dates waiting for the person: counted on Inicio, where the Buzón opens.
   const reviewCount = useReviewCount();
-  const navBadges = { '/transactions': reviewCount };
+  const navBadges = reviewBadges(reviewCount);
   const { theme, setTheme } = useTheme();
 
   const isHydrated = useSyncExternalStore(emptySubscribe, () => true, () => false);
