@@ -75,7 +75,11 @@ export function FilterBar({
 }: FilterBarProps) {
   const t = useTranslations('movements');
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const TYPE_OPTIONS = TYPE_VALUES.map((value) => ({ value, label: t(`types.${value}`) }));
+  const TYPE_OPTIONS = TYPE_VALUES.map((value) => ({
+    value,
+    label: t(`types.${value}`),
+    testId: `filter-type-${value}`,
+  }));
   const segmentedValue: SegmentedFilterValue = type ?? 'all';
   const categorySelectOptions: SearchSelectOption[] = [
     { id: '', label: t('allCategories') },
@@ -143,6 +147,7 @@ export function FilterBar({
               }
               size="sm"
               leftIcon={<SlidersHorizontal size={14} strokeWidth={2} />}
+              data-testid="filter-advanced-toggle"
               aria-expanded={showAdvanced}
               onClick={() => setShowAdvanced((prev) => !prev)}
               className={hasActiveFilters ? 'rounded-none' : undefined}
@@ -211,6 +216,7 @@ export function FilterBar({
                 <span>{chip.label}</span>
                 <button
                   type="button"
+                  data-testid={`filter-chip-remove-${chip.id}`}
                   aria-label={t('filterChips.remove', { label: chip.label })}
                   onClick={chip.onRemove}
                   className="inline-flex items-center justify-center rounded-chip text-ink-2 hover:text-ink cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
@@ -259,6 +265,7 @@ export function FilterBar({
               }
               size="sm"
               leftIcon={<SlidersHorizontal size={14} strokeWidth={2} />}
+              data-testid="filter-advanced-toggle"
               aria-expanded={showAdvanced}
               onClick={() => setShowAdvanced((prev) => !prev)}
             >

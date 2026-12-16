@@ -158,9 +158,9 @@ test.describe.serial('Track 3B: accesibilidad de tarjetas, drawer tablet y contr
     await menuBtn.click()
     const drawer = page.getByRole('dialog', { name: 'Menú de navegación' })
     await expect(drawer).toBeVisible()
-    await expect(
-      drawer.getByRole('link', { name: /Movimientos/ }).locator('[data-nav-count]'),
-    ).toHaveText('2')
+    // The count sits on Inicio, where the Buzón opens (audit A2), not on Movimientos.
+    await expect(drawer.getByTestId('drawer-home').getByTestId('nav-count')).toHaveText('2')
+    await expect(drawer.getByTestId('drawer-movements').getByTestId('nav-count')).toHaveCount(0)
 
     const hasNestedFooterBox = await drawer.evaluate((el) =>
       Boolean(el.querySelector('div.bg-surface-sunk.rounded-tile')),
