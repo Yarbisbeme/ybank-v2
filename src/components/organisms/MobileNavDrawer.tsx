@@ -167,6 +167,7 @@ export function MobileNavDrawer({
               <Link
                 key={item.href}
                 href={item.href}
+                data-testid={`drawer-${item.labelKey}`}
                 aria-current={active ? 'page' : undefined}
                 onClick={onClose}
                 className={cn(
