@@ -20,6 +20,7 @@ const REASON_CODES: Record<string, string> = {
   statement_received: 'Llegó tu estado de cuenta: ábrelo para revisarlo.',
   email_too_large: 'Pesa demasiado y no pudimos leerlo. Si trae tu estado de cuenta, descárgalo y súbelo en «Importar estado».',
   paired_with_existing_movement: 'Emparejado con un movimiento que ya existía.',
+  repeat_of_deleted_movement: 'Es otro aviso de un movimiento que borraste.',
 }
 
 const STATUS_FALLBACK: Record<string, string> = {
@@ -109,6 +110,7 @@ const NOTICE_ONLY_REASONS = new Set([
   'schedule_notice',
   'gmail_forwarding_confirmation',
   'paired_with_existing_movement',
+  'repeat_of_deleted_movement',
   'account_statement',
   'email_too_large',
 ])
