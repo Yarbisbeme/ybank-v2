@@ -59,7 +59,7 @@ export function TransferReceiptFrame({
                 type="button"
                 disabled={index === 0}
                 onClick={() => onStep(-1)}
-                aria-label={t('receipt.previous')}
+                data-testid="inbox-previous" aria-label={t('receipt.previous')}
                 className={stepButton}
               >
                 <ChevronLeft size={16} strokeWidth={2} />
@@ -69,7 +69,7 @@ export function TransferReceiptFrame({
                 type="button"
                 disabled={index === total - 1}
                 onClick={() => onStep(1)}
-                aria-label={t('receipt.next')}
+                data-testid="inbox-next" aria-label={t('receipt.next')}
                 className={stepButton}
               >
                 <ChevronRight size={16} strokeWidth={2} />

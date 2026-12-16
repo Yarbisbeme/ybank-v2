@@ -10,7 +10,13 @@ import {
   useSaveTag,
   useSaveTransaction,
 } from '@/hooks/useCatalogs';
+import { useQueryClient } from '@tanstack/react-query';
 import { useConfirmInboundEmail } from '@/hooks/useIngestion';
+import { errorTestId } from '@/i18n/use-error-text';
+import { isArrivalNotice } from '@/lib/inbox-matches';
+import { ingestionKeys } from '@/lib/ingestion-keys';
+import type { ReviewRow } from '@/lib/review-queue';
+import { useInboxStore } from '@/store/useInboxStore';
 import { Button, Expand, formatMoney, type CurrencyCode } from '@/components/atoms';
 import { useCreditCardCycle, useCreditCardSummaries, useTransferTaxRate } from '@/hooks/useMetrics';
 import { useYBankStore } from '@/store/useYBankStore';
@@ -131,6 +137,8 @@ export default function TransactionForm({
   const tRepeat = useTranslations('movementForm.repeat');
   const { mutate: createTagOptimistic } = useSaveTag();
   const { mutate: saveTx, isPending: isSaving } = useSaveTransaction();
+  const tAlready = useTranslations('inbox.already');
+  const queryClient = useQueryClient();
   const { mutate: confirmEmail, isPending: isConfirming } = useConfirmInboundEmail();
   const isSubmitting = isSaving || isConfirming;
   // Nothing is queued offline yet (doc 01 A.3 needs an idempotent save first): the button says
@@ -473,7 +481,31 @@ export default function TransactionForm({
             onSuccess();
           },
           // The form stays open with what was typed (e.g. already resolved on another device).
-          onError: (error) => toast.error(error.message),
+          onError: (error) => {
+            if ((error as { code?: string }).code !== 'db.already_recorded') {
+              toast.error(error.message);
+              return;
+            }
+            // Already there: they can look at it, or save again to record this one apart.
+            const inbox = useInboxStore.getState();
+            inbox.markAnother(reviewEmailId);
+            toast.error(error.message, {
+              testId: errorTestId(error),
+              description: tAlready('saveAgain'),
+              action: {
+                label: tAlready('see'),
+                onClick: () => {
+                  const notice = queryClient
+                    .getQueryData<ReviewRow[]>(ingestionKeys.pending)
+                    ?.find((row) => row.id === reviewEmailId);
+                  const arrived = type === 'transfer' && isArrivalNotice(notice);
+                  inbox.askAgain(reviewEmailId, (arrived ? targetAccountId : sourceAccountId) || null);
+                  onSuccess();
+                  inbox.openInbox();
+                },
+              },
+            });
+          },
         },
       );
       return;

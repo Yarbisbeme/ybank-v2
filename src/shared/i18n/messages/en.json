@@ -1009,7 +1009,10 @@
       "occurrence_recorded": "That day is already recorded: delete it from the movement",
       "occurrence_skipped": "That day was skipped: undo the skip to record it",
       "insufficient_balance": "The balance of {accountName} does not cover it",
-      "credit_limit_exceeded": "The available credit of {accountName} does not cover it"
+      "credit_limit_exceeded": "The available credit of {accountName} does not cover it",
+      "already_recorded": "You already have a movement like this. No other was recorded.",
+      "link_changed": "That movement changed. Nothing was touched.",
+      "link_not_undoable": "This can no longer be undone."
     },
     "auth": {
       "invalid_credentials": "Wrong email or password",
@@ -1621,6 +1624,54 @@
       "skipped": "Skipped this time: {name}",
       "undo": "Undo",
       "notSaved": "Not saved"
+    },
+    "already": {
+      "label": "Bank notice",
+      "from": "Bank notice, {date}",
+      "notice": {
+        "purchase": "Purchase of {amount}",
+        "purchaseAt": "Purchase of {amount} at {merchant}",
+        "fee": "Fee of {amount}",
+        "payment": "Payment of {amount}",
+        "left": "{amount} went out",
+        "withdrawal": "Withdrawal of {amount}",
+        "cardPayment": "Card payment of {amount}",
+        "arrived": "{amount} came in",
+        "returned": "{amount} was returned to you"
+      },
+      "question": "You already have this movement. Is it the same?",
+      "questionSeveral": "You already have {count} for this amount. Is it one of them?",
+      "questionArrival": "We already recorded what reached {account}. Is it the same transfer?",
+      "yes": "Yes, it's the same",
+      "yesChosen": "It's the one I chose",
+      "yesArrival": "Yes, it's the same",
+      "no": "No, it's another",
+      "noneOfThem": "None, it's another",
+      "each": "Already recorded, {amount} each",
+      "byHand": "{date}, added by hand",
+      "transferTo": "Transfer to {account}",
+      "alsoByEmail": "Also came by email",
+      "joined": "Joined. Your balance didn't change.",
+      "joinedArrival": "Joined. {amount} left {account}.",
+      "joinedArrivalNoName": "Joined into a single transfer.",
+      "changed": "That movement changed. Nothing was joined.",
+      "again": "Search again",
+      "offline": "Offline: you can answer when you're back.",
+      "searching": "Checking if you already have it",
+      "see": "See it",
+      "saveAgain": "If it's another one, save it again."
+    },
+    "pair": {
+      "label": "Two bank notices",
+      "question": "Is it the same transfer?",
+      "left": "Left {account}",
+      "arrived": "Reached {account}",
+      "yes": "Yes, it's the same",
+      "no": "No, they are two",
+      "transferTo": "Transfer to {account}",
+      "twoEmails": "Came in two bank emails",
+      "recordedOnce": "Recorded only once.",
+      "offline": "Offline: you can answer when you're back."
     }
   },
   "movementForm": {

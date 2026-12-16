@@ -5,11 +5,11 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { AchievementBadge, Button, Money, YMark, toast, type CurrencyCode } from '@/components/atoms';
+import { AchievementBadge, Button, Money, Skeleton, YMark, toast, type CurrencyCode } from '@/components/atoms';
 import { Sheet } from '@/components/organisms';
 import { useAccounts, useInstitutions } from '@/hooks/useCatalogs';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
-import { useDigitAliases, useDismissInboundEmail, usePendingReviews, useRetryInboundEmail } from '@/hooks/useIngestion';
+import { useDigitAliases, useDismissInboundEmail, useInboxMatches, usePendingReviews, useRetryInboundEmail } from '@/hooks/useIngestion';
 import { useReactivateAccount } from '@/hooks/useArchivedAccounts';
 import { useConfirmOccurrence, usePendingScheduled, useSkipDate, useUndoOccurrence } from '@/hooks/useSchedules';
 import { ScheduledReceiptCard } from '@/components/Scheduled/ScheduledReceiptCard';
@@ -20,6 +20,7 @@ import { canReadStatementFrom } from '@/features/statements/core/mail-statement'
 import { rdDateOf } from '@/lib/rd-date';
 import { missingAccountOffer, type MissingAccountOffer } from '@/lib/missing-account-offer';
 import { ingestionKeys } from '@/lib/ingestion-keys';
+import { withAnswered, withoutPairedOutgoing, type AnsweredNotice } from '@/lib/inbox-matches';
 import {
   canAnnotateNotice,
   detectSwipeAxis,
@@ -43,6 +44,9 @@ import { shortDate } from '@/shared/i18n/format';
 import type { Locale } from '@/shared/i18n/locales';
 import { cn } from '@/lib/utils';
 import { useInboxStore } from '@/store/useInboxStore';
+import { AlreadyRecordedCard } from './AlreadyRecordedCard';
+import { InboxStepper } from './InboxStepper';
+import { TransferPairCard } from './TransferPairCard';
 import { useModalStore } from '@/store/useModalStore';
 import { useYBankStore } from '@/store/useYBankStore';
 import type { TransactionFormData } from '@/types';
@@ -243,7 +247,7 @@ function ReceiptCard({
                   type="button"
                   disabled={index === 0}
                   onClick={() => onStep(-1)}
-                  aria-label={t('receipt.previous')}
+                  data-testid="inbox-previous" aria-label={t('receipt.previous')}
                   className="inline-flex h-9 w-9 items-center justify-center rounded-control text-ink-2 hover:bg-surface-sunk hover:text-ink disabled:opacity-35 cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
                 >
                   <ChevronLeft size={16} strokeWidth={2} />
@@ -255,7 +259,7 @@ function ReceiptCard({
                   type="button"
                   disabled={index === total - 1}
                   onClick={() => onStep(1)}
-                  aria-label={t('receipt.next')}
+                  data-testid="inbox-next" aria-label={t('receipt.next')}
                   className="inline-flex h-9 w-9 items-center justify-center rounded-control text-ink-2 hover:bg-surface-sunk hover:text-ink disabled:opacity-35 cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
                 >
                   <ChevronRight size={16} strokeWidth={2} />
@@ -305,7 +309,7 @@ function ReceiptCard({
             ) : null}
 
             <div className="flex items-center justify-between gap-2">
-              <Button variant={offer ? 'ghost' : 'primary'} size="sm" onClick={onReview}>
+              <Button variant={offer ? 'ghost' : 'primary'} size="sm" data-testid="inbox-review" onClick={onReview}>
                 {t('receipt.review')}
               </Button>
               <button
@@ -613,6 +617,12 @@ export default function InboxSheet() {
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const isOpen = useInboxStore((s) => s.isOpen);
   const closeInbox = useInboxStore((s) => s.closeInbox);
+  const another = useInboxStore((s) => s.another);
+  const markAnother = useInboxStore((s) => s.markAnother);
+  const accountFor = useInboxStore((s) => s.accountFor);
+  const focusId = useInboxStore((s) => s.focusId);
+  const clearFocus = useInboxStore((s) => s.clearFocus);
+  const [answered, setAnswered] = useState<AnsweredNotice | null>(null);
   const openModal = useModalStore((s) => s.openModal);
   const reactivateAccount = useReactivateAccount();
   const retryEmail = useRetryInboundEmail();
@@ -693,7 +703,8 @@ export default function InboxSheet() {
     () => [...visibleScheduled.map((row) => ({ id: `scheduled-${row.occurrence_id}` })), ...visibleEmails],
     [visibleScheduled, visibleEmails],
   );
-  const { drafts, notices, statements } = useMemo(() => partitionReviewRows(visibleEmails), [visibleEmails]);
+  const { drafts: waiting, notices, statements } = useMemo(() => partitionReviewRows(visibleEmails), [visibleEmails]);
+  const drafts = useMemo(() => withAnswered(withoutPairedOutgoing(waiting), answered), [waiting, answered]);
 
   const undoDismiss = useCallback((id: string) => {
     const pendingTimer = timersRef.current.get(id);
@@ -742,11 +753,13 @@ export default function InboxSheet() {
   );
 
   const handleClose = useCallback(() => {
+    setAnswered(null);
+    clearFocus();
     setJustCleared(false);
     // Opening the Buzón again shows its list, not the last email.
     closeEmail();
     closeInbox();
-  }, [closeInbox, closeEmail]);
+  }, [clearFocus, closeInbox, closeEmail]);
 
   const openMovementFromRow = useCallback(
     (row: ReviewRow) => {
@@ -792,7 +805,9 @@ export default function InboxSheet() {
 
   const scheduledCount = visibleScheduled.length;
   const deckTotal = scheduledCount + drafts.length;
-  const deckPosition = Math.min(deckIndex, Math.max(0, deckTotal - 1));
+  const focusAt = focusId ? drafts.findIndex((row) => row.id === focusId) : -1;
+  const deckPosition =
+    focusAt >= 0 ? scheduledCount + focusAt : Math.min(deckIndex, Math.max(0, deckTotal - 1));
   const activeScheduled = deckPosition < scheduledCount ? visibleScheduled[deckPosition] : null;
   const safeDeckIndex = Math.max(0, deckPosition - scheduledCount);
   const activeDraft = activeScheduled ? null : (drafts[safeDeckIndex] ?? null);
@@ -804,7 +819,19 @@ export default function InboxSheet() {
     activeDraft && !ownTransfer && !ownAccount
       ? transferDestinationConfirmation(activeDraft, accounts, aliases)
       : null;
-  const hasExplicitChoiceCard = Boolean(ownTransfer || ownAccount || unknownDestination);
+  const isAnswered = answered !== null && answered.rows[0].id === activeDraft?.id;
+  // Both emails of one transfer, waiting: the sending one is looked up first, it may be recorded.
+  const outgoing =
+    ownTransfer?.sourceKind !== 'outgoing_email'
+      ? null
+      : ((isAnswered ? answered.rows[1] : rows.find((row) => row.id === ownTransfer.outgoingEmailId)) ?? null);
+  const asked = ownTransfer ? outgoing : activeDraft;
+  const searchId = !isOpen || isAnswered || !asked || another[asked.id] ? null : asked.id;
+  const search = useInboxMatches(searchId, asked ? (accountFor[asked.id] ?? null) : null);
+  const matches = isAnswered ? answered.matches : searchId ? (search.data ?? []) : [];
+  const isSearching = searchId !== null && search.isLoading && search.fetchStatus === 'fetching';
+  const questionUp = isSearching || matches.length > 0 || outgoing !== null;
+  const hasExplicitChoiceCard = questionUp || Boolean(ownTransfer || ownAccount || unknownDestination);
   const offer = activeDraft && !hasExplicitChoiceCard ? missingAccountOffer(activeDraft, accounts) : null;
   const markClearedIfEmpty = useCallback(
     (resolvedCount = 1) => {
@@ -843,8 +870,13 @@ export default function InboxSheet() {
       }
     })();
   };
-  const stepDeck = (delta: number) =>
-    setDeckIndex(Math.max(0, Math.min(deckTotal - 1, deckPosition + delta)));
+  const stepDeck = (delta: number) => {
+    // The answered one leaves now: what came after it takes its place.
+    const moved = isAnswered && delta > 0 ? 0 : delta;
+    setAnswered(null);
+    clearFocus();
+    setDeckIndex(Math.max(0, Math.min(deckTotal - 1, deckPosition + moved)));
+  };
 
   const hideKey = (key: string, hidden: boolean) =>
     setHiddenIds((prev) => {
@@ -917,17 +949,16 @@ export default function InboxSheet() {
       onClose={handleClose}
       side="right"
       title={t('title')}
-      description={
-        visibleRows.length > 0
-          ? t('descPending')
-          : t('descClear')
+      headerAside={
+        questionUp && !viewEmail.emailId ? <InboxStepper index={deckPosition} total={deckTotal} onStep={stepDeck} /> : null
       }
+      description={questionUp ? undefined : visibleRows.length > 0 ? t('descPending') : t('descClear')}
       bodyClassName="flex flex-col gap-6 overflow-x-hidden bg-canvas px-5 py-5"
     >
       {viewEmail.emailId ? <InboundEmailView emailId={viewEmail.emailId} /> : null}
       {/* The list stays mounted (its deck position and swipes survive) and comes back as it was. */}
       <div className={viewEmail.emailId ? 'hidden' : 'contents'}>
-      {visibleRows.length === 0 ? (
+      {visibleRows.length === 0 && !answered ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 py-10 text-center" data-testid="inbox-clear">
           <YMark
             size={56}
@@ -959,6 +990,45 @@ export default function InboxSheet() {
               onStep={stepDeck}
               onConfirm={() => resolveScheduled(activeScheduled, 'confirm')}
               onSkip={() => resolveScheduled(activeScheduled, 'skip')}
+            />
+          ) : isSearching ? (
+            <div className="mx-auto flex w-full max-w-[330px] flex-col gap-4 md:max-w-[380px]">
+              <Skeleton variant="card" label={t('already.searching')} />
+              <Skeleton variant="panel" />
+            </div>
+          ) : asked && matches.length > 0 ? (
+            <AlreadyRecordedCard
+              key={asked.id}
+              row={asked}
+              matches={matches}
+              accounts={accounts}
+              accountId={accountFor[asked.id] ?? null}
+              sourceName={
+                accounts.find(
+                  (a) =>
+                    a.id ===
+                    (accountFor[asked.id] ??
+                      prefillFromEvent(asked.event as ReviewEvent, accounts, aliases, appRate).account_id),
+                )?.name ?? null
+              }
+              onAnswered={() => setAnswered({ rows: [asked], matches, at: safeDeckIndex })}
+              onUndone={() => setAnswered(null)}
+              onAnother={() => markAnother(asked.id)}
+              onSearchAgain={() => void search.refetch()}
+            />
+          ) : activeDraft && ownTransfer && outgoing ? (
+            <TransferPairCard
+              key={activeDraft.id}
+              rows={[activeDraft, outgoing]}
+              confirmation={ownTransfer}
+              accounts={accounts}
+              onAnswered={() => setAnswered({ rows: [activeDraft, outgoing], matches: [], at: safeDeckIndex })}
+              onUndone={() => setAnswered(null)}
+              onTwo={() => {
+                markAnother(outgoing.id);
+                openOtherIncomeFromTransfer(activeDraft, ownTransfer);
+              }}
+              onSearchAgain={() => void search.refetch()}
             />
           ) : activeDraft && ownTransfer ? (
             <OwnTransferCard

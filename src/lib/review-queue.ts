@@ -200,7 +200,7 @@ export function resolveSwipeAction(
   return null
 }
 
-const asEvent = (event: unknown): ReviewEvent | null =>
+export const asEvent = (event: unknown): ReviewEvent | null =>
   event && typeof event === 'object' ? (event as ReviewEvent) : null
 
 export function reviewItemView(row: ReviewRow): ReviewItemView {
