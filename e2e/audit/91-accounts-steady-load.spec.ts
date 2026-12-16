@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { auditUser, moveRow, signIn, sql } from './helpers'
+import { auditUser, moveRowById, signIn, sql } from './helpers'
 
 // Cuentas: la lista de movimientos está en su sitio desde que se ve. Antes bajaba dos veces mientras
 // cargaba, y un toque en ese momento no abría nada (fallo de la 90 en CI, 2026-12-16).
@@ -14,8 +14,10 @@ const ACTIVE = 'Quieta QA'
 const ARCHIVED = 'Quieta archivada QA'
 let userId = ''
 let accountId = ''
+let moveId = ''
 
-const rowTop = async (page: Page) => (await moveRow(page.locator('main'), 'Movimiento quieto QA').first().boundingBox())!.y
+const row = (page: Page) => moveRowById(page.locator('main'), moveId).first()
+const rowTop = async (page: Page) => (await row(page).boundingBox())!.y
 
 function clear() {
   sql(`delete from transactions where user_id = '${userId}' and description = 'Movimiento quieto QA'`)
@@ -28,8 +30,8 @@ test.describe.serial('Cuentas no mueve la lista al cargar', () => {
     clear()
     accountId = sql(`insert into accounts (user_id, name, type, currency, initial_balance, current_balance)
       values ('${userId}', '${ACTIVE}', 'savings', 'DOP', 1000, 1000) returning id`)
-    sql(`insert into transactions (user_id, account_id, date, type, amount, description)
-      values ('${userId}', '${accountId}', public.today_rd(), 'expense', 100, 'Movimiento quieto QA')`)
+    moveId = sql(`insert into transactions (user_id, account_id, date, type, amount, description)
+      values ('${userId}', '${accountId}', public.today_rd(), 'expense', 100, 'Movimiento quieto QA') returning id`)
   })
   test.afterAll(clear)
 
@@ -61,7 +63,7 @@ test.describe.serial('Cuentas no mueve la lista al cargar', () => {
       })
       await page.goto(`/accounts?accountId=${accountId}`)
       await expect(page.getByTestId('accounts-stage-loading')).toBeVisible()
-      await expect(moveRow(page.locator('main'), 'Movimiento quieto QA').first()).toBeVisible()
+      await expect(row(page)).toBeVisible()
       const before = await rowTop(page)
 
       const answered = page.waitForResponse((r) => r.url().includes('is_active=eq.false'))
@@ -71,7 +73,7 @@ test.describe.serial('Cuentas no mueve la lista al cargar', () => {
       if (archived) await expect(page.getByTestId('archived-accounts-open')).toBeVisible()
       expect(await rowTop(page)).toBeCloseTo(before, 0)
 
-      await moveRow(page.locator('main'), 'Movimiento quieto QA').first().click()
+      await row(page).click()
       await expect(page.getByTestId('transaction-detail')).toBeVisible()
     })
   }

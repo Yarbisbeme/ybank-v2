@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { auditUser, moveRow, signIn, snap, sql, watch } from './helpers'
+import { auditUser, moveRowById, signIn, snap, sql, watch } from './helpers'
 
 // "Tu tarjeta y su recibo" (aprobado por el dueño 2026-12-15): todo movimiento anotado se abre como
 // su recibo, con la tarjeta de la persona.
@@ -30,7 +30,7 @@ function move(key: string, columns: Record<string, string>) {
 }
 
 async function open(page: Page, key: string) {
-  await moveRow(page.locator('main'), `Recibo ${key} QA`).first().click()
+  await moveRowById(page.locator('main'), ids[key]).first().click()
   await expect(receipt(page)).toBeVisible()
 }
 
@@ -139,7 +139,7 @@ test.describe.serial('Todo movimiento se abre como su recibo', () => {
   test('si no carga lo demás, el recibo sigue y se puede reintentar', async ({ page }) => {
     await signIn(page)
     await page.goto(`/accounts?accountId=${ids[USD]}`)
-    await expect(moveRow(page.locator('main'), 'Recibo cambio QA').first()).toBeVisible()
+    await expect(moveRowById(page.locator('main'), ids.cambio).first()).toBeVisible()
     await failActions(page)
     await open(page, 'cambio')
     await expect(page.getByTestId('receipt-failed')).toBeVisible()
@@ -154,7 +154,7 @@ test.describe.serial('Todo movimiento se abre como su recibo', () => {
   test('sin conexión se ve pero no se edita', async ({ page, context }) => {
     await signIn(page)
     await page.goto('/transactions')
-    await expect(moveRow(page.locator('main'), 'Recibo gasto QA').first()).toBeVisible()
+    await expect(moveRowById(page.locator('main'), ids.gasto).first()).toBeVisible()
     await context.setOffline(true)
     await open(page, 'gasto')
     await expect(page.getByTestId('receipt-offline')).toBeVisible()
