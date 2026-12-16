@@ -1595,6 +1595,7 @@
       "gmail_forwarding_confirmation": "It's Gmail's forwarding confirmation.",
       "transfer_destination_unknown": "The email doesn't say where the transfer went: tell us if it was one of your accounts or someone else.",
       "own_transfer_to_confirm": "This looks like your transfer from {sourceAccountName} on {date}: confirm it.",
+      "identical_notice": "The bank had already sent this same notice. Record it only if it is another transaction.",
       "forwarded_email": "You forwarded it: check the details before recording it.",
       "statement_received": "Your statement arrived: open it to review it.",
       "account_statement": "It's an account statement, not a transaction.",

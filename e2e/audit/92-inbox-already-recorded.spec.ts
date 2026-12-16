@@ -248,6 +248,32 @@ test.describe.serial('El Buzón pregunta antes de anotar lo que ya existe', () =
     await expect(question(page)).toHaveCount(0)
   })
 
+  test('I1-I2: el banco repite un aviso sin número ni hora; se pregunta y el dinero cuenta una vez', async ({ page }) => {
+    const tx = byHand({ amount: '1500', target_amount: '1500', date: 'public.today_rd()' })
+    const before = balances()
+    sql(`insert into ingestion_addresses (user_id, alias) values ('${userId}', substr(md5('${userId}'), 1, 12)) on conflict (user_id) do nothing`)
+    const alias = one(`select alias from ingestion_addresses where user_id = '${userId}'`)
+    const event = { bankId: 'demo', eventType: 'transfer_in', amount: '1500.00', currency: 'DOP', occurredOn: one('select public.today_rd()'),
+      accountLast4: '0937', merchant: 'Depósito en sucursal · OFICINA DEMO' }
+    // Through the ingestion, like the worker does.
+    const arrive = (key: string) => {
+      const id = one(`select email_id from public.ingestion_receive('${alias}', '${key}-${Date.now()}', 'alertas@demo-bank.test', 'Aviso QA', now(), 'raw/${key}')`)
+      const result = { status: 'parsed', confidence: 0.95, parserVersion: 'core-test', bankId: 'demo', templateId: 'branch-deposit', trace: [], event, bodyText: 'Texto de prueba' }
+      sql(`select public.ingest_bank_transaction('${id}', '${JSON.stringify(result)}'::jsonb)`)
+      return id
+    }
+    expect(statusOf(arrive('igual-1'))).toBe(`recorded ${tx}`)
+    const repeated = arrive('igual-2')
+    expect(statusOf(repeated)).toBe('needs_review -')
+    await openInbox(page)
+    await expect(question(page)).toHaveAttribute('data-count', '1')
+    await page.getByTestId('already-yes').click()
+    await expect(question(page)).toHaveAttribute('data-state', 'done')
+    expect(statusOf(repeated)).toBe(`recorded ${tx}`)
+    expect(balances()).toBe(before)
+    expect(movements()).toBe('1')
+  })
+
   test('al recargar, el Buzón lee los pendientes de nuevo y no la copia guardada', async ({ page }) => {
     // The "something changed" mark never moves: the restored copy is all the app would have.
     await page.route('**/rest/v1/rpc/my_data_version', (route) => route.fulfill({ json: '2026-12-01T00:00:00+00:00' }))
