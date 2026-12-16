@@ -57,6 +57,9 @@ En español, para el dueño:
 - ❓ <lo que no se pudo verificar y por qué>
 
 ## Examen de director de arte        ← solo si toca UI (salida de /ybank-examen-diseno)
+
+## Para la sesión de backend         ← solo si trae migración (AGENTS.md §6)
+<qué aplicar, `migration list`, `db push` a staging, consultas de solo lectura que lo comprueban, medición antes y después>
 ```
 - **Nunca** montos de producción, datos de personas ni correos reales (AGENTS.md §8). Solo conteos.
 - Sin firma de IA en commits, PRs ni comentarios (dueño, 2026-12-14).
@@ -68,6 +71,7 @@ En español, para el dueño:
 ```
 - Siempre `--base dev`. Nunca un PR sobre otra rama de feature (nada de PRs apilados).
 - **Vigila el CI** (`verify` y `e2e`) hasta que termine y reporta el resultado real. Si falla, investiga la causa en el log, aunque parezca ajena.
+- Si falla, sigue AGENTS.md §7 «Cuando el CI falla»: compara con `dev`, no repitas un arreglo que `dev` ya trae y reintenta una sola vez.
 - Anota el PR en el tablero del buzón.
 - **No lo fusiones.** Fusionar es decisión del dueño (`gh pr merge` está bloqueado).
 - Si el PR ya está abierto y el alcance cambia, abre una rama nueva en vez de seguir empujando a la misma sin avisar.
