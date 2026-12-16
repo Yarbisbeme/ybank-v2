@@ -1595,6 +1595,7 @@
       "gmail_forwarding_confirmation": "Es la confirmación de reenvío de Gmail.",
       "transfer_destination_unknown": "El correo no dice a dónde fue la transferencia: dinos si fue a una cuenta tuya o a un tercero.",
       "own_transfer_to_confirm": "Parece que es tu transferencia del {date} desde {sourceAccountName}: confírmala.",
+      "alike_movement": "Ya tienes un movimiento de este monto. Anótalo solo si es otro.",
       "identical_notice": "El banco ya había mandado este mismo aviso. Anótalo solo si es otro movimiento.",
       "forwarded_email": "Lo reenviaste tú: revisa los datos antes de registrarlo.",
       "statement_received": "Llegó tu estado de cuenta: ábrelo para revisarlo.",

@@ -248,22 +248,37 @@ test.describe.serial('El Buzón pregunta antes de anotar lo que ya existe', () =
     await expect(question(page)).toHaveCount(0)
   })
 
+  // Through the ingestion, like the worker does.
+  function arrive(key: string, event: object) {
+    sql(`insert into ingestion_addresses (user_id, alias) values ('${userId}', substr(md5('${userId}'), 1, 12)) on conflict (user_id) do nothing`)
+    const alias = one(`select alias from ingestion_addresses where user_id = '${userId}'`)
+    const id = one(`select email_id from public.ingestion_receive('${alias}', '${key}-${Date.now()}', 'alertas@demo-bank.test', 'Aviso QA', now(), 'raw/${key}')`)
+    const full = { bankId: 'demo', currency: 'DOP', occurredOn: one('select public.today_rd()'), ...event }
+    const result = { status: 'parsed', confidence: 0.95, parserVersion: 'core-test', bankId: 'demo', templateId: 't', trace: [], event: full, bodyText: 'Texto de prueba' }
+    sql(`select public.ingest_bank_transaction('${id}', '${JSON.stringify(result)}'::jsonb)`)
+    return id
+  }
+
+  test('J1: un gasto a mano y luego su aviso; se pregunta y «No, es otro» lo anota aparte', async ({ page }) => {
+    byHand({ type: "'expense'", transfer_to_account_id: 'null', target_amount: 'null', amount: '350' })
+    const email = arrive('compra', { eventType: 'purchase', accountLast4: '4821', amount: '350.00', merchant: 'Comedor Ana', occurredAt: '12:30' })
+    expect(statusOf(email)).toBe('needs_review -')
+    expect(movements()).toBe('1')
+    await openInbox(page)
+    await expect(question(page)).toHaveAttribute('data-count', '1')
+    await page.getByTestId('already-no').click()
+    await page.getByTestId('inbox-review').click()
+    await page.getByTestId('tx-submit').click()
+    await expect.poll(() => statusOf(email)).toMatch(/^recorded /)
+    expect(movements()).toBe('2')
+  })
+
   test('I1-I2: el banco repite un aviso sin número ni hora; se pregunta y el dinero cuenta una vez', async ({ page }) => {
     const tx = byHand({ amount: '1500', target_amount: '1500', date: 'public.today_rd()' })
     const before = balances()
-    sql(`insert into ingestion_addresses (user_id, alias) values ('${userId}', substr(md5('${userId}'), 1, 12)) on conflict (user_id) do nothing`)
-    const alias = one(`select alias from ingestion_addresses where user_id = '${userId}'`)
-    const event = { bankId: 'demo', eventType: 'transfer_in', amount: '1500.00', currency: 'DOP', occurredOn: one('select public.today_rd()'),
-      accountLast4: '0937', merchant: 'Depósito en sucursal · OFICINA DEMO' }
-    // Through the ingestion, like the worker does.
-    const arrive = (key: string) => {
-      const id = one(`select email_id from public.ingestion_receive('${alias}', '${key}-${Date.now()}', 'alertas@demo-bank.test', 'Aviso QA', now(), 'raw/${key}')`)
-      const result = { status: 'parsed', confidence: 0.95, parserVersion: 'core-test', bankId: 'demo', templateId: 'branch-deposit', trace: [], event, bodyText: 'Texto de prueba' }
-      sql(`select public.ingest_bank_transaction('${id}', '${JSON.stringify(result)}'::jsonb)`)
-      return id
-    }
-    expect(statusOf(arrive('igual-1'))).toBe(`recorded ${tx}`)
-    const repeated = arrive('igual-2')
+    const event = { eventType: 'transfer_in', accountLast4: '0937', amount: '1500.00', merchant: 'Depósito en sucursal · OFICINA DEMO' }
+    expect(statusOf(arrive('igual-1', event))).toBe(`recorded ${tx}`)
+    const repeated = arrive('igual-2', event)
     expect(statusOf(repeated)).toBe('needs_review -')
     await openInbox(page)
     await expect(question(page)).toHaveAttribute('data-count', '1')

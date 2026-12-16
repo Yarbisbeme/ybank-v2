@@ -29,5 +29,6 @@ Tomadas y vigentes. No se vuelven a discutir salvo que él lo pida. Si se toma u
 | 2026-12-14 | **Las skills van en el repo** (`.agents/skills/`), compartidas por todos los agentes. Reemplaza la decisión del 2026-12-03 de ignorarlas. |
 | 2026-12-15 | **El Buzón ofrece, la persona une.** Un pendiente que se parece a un movimiento (mismo monto, cuenta y lado, pocos días) se pregunta; nunca se une solo ni se crea otro sin avisar (doc 06 §5.10). |
 | 2026-12-16 | **Un aviso idéntico sin número ni hora se pregunta**, no se anota ni se une solo: el banco repite correos, pero dos movimientos iguales darían el mismo correo (doc 06 §5.11). |
+| 2026-12-16 | **Un aviso parecido a algo ya anotado se pregunta antes de anotarse** (a mano, programado o importado). Solo se unen solos los traspasos propios y los pagos de tarjeta, que coinciden en las dos cuentas y el monto. Comisiones: no se toleran diferencias de monto hasta que haya un caso real (doc 06 §5.12). |
 | siempre | **Producción solo con autorización** explícita del dueño para cada cambio, midiendo antes y después. **Nunca montos de producción** en PRs, commits o docs: solo conteos. |
 | siempre | **Hablarle en español claro** (sin jerga); código, commits y PRs en inglés. |
