@@ -294,7 +294,7 @@ No todos los bancos avisan cuando **reciben** una transferencia (APAP sí, con l
   | con el mismo número, monto y moneda | es el mismo movimiento |
   | de transferencia enviada, sin número en **uno** de los dos, con las mismas cuentas, monto, día y minuto | es el mismo movimiento, en cualquier orden |
   | igual en todo, pero con **otro** número | son dos transferencias y se anotan las dos |
-  | sin hora, o sin número en ninguno de los dos | no hay prueba: no se unen (si son idénticos y sin ninguno de los dos datos, se pregunta: §5.11) |
+  | sin hora, o sin número en ninguno de los dos | no hay prueba: no se unen (si son idénticos y sin número, se pregunta: §5.11) |
   | de una compra igual | no se unen: pueden ser dos compras reales (misma salvedad, §5.11) |
   | de un movimiento que la persona **borró** | no vuelve a crearse: `ignored`, motivo `repeat_of_deleted_movement` |
 
@@ -531,9 +531,11 @@ Confirmar un correo creaba siempre un movimiento. Si la persona ya lo había ano
 - **Deshacer** usa `inbound_emails.link_undo`: por qué esperaba el correo, su texto y, si se cambió o creó el movimiento, cómo estaba. Si alguien lo tocó después, no se deshace nada. Se borra con la siguiente respuesta o, como mucho, una hora después (`ingestion_tick`).
 - **Contrato:** `p_check_existing` es `false` por defecto en `confirm_inbound_email` y `confirm_own_transfer`; un cliente viejo sigue igual.
 - **Con su propio aviso ya**, un movimiento no se ofrece, salvo que los dos avisos sean idénticos y sin número ni hora (§5.11).
-- **Fuera de esto** (se preguntará aparte): montos que no coinciden por una comisión, y avisos que se anotan solos cuando ya había un gasto a mano o programado.
+- **Los avisos que se anotan solos** siguen la misma búsqueda desde §5.12. Fuera queda el monto que no coincide por una comisión.
 
-### 5.11 Un aviso idéntico, sin número ni hora, se pregunta (`20261216300000_ingest_identical_notice.sql`) ✅
+### 5.11 Un aviso idéntico, sin número, se pregunta (`20261216300000_ingest_identical_notice.sql`) ✅
+
+> Desde `20261216400000` basta con que no traiga **número**: dos avisos idénticos con la misma hora también se preguntan (J11).
 
 Caso real 2026-12-16: Banco Popular mandó dos veces el mismo correo de depósito en sucursal, con hora y media de diferencia. No trae número ni hora, así que la regla de avisos repetidos (§5.3) no tenía qué comparar y el dinero se contó dos veces. Dos depósitos iguales el mismo día en la misma sucursal darían esos mismos correos, por eso tampoco se une solo. Aprobado por el dueño el 2026-12-16.
 
@@ -551,6 +553,29 @@ Caso real 2026-12-16: Banco Popular mandó dos veces el mismo correo de depósit
 | I8 | cuyo movimiento se borró | llega otro idéntico | no vuelve a crearse solo: espera |
 | I9 | de una compra | llega otra idéntica | espera y ofrece la primera |
 | I10 | de otra persona | llega el suyo | se anota |
+
+### 5.12 Preguntar antes de anotar solo (`20261216400000_ingest_ask_before_recording.sql`) ✅
+
+Un aviso que la app entiende se anota sin pasar por el Buzón. Si la persona ya lo había escrito a mano, o la app lo había anotado por estar programado, quedaba dos veces. Y un pago de tarjeta avisado por los dos bancos lo anotaba cada uno. Aprobado por el dueño el 2026-12-16.
+
+La búsqueda es una sola (`ingest_lookalikes`): lo que hace esperar al aviso es lo mismo que ofrece el Buzón (`inbox_matches`).
+
+| # | Dado | Cuando llega el aviso | Entonces |
+|---|---|---|---|
+| J1 | una compra, cargo, factura, retiro, ingreso, reverso o envío a otra persona, a mano | del mismo monto y cuenta, a ≤ 3 días | espera en el Buzón (`alike_movement`) y ofrece ese movimiento; «Sí» lo une sin mover saldos |
+| J2 | J1 | «No, es otro» | se anota aparte |
+| J3 | todos los parecidos ya tienen su aviso | otro igual, a otra hora | se anota solo |
+| J4 | nada parecido (otro monto, cuenta, dirección o fecha) | cualquiera | se anota solo, como antes |
+| J5 | un traspaso entre cuentas propias del mismo monto | una compra, o un pago a otra cuenta | se anota solo: no es ese traspaso |
+| J6 | un traspaso entre cuentas propias a mano | el suyo | se une solo, como antes |
+| J7 | un pago de tarjeta a mano | de cualquiera de los dos bancos | se une solo |
+| J8 | un pago de tarjeta avisado por un banco | del otro, a ≤ 3 días | se une solo, en cualquier orden |
+| J9 | dos pagos reales iguales | los cuatro avisos | dos movimientos, cada aviso en el suyo |
+| J10 | un pago de tarjeta | otro monto, o más de 3 días | es otro pago |
+| J11 | un aviso sin número | otro idéntico, con la misma hora | se pregunta; con otra hora se anota |
+| J12 | un gasto programado que la app ya anotó | el suyo | se pregunta |
+
+- **Fuera de esto:** escribir a mano algo que el aviso ya anotó (lo debe avisar el formulario), confirmar una fecha programada cuyo aviso llegó antes, y montos que no coinciden por una comisión: no hay ningún caso real, y aceptar una diferencia inventada podría mezclar movimientos distintos.
 
 ## 6. IA: solo como asistente, nunca como fuente de verdad
 

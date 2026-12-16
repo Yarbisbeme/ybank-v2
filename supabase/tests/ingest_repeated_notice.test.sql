@@ -88,14 +88,15 @@ BEGIN
   PERFORM pg_temp.eq(pg_temp.movements(), 6::bigint, 'N3 another destination is another movement');
   PERFORM pg_temp.reset();
 
-  -- N4. Without a time, or with no number on either side, there is no proof: nothing is joined.
+  -- N4. Without a time, or with no number on either side, there is no proof: nothing is joined. Two
+  -- identical ones without a number are asked about (ingest_ask_before_recording.test.sql, J11).
   PERFORM pg_temp.notice('n4-1', '{"reference":"M10-1","occurredAt":null}');
   PERFORM pg_temp.notice('n4-2', '{"occurredAt":null}');
   PERFORM pg_temp.eq(pg_temp.movements(), 2::bigint, 'N4 without a time they are not joined');
   PERFORM pg_temp.reset();
   PERFORM pg_temp.notice('n4-3');
-  PERFORM pg_temp.notice('n4-4');
-  PERFORM pg_temp.eq(pg_temp.movements(), 2::bigint, 'N4 with no number on either side they are not joined');
+  PERFORM pg_temp.eq(pg_temp.notice('n4-4'), 'needs_review', 'N4 with no number on either side they are not joined: the second waits');
+  PERFORM pg_temp.eq(pg_temp.movements(), 1::bigint, 'N4 and it creates nothing');
   PERFORM pg_temp.reset();
 
   -- N5. A deleted movement does not come back with another notice of it, with or without the number.
