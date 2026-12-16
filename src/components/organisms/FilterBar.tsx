@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Button } from '@/components/atoms';
+import { Button, TOUCH_AREA_Y } from '@/components/atoms';
 import {
   DatePicker,
   SearchSelect,
@@ -204,24 +204,24 @@ export function FilterBar({
           <div
             role="region"
             aria-label={t('filterChips.region')}
-            className="flex flex-wrap items-center gap-1.5"
+            className="flex flex-wrap items-center gap-1.5 pointer-coarse:gap-2"
           >
+            {/* The whole chip removes its filter: a 12 px X alone is missed with a thumb. 36 px tall on
+                touch, 8 px apart, so each chip's 44 px tap area stays clear of the next row's. */}
             {activeChips.map((chip) => (
-              <span
-                key={chip.id}
-                data-testid="filter-chip"
-                data-filter={chip.id}
-                className="inline-flex items-center gap-1.5 rounded-chip border border-line bg-surface px-2 py-1 label text-ink"
-              >
-                <span>{chip.label}</span>
+              <span key={chip.id} data-testid="filter-chip" data-filter={chip.id} className="inline-flex">
                 <button
                   type="button"
                   data-testid={`filter-chip-remove-${chip.id}`}
                   aria-label={t('filterChips.remove', { label: chip.label })}
                   onClick={chip.onRemove}
-                  className="inline-flex items-center justify-center rounded-chip text-ink-2 hover:text-ink cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+                  className={cn(
+                    TOUCH_AREA_Y,
+                    'group relative inline-flex items-center gap-1.5 rounded-chip border border-line bg-surface px-2 py-1 pointer-coarse:min-h-9 label text-ink hover:bg-surface-sunk transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
+                  )}
                 >
-                  <X size={12} strokeWidth={2} aria-hidden="true" />
+                  <span>{chip.label}</span>
+                  <X size={12} strokeWidth={2} aria-hidden="true" className="text-ink-2 group-hover:text-ink" />
                 </button>
               </span>
             ))}

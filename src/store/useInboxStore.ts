@@ -14,6 +14,11 @@ interface InboxState {
   clearFocus: () => void;
   /** «Do I already have it?» again for that email, with the account chosen. */
   askAgain: (emailId: string, accountId: string | null) => void;
+  /**
+   * Back from the form a receipt opened: the Buzón opens on that receipt. If it was saved it has
+   * left the queue, so the Buzón shows the one after it, or «todo al día» when none is left.
+   */
+  reopenAt: (emailId: string) => void;
 }
 
 /** Global drawer state for the YBank Buzón (pending bank emails and confirmations). */
@@ -32,4 +37,5 @@ export const useInboxStore = create<InboxState>((set) => ({
       delete another[emailId];
       return { another, focusId: emailId, accountFor: accountId ? { ...s.accountFor, [emailId]: accountId } : s.accountFor };
     }),
+  reopenAt: (emailId) => set({ isOpen: true, focusId: emailId }),
 }));

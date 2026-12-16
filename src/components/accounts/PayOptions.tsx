@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { Segmented } from '@/components/molecules';
+import { TOUCH_AREA } from '@/components/atoms';
 import type { PayChoice, PayOptionView } from '@/lib/card-payment';
 
 export interface PayOptionsProps {
@@ -14,8 +15,8 @@ export interface PayOptionsProps {
   'data-testid'?: string;
 }
 
-const LINK_CLASSES =
-  'small text-ink-2 underline underline-offset-2 decoration-line-strong hover:text-ink transition-colors cursor-pointer rounded-chip focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2';
+// The link is small text; TOUCH_AREA gives it a 44 px target on touch screens.
+const LINK_CLASSES = `${TOUCH_AREA} relative small text-ink-2 underline underline-offset-2 decoration-line-strong hover:text-ink transition-colors cursor-pointer rounded-chip focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2`;
 
 /**
  * «Mínimo · Al corte · Todo»: the one block «Pagar» and «Nuevo movimiento» share to pay a card.
@@ -46,7 +47,7 @@ export function PayOptions({ options, value, onChange, onNoteStatement, classNam
           {onNoteStatement ? (
             <>
               {' '}
-              <button type="button" onClick={onNoteStatement} className={LINK_CLASSES}>
+              <button type="button" data-testid="pay-note-statement" onClick={onNoteStatement} className={LINK_CLASSES}>
                 {t('noteStatement')}
               </button>
             </>

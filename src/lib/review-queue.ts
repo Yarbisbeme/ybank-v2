@@ -101,6 +101,8 @@ export interface ReviewItemView {
   /** YYYY-MM-DD: when it happened per the email, else when the email arrived. */
   date: string
   reason: ReviewReason
+  /** What it would be recorded as, from the bank's notice: the receipt signs its amount by it. */
+  type: MovementType
 }
 
 export type ReviewItemKind = 'draft' | 'notice' | 'statement'
@@ -213,10 +215,16 @@ export function reviewItemView(row: ReviewRow): ReviewItemView {
     title: event?.merchant || event?.counterpartyName || row.subject || null,
     date: event?.occurredOn ?? rdDateOf(row.received_at),
     reason: reviewReason(row),
+    type: TYPE_BY_EVENT[event?.eventType ?? ''] ?? 'expense',
   }
 }
 
-type MovementType = 'expense' | 'income' | 'transfer'
+/** Same sign as a row in Movimientos: money in +, money out −, a transfer none. */
+export function receiptSign(type: MovementType): 'positive' | 'negative' | 'none' {
+  return type === 'income' ? 'positive' : type === 'expense' ? 'negative' : 'none'
+}
+
+export type MovementType = 'expense' | 'income' | 'transfer'
 
 /** Same mapping the DB uses when it records an email by itself (doc 06 §3.1). */
 const TYPE_BY_EVENT: Record<string, MovementType> = {
@@ -610,7 +618,7 @@ export function resolveTransferDestinationState(
   }
 }
 
-export interface ReviewPreviewItem extends Omit<ReviewItemView, 'reason'> {
+export interface ReviewPreviewItem extends Omit<ReviewItemView, 'reason' | 'type'> {
   /** The sending bank's name, or null when the email does not say which. */
   bankName: string | null
   /** Money coming in or going out; null when the email does not say (no sign is shown). */

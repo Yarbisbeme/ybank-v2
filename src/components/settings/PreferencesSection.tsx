@@ -22,7 +22,7 @@ import { LOCALES, type Locale } from '@/shared/i18n/locales';
 import { LICENSE_LABEL, SOURCE_CODE_URL } from '@/shared/config/app';
 import { cn } from '@/lib/utils';
 import { settingsCurrencySummary, waitingForRate } from '@/lib/currency-totals';
-import { Button, Money, Skeleton, formatMoney } from '@/components/atoms';
+import { Button, Money, Skeleton, TOUCH_AREA_Y, formatMoney } from '@/components/atoms';
 import {
   Field,
   Segmented,
@@ -470,6 +470,7 @@ export default function PreferencesSection() {
                       <button
                         key={curr}
                         type="button"
+                        data-testid={`preferences-currency-${curr}`}
                         aria-pressed={isSelected}
                         disabled={isSaving}
                         onClick={() => {
@@ -478,7 +479,8 @@ export default function PreferencesSection() {
                           }
                         }}
                         className={cn(
-                          'h-7 rounded-chip px-3 label transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
+                          TOUCH_AREA_Y,
+                          'relative h-7 rounded-chip px-3 label transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
                           isSelected
                             ? 'bg-canvas text-ink font-semibold'
                             : 'health-card-ink-muted hover:text-current',

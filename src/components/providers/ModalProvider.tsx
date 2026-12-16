@@ -11,6 +11,7 @@ import { defaultSourceAccountId } from '@/lib/default-source';
 import { useCardInFocusStore } from '@/store/useCardInFocusStore';
 import { useTranslations } from 'next-intl';
 import { useModalStore } from '@/store/useModalStore';
+import { useInboxStore } from '@/store/useInboxStore';
 import { useRetryInboundEmail } from '@/hooks/useIngestion';
 import AccountFormWrapper from '@/components/accounts/AccountFormWrapper';
 import TransactionModalWrapper from '@/components/Transactions/TransactionModalWrapper';
@@ -55,6 +56,13 @@ export default function ModalProvider() {
   }
 
   const retryEmailId = type === 'account' ? payload?.retryEmailId ?? null : null;
+  const reviewEmailId = type === 'transaction' ? payload?.reviewEmailId ?? null : null;
+  // A receipt in the Buzón opened this form: saved or not, closing it goes back to the Buzón,
+  // so the next receipt is one tap away instead of a trip back to the bell.
+  const closeTransaction = () => {
+    closeModal();
+    if (reviewEmailId) useInboxStore.getState().reopenAt(reviewEmailId);
+  };
   const onAccountSaved = () => {
     closeModal();
     if (!retryEmailId) return;
@@ -87,7 +95,7 @@ export default function ModalProvider() {
           accounts={accounts}
           tags={tags}
           categoriesTree={categoriesTree}
-          onClose={closeModal}
+          onClose={closeTransaction}
         />
       ) : null}
 

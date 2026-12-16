@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { TOUCH_AREA } from '@/components/atoms';
 import AccountCarousel from '@/components/accounts/AccountCarousel';
 import CreditHealthBento from '@/components/dashboard/CreditHealthBento';
 import CreditRail from '@/components/dashboard/CreditRail';
@@ -67,7 +68,8 @@ export default function DashboardPage() {
           <h2 className="title text-ink">{t('recentActivity')}</h2>
           <Link
             href="/transactions"
-            className="small text-ink-2 hover:text-ink transition-colors inline-flex items-center gap-1 whitespace-nowrap"
+            data-testid="dashboard-see-all"
+            className={`${TOUCH_AREA} relative small text-ink-2 hover:text-ink transition-colors inline-flex items-center gap-1 whitespace-nowrap`}
           >
             <span>{t('seeAll')}</span>
             <ArrowRight size={13} strokeWidth={2} aria-hidden="true" />
