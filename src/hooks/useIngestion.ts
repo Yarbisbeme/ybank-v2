@@ -5,7 +5,9 @@ import { getSupabaseBrowserClient } from '@/shared/supabase/browser';
 import { ingestionKeys } from '@/lib/ingestion-keys';
 import { transactionKeys } from '@/lib/transaction-keys';
 import { accountKeys } from '@/lib/account-keys';
-import { dropPendingReview } from '@/lib/pending-queue';
+import { dropPendingReview, restorePendingReviews } from '@/lib/pending-queue';
+import type { InboxMatch } from '@/lib/inbox-matches';
+import { useInboxStore } from '@/store/useInboxStore';
 import { metricsKeys } from '@/lib/metrics-keys';
 import { PENDING_REVIEW_STATUSES, type ReviewRow } from '@/lib/review-queue';
 import { confirmInboundEmail } from '@/lib/actions/transactions';
@@ -58,6 +60,9 @@ export function usePendingReviews() {
       if (error) throw new Error(dbErrorText(error));
       return (data ?? []) as ReviewRow[];
     },
+    // The copy on the device is for offline only: one saved just before an answer brought the
+    // answered email back after a reload, and it counted as fresh for an hour.
+    refetchOnMount: 'always',
   });
 }
 
@@ -125,8 +130,9 @@ export function useConfirmInboundEmail() {
   const invalidate = useInvalidateAfterReview();
   return useMutation({
     mutationFn: async ({ emailId, payload }: { emailId: string; payload: Record<string, unknown> }) => {
-      const res = await confirmInboundEmail(emailId, payload);
-      if (!res.success) throw new Error(res.error);
+      const another = useInboxStore.getState().another[emailId] === true;
+      const res = await confirmInboundEmail(emailId, payload, !another);
+      if (!res.success) throw Object.assign(new Error(res.error), { code: res.errorKey });
       return res;
     },
     onSettled: invalidate,
@@ -243,10 +249,65 @@ export function useConfirmOwnTransfer() {
     mutationFn: async (emailId: string): Promise<string> => {
       const { data, error } = await getSupabaseBrowserClient().rpc('confirm_own_transfer', {
         p_email_id: emailId,
+        p_check_existing: true,
       });
       if (error) throw dbError(error);
       return data as string;
     },
+    onSettled: invalidate,
+  });
+}
+
+/**
+ * Movements that look like the one in a waiting email (inbox_matches decides). Never restored from
+ * the device and always read again: a movement may have been written or changed since.
+ */
+export function useInboxMatches(emailId: string | null, accountId: string | null) {
+  const { dbError } = useErrorText();
+  return useQuery({
+    queryKey: ingestionKeys.matches(emailId ?? '', accountId),
+    enabled: emailId !== null,
+    staleTime: 0,
+    retry: 1,
+    queryFn: async (): Promise<InboxMatch[]> => {
+      const { data, error } = await getSupabaseBrowserClient().rpc('inbox_matches', {
+        p_email_id: emailId!,
+        ...(accountId ? { p_account_id: accountId } : {}),
+      });
+      if (error) throw dbError(error);
+      return (data ?? []) as InboxMatch[];
+    },
+  });
+}
+
+/** «Sí, es el mismo»: the email joins that movement. On failure nothing is refreshed, so what is shown stays to be read. */
+export function useLinkInboundEmail() {
+  const invalidate = useInvalidateAfterReview();
+  const { dbError } = useErrorText();
+  return useMutation({
+    mutationFn: async (link: { emailId: string; transactionId: string; accountId: string | null }) => {
+      const { error } = await getSupabaseBrowserClient().rpc('link_inbound_email', {
+        p_email_id: link.emailId,
+        p_transaction_id: link.transactionId,
+        ...(link.accountId ? { p_account_id: link.accountId } : {}),
+      });
+      if (error) throw dbError(error);
+    },
+    onSuccess: invalidate,
+  });
+}
+
+/** Undo of a join, or of «Sí, es la misma» with its two emails: `rows` wait again at once. */
+export function useUnlinkInboundEmail() {
+  const queryClient = useQueryClient();
+  const invalidate = useInvalidateAfterReview();
+  const { dbError } = useErrorText();
+  return useMutation({
+    mutationFn: async ({ emailId }: { emailId: string; rows: ReviewRow[] }) => {
+      const { error } = await getSupabaseBrowserClient().rpc('unlink_inbound_email', { p_email_id: emailId });
+      if (error) throw dbError(error);
+    },
+    onSuccess: (_data, { rows }) => restorePendingReviews(queryClient, rows),
     onSettled: invalidate,
   });
 }

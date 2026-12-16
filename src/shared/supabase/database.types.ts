@@ -1053,9 +1053,12 @@ export type Database = {
         Returns: string
       }
       complete_onboarding: { Args: { p: Json }; Returns: string }
-      confirm_own_transfer: { Args: { p_email_id: string }; Returns: string }
+      confirm_own_transfer: {
+        Args: { p_check_existing?: boolean; p_email_id: string }
+        Returns: string
+      }
       confirm_inbound_email: {
-        Args: { p_email_id: string; p_tx: Json }
+        Args: { p_check_existing?: boolean; p_email_id: string; p_tx: Json }
         Returns: string
       }
       create_credit_card: { Args: { p: Json }; Returns: string }
@@ -1122,6 +1125,31 @@ export type Database = {
         Returns: Json
       }
       inbound_email_body: { Args: { p_email_id: string }; Returns: Json }
+      inbox_matches: {
+        Args: { p_account_id?: string; p_email_id: string }
+        Returns: {
+          account_id: string
+          amount: number
+          category_id: string | null
+          currency: string
+          date: string
+          description: string | null
+          how: string
+          origin: string
+          transaction_id: string
+          transfer_to_account_id: string | null
+          type: string
+        }[]
+      }
+      link_inbound_email: {
+        Args: {
+          p_account_id?: string
+          p_email_id: string
+          p_transaction_id: string
+        }
+        Returns: string
+      }
+      unlink_inbound_email: { Args: { p_email_id: string }; Returns: undefined }
       is_usable_category: {
         Args: { p_category_id: string }
         Returns: boolean

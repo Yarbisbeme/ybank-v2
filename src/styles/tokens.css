@@ -1213,6 +1213,18 @@
   }
 }
 
+/* «Sí, es el mismo»: the bank's notice goes under the receipt it belongs to. */
+.y2-notice-join {
+  pointer-events: none;
+  animation: y2-notice-join 520ms var(--ease-standard) forwards;
+}
+
+@keyframes y2-notice-join {
+  to {
+    transform: translateY(calc(-100% - 18px)) scale(0.875);
+  }
+}
+
 /* The opposite of y2-row-collapse: a row that is added opens its space instead of pushing what is
  * below at once (a part added to a breakdown). */
 .y2-row-expand {
