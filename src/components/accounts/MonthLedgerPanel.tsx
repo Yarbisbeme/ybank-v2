@@ -13,13 +13,14 @@ import {
 } from '@/components/atoms';
 import { useModalStore } from '@/store/useModalStore';
 import { cn } from '@/lib/utils';
+import { TOUCH_AREA } from '@/components/atoms';
 import { monthLedgerView, type MonthLedgerRow } from '@/lib/month-ledger';
 import type { Account } from '@/types';
 import type { AccountDetailMetrics } from './account-detail';
 import { LedgerLensRow } from './LedgerLensRow';
 
-const LINK_CLASSES =
-  'small text-ink-2 underline underline-offset-2 decoration-line-strong hover:text-ink transition-colors cursor-pointer shrink-0 rounded-chip focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2';
+// The link is small text; TOUCH_AREA gives it a 44 px target on touch screens.
+const LINK_CLASSES = `${TOUCH_AREA} relative small text-ink-2 underline underline-offset-2 decoration-line-strong hover:text-ink transition-colors cursor-pointer shrink-0 rounded-chip focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2`;
 
 /** The first block leads; the ones after it sit under a hairline (as in the credit panel). */
 const LEAD = 'flex flex-col gap-1.5 pb-4';

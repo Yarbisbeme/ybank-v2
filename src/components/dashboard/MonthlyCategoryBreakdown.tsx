@@ -10,7 +10,7 @@ import { categoryDistribution, monthSpendTotals, paceBar, type CategoryDistribut
 import { INTL_LOCALE } from '@/shared/i18n/catalogs';
 import { useYBankStore } from '@/store/useYBankStore';
 import { waitingForRate } from '@/lib/currency-totals';
-import { Button, Money, Skeleton, formatMoney } from '@/components/atoms';
+import { Button, Money, Skeleton, TOUCH_AREA, formatMoney } from '@/components/atoms';
 import { EmptyState } from '@/components/molecules';
 
 // ink-3 (not line-strong) for the third part: line-strong vanished on the dark canvas.
@@ -146,7 +146,8 @@ export default function MonthlyCategoryBreakdown() {
         {heading}
         <Link
           href="/transactions"
-          className="small text-ink-2 hover:text-ink transition-colors inline-flex items-center gap-1 whitespace-nowrap"
+          data-testid="category-see-month"
+          className={`${TOUCH_AREA} relative small text-ink-2 hover:text-ink transition-colors inline-flex items-center gap-1 whitespace-nowrap`}
         >
           <span>{t('seeMonth')}</span>
           <ArrowRight size={13} strokeWidth={2} aria-hidden="true" />

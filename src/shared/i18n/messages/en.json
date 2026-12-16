@@ -1528,7 +1528,7 @@
       "next": "Next receipt",
       "position": "{current} of {total}",
       "review": "Review and add",
-      "notExpense": "It wasn't a purchase",
+      "dismiss": "Don't add",
       "swipeRight": "Add →",
       "swipeLeft": "← Don't add"
     },

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { INTL_LOCALE } from '@/shared/i18n/catalogs';
 import type { Locale } from '@/shared/i18n/locales';
-import { Button, ChangedValue, Skeleton, formatMoney, type CurrencyCode } from '@/components/atoms';
+import { Button, ChangedValue, Skeleton, TOUCH_AREA, formatMoney, type CurrencyCode } from '@/components/atoms';
 import { useCreditCardCycle } from '@/hooks/useMetrics';
 import { useModalStore } from '@/store/useModalStore';
 import { cn } from '@/lib/utils';
@@ -43,8 +43,8 @@ const DUE_TONE_CLASSES: Record<DueTone, string> = {
   debit: 'text-debit',
 };
 
-const LINK_CLASSES =
-  'small text-ink-2 underline underline-offset-2 decoration-line-strong hover:text-ink transition-colors cursor-pointer rounded-chip focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2';
+// The link is small text; TOUCH_AREA gives it a 44 px target on touch screens.
+const LINK_CLASSES = `${TOUCH_AREA} relative small text-ink-2 underline underline-offset-2 decoration-line-strong hover:text-ink transition-colors cursor-pointer rounded-chip focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2`;
 
 /**
  * "Próximo pago" (Cuentas, component 1): how much to pay and by when leads the panel. Figures

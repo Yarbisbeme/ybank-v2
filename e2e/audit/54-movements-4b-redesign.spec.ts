@@ -256,7 +256,7 @@ test.describe.serial('Bloque 4B: Movimientos (/transactions) y Buzón', () => {
 
     // Dismissing receipt keeps Deshacer window alive across interactions.
     await sheet.getByRole('button', { name: 'Recibo anterior' }).click()
-    await sheet.getByRole('button', { name: 'No fue un gasto' }).click()
+    await sheet.getByTestId('inbox-dismiss').click()
     await expect(page.getByRole('button', { name: 'Deshacer' })).toBeVisible()
     await page.getByRole('button', { name: 'Deshacer' }).click()
     await expect(receiptCard).toContainText(RECEIPT_MERCHANT)

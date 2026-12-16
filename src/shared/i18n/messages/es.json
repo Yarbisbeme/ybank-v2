@@ -1528,7 +1528,7 @@
       "next": "Siguiente recibo",
       "position": "{current} de {total}",
       "review": "Revisar y anotar",
-      "notExpense": "No fue un gasto",
+      "dismiss": "No anotar",
       "swipeRight": "Anotar →",
       "swipeLeft": "← No anotar"
     },

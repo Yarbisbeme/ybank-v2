@@ -9,6 +9,7 @@ import {
   resolveSwipeAction,
   reviewItemKind,
   reviewItemView,
+  receiptSign,
   ownAccountConfirmation,
   ownAccountPayload,
   ownTransferConfirmation,
@@ -81,6 +82,34 @@ describe('reviewItemView', () => {
       title: 'Notificación de consumo',
       date: '2026-11-30',
     })
+  })
+})
+
+describe('receipt sign (M15)', () => {
+  const row = (eventType: string | undefined) => ({
+    id: 'e1',
+    status: 'needs_review',
+    reason: null,
+    subject: null,
+    received_at: '2026-11-30T14:00:00Z',
+    event: eventType ? { amount: '100.00', currency: 'DOP', eventType } : null,
+  })
+
+  it('the receipt is what the movement would be: money out, money in, or between accounts', () => {
+    expect(['purchase', 'fee', 'bill_payment'].map((e) => reviewItemView(row(e)).type)).toEqual(['expense', 'expense', 'expense'])
+    expect(['transfer_in', 'reversal', 'informative'].map((e) => reviewItemView(row(e)).type)).toEqual(['income', 'income', 'income'])
+    expect(['transfer_out', 'card_payment', 'cash_withdrawal'].map((e) => reviewItemView(row(e)).type)).toEqual(['transfer', 'transfer', 'transfer'])
+  })
+
+  it('an email nobody could read is treated as a spend, as its form opens', () => {
+    expect(reviewItemView(row(undefined)).type).toBe('expense')
+    expect(reviewItemView(row('something_new')).type).toBe('expense')
+  })
+
+  it('a spend shows minus, money in shows plus, a transfer shows no sign', () => {
+    expect(receiptSign('expense')).toBe('negative')
+    expect(receiptSign('income')).toBe('positive')
+    expect(receiptSign('transfer')).toBe('none')
   })
 })
 
