@@ -9,7 +9,7 @@ export {
   type TourStepDefinition,
 } from './app-tour';
 export { BottomNav, type BottomNavProps } from './BottomNav';
-export { CardStack, type CardStackProps } from './CardStack';
+export { CardStack, cardStackStageHeight, type CardStackProps } from './CardStack';
 export { CommandPalette, type CommandPaletteProps } from './CommandPalette';
 export {
   filterCommandItems,
