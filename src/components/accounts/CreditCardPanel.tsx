@@ -183,7 +183,7 @@ export function CreditCardPanel({ card, secondary, summary, metrics, secondarySp
           className={LINK_CLASSES}
           onClick={() => {
             const id = metrics.firstUncategorizedId;
-            if (id) openModal('transaction', { transactionId: id, accountId: card.id });
+            if (id) openModal('transaction', { transactionId: id, accountId: card.id, forceEditMode: true });
           }}
         >
           {t('summary.review')}

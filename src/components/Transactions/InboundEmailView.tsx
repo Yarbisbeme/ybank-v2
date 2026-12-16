@@ -66,8 +66,8 @@ export function ViewEmailButton({ emailId }: { emailId: string }) {
   );
 }
 
-/** The email, in place of the Buzón's list. "← Buzón" or Escape goes back. */
-export function InboundEmailView({ emailId }: { emailId: string }) {
+/** The email, in place of what opened it (the Buzón's list, a receipt). The link or Escape goes back. */
+export function InboundEmailView({ emailId, backLabel }: { emailId: string; backLabel?: string }) {
   const view = useViewEmail();
   const t = useTranslations('inbox.email');
   const tInbox = useTranslations('inbox');
@@ -114,7 +114,7 @@ export function InboundEmailView({ emailId }: { emailId: string }) {
         className="self-start inline-flex items-center gap-1.5 small font-medium text-ink-2 hover:text-ink rounded-chip cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
       >
         <ArrowLeft size={16} strokeWidth={2} aria-hidden="true" />
-        {tInbox('title')}
+        {backLabel ?? tInbox('title')}
       </button>
 
       <article

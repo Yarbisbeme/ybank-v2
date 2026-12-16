@@ -184,6 +184,8 @@ test.describe('escritorio', () => {
     // Programados, with that rule's sheet open on the page itself (one layer).
     await expect(page.getByTestId('scheduled-page')).toBeVisible()
     await expect(page.getByTestId('schedule-sheet')).toHaveAttribute('data-schedule-id', due.schedule)
+    // It ends today: no date is left, which is not a failure.
+    await expect(page.getByTestId('schedule-dates-hint')).toHaveAttribute('data-left', '0')
     expect(errors).toEqual([])
   })
 })

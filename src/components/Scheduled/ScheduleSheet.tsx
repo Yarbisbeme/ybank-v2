@@ -63,7 +63,9 @@ function ScheduleDetail({ rule, onEnded }: { rule: ScheduleRule; onEnded: () => 
   const currency = (account?.currency ?? 'DOP') as CurrencyCode;
   const paused = rule.paused_at !== null;
 
-  const { data: dates, isError: datesFailed } = useScheduleNextDates(ruleDatesInput(rule));
+  const datesInput = ruleDatesInput(rule);
+  const { data: loadedDates, isError: datesFailed } = useScheduleNextDates(datesInput);
+  const dates = datesInput ? loadedDates : [];
   const { data: occurrences = [] } = useScheduleOccurrences(rule.id);
   const statusOf = new Map(occurrences.map((o) => [o.due_date, o.status]));
   const past = occurrences.filter((o) => o.due_date < today).slice(0, 5);
@@ -133,10 +135,12 @@ function ScheduleDetail({ rule, onEnded }: { rule: ScheduleRule; onEnded: () => 
           <h3 id="schedule-dates" className="label text-ink-2">
             {t('nextDates')}
           </h3>
-          <span className="small text-ink-2">{t('skipHint')}</span>
+          <span data-testid="schedule-dates-hint" data-left={dates?.length} className="small text-ink-2">
+            {dates?.length === 0 ? t('noneLeft') : t('skipHint')}
+          </span>
         </div>
         <ol className="flex flex-wrap gap-1.5">
-          {Array.from({ length: 5 }, (_, i) => {
+          {Array.from({ length: datesFailed ? 0 : (dates?.length ?? 5) }, (_, i) => {
             const date = dates?.[i];
             if (!date) {
               return (

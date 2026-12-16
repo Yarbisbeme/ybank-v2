@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { auditUser, moveRow, signIn, snap, sql, watch } from './helpers'
+import { auditUser, moveRow, openMovementForm, signIn, snap, sql, watch } from './helpers'
 
 // T4c (doc 09 §3.2, §5): in the movement form people pick the CARD and then DOP | USD; between
 // currencies the rate is shown, editable, and saved as shown; the DGII line comes from the DB.
@@ -93,7 +93,7 @@ test.describe.serial('Formulario de movimientos con tarjetas bimoneda', () => {
   test('editar ese gasto abre la tarjeta con USD marcado', async ({ page }) => {
     await signIn(page)
     await page.goto('/transactions')
-    await moveRow(page, 'Gasto USD form QA').first().click()
+    await openMovementForm(page, moveRow(page, 'Gasto USD form QA').first())
     await expect(form(page)).toBeVisible()
     await expect(form(page).locator('#tx-account')).toHaveValue(CARD)
     await expect(form(page).getByRole('radio', { name: 'USD' })).toHaveAttribute('aria-checked', 'true')
@@ -123,12 +123,8 @@ test.describe.serial('Formulario de movimientos con tarjetas bimoneda', () => {
   test('editar ese traspaso trae la tasa con la que se guardó', async ({ page }) => {
     await signIn(page)
     await page.goto('/transactions')
-    await moveRow(page, 'Cambio form QA').first().click()
-    const editTransfer = page.getByRole('button', { name: /editar traspaso/i })
-    const rateField = form(page).locator('#tx-rate')
-    await expect(editTransfer.or(rateField).first()).toBeVisible()
-    if (await editTransfer.isVisible()) await editTransfer.click()
-    await expect(rateField).toHaveValue('58.47')
+    await openMovementForm(page, moveRow(page, 'Cambio form QA').first())
+    await expect(form(page).locator('#tx-rate')).toHaveValue('58.47')
   })
 
   test('misma moneda: no se pide tasa', async ({ page }) => {

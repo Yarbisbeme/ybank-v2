@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { expectBalance, balanceOf, signIn, moveRow } from './helpers'
+import { expectBalance, balanceOf, signIn, moveRow, openMovementForm } from './helpers'
 
 // Lists only move when their content changes because of something the user did;
 // everything pressable responds on press. Requires 01–02 (audit user with
@@ -161,7 +161,7 @@ test.describe('Listas: solo se mueven cuando su contenido cambia por algo que hi
     const before = balanceOf('Nómina')
     await resetRows(page)
 
-    await moveRow(page, 'Lista gasto').first().click()
+    await openMovementForm(page, moveRow(page, 'Lista gasto').first())
     await page.getByRole('button', { name: /eliminar movimiento/i }).click()
     await expect(page.getByRole('dialog')).toHaveCount(1)
     const confirm = page.getByRole('group', { name: /eliminar movimiento/i })
