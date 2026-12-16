@@ -1417,6 +1417,7 @@
       "sheet": {
         "nextDates": "Next dates",
         "skipHint": "Tap a date to skip it that time.",
+        "noDates": "This rule has no dates ahead.",
         "skipped": "Skipped that time: {date}",
         "undo": "Undo",
         "skip": "Skip {date}",
