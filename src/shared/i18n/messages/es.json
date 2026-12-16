@@ -1416,6 +1416,7 @@
       },
       "sheet": {
         "nextDates": "Próximas fechas",
+        "noneLeft": "Ya no le quedan fechas.",
         "skipHint": "Toca una fecha para saltarla esa vez.",
         "skipped": "Saltada esa vez: {date}",
         "undo": "Deshacer",

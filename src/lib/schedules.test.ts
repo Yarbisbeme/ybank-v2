@@ -139,8 +139,11 @@ describe('nextDates and groups', () => {
     expect(g.auto.map((r) => r.id)).toEqual(['a', 'b'])
   })
   it('counts a rule’s dates from where it really starts', () => {
-    expect(ruleDatesInput(rule({})).starts_on).toBe('2026-12-15')
-    expect(ruleDatesInput(rule({ starts_on: '2027-01-05' })).starts_on).toBe('2027-01-05')
+    expect(ruleDatesInput(rule({}))?.starts_on).toBe('2026-12-15')
+    expect(ruleDatesInput(rule({ starts_on: '2027-01-05' }))?.starts_on).toBe('2027-01-05')
+    // On its last day nothing is left to ask for.
+    expect(ruleDatesInput(rule({ ends_on: '2026-12-15' }))).not.toBeNull()
+    expect(ruleDatesInput(rule({ ends_on: '2026-12-14' }))).toBeNull()
   })
 })
 

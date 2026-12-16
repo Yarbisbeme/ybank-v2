@@ -25,7 +25,7 @@ const receipt = (page: Page) => page.getByTestId('transaction-detail')
 const top = async (page: Page, id: string) => (await page.getByTestId(id).boundingBox())!.y
 
 function move(key: string, columns: Record<string, string>) {
-  const row = { user_id: `'${userId}'`, account_id: `'${ids[FROM]}'`, date: 'current_date', description: `'Recibo ${key} QA'`, ...columns }
+  const row = { user_id: `'${userId}'`, account_id: `'${ids[FROM]}'`, date: 'public.today_rd()', description: `'Recibo ${key} QA'`, ...columns }
   ids[key] = sql(`insert into transactions (${Object.keys(row).join(', ')}) values (${Object.values(row).join(', ')}) returning id`)
 }
 

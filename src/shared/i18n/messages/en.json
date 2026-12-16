@@ -1416,6 +1416,7 @@
       },
       "sheet": {
         "nextDates": "Next dates",
+        "noneLeft": "No dates left.",
         "skipHint": "Tap a date to skip it that time.",
         "skipped": "Skipped that time: {date}",
         "undo": "Undo",
