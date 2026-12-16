@@ -13,6 +13,7 @@ export function NavCount({ count, className }: { count?: number; className?: str
   return (
     <span
       data-nav-count
+      data-testid="nav-count"
       aria-label={t('pendingCount', { count })}
       className={cn(
         'nav font-semibold tabular-nums rounded-chip bg-pending text-pending-ink px-1.5 min-w-5 h-5 inline-flex items-center justify-center',
