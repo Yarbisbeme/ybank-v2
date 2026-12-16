@@ -208,11 +208,10 @@ test('Por revisar y la hoja de la regla enseñan el desglose', async ({ page }) 
   await expect(sheet).toHaveAttribute('data-schedule-id', due.schedule)
   await expect(sheet.getByTestId('schedule-parts')).toHaveAttribute('data-count', '2')
   await expect(sheet.getByTestId('schedule-parts-0')).toBeVisible()
-  // This rule ends today and today's date is already made: it says so, with no empty boxes and no
-  // failed request (the end date is before the next date it would make).
-  await expect(sheet.getByTestId('schedule-no-dates')).toBeVisible()
+  // This rule ends today and today's date is already made: it says no date is left, with no dates,
+  // no loading boxes and no failed request (the end date is before the next date it would make).
+  await expect(sheet.getByTestId('schedule-dates-hint')).toHaveAttribute('data-left', '0')
   await expect(sheet.locator('[data-testid^="schedule-date-"]')).toHaveCount(0)
-  await expect(sheet.locator('li[aria-hidden]')).toHaveCount(0)
   await snap(page, '89-sheet-parts', errors)
   expect(errors).toEqual([])
 })

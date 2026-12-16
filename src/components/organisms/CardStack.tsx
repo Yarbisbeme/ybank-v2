@@ -43,6 +43,11 @@ export interface CardStackProps {
   born?: { accountId: string; material: LiquidMaterial } | null;
 }
 
+/** Height of the stage for a card width; a loading stack reserves the same. */
+export function cardStackStageHeight(cardWidth: number): number {
+  return Math.round(cardWidth / 1.586) + 48;
+}
+
 /**
  * Authentic YBank 2.0 CardStack wallet carousel:
  * The active card sits at 100% in front.
@@ -178,7 +183,6 @@ export function CardStack({
     }
   };
 
-  const stageHeight = Math.round(cardWidth / 1.586) + 48;
   const liveOffset = computeLiveDragOffset(
     drag?.deltaX ?? 0,
     cardWidth,
@@ -206,7 +210,7 @@ export function CardStack({
           // Past the tap allowance it is a swipe, not a press (no card sink).
           drag && isStackDrag(drag.deltaX) && 'moved',
         )}
-        style={{ height: `${stageHeight}px` }}
+        style={{ height: `${cardStackStageHeight(cardWidth)}px` }}
         onPointerDown={(e) => {
           if (accounts.length <= 1) return;
           didDragRef.current = false;

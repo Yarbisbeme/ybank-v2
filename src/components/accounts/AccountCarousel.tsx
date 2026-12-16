@@ -32,6 +32,7 @@ import { Button, IconButton, Skeleton, formatMoney } from '@/components/atoms';
 import { EmptyState } from '@/components/molecules';
 import {
   CardStack,
+  cardStackStageHeight,
   getCardWashAlpha,
   hexToWash,
 } from '@/components/organisms';
@@ -311,11 +312,39 @@ export default function AccountCarousel({
     if (!isStackOnly) {
       return homeShell(<Skeleton variant="card" label={t('loading')} />);
     }
+    // Cuentas: the same block that comes next, measure by measure and in the card's colour when it is
+    // known, so Movimientos below never moves under the finger while the cards load.
+    const coming = accounts.find((acc) => acc.id === activeAccountId);
+    const comingColor = coming?.color || coming?.institution?.brand_color_primary;
+    const cardWidth = isDesktop ? 310 : 290;
     return (
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        <Skeleton variant="card" label={t('loading')} />
-        <Skeleton variant="card" className="hidden md:block" />
-      </div>
+      <>
+        <section
+          data-testid="accounts-stage-loading"
+          style={{ backgroundColor: hexToWash(comingColor ?? '', getCardWashAlpha(isDark)) }}
+          className="-mx-5 md:-mx-6 lg:mx-0 overflow-hidden rounded-none lg:rounded-panel px-5 pt-7 pb-5 md:px-6 md:py-5"
+        >
+          <div className={sideContent ? 'grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-stretch' : 'w-full'}>
+            <div className={cn('flex flex-col gap-3 md:gap-4 lg:gap-5', sideContent ? 'lg:col-span-7' : 'w-full')}>
+              <h2 className="title flex min-h-8 items-center text-ink">{title ?? t('yourCards')}</h2>
+              <div className="y2-stack w-full">
+                <div className="pt-2.5" style={{ height: `${cardStackStageHeight(cardWidth)}px` }}>
+                  <div className="mx-auto" style={{ width: `${cardWidth}px` }}>
+                    <Skeleton variant="card" label={t('loading')} />
+                  </div>
+                </div>
+                {accounts.length === 1 ? null : <div className="foot h-9" />}
+              </div>
+            </div>
+            {sideContent ? (
+              <div className="hidden lg:flex lg:col-span-5 lg:flex-col lg:border-l lg:border-line lg:pl-8">
+                {sideContent}
+              </div>
+            ) : null}
+          </div>
+        </section>
+        {sideContent ? <div className="lg:hidden">{sideContent}</div> : null}
+      </>
     );
   }
 

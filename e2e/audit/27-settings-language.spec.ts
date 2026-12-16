@@ -26,7 +26,7 @@ test.describe.serial('Ajustes y buscador en inglés', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
     await page.goto('/settings')
     await expect(page.getByRole('region', { name: 'Identity and main account' })).toBeVisible()
-    await expect(page.getByText('Combined net worth on Home')).toBeVisible()
+    await expect(page.getByTestId('settings-currency-total')).toBeVisible()
 
     await page.getByRole('tab', { name: 'Appearance' }).click()
     const themeGroup = page.getByRole('radiogroup', { name: 'App theme' })
@@ -45,7 +45,7 @@ test.describe.serial('Ajustes y buscador en inglés', () => {
     await expect(page.getByRole('link', { name: 'Source code on GitHub' })).toBeVisible()
 
     await expect(
-      page.getByText(/Patrimonio combinado|Objetivo mensual|Cómo configurarlo|Guía rápida|Cerrar sesión|Toca el botón|Importar cuentas|Descargar plantilla|Elegir archivo/),
+      page.getByText(/Patrimonio combinado|Tienes en total|Objetivo mensual|Cómo configurarlo|Guía rápida|Cerrar sesión|Toca el botón|Importar cuentas|Descargar plantilla|Elegir archivo/),
     ).toHaveCount(0)
   })
 

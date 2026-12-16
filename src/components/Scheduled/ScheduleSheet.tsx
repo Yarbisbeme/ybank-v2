@@ -65,10 +65,7 @@ function ScheduleDetail({ rule, onEnded }: { rule: ScheduleRule; onEnded: () => 
 
   const datesInput = ruleDatesInput(rule);
   const { data: loadedDates, isError: datesFailed } = useScheduleNextDates(datesInput);
-  // A rule with no dates left asks for none. Placeholders only while the dates load: once they are
-  // here (or failed) only real dates show, so a rule that ends soon leaves no empty boxes.
-  const dates = datesInput === null ? [] : loadedDates;
-  const datesLoading = dates === undefined && !datesFailed;
+  const dates = datesInput ? loadedDates : [];
   const { data: occurrences = [] } = useScheduleOccurrences(rule.id);
   const statusOf = new Map(occurrences.map((o) => [o.due_date, o.status]));
   const past = occurrences.filter((o) => o.due_date < today).slice(0, 5);
@@ -138,18 +135,16 @@ function ScheduleDetail({ rule, onEnded }: { rule: ScheduleRule; onEnded: () => 
           <h3 id="schedule-dates" className="label text-ink-2">
             {t('nextDates')}
           </h3>
-          {dates?.length !== 0 ? <span className="small text-ink-2">{t('skipHint')}</span> : null}
+          <span data-testid="schedule-dates-hint" data-left={dates?.length} className="small text-ink-2">
+            {dates?.length === 0 ? t('noneLeft') : t('skipHint')}
+          </span>
         </div>
-        {dates?.length === 0 ? (
-          <p data-testid="schedule-no-dates" className="small text-ink-2">
-            {t('noDates')}
-          </p>
-        ) : null}
         <ol className="flex flex-wrap gap-1.5">
-          {(datesLoading ? Array.from({ length: 5 }, () => undefined) : (dates ?? [])).map((date, i) => {
+          {Array.from({ length: datesFailed ? 0 : (dates?.length ?? 5) }, (_, i) => {
+            const date = dates?.[i];
             if (!date) {
               return (
-                <li key={i} aria-hidden>
+                <li key={i} aria-hidden data-testid="schedule-date-placeholder">
                   <Skeleton className="h-9 w-24 rounded-chip" />
                 </li>
               );

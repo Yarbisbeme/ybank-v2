@@ -133,6 +133,26 @@ export function useConfirmInboundEmail() {
   });
 }
 
+/** The bank email behind a recorded movement, for its receipt; null when there is none. */
+export function useMovementEmailId(transactionId: string | null) {
+  return useQuery({
+    queryKey: ingestionKeys.ofMovement(transactionId ?? ''),
+    enabled: transactionId !== null,
+    queryFn: async (): Promise<string | null> => {
+      // An own transfer can have two (what left, what arrived): the first one that came.
+      const { data, error } = await getSupabaseBrowserClient()
+        .from('inbound_emails')
+        .select('id')
+        .eq('transaction_id', transactionId!)
+        .order('received_at', { ascending: true })
+        .limit(1)
+        .maybeSingle();
+      if (error) throw new Error(dbErrorText(error));
+      return data?.id ?? null;
+    },
+  });
+}
+
 /**
  * The visible text of one bank email ("Ver correo", doc 06 §3.3), read only while it is open.
  * Never written to IndexedDB (see ingestionKeys.emailBody) and dropped from memory soon after.

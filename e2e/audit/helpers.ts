@@ -77,6 +77,18 @@ export async function expectBalance(accountName: string, expected: number, messa
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
+/** Opens a movement's form the way a person does: its row opens the receipt, and «Editar» the form. */
+export async function openMovementForm(page: Page, row: Locator) {
+  await row.click()
+  await page.getByTestId('receipt-edit').click()
+  await expect(page.locator('#tx-form')).toBeVisible()
+}
+
+/** A movement row found by the id of the movement it shows. */
+export function moveRowById(scope: Page | Locator, id: string): Locator {
+  return scope.locator(`[data-testid="move-row"][data-transaction-id="${id}"]`)
+}
+
 /**
  * A movement row found by its own description. The description is test data that the spec wrote,
  * never UI copy, so matching it exactly inside the row's title element is still a lookup by id.

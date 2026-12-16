@@ -73,10 +73,18 @@ test('Esta semana viene, la página y la hoja', async ({ page }) => {
   await signIn(page)
   await page.goto('/transactions')
 
-  // The block is there on load, and nothing in it was animated in.
+  // On a first visit the dates are fetched after the rules, so they may arrive after the list was
+  // painted: then the block opens its height ('enter') instead of popping in; if they were already
+  // there it simply shows ('none'). Either way it ends fully open, nothing cut.
   const block = page.getByTestId('upcoming-block')
+  const reveal = page.getByTestId('upcoming-reveal')
   await expect(block).toBeVisible()
-  await expect(page.getByTestId('upcoming-reveal')).toHaveAttribute('data-motion', 'none')
+  await expect(reveal).toHaveAttribute('data-motion', /^(none|enter)$/)
+  await expect.poll(() => reveal.evaluate((el) => {
+    const outer = el.getBoundingClientRect().height
+    const inner = el.firstElementChild?.getBoundingClientRect().height ?? 0
+    return inner > 0 && Math.abs(outer - inner) < 1
+  })).toBe(true)
   const rows = block.getByTestId('upcoming-row')
   await expect(rows).toHaveCount(3)
   await expect(rows.first()).toHaveAttribute('data-schedule-id', id)
@@ -134,8 +142,9 @@ test('Esta semana viene, la página y la hoja', async ({ page }) => {
   await expect(row(page, id)).toBeVisible()
   expect(sql(`select ended_at is null from scheduled_transactions where id = '${id}'`)).toBe('t')
 
-  // Back to Movimientos.
+  // Back to Movimientos: the dates are already known, so the block is just there and nothing moves.
   await page.getByTestId('scheduled-back').click()
   await expect(page.getByTestId('upcoming-block')).toBeVisible()
+  await expect(page.getByTestId('upcoming-reveal')).toHaveAttribute('data-motion', 'none')
   expect(errors).toEqual([])
 })
