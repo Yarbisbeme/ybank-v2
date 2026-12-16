@@ -425,11 +425,14 @@ export function DashboardShell({
             initialData: tx as unknown as TransactionFormData,
           });
         }}
+        // A pick in the search is a fresh view: only what it names, not what was set before.
         onSelectCategory={(cat) => {
+          clearFilters();
           setFilter('categoryId', cat.id);
           router.push(`/transactions?categoryId=${cat.id}`);
         }}
         onSelectTag={(tag) => {
+          clearFilters();
           setFilter('tagId', tag.id);
           router.push(`/transactions?tagId=${tag.id}`);
         }}
