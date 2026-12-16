@@ -84,6 +84,11 @@ export async function openMovementForm(page: Page, row: Locator) {
   await expect(page.locator('#tx-form')).toBeVisible()
 }
 
+/** A movement row found by the id of the movement it shows. */
+export function moveRowById(scope: Page | Locator, id: string): Locator {
+  return scope.locator(`[data-testid="move-row"][data-transaction-id="${id}"]`)
+}
+
 /**
  * A movement row found by its own description. The description is test data that the spec wrote,
  * never UI copy, so matching it exactly inside the row's title element is still a lookup by id.
