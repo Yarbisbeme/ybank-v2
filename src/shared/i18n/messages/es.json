@@ -1036,7 +1036,10 @@
       "occurrence_recorded": "Ese día ya se anotó: bórralo desde el movimiento",
       "occurrence_skipped": "Ese día se saltó: deshaz el salto para anotarlo",
       "insufficient_balance": "No alcanza el saldo de {accountName}",
-      "credit_limit_exceeded": "No alcanza el disponible de {accountName}"
+      "credit_limit_exceeded": "No alcanza el disponible de {accountName}",
+      "already_recorded": "Ya tienes un movimiento igual. No se anotó otro.",
+      "link_changed": "Ese movimiento cambió. No se tocó nada.",
+      "link_not_undoable": "Esto ya no se puede deshacer."
     },
     "auth": {
       "invalid_credentials": "Credenciales incorrectas",
@@ -1648,6 +1651,54 @@
       "skipped": "Saltada esa vez: {name}",
       "undo": "Deshacer",
       "notSaved": "No se guardó"
+    },
+    "already": {
+      "label": "Aviso del banco",
+      "from": "Aviso del banco, {date}",
+      "notice": {
+        "purchase": "Compra de {amount}",
+        "purchaseAt": "Compra de {amount} en {merchant}",
+        "fee": "Cargo de {amount}",
+        "payment": "Pago de {amount}",
+        "left": "Salieron {amount}",
+        "withdrawal": "Retiro de {amount}",
+        "cardPayment": "Pago de tarjeta de {amount}",
+        "arrived": "Llegaron {amount}",
+        "returned": "Te devolvieron {amount}"
+      },
+      "question": "Ya tienes este movimiento. ¿Es el mismo?",
+      "questionSeveral": "Ya tienes {count} de este monto. ¿Es alguno?",
+      "questionArrival": "Ya anotamos lo que llegó a {account}. ¿Es la misma transferencia?",
+      "yes": "Sí, es el mismo",
+      "yesChosen": "Es el que elegí",
+      "yesArrival": "Sí, es la misma",
+      "no": "No, es otro",
+      "noneOfThem": "Ninguno, es otro",
+      "each": "Ya anotados, {amount} cada uno",
+      "byHand": "{date}, anotado a mano",
+      "transferTo": "Traspaso a {account}",
+      "alsoByEmail": "También llegó por correo",
+      "joined": "Unidos. Tu saldo no cambió.",
+      "joinedArrival": "Unidos. De {account} salieron {amount}.",
+      "joinedArrivalNoName": "Unidos en una sola transferencia.",
+      "changed": "Ese movimiento cambió. No se unió nada.",
+      "again": "Buscar de nuevo",
+      "offline": "Sin conexión: podrás responder cuando vuelva.",
+      "searching": "Buscando si ya lo tienes",
+      "see": "Verlo",
+      "saveAgain": "Si es otro, vuelve a guardarlo."
+    },
+    "pair": {
+      "label": "Dos avisos del banco",
+      "question": "¿Es la misma transferencia?",
+      "left": "Salió de {account}",
+      "arrived": "Llegó a {account}",
+      "yes": "Sí, es la misma",
+      "no": "No, son dos",
+      "transferTo": "Traspaso a {account}",
+      "twoEmails": "Llegó en dos correos del banco",
+      "recordedOnce": "Anotada una sola vez.",
+      "offline": "Sin conexión: podrás responder cuando vuelva."
     }
   },
   "movementForm": {

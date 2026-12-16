@@ -12,6 +12,8 @@ import {
   type TransferDestinationConfirmation,
 } from '@/lib/review-queue';
 import type { Account } from '@/types';
+import { errorTestId } from '@/i18n/use-error-text';
+import { useInboxStore } from '@/store/useInboxStore';
 import { TransferReceiptFrame } from './TransferReceiptFrame';
 
 export interface TransferDestinationCardProps {
@@ -39,6 +41,7 @@ export function TransferDestinationCard({
 }: TransferDestinationCardProps) {
   const t = useTranslations('inbox');
   const confirm = useConfirmInboundEmail();
+  const askAgain = useInboxStore((s) => s.askAgain);
   const [sourceId, setSourceId] = useState(confirmation.sourceAccountId);
   // The DB's suggestion (#136) comes already chosen; recording still takes the person's tap.
   const [destinationId, setDestinationId] = useState(confirmation.suggestedAccountId);
@@ -67,7 +70,11 @@ export function TransferDestinationCard({
             testId: destination ? 'destination-saved-own' : 'destination-saved-other',
           });
         },
-        onError: (error) => toast.error(error.message),
+        onError: (error) => {
+          // Written by hand meanwhile: the Buzón asks whether it is that one.
+          if ((error as { code?: string }).code === 'db.already_recorded') askAgain(emailId, sourceId || null);
+          toast.error(error.message, { testId: errorTestId(error) });
+        },
         onSettled: () => setChoice(null),
       },
     );
@@ -158,6 +165,7 @@ export function TransferDestinationCard({
           </Button>
           <button
             type="button"
+            data-testid="destination-other"
             disabled={!sourceId || confirm.isPending}
             onClick={() => record(null)}
             className="rounded-chip px-2 py-1 small font-medium text-ink-2 hover:bg-surface-sunk hover:text-ink transition-colors duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"

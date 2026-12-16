@@ -15,6 +15,8 @@ export interface SheetProps {
   onClose: () => void;
   title?: string;
   description?: string;
+  /** Beside the close button, e.g. the Buzón's «1 de 3». */
+  headerAside?: React.ReactNode;
   'aria-label'?: string;
   size?: SheetSize;
   side?: SheetSide;
@@ -56,6 +58,7 @@ export function Sheet({
   onClose,
   title,
   description,
+  headerAside,
   'aria-label': ariaLabel,
   size = 'md',
   side = 'center',
@@ -220,6 +223,7 @@ export function Sheet({
                 </p>
               ) : null}
             </div>
+            {headerAside ? <div className="ml-auto shrink-0">{headerAside}</div> : null}
 
             <IconButton
               variant="ghost"
