@@ -294,8 +294,8 @@ No todos los bancos avisan cuando **reciben** una transferencia (APAP sí, con l
   | con el mismo número, monto y moneda | es el mismo movimiento |
   | de transferencia enviada, sin número en **uno** de los dos, con las mismas cuentas, monto, día y minuto | es el mismo movimiento, en cualquier orden |
   | igual en todo, pero con **otro** número | son dos transferencias y se anotan las dos |
-  | sin hora, o sin número en ninguno de los dos | no hay prueba: no se unen |
-  | de una compra igual | no se unen: pueden ser dos compras reales |
+  | sin hora, o sin número en ninguno de los dos | no hay prueba: no se unen (si son idénticos y sin ninguno de los dos datos, se pregunta: §5.11) |
+  | de una compra igual | no se unen: pueden ser dos compras reales (misma salvedad, §5.11) |
   | de un movimiento que la persona **borró** | no vuelve a crearse: `ignored`, motivo `repeat_of_deleted_movement` |
 
   Un aviso que no dice la cuenta de origen no puede servir de puente entre dos cuentas: se miran todos los avisos del movimiento. `account_balance_check()` **no** detecta un duplicado, porque compara el saldo con los movimientos, no con la realidad.
@@ -530,7 +530,27 @@ Confirmar un correo creaba siempre un movimiento. Si la persona ya lo había ano
 
 - **Deshacer** usa `inbound_emails.link_undo`: por qué esperaba el correo, su texto y, si se cambió o creó el movimiento, cómo estaba. Si alguien lo tocó después, no se deshace nada. Se borra con la siguiente respuesta o, como mucho, una hora después (`ingestion_tick`).
 - **Contrato:** `p_check_existing` es `false` por defecto en `confirm_inbound_email` y `confirm_own_transfer`; un cliente viejo sigue igual.
+- **Con su propio aviso ya**, un movimiento no se ofrece, salvo que los dos avisos sean idénticos y sin número ni hora (§5.11).
 - **Fuera de esto** (se preguntará aparte): montos que no coinciden por una comisión, y avisos que se anotan solos cuando ya había un gasto a mano o programado.
+
+### 5.11 Un aviso idéntico, sin número ni hora, se pregunta (`20261216300000_ingest_identical_notice.sql`) ✅
+
+Caso real 2026-12-16: Banco Popular mandó dos veces el mismo correo de depósito en sucursal, con hora y media de diferencia. No trae número ni hora, así que la regla de avisos repetidos (§5.3) no tenía qué comparar y el dinero se contó dos veces. Dos depósitos iguales el mismo día en la misma sucursal darían esos mismos correos, por eso tampoco se une solo. Aprobado por el dueño el 2026-12-16.
+
+**Idéntico** = todos los campos leídos iguales (banco, tipo, cuenta, monto, moneda, fecha, sucursal o comercio) y **sin número ni hora** (`ingest_is_identical_notice`). Se mira justo antes de **crear** un movimiento.
+
+| # | Dado un aviso ya registrado, sin número ni hora | Cuando | Entonces |
+|---|---|---|---|
+| I1 | unido a un movimiento a mano | llega otro idéntico | espera en el Buzón (`identical_notice`) y ofrece ese movimiento; nada se crea |
+| I2 | I1 | «Sí, es el mismo» / «Deshacer» | se une sin mover saldos / vuelve a esperar |
+| I3 | I1 | «No, es otro» | se anota aparte |
+| I4 | I3 | llega un tercero idéntico | ofrece los dos |
+| I5 | anotado solo, como ingreso | llega otro idéntico | espera y lo ofrece |
+| I6 | con dos movimientos iguales a mano | llega el segundo aviso | se une solo al que no tiene aviso, como antes |
+| I7 | cualquiera | cambia día, monto, sucursal, o trae número u hora | se anota, como antes |
+| I8 | cuyo movimiento se borró | llega otro idéntico | no vuelve a crearse solo: espera |
+| I9 | de una compra | llega otra idéntica | espera y ofrece la primera |
+| I10 | de otra persona | llega el suyo | se anota |
 
 ## 6. IA: solo como asistente, nunca como fuente de verdad
 

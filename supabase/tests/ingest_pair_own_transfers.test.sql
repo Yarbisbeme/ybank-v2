@@ -76,17 +76,17 @@ DO $$ BEGIN
   PERFORM pg_temp.eq(pg_temp.balance('5f000000-0000-0000-0000-000000000002'), 6000::numeric, '3 destination credited by the transfer itself');
 END $$;
 
--- 4. Two real transfers of the same amount: never merged.
+-- 4. Two real transfers of the same amount, each with its number: never merged.
 DO $$ BEGIN
-  PERFORM pg_temp.eq(pg_temp.ingest('d-out1', '{"eventType":"transfer_out","amount":"100.00","currency":"DOP","occurredOn":"2026-11-17","accountLast4":"1111","counterpartyLast4":"2222"}'), 'recorded', '4 first sent');
-  PERFORM pg_temp.eq(pg_temp.ingest('d-out2', '{"eventType":"transfer_out","amount":"100.00","currency":"DOP","occurredOn":"2026-11-17","accountLast4":"1111","counterpartyLast4":"2222"}'), 'recorded', '4 second sent');
+  PERFORM pg_temp.eq(pg_temp.ingest('d-out1', '{"eventType":"transfer_out","amount":"100.00","currency":"DOP","occurredOn":"2026-11-17","accountLast4":"1111","counterpartyLast4":"2222","reference":"d-out1"}'), 'recorded', '4 first sent');
+  PERFORM pg_temp.eq(pg_temp.ingest('d-out2', '{"eventType":"transfer_out","amount":"100.00","currency":"DOP","occurredOn":"2026-11-17","accountLast4":"1111","counterpartyLast4":"2222","reference":"d-out2"}'), 'recorded', '4 second sent');
   PERFORM pg_temp.eq(pg_temp.tx_of('d-out1') <> pg_temp.tx_of('d-out2'), true, '4 two distinct transfers');
-  PERFORM pg_temp.eq(pg_temp.ingest('d-in1', '{"eventType":"transfer_in","amount":"100.00","currency":"DOP","occurredOn":"2026-11-17","accountLast4":"2222"}'), 'recorded', '4 first received');
-  PERFORM pg_temp.eq(pg_temp.ingest('d-in2', '{"eventType":"transfer_in","amount":"100.00","currency":"DOP","occurredOn":"2026-11-17","accountLast4":"2222"}'), 'recorded', '4 second received');
+  PERFORM pg_temp.eq(pg_temp.ingest('d-in1', '{"eventType":"transfer_in","amount":"100.00","currency":"DOP","occurredOn":"2026-11-17","accountLast4":"2222","reference":"d-in1"}'), 'recorded', '4 first received');
+  PERFORM pg_temp.eq(pg_temp.ingest('d-in2', '{"eventType":"transfer_in","amount":"100.00","currency":"DOP","occurredOn":"2026-11-17","accountLast4":"2222","reference":"d-in2"}'), 'recorded', '4 second received');
   PERFORM pg_temp.eq(pg_temp.tx_of('d-in1') <> pg_temp.tx_of('d-in2'), true, '4 each received email pairs with a different transfer');
   PERFORM pg_temp.eq(pg_temp.balance('5f000000-0000-0000-0000-000000000002'), 6200::numeric, '4 destination +200, not +400');
   -- A third "received" of the same amount has nothing left to pair with: it is an income.
-  PERFORM pg_temp.eq(pg_temp.ingest('d-in3', '{"eventType":"transfer_in","amount":"100.00","currency":"DOP","occurredOn":"2026-11-17","accountLast4":"2222"}'), 'recorded', '4 third received');
+  PERFORM pg_temp.eq(pg_temp.ingest('d-in3', '{"eventType":"transfer_in","amount":"100.00","currency":"DOP","occurredOn":"2026-11-17","accountLast4":"2222","reference":"d-in3"}'), 'recorded', '4 third received');
   PERFORM pg_temp.eq(pg_temp.describe(pg_temp.tx_of('d-in3')), 'income 2222->- 100.00 -', '4 an unmatched received email is an income');
 END $$;
 

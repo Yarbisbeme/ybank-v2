@@ -182,9 +182,9 @@ BEGIN
 
   -- B12. One of two equal transfers already has its notice: only the other is offered.
   t := pg_temp.byhand();
-  e := pg_temp.mail('b12-1', out_blind);
+  e := pg_temp.mail('b12-1', out_blind || '{"reference":"A1"}');
   PERFORM public.link_inbound_email(e, t);
-  e2 := pg_temp.mail('b12-2', out_blind);
+  e2 := pg_temp.mail('b12-2', out_blind || '{"reference":"A2"}');
   PERFORM pg_temp.eq(pg_temp.matches(e2), 0::bigint, 'B12 a movement with its notice is not offered');
   t2 := pg_temp.byhand();
   PERFORM pg_temp.eq((SELECT string_agg(m.transaction_id::text, ',') FROM public.inbox_matches(e2) m), t2::text, 'B12 the other one is');
