@@ -144,7 +144,7 @@ function ScheduleDetail({ rule, onEnded }: { rule: ScheduleRule; onEnded: () => 
             const date = dates?.[i];
             if (!date) {
               return (
-                <li key={i} aria-hidden>
+                <li key={i} aria-hidden data-testid="schedule-date-placeholder">
                   <Skeleton className="h-9 w-24 rounded-chip" />
                 </li>
               );
