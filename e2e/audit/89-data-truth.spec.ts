@@ -53,8 +53,9 @@ test.describe.serial('Verdad de los datos', () => {
     await page.waitForURL(/dashboard/, { timeout: 30_000 })
 
     userId = sql(`select id from auth.users where email = '${email}'`)
-    // One currency for both: the account's is the profile's.
-    expect(sql(`select currency from accounts where user_id = '${userId}'`)).toBe('USD')
+    // One currency for both: the main account's is the profile's. (Every new profile also gets the
+    // default "Efectivo" cash account in pesos, so look the main one up by name.)
+    expect(sql(`select currency from accounts where user_id = '${userId}' and name = 'Ahorro dólares'`)).toBe('USD')
     expect(sql(`select currency_preference from profiles where id = '${userId}'`)).toBe('USD')
     sql(`update profiles set tour_completed = true where id = '${userId}'`)
   })
