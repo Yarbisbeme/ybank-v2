@@ -51,6 +51,11 @@ export function decideRoute(input: {
 
   // Supabase falls back to the Site URL (the landing page) when the requested
   // redirect is not in its allow-list; finish the sign-in instead of dropping it.
+  // A recovery link whose redirect Supabase did not allow lands here too: finish it on
+  // /auth/confirm, signed in or not, so the person still gets to set the new password.
+  if (path === '/' && search.has('token_hash')) {
+    return { action: 'redirect', to: `/auth/confirm?${search.toString()}`, clearCookies: [] }
+  }
   if (path === '/' && search.has('code')) {
     return { action: 'redirect', to: `/auth/callback?${search.toString()}`, clearCookies: [] }
   }

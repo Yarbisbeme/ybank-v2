@@ -2,7 +2,8 @@
 
 import { redirect } from 'next/navigation';
 import { createSupabaseClient } from '../supabase/createServerClient';
-import { signUpSchema, loginSchema, completeOnboardingSchema } from '@/lib/validation';
+import { signUpSchema, loginSchema, completeOnboardingSchema, passwordResetRequestSchema, newPasswordSchema } from '@/lib/validation';
+import { recoveryRequestOutcome } from '@/features/auth/password-recovery';
 import { failure } from '@/i18n/action-errors';
 import { authErrorRef, dbErrorRef, errorRef, zodErrorRef } from '@/shared/i18n/errors';
 import { publicEnv } from '@/shared/config/env';
@@ -56,6 +57,35 @@ export async function loginWithEmail(input: { email: string; password: string })
     password,
   });
 
+  if (error) return failure(authErrorRef(error));
+  return { success: true as const };
+}
+
+// Audit A9. The answer never says whether the email has an account: Supabase answers an unknown
+// email like a known one, and so does this action (only rate limits and outages differ).
+export async function requestPasswordReset(input: { email: string }) {
+  const parsed = passwordResetRequestSchema.safeParse(input)
+  if (!parsed.success) return failure(zodErrorRef(parsed.error))
+
+  const supabase = await createSupabaseClient();
+  const origin = resolveOrigin(await headers(), publicEnv.NEXT_PUBLIC_SITE_URL);
+  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+    redirectTo: `${origin}/auth/confirm`,
+  });
+  return { success: true as const, outcome: recoveryRequestOutcome(error) };
+}
+
+// The recovery link (/auth/confirm) signs the person in; without that session there is nothing
+// to change, and the screen shows "Este enlace ya no sirve" instead of a form that fails.
+export async function updatePassword(input: { password: string }) {
+  const parsed = newPasswordSchema.safeParse(input)
+  if (!parsed.success) return failure(zodErrorRef(parsed.error))
+
+  const supabase = await createSupabaseClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return failure(errorRef('auth.session_missing'));
+
+  const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
   if (error) return failure(authErrorRef(error));
   return { success: true as const };
 }

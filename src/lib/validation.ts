@@ -15,6 +15,15 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'passwordRequired'),
 })
 
+export const passwordResetRequestSchema = z.object({
+  email: z.string().trim().email('email'),
+})
+
+// Same minimum as sign-up and Supabase's minimum_password_length.
+export const newPasswordSchema = z.object({
+  password: z.string().min(6, 'passwordMin'),
+})
+
 // Card style values stored in the DB (English; Spanish labels live in the UI).
 // Single source for the UI pickers; mirrored by CHECK constraints in
 // supabase/migrations/20261127100600_accounts_card_style.sql.
