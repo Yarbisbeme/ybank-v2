@@ -60,6 +60,9 @@ export function usePendingReviews() {
       if (error) throw new Error(dbErrorText(error));
       return (data ?? []) as ReviewRow[];
     },
+    // The copy on the device is for offline only: one saved just before an answer brought the
+    // answered email back after a reload, and it counted as fresh for an hour.
+    refetchOnMount: 'always',
   });
 }
 

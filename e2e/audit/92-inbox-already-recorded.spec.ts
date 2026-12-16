@@ -248,6 +248,27 @@ test.describe.serial('El Buzón pregunta antes de anotar lo que ya existe', () =
     await expect(question(page)).toHaveCount(0)
   })
 
+  test('al recargar, el Buzón lee los pendientes de nuevo y no la copia guardada', async ({ page }) => {
+    // The "something changed" mark never moves: the restored copy is all the app would have.
+    await page.route('**/rest/v1/rpc/my_data_version', (route) => route.fulfill({ json: '2026-12-01T00:00:00+00:00' }))
+    const old = leftNotice()
+    await openInbox(page)
+    await expect(page.getByTestId('destination-question')).toBeVisible()
+    // Until the copy with the old email is on the device.
+    await expect.poll(() => page.evaluate((id) => new Promise<boolean>((done) => {
+      const open = indexedDB.open('keyval-store')
+      open.onsuccess = () => {
+        const all = open.result.transaction('keyval').objectStore('keyval').getAll()
+        all.onsuccess = () => { open.result.close(); done(JSON.stringify(all.result).includes(id)) }
+      }
+    }), old)).toBe(true)
+    clearMovements()
+    bothNotices()
+    await page.reload()
+    await page.getByTestId('inbox-trigger').click()
+    await expect(pair(page)).toBeVisible()
+  })
+
   for (const theme of ['light', 'dark'] as const)
     test(`teléfono ${theme}: cabe sin desborde, y con movimiento reducido no se anima`, async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 })
