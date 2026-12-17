@@ -84,6 +84,37 @@ export function MoveRow({
         .join(bare ? ' — ' : ' · ');
 
   const rowInteractive = Boolean(onSelect) || Boolean(selectionActive && onToggleSelect);
+  const rowBody = 'flex flex-1 min-w-0 items-center justify-between gap-3 rounded-control py-0.5 text-left select-none';
+  const rowContent = (
+    <>
+      <div className="min-w-0">
+        <p data-testid="move-row-title" className="body-strong text-ink truncate">
+          {transaction.description || t('row.movement')}
+        </p>
+        <p data-testid="move-row-subtitle" className="small text-ink-2 truncate">
+          {transaction.origin === 'scheduled' ? (
+            <Repeat
+              data-testid="move-row-repeat"
+              aria-label={t('row.scheduled')}
+              size={12}
+              strokeWidth={2}
+              className="mr-1 inline-block align-[-1px]"
+            />
+          ) : null}
+          {subtitleText}
+        </p>
+      </div>
+
+      <Money
+        value={presentation.displayAmount}
+        currency={rowCurrency}
+        size="amount"
+        tone={presentation.tone}
+        sign={presentation.sign}
+        className="shrink-0"
+      />
+    </>
+  );
 
   return (
       <div
@@ -164,43 +195,26 @@ export function MoveRow({
           </span>
         )}
 
-        <button
-          type="button"
-          onClick={handleRowClick}
-          disabled={!rowInteractive}
-          className={cn(
-            // Rows span the full width: a lighter press than buttons (0.985 vs 0.97).
-            'flex flex-1 min-w-0 items-center justify-between gap-3 rounded-control py-0.5 text-left transition-[opacity,scale] duration-150 motion-safe:enabled:active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2 select-none',
-            rowInteractive ? 'cursor-pointer hover:opacity-90' : 'cursor-default',
-          )}
-        >
-          <div className="min-w-0">
-            <p data-testid="move-row-title" className="body-strong text-ink truncate">
-              {transaction.description || t('row.movement')}
-            </p>
-            <p data-testid="move-row-subtitle" className="small text-ink-2 truncate">
-              {transaction.origin === 'scheduled' ? (
-                <Repeat
-                  data-testid="move-row-repeat"
-                  aria-label={t('row.scheduled')}
-                  size={12}
-                  strokeWidth={2}
-                  className="mr-1 inline-block align-[-1px]"
-                />
-              ) : null}
-              {subtitleText}
-            </p>
+        {rowInteractive ? (
+          <button
+            type="button"
+            data-testid="move-row-body"
+            onClick={handleRowClick}
+            className={cn(
+              rowBody,
+              // Rows span the full width: a lighter press than buttons (0.985 vs 0.97).
+              'cursor-pointer hover:opacity-90 transition-[opacity,scale] duration-150 motion-safe:active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
+            )}
+          >
+            {rowContent}
+          </button>
+        ) : (
+          // Nothing to open (the landing's sample rows): plain text, not a button a screen reader
+          // announces as unavailable (audit P4).
+          <div data-testid="move-row-body" className={rowBody}>
+            {rowContent}
           </div>
-
-          <Money
-            value={presentation.displayAmount}
-            currency={rowCurrency}
-            size="amount"
-            tone={presentation.tone}
-            sign={presentation.sign}
-            className="shrink-0"
-          />
-        </button>
+        )}
 
         {hasSplitItems ? (
           <IconButton

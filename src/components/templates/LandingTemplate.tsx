@@ -92,7 +92,7 @@ export function LandingTemplate() {
               </div>
             </div>
 
-            <div className="flex flex-col">
+            <div data-testid="landing-sample-moves" className="flex flex-col">
               {sampleMoves((key) => t(`samples.${key}`)).map((move) => (
                 <MoveRow key={move.id} transaction={move} activeAccountId="sample-nomina" />
               ))}
