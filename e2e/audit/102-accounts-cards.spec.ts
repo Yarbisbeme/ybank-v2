@@ -18,6 +18,28 @@ async function expectInsideViewport(page: Page, testId: string) {
   expect(box.x + box.width).toBeLessThanOrEqual(width)
 }
 
+/**
+ * Every dot in the window sits whole inside the strip, keeps its size and the front dot is the long
+ * one: the window shows real dots, not squeezed ones.
+ */
+async function expectDotsInsideStrip(page: Page, dotTestId: 'card-stack-seg' | 'card-stack-dot') {
+  const stack = visibleStack(page)
+  const inWindow = stack.locator(`[data-testid="${dotTestId}"][data-in-window="true"]`)
+  await expect(inWindow).toHaveCount(7)
+  // The strip slides for 250 ms after a change: measure once it has settled.
+  await expect(async () => {
+    const strip = (await stack.getByTestId('card-stack-dots').boundingBox())!
+    const active = await stack.getAttribute('data-active-account')
+    for (const dot of await inWindow.all()) {
+      const box = (await dot.boundingBox())!
+      expect(box.x).toBeGreaterThanOrEqual(strip.x - 1)
+      expect(box.x + box.width).toBeLessThanOrEqual(strip.x + strip.width + 1)
+      const isActive = (await dot.getAttribute('data-account-id')) === active
+      expect(box.width).toBeGreaterThanOrEqual(isActive ? 24 : 8)
+    }
+  }).toPass()
+}
+
 test.describe.serial('Cuentas y tarjetas', () => {
   let userId = ''
   let firstId = ''
@@ -58,6 +80,7 @@ test.describe.serial('Cuentas y tarjetas', () => {
       await expectInsideViewport(page, 'card-stack-previous')
       await expectInsideViewport(page, 'card-stack-next')
       await expectInsideViewport(page, 'card-stack-dots')
+      await expectDotsInsideStrip(page, 'card-stack-seg')
 
       // The window follows the front card and still holds seven dots.
       const next = stack.getByTestId('card-stack-next')
@@ -73,6 +96,7 @@ test.describe.serial('Cuentas y tarjetas', () => {
       )
       await expect(stack.locator('[data-testid="card-stack-seg"][data-in-window="true"]')).toHaveCount(7)
       await expectInsideViewport(page, 'card-stack-next')
+      await expectDotsInsideStrip(page, 'card-stack-seg')
       await snap(page, `200-accounts-dot-window-${width}`, errors)
       expect(errors).toEqual([])
     })
@@ -90,6 +114,7 @@ test.describe.serial('Cuentas y tarjetas', () => {
       'true',
     )
     await expectInsideViewport(page, 'card-stack-dots')
+    await expectDotsInsideStrip(page, 'card-stack-dot')
 
     const before = await stack.getAttribute('data-active-account')
     const target = inWindow.and(stack.locator(`[data-testid="card-stack-dot"]:not([data-account-id="${before}"])`)).first()

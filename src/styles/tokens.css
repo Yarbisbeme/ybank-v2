@@ -1054,6 +1054,13 @@
   align-items: center;
 }
 
+/* The base layer gives every element min-width: 0, so without this a clipped strip would squeeze
+   all its dots into the window instead of sliding them past it. */
+.y2-stack .segs-track,
+.y2-stack .segs-track > * {
+  flex: none;
+}
+
 .y2-stack .segs.windowed .segs-track {
   transform: translateX(calc(var(--dot-start, 0) * var(--seg-slot) * -1));
   transition: transform var(--duration-base) var(--ease-standard);
