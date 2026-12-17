@@ -18,8 +18,8 @@ export function BankEmailsEntry() {
   const isReceiving = forwardingStatus(arrivals).kind === 'receiving';
   const label = isReceiving ? t('receiving') : t('connect');
 
-  // Phones get the icon alone (QA 2026-12-14: "Recibiendo correos" was wider than "Conectar
-  // correos", so the row jumped when the arrivals loaded); the words come back from sm up.
+  // Phones say «Correos» in both states (audit M10: the icon alone named nothing), so the width
+  // never changes when the arrivals load (QA 2026-12-14); the full words come back from sm up.
   return (
     <Link
       href="/transactions/emails"
@@ -27,17 +27,19 @@ export function BankEmailsEntry() {
       title={label}
       data-testid="bank-emails-entry"
       data-state={isReceiving ? 'receiving' : 'connect'}
-      className={cn(
-        buttonVariants({ variant: 'secondary', size: 'sm' }),
-        'h-10 w-10 shrink-0 px-0 sm:w-auto sm:px-3',
-      )}
+      className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'h-10 shrink-0 px-3')}
     >
       {isReceiving ? (
         <Check size={16} strokeWidth={2} aria-hidden className="text-credit" />
       ) : (
         <Mail size={16} strokeWidth={2} aria-hidden />
       )}
-      <span className="hidden sm:inline">{label}</span>
+      <span className="sm:hidden" aria-hidden>
+        {t('short')}
+      </span>
+      <span className="hidden sm:inline" aria-hidden>
+        {label}
+      </span>
     </Link>
   );
 }

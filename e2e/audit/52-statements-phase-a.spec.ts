@@ -1,8 +1,8 @@
 import { test, expect, type Page } from '@playwright/test'
-import { auditUser, signIn, snap, sql, watch } from './helpers'
+import { auditUser, openImportChoices, signIn, snap, sql, watch } from './helpers'
 
 // Statements Phase A (docs/propuestas/importar-estados-de-cuenta.md §5.2, §6, §7):
-// - Entry from /accounts ("Importar estado") -> dedicated /accounts/import page
+// - Entry from /accounts ("Importar", then the statement) -> dedicated /accounts/import page
 // - Browser-only SheetJS reading (.csv / .xlsx) + honest Phase A rejection of .pdf
 // - Bank header skip, column mapping + skipped bad rows + 5-row preview table
 // - Honest review: never says "Cuadra" when closingBalance is null, shows matched (±2d),
@@ -119,6 +119,7 @@ test.describe.serial('Estados de cuenta Fase A (navegador Excel/CSV y revisión)
     // S1: Entry from /accounts with target account selected
     await page.goto(`/accounts?accountId=${accountId}`)
     const importBtn = page.getByTestId('accounts-import-statement')
+    await openImportChoices(page)
     await expect(importBtn).toBeVisible()
     await snap(page, '124-statements-entry-desktop-light', errors)
 

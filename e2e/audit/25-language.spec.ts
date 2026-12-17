@@ -127,7 +127,7 @@ test.describe.serial('Idioma de la app', () => {
     await expect(form.getByText('Receipt breakdown')).toBeVisible()
     await expect(form.getByRole('button', { name: 'Add item' })).toBeVisible()
     await expect(form.getByLabel('Item name').first()).toBeVisible()
-    await expect(form.getByText(/Salida|Monto|Desglosar|Añadir ítem|Registrar movimiento|Etiquetas|Fecha/)).toHaveCount(0)
+    await expect(form.getByText(/Gasto|Monto|Desglosar|Añadir ítem|Anotar movimiento|Etiquetas|Fecha/)).toHaveCount(0)
     await form.getByRole('button', { name: 'Close' }).first().click()
     await expect(form).toBeHidden()
   })

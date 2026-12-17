@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { auditUser, signIn, snap, sql, watch } from './helpers'
 
 // T4b (doc 09 §5): "Próximo pago" answers "when and how much do I pay?", "Pagar" pays in a few
-// taps (opens on "Al corte", owner's decision 2026-11-29) and "Registrar corte" notes what only
+// taps (opens on "Al corte", owner's decision 2026-11-29) and "Anotar corte" notes what only
 // the bank knows. Balances are checked in the DB. Requires 01 (audit user).
 
 const CARD = 'Pago RD QA'
@@ -89,12 +89,12 @@ test.describe.serial('Próximo pago de una tarjeta', () => {
     sql(`update accounts set payoff_day = ${PAYOFF_DAY} where id = '${ids.dop}'`)
   })
 
-  test('Registrar corte: el mínimo anotado aparece en el bloque', async ({ page }) => {
+  test('Anotar corte: el mínimo anotado aparece en el bloque', async ({ page }) => {
     const errors = watch(page)
     await signIn(page)
     await openCard(page, ids.dop)
     await block(page).getByRole('button', { name: 'Anotar pago mínimo en DOP' }).click()
-    const sheet = page.getByRole('dialog', { name: 'Registrar corte' })
+    const sheet = page.getByRole('dialog', { name: 'Anotar corte' })
     await sheet.locator('#st-min-primary').fill('600')
     // One currency at a time (owner, 2026-12-09); «Guardar» keeps what was typed in both.
     await sheet.getByTestId('statement-currency').locator('[data-value="secondary"]').click()

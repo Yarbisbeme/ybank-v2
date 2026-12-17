@@ -1,10 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
 import { APAP_SAVINGS, BHD_SAVINGS } from '../../src/features/statements/core/pdf/__fixtures__/statements'
 import { withStatementDigits } from './statement-digits'
-import { auditUser, signIn, snap, sql, watch } from './helpers'
+import { auditUser, openImportChoices, signIn, snap, sql, watch } from './helpers'
 
 // Component 2 — Direct entry from /accounts + integrated single-line header + contextual upload fallback:
-// - Clicking "Importar estado de cuenta" on /accounts opens the OS file picker without leaving /accounts on cancel.
+// - Choosing the statement in the "Importar" sheet on /accounts opens the OS file picker without leaving /accounts on cancel.
 // - Choosing a BHD PDF without password lands straight into Cotejo under the 1-line tinted header.
 // - Choosing a password-protected APAP PDF lands straight into the inline password envelope alongside "Cortes anteriores".
 // - Direct entry / fallback shows contextual copy (PDF vs Excel/CSV), border-dashed dropzone, zero logo strips,
@@ -127,9 +127,10 @@ test.describe.serial('Componente 2 — Entrada directa desde /accounts y cabecer
 
     await page.goto(`/accounts?accountId=${seeded.bhd.id}`)
     const importBtn = page.getByTestId('accounts-import-statement')
-    await expect(importBtn).toBeVisible()
+    await expect(page.getByTestId('accounts-import')).toBeVisible()
 
     // S2: Opening the file chooser without picking a file leaves the user on /accounts
+    await openImportChoices(page)
     const [chooserCancel] = await Promise.all([
       page.waitForEvent('filechooser'),
       importBtn.click(),
@@ -138,6 +139,8 @@ test.describe.serial('Componente 2 — Entrada directa desde /accounts y cabecer
     await expect(page).toHaveURL(new RegExp(`/accounts\\?accountId=${seeded.bhd.id}`))
 
     // S1: Choosing a BHD PDF without password jumps straight into Cotejo with the 1-line header
+    await expect(page.getByTestId('sheet-panel')).toHaveCount(0)
+    await openImportChoices(page)
     const [chooserBhd] = await Promise.all([
       page.waitForEvent('filechooser'),
       importBtn.click(),
@@ -170,6 +173,7 @@ test.describe.serial('Componente 2 — Entrada directa desde /accounts y cabecer
 
     await page.goto(`/accounts?accountId=${seeded.apap.id}`)
     const importBtn = page.getByTestId('accounts-import-statement')
+    await openImportChoices(page)
     const [chooserApap] = await Promise.all([
       page.waitForEvent('filechooser'),
       importBtn.click(),

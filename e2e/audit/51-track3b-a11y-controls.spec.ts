@@ -259,7 +259,7 @@ test.describe.serial('Track 3B: accesibilidad de tarjetas, drawer tablet y contr
     await page.keyboard.press('Escape')
 
     // Open New Movement sheet at 390px to verify TagInput NFD + mobile dismiss.
-    await page.getByRole('navigation', { name: 'Navegación móvil' }).getByRole('button', { name: 'Registrar movimiento' }).click()
+    await page.getByRole('navigation', { name: 'Navegación móvil' }).getByRole('button', { name: 'Anotar movimiento' }).click()
     const txSheet = page.getByRole('dialog', { name: 'Nuevo movimiento' })
     await expect(txSheet).toBeVisible()
 
@@ -291,7 +291,7 @@ test.describe.serial('Track 3B: accesibilidad de tarjetas, drawer tablet y contr
     sql(`update profiles set theme_preference = 'dark' where id = '${userId}'`)
     await page.reload()
     await expect(page.locator('html')).toHaveClass(/\bdark\b/)
-    await page.getByRole('navigation', { name: 'Navegación móvil' }).getByRole('button', { name: 'Registrar movimiento' }).click()
+    await page.getByRole('navigation', { name: 'Navegación móvil' }).getByRole('button', { name: 'Anotar movimiento' }).click()
     const darkSheet = page.getByRole('dialog', { name: 'Nuevo movimiento' })
     await darkSheet.locator('#tx-tags').click()
     await darkSheet.locator('#tx-tags').fill('cafe')

@@ -4,7 +4,7 @@ import { newAuditEmail, sql, watch } from './helpers'
 // "Primeros pasos" ticks itself while the person is looking (owner QA 2026-12-09: doing the step
 // in the app did not light its check; only a reload or a hand mark did).
 //
-//   Escenario: registro un movimiento desde Inicio → «Registra un movimiento» queda hecho, sin recargar
+//   Escenario: registro un movimiento desde Inicio → «Anota un movimiento» queda hecho, sin recargar
 //   Escenario: me llega un correo del banco con Inicio abierto → «Reenvía tus correos» queda hecho
 
 async function signUp(page: Page, email: string) {

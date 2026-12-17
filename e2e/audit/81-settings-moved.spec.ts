@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { auditUser, signIn, sql } from './helpers'
+import { auditUser, openImportChoices, signIn, sql } from './helpers'
 
 // Plan step 7: Correos del banco, Importar cuentas and the monthly goal leave Ajustes for the place
 // where each one is used. Old links still land in the right place. Uses the shared audit user (01).
@@ -65,6 +65,7 @@ test.describe.serial('Paso 7: cada ajuste donde se usa', () => {
   test('Cuentas abre Importar cuentas y vuelve', async ({ page }) => {
     await signIn(page)
     await page.goto('/accounts')
+    await openImportChoices(page)
     await page.getByTestId('accounts-import-sheet').click()
     await expect(page).toHaveURL(/\/accounts\/import-accounts$/)
     await expect(page.getByRole('button', { name: 'Descargar plantilla (.xlsx)' })).toBeVisible()

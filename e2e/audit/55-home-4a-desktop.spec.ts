@@ -237,7 +237,7 @@ test.describe.serial('Bloque 4A: Inicio en tableta y escritorio', () => {
     expect((await activity.boundingBox())!.y).toBeGreaterThan(reviewBox!.y)
 
     // One blue action: the sidebar's; the tablet header button is not shown.
-    await expect(page.getByRole('button', { name: 'Registrar movimiento' }).filter({ visible: true })).toHaveCount(1)
+    await expect(page.getByRole('button', { name: 'Anotar movimiento' }).filter({ visible: true })).toHaveCount(1)
 
     await review.getByRole('button', { name: 'Abrir buzón', exact: true }).click()
     await expect(page.getByRole('dialog')).toBeVisible()
@@ -254,7 +254,7 @@ test.describe.serial('Bloque 4A: Inicio en tableta y escritorio', () => {
     expect(errors).toEqual([])
   })
 
-  test('tableta: total plano y franja de tarjetas como en móvil, Registrar arriba', async ({ page }) => {
+  test('tableta: total plano y franja de tarjetas como en móvil, Anotar arriba', async ({ page }) => {
     const errors = watch(page)
     await page.setViewportSize({ width: 834, height: 1112 })
     await signIn(page)
@@ -271,7 +271,7 @@ test.describe.serial('Bloque 4A: Inicio en tableta y escritorio', () => {
     await expect(hero.getByTestId('home-total-savings')).toBeHidden()
 
     // The one blue action of the size, in the header.
-    await expect(page.getByRole('button', { name: 'Registrar movimiento' }).filter({ visible: true })).toHaveCount(1)
+    await expect(page.getByRole('button', { name: 'Anotar movimiento' }).filter({ visible: true })).toHaveCount(1)
     await expect(page.getByTestId('header-register')).toBeVisible()
 
     // Month and attention side by side.

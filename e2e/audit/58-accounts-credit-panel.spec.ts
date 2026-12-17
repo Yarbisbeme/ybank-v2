@@ -2,8 +2,9 @@ import { test, expect, type Page } from '@playwright/test'
 import { auditUser, signIn, snap, sql, watch } from './helpers'
 
 // Cuentas, component 1 (owner, 2026-12-08): the credit card panel keeps one height whatever the
-// card or its state, so Movimientos never jumps when you swipe cards; "Importar estado" and
-// "Nueva" are icon actions with a name and a tooltip. Requires 01 (audit user).
+// card or its state, so Movimientos never jumps when you swipe cards. "Importar" is a text
+// button that opens its choices (audit M10), and "Nueva" is an icon action with a name and a
+// tooltip. Requires 01 (audit user).
 
 const DUE = 'Panel vence QA'
 const DUE_USD = 'Panel vence US QA'
@@ -139,15 +140,13 @@ test.describe.serial('Cuentas: panel de crédito (componente 1)', () => {
     await expect(panel(page).getByRole('meter')).toHaveCount(0)
   })
 
-  test('Importar estado y Nueva son iconos con nombre y tooltip', async ({ page }) => {
+  test('Importar es un botón con nombre y Nueva un icono con nombre y tooltip', async ({ page }) => {
     await signIn(page)
     await page.goto(`/accounts?accountId=${ids.due}`)
-    const importBtn = page.getByTestId('accounts-import-statement')
+    const importBtn = page.getByTestId('accounts-import')
     const newBtn = page.getByTestId('accounts-new')
-    await expect(importBtn).toHaveAccessibleName('Importar estado de cuenta')
+    await expect(importBtn).toHaveAccessibleName('Importar')
     await expect(newBtn).toHaveAccessibleName('Nueva tarjeta')
-    await importBtn.hover()
-    await expect(page.getByTestId('accounts-import-statement-tooltip')).toBeVisible()
     await newBtn.focus()
     await expect(page.getByTestId('accounts-new-tooltip')).toBeVisible()
     await newBtn.click()

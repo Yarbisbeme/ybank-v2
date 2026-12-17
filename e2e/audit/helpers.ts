@@ -90,6 +90,16 @@ export async function expectBalance(accountName: string, expected: number, messa
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /** Opens a movement's form the way a person does: its row opens the receipt, and «Editar» the form. */
+/**
+ * Opens the "Importar" sheet on /accounts and waits for it to finish rising, so a
+ * click on one of its choices lands where it is shown (audit M10).
+ */
+export async function openImportChoices(page: Page) {
+  await page.getByTestId('accounts-import').click()
+  await expect(page.getByTestId('sheet-panel')).toHaveAttribute('data-motion', 'open')
+  await expect(page.getByTestId('accounts-import-choices')).toBeVisible()
+}
+
 export async function openMovementForm(page: Page, row: Locator) {
   await row.click()
   await page.getByTestId('receipt-edit').click()

@@ -20,6 +20,7 @@ import { useRefreshAccounts } from '@/hooks/useArchivedAccounts';
 import { archiveAccount, reactivateAccount } from '@/lib/actions/accounts';
 import { AchievementBadge, Button, Switch, TOUCH_AREA, formatMoney, toast as notice } from '@/components/atoms';
 import { useCardUnlocks } from '@/hooks/useCardUnlocks';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import {
   canUseFreeColor,
   finishToSave,
@@ -169,6 +170,8 @@ export default function AccountFormWrapper({
   const [cardFinish, setCardFinish] = useState<CardFinish>(initialStyle.finish);
   // Finishes earned with achievements (plan step 8): one not earned is previewed, never saved.
   const { data: unlocks } = useCardUnlocks();
+  // A finger has no hover: on touch screens the light shows while the card is held (useCardInspect).
+  const coarsePointer = useMediaQuery('(pointer: coarse)');
   // Read once, so "Nuevo" stays during this visit after it is marked as seen.
   const [unlocksSeenAt] = useState<string | null>(readUnlocksSeen);
   const freshUnlocks = useMemo(() => newlyEarned(unlocks, unlocksSeenAt), [unlocks, unlocksSeenAt]);
@@ -659,7 +662,9 @@ export default function AccountFormWrapper({
         : finishStatus(cardFinish)
       : cardBase === 'plana'
         ? t('stage.flat')
-        : t('stage.hover');
+        : coarsePointer
+          ? t('stage.press')
+          : t('stage.hover');
 
   const cardLook = {
     bankName: accountData.institution?.name,
@@ -774,7 +779,7 @@ export default function AccountFormWrapper({
                   >
                     {accountCard(true)}
                   </div>
-                  <p className="small text-ink-2 text-center">{stageHint}</p>
+                  <p className="small text-ink-2 text-center" data-testid="card-stage-hint">{stageHint}</p>
                 </>
               )}
             </div>
@@ -1205,7 +1210,9 @@ export default function AccountFormWrapper({
                         })}
                       </div>
                       <p className="small text-ink-2">
-                        {t(`bases.${cardBase}.hint`)}
+                        {cardBase === 'materia' && coarsePointer
+                          ? t('bases.materia.hintTouch')
+                          : t(`bases.${cardBase}.hint`)}
                       </p>
                     </div>
                   ) : null}

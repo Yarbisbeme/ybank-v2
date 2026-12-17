@@ -36,10 +36,10 @@ function setup() {
 const balance = (id: string) => Number(sql(`select current_balance from accounts where id = '${id}'`))
 const form = (page: Page) => page.locator('#tx-form')
 
-async function openNew(page: Page, type: 'Salida' | 'Traspaso') {
-  await page.getByRole('button', { name: /registrar movimiento/i }).first().click()
+async function openNew(page: Page, type: 'expense' | 'transfer') {
+  await page.getByRole('button', { name: /anotar movimiento/i }).first().click()
   await expect(form(page)).toBeVisible()
-  await page.getByRole('radio', { name: type, exact: true }).click()
+  await page.getByTestId(`tx-type-${type}`).click()
 }
 
 async function pick(page: Page, field: string, option: string) {
@@ -66,7 +66,7 @@ test.describe.serial('Formulario de movimientos con tarjetas bimoneda', () => {
   test('la tarjeta aparece una vez y, al elegirla, se elige la moneda', async ({ page }) => {
     const errors = watch(page)
     await signIn(page)
-    await openNew(page, 'Salida')
+    await openNew(page, 'expense')
     await expect(await options(page, '#tx-account', 'Visa form')).toHaveCount(1)
     await page.getByRole('option').filter({ hasText: CARD }).click()
     const currency = form(page).getByRole('radiogroup', { name: 'Moneda de la cuenta' })
@@ -80,7 +80,7 @@ test.describe.serial('Formulario de movimientos con tarjetas bimoneda', () => {
 
   test('un gasto en USD con la tarjeta va a su parte en dólares', async ({ page }) => {
     await signIn(page)
-    await openNew(page, 'Salida')
+    await openNew(page, 'expense')
     await form(page).locator('#tx-amount').fill('20')
     await pick(page, '#tx-account', CARD)
     await form(page).getByRole('radio', { name: 'USD' }).click()
@@ -102,7 +102,7 @@ test.describe.serial('Formulario de movimientos con tarjetas bimoneda', () => {
   test('traspaso entre monedas: la tasa se ve, se corrige y se guarda tal cual', async ({ page }) => {
     const errors = watch(page)
     await signIn(page)
-    await openNew(page, 'Traspaso')
+    await openNew(page, 'transfer')
     await form(page).locator('#tx-amount').fill('6000')
     await pick(page, '#tx-account', PESOS)
     await pick(page, '#tx-destination', DOLLARS)
@@ -129,7 +129,7 @@ test.describe.serial('Formulario de movimientos con tarjetas bimoneda', () => {
 
   test('misma moneda: no se pide tasa', async ({ page }) => {
     await signIn(page)
-    await openNew(page, 'Traspaso')
+    await openNew(page, 'transfer')
     await pick(page, '#tx-account', PESOS)
     await pick(page, '#tx-destination', CASH)
     await expect(form(page).locator('#tx-rate')).toHaveCount(0)
@@ -137,7 +137,7 @@ test.describe.serial('Formulario de movimientos con tarjetas bimoneda', () => {
 
   test('pagarle a la tarjeta: se elige qué saldo y se ve la comisión DGII', async ({ page }) => {
     await signIn(page)
-    await openNew(page, 'Traspaso')
+    await openNew(page, 'transfer')
     await form(page).locator('#tx-amount').fill('1000')
     await pick(page, '#tx-account', PESOS)
     await expect(await options(page, '#tx-destination', 'Visa form')).toHaveCount(1)
@@ -153,7 +153,7 @@ test.describe.serial('Formulario de movimientos con tarjetas bimoneda', () => {
 
   test('pagarle desde efectivo no lleva comisión DGII', async ({ page }) => {
     await signIn(page)
-    await openNew(page, 'Traspaso')
+    await openNew(page, 'transfer')
     await pick(page, '#tx-account', CASH)
     await pick(page, '#tx-destination', CARD)
     await expect(form(page).getByTestId('transfer-tax')).toHaveAttribute('data-rate', '0')
@@ -161,7 +161,7 @@ test.describe.serial('Formulario de movimientos con tarjetas bimoneda', () => {
 
   test('en un gasto no aparece la línea de comisión ni la tasa', async ({ page }) => {
     await signIn(page)
-    await openNew(page, 'Salida')
+    await openNew(page, 'expense')
     await pick(page, '#tx-account', PESOS)
     await expect(form(page).getByTestId('transfer-tax')).toHaveCount(0)
     await expect(form(page).locator('#tx-rate')).toHaveCount(0)
