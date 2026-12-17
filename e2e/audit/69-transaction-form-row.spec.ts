@@ -10,7 +10,7 @@ test.use({ viewport: { width: 1440, height: 1000 } })
 
 const top = async (field: Locator) => Math.round((await field.boundingBox())!.y)
 
-test('en escritorio, «Cuenta» y «Categoría» empiezan a la misma altura (Salida y Entrada)', async ({ page }) => {
+test('en escritorio, «Cuenta» y «Categoría» empiezan a la misma altura (Gasto e Ingreso)', async ({ page }) => {
   await signIn(page)
   await page.getByTestId('new-transaction').click()
   const account = page.locator('#tx-account')

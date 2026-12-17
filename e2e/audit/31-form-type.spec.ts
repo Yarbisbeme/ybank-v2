@@ -35,12 +35,12 @@ test.describe.serial('Formulario: abre en el tipo del movimiento', () => {
     for (const id of created) sql(`delete from transactions where id = '${id}'`)
   })
 
-  test('editar un ingreso abre en "Entrada"', async ({ page }) => {
+  test('editar un ingreso abre en "Ingreso"', async ({ page }) => {
     seedMovement('income', 'Ingreso tipo QA')
     await signIn(page)
     await page.goto('/transactions')
     await openMovementForm(page, moveRow(page, 'Ingreso tipo QA').first())
-    await expect(typeTab(page)).toHaveAccessibleName('Entrada')
+    await expect(typeTab(page)).toHaveAccessibleName('Ingreso')
   })
 
   test('editar un traspaso abre en "Traspaso"', async ({ page }) => {
@@ -54,17 +54,17 @@ test.describe.serial('Formulario: abre en el tipo del movimiento', () => {
   test('en la misma página: registrar uno nuevo, cerrar y abrir un ingreso y un traspaso', async ({ page }) => {
     await signIn(page)
     await page.goto('/transactions')
-    await page.getByRole('button', { name: 'Registrar movimiento' }).filter({ visible: true }).first().click()
-    await expect(typeTab(page)).toHaveAccessibleName('Salida')
+    await page.getByRole('button', { name: 'Anotar movimiento' }).filter({ visible: true }).first().click()
+    await expect(typeTab(page)).toHaveAccessibleName('Gasto')
     await page.keyboard.press('Escape')
     await openMovementForm(page, moveRow(page, 'Ingreso tipo QA').first())
-    await expect(typeTab(page)).toHaveAccessibleName('Entrada')
+    await expect(typeTab(page)).toHaveAccessibleName('Ingreso')
     await page.keyboard.press('Escape')
     await openMovementForm(page, moveRow(page, 'Traspaso tipo QA').first())
     await expect(typeTab(page)).toHaveAccessibleName('Traspaso')
   })
 
-  test('anotar un aviso de entrada del Buzón abre en "Entrada"', async ({ page }) => {
+  test('anotar un aviso de entrada del Buzón abre en "Ingreso"', async ({ page }) => {
     const dedupe = `e2e-type-in-${Date.now()}`
     const event = { eventType: 'transfer_in', amount: '300.00', currency: 'DOP', occurredOn: '2026-12-01', counterpartyName: 'Cliente QA' }
     const emailId = sql(`insert into inbound_emails (user_id, dedupe_key, storage_path, status, reason, subject, event, received_at)
@@ -76,7 +76,7 @@ test.describe.serial('Formulario: abre en el tipo del movimiento', () => {
       await page.goto('/dashboard')
       await page.getByTestId('inbox-trigger').filter({ visible: true }).click()
       await page.locator(`[data-review-id="${emailId}"]`).getByRole('button', { name: 'Revisar y anotar' }).click()
-      await expect(typeTab(page)).toHaveAccessibleName('Entrada')
+      await expect(typeTab(page)).toHaveAccessibleName('Ingreso')
     } finally {
       sql(`delete from inbound_emails where id = '${emailId}'`)
     }

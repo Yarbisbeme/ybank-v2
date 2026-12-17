@@ -4,7 +4,7 @@ import { balanceOf, expectBalance, signIn, snap, watch } from './helpers'
 // Requires 01-auth-onboarding (audit user with "Nómina" = 25,000 DOP).
 
 async function openNewOperation(page: Page) {
-  await page.getByRole('button', { name: /registrar movimiento|nuevo movimiento/i }).first().click()
+  await page.getByRole('button', { name: /anotar movimiento|nuevo movimiento/i }).first().click()
   await expect(page.locator('#tx-amount').last()).toBeVisible()
 }
 
@@ -27,7 +27,7 @@ test('create expense, income and transfer; balances follow in the DB', async ({ 
   // --- Expense: 1,500 from Nómina
   await openNewOperation(page)
   await snap(page, '10-new-operation-modal', errors)
-  await page.getByRole('radio', { name: 'Salida', exact: true }).click()
+  await page.getByTestId('tx-type-expense').click()
   await page.locator('#tx-amount').last().fill('1500')
   await pick(page, '#tx-account', 'Nómina')
   await pick(page, '#tx-category', 'Supermercado').catch(() => { })
@@ -38,7 +38,7 @@ test('create expense, income and transfer; balances follow in the DB', async ({ 
 
   // --- Income: 3,000 into Nómina
   await openNewOperation(page)
-  await page.getByRole('radio', { name: 'Entrada', exact: true }).click()
+  await page.getByTestId('tx-type-income').click()
   await page.locator('#tx-amount').last().fill('3000')
   await pick(page, '#tx-account', 'Nómina')
   await page.locator('#tx-note').fill('Audit ingreso')

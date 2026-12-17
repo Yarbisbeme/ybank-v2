@@ -13,9 +13,10 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from '@teispace/next-themes';
 import { useTranslations } from 'next-intl';
-import { ArrowRight, CreditCard, FileDown, FileSpreadsheet, Plus } from 'lucide-react';
+import { ArrowRight, CreditCard, Plus, Upload } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SmoothHeight } from './SmoothHeight';
+import { AccountImportSheet } from './AccountImportSheet';
 import type { Account } from '@/types';
 import {
   useAccounts,
@@ -142,6 +143,7 @@ export default function AccountCarousel({
   const isDesktop = useMediaQuery(MD_UP);
   const isLarge = useMediaQuery(LG_UP);
   const importFileInputRef = useRef<HTMLInputElement>(null);
+  const [importOpen, setImportOpen] = useState(false);
   const t = useTranslations('cards');
   const tAccounts = useTranslations('accounts');
   const openingAccountId = useCardContinuityStore((s) => s.openingAccountId);
@@ -356,13 +358,24 @@ export default function AccountCarousel({
           title={t('emptyRegisteredTitle')}
           description={t('emptyRegisteredBody')}
           action={
-            <Button
-              variant="primary"
-              leftIcon={<Plus size={16} strokeWidth={2} />}
-              onClick={() => openModal('account')}
-            >
-              {t('design')}
-            </Button>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <Button
+                variant="primary"
+                leftIcon={<Plus size={16} strokeWidth={2} />}
+                onClick={() => openModal('account')}
+              >
+                {t('design')}
+              </Button>
+              {/* With no card there is no statement to import: only the spreadsheet way in. */}
+              <Button
+                variant="ghost"
+                leftIcon={<Upload size={16} strokeWidth={2} />}
+                data-testid="accounts-import-sheet-empty"
+                onClick={() => router.push('/accounts/import-accounts')}
+              >
+                {t('importChoices.sheet')}
+              </Button>
+            </div>
           }
         />
       </div>
@@ -514,23 +527,24 @@ export default function AccountCarousel({
                       }
                     }}
                   />
-                  <StageIconAction
-                    label={t('importStatementLong')}
-                    testId="accounts-import-statement"
-                    onClick={() => importFileInputRef.current?.click()}
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    leftIcon={<Upload size={16} strokeWidth={2} aria-hidden />}
+                    data-testid="accounts-import"
+                    onClick={() => setImportOpen(true)}
                   >
-                    <FileDown size={16} strokeWidth={2} aria-hidden />
-                  </StageIconAction>
+                    {t('importChoices.open')}
+                  </Button>
+                  <AccountImportSheet
+                    open={importOpen}
+                    onClose={() => setImportOpen(false)}
+                    accountName={activeAccount.name}
+                    onImportStatement={() => importFileInputRef.current?.click()}
+                    onImportSheet={() => router.push('/accounts/import-accounts')}
+                  />
                 </>
               ) : null}
-              {/* Several accounts at once from a spreadsheet (plan step 7; it was a tab in Ajustes). */}
-              <StageIconAction
-                label={t('importSheet')}
-                testId="accounts-import-sheet"
-                onClick={() => router.push('/accounts/import-accounts')}
-              >
-                <FileSpreadsheet size={16} strokeWidth={2} aria-hidden />
-              </StageIconAction>
               <StageIconAction
                 label={t('newCard')}
                 testId="accounts-new"

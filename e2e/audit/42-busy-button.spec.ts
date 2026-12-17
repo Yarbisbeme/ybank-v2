@@ -27,9 +27,9 @@ async function slowActions(page: Page) {
 
 async function fillMovement(page: Page) {
   await page.goto('/transactions')
-  await page.getByRole('button', { name: /registrar movimiento/i }).first().click()
+  await page.getByRole('button', { name: /anotar movimiento/i }).first().click()
   const form = page.locator('#tx-form')
-  await page.getByRole('radio', { name: 'Entrada', exact: true }).click()
+  await page.getByTestId('tx-type-income').click()
   await form.locator('#tx-amount').first().fill('10')
   const account = form.locator('#tx-account')
   await account.click()

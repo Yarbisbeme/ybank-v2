@@ -53,9 +53,9 @@ test.describe.serial('Track 2A: Buscador, Comprobante y Desglose', () => {
     await signIn(page)
     await page.goto('/transactions')
 
-    await page.getByRole('button', { name: /registrar movimiento/i }).first().click()
+    await page.getByRole('button', { name: /anotar movimiento/i }).first().click()
     const form = page.locator('#tx-form')
-    await page.getByRole('radio', { name: 'Salida', exact: true }).click()
+    await page.getByTestId('tx-type-expense').click()
     await form.locator('#tx-amount').first().fill('1000')
 
     const account = form.locator('#tx-account')

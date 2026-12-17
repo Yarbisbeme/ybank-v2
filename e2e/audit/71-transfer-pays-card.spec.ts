@@ -35,7 +35,7 @@ function setup() {
   const noDays = insert(`${bank}, '${NO_DAYS}', 'credit_card', 'DOP', 30000, -500, -500, null, null, null`)
   const source = insert(`${bank}, '${SOURCE}', 'savings', 'DOP', null, 50000, 50000, null, null, null`)
   const cash = insert(`null, '${CASH}', 'cash', 'DOP', null, 20000, 20000, null, null, null`)
-  // The bank's minimum for the last cutoff, as «Registrar corte» records it.
+  // The bank's minimum for the last cutoff, as «Anotar corte» records it.
   sql(`insert into card_statements (user_id, card_id, cutoff_date, minimum_payment_primary, minimum_payment_secondary)
        values ('${userId}', '${dop}', public.today_rd() - 3, 600, 15)`)
   return { dop, usd, noDays, source, cash }

@@ -51,7 +51,7 @@ describe('withMark', () => {
 })
 
 describe('gettingStartedView', () => {
-  it('a new person: 0 of 4, "Registra un movimiento" is next, nothing to animate', () => {
+  it('a new person: 0 of 4, "Anota un movimiento" is next, nothing to animate', () => {
     const v = gettingStartedView({ progress: p(), lastSeen: null, hidden: false })
     expect(v).toMatchObject({ kind: 'list', doneCount: 0, total: 4, next: 'move', justDone: [] })
     expect(v.kind === 'list' && v.steps.map((s) => s.how)).toEqual([null, null, null, null])
