@@ -54,8 +54,20 @@ export function auditUser(): { email: string; password: string } {
   return JSON.parse(readFileSync(file, 'utf8'))
 }
 
-export async function signIn(page: Page) {
+/** Every card logro, as the app stores what it already announced on a device (audit M13). */
+export const UNLOCK_KEYS = ['metal', 'holo', 'free_color']
+
+/**
+ * Signs in the shared audit user. The logros notice is marked as already told, so a spec that
+ * earns a finish along the way doesn't get a notice it never asked about; 98 opts out to test it.
+ */
+export async function signIn(page: Page, options: { announceUnlocks?: boolean } = {}) {
   const { email, password } = auditUser()
+  if (!options.announceUnlocks) {
+    await page.addInitScript((keys) => {
+      window.localStorage.setItem('ybank.cardUnlocks.announced', JSON.stringify(keys))
+    }, UNLOCK_KEYS)
+  }
   await page.goto('/sign-in')
   const start = page.getByRole('button', { name: /comenzar|continuar con email|iniciar con email/i })
   if (await start.first().isVisible().catch(() => false)) await start.first().click()

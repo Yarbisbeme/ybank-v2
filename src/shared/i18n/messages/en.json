@@ -764,7 +764,10 @@
       "deleteTitle": "Delete {name}?",
       "deleteBody": "It is deleted for good. It has no transactions, so no balance changes.",
       "loadError": "We couldn't load your archived accounts.",
-      "dual": "{first} and {second}"
+      "dual": "{first} and {second}",
+      "archivedNow": "You archived {name}.",
+      "archivedUnsaved": "You archived {name}. The changes you made were not saved.",
+      "undoArchiveFailed": "We couldn't undo it: {name} is still archived."
     },
     "types": {
       "savings": "Savings",
@@ -1241,9 +1244,6 @@
       "previewOnly": "Preview · {status}",
       "previewNote": "You can look at it here. When you save, the card stays {kept} until you earn it."
     },
-    "active": "Active account",
-    "activeHint": "Shown in balances and filters.",
-    "activeAria": "Turn account on or off",
     "saving": "Saving...",
     "saveChanges": "Save changes",
     "create": "Create account",
@@ -1288,8 +1288,13 @@
       "label": "Hex color",
       "apply": "Use color",
       "invalid": "Type a color like #2b6f6a",
-      "locked": "Record 20 transactions by email and clear To review ({done} of {total})"
-    }
+      "locked": "Record 20 transactions by email and clear To review ({done} of {total})",
+      "hue": "Hue",
+      "tone": "Light or dark",
+      "writeCode": "Type the code"
+    },
+    "archive": "Archive",
+    "archiving": "Archiving…"
   },
   "common": {
     "retry": "Try again",
@@ -2293,6 +2298,15 @@
       "settingsEmails": "Settings › Bank emails",
       "settingsImport": "Settings › Import accounts",
       "settingsProfile": "Settings › Profile"
+    }
+  },
+  "cardUnlocks": {
+    "earned": "You earned {items}.",
+    "try": "Try it",
+    "items": {
+      "metal": "the Metallic finish",
+      "holo": "the Holographic finish",
+      "free_color": "the free color"
     }
   }
 }

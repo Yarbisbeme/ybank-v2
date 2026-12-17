@@ -279,6 +279,7 @@ export function YCard(props: YCardProps) {
             type="button"
             onClick={onClick}
             aria-label={t('open', { name })}
+            data-testid="card-open"
             className="y2-card-hit absolute inset-0 z-10 rounded-card cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
           />
         ) : null}

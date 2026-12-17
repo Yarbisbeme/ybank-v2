@@ -95,6 +95,8 @@ test.describe.serial('Paso 8: acabados que se ganan', () => {
     await signIn(page)
     const editor = await openFinishes(page)
     await editor.getByTestId('editor-tab-color').click()
+    // The code is the small way in now; the sliders come first (audit M13).
+    await editor.getByTestId('free-color-hex-toggle').click()
     await editor.locator('#free-color-input').fill('#2B6F6A')
     await editor.getByTestId('free-color-apply').click()
     await editor.getByRole('button', { name: /guardar cambios/i }).click()

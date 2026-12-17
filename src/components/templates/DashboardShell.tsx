@@ -29,6 +29,7 @@ import { NavCount } from '@/components/organisms/NavCount';
 import { reviewBadges } from '@/components/organisms/nav-items';
 import { DataVersionSync } from '@/components/providers/DataVersionSync';
 import InboxSheet from '@/components/Transactions/InboxSheet';
+import { UnlockAnnouncer } from '@/components/accounts/UnlockAnnouncer';
 import { InboxTriggerButton } from '@/components/Transactions/InboxTriggerButton';
 import { PageTransition } from './PageTransition';
 
@@ -441,6 +442,7 @@ export function DashboardShell({
       <AppTour />
       <InboxSheet />
       <DataVersionSync />
+      <UnlockAnnouncer />
     </div>
   );
 }

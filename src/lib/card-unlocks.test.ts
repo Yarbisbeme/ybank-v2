@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   canUseFreeColor,
+  hexFromHueTone,
+  hueToneFromHex,
+  tryTargetAccount,
+  unlockTab,
+  unlocksToAnnounce,
   finishToSave,
   isFinishEarned,
   latestEarnedAt,
@@ -59,5 +64,78 @@ describe('card unlocks (plan step 8)', () => {
     expect(normalizeFreeHex(' 1a2b3c ')).toBe('#1a2b3c')
     expect(normalizeFreeHex('#abc')).toBeNull()
     expect(normalizeFreeHex('rojo')).toBeNull()
+  })
+})
+
+describe('unlocksToAnnounce', () => {
+  const unlocks = parseCardUnlocks({
+    unlocked: { metal: '2026-12-10T10:00:00Z', holo: '2026-12-12T10:00:00Z', free_color: '2026-12-14T10:00:00Z' },
+  })
+
+  it('announces what was earned and not announced, in the editor order', () => {
+    expect(unlocksToAnnounce(unlocks, null, [])).toEqual(['metal', 'holo', 'free_color'])
+    expect(unlocksToAnnounce(unlocks, null, ['metal'])).toEqual(['holo', 'free_color'])
+  })
+
+  it('skips what the person already saw in the editor', () => {
+    expect(unlocksToAnnounce(unlocks, '2026-12-13T00:00:00Z', [])).toEqual(['free_color'])
+  })
+
+  it('has nothing to say without unlocks', () => {
+    expect(unlocksToAnnounce(null, null, [])).toEqual([])
+    expect(unlocksToAnnounce(parseCardUnlocks({}), null, [])).toEqual([])
+  })
+
+  it('opens the free color on Color and the finishes on Acabado', () => {
+    expect(unlockTab('free_color')).toBe('color')
+    expect(unlockTab('metal')).toBe('acabado')
+    expect(unlockTab('holo')).toBe('acabado')
+  })
+})
+
+describe('free color sliders', () => {
+  it('makes a valid hex, lighter at tone 0 and darker at tone 100', () => {
+    const light = hexFromHueTone(200, 0)
+    const dark = hexFromHueTone(200, 100)
+    expect(light).toMatch(/^#[0-9a-f]{6}$/)
+    expect(dark).toMatch(/^#[0-9a-f]{6}$/)
+    const sum = (hex: string) => [1, 3, 5].reduce((n, i) => n + parseInt(hex.slice(i, i + 2), 16), 0)
+    expect(sum(light)).toBeGreaterThan(sum(dark))
+  })
+
+  it('wraps the hue and clamps the tone', () => {
+    expect(hexFromHueTone(360, 50)).toBe(hexFromHueTone(0, 50))
+    expect(hexFromHueTone(-60, 50)).toBe(hexFromHueTone(300, 50))
+    expect(hexFromHueTone(120, 150)).toBe(hexFromHueTone(120, 100))
+  })
+
+  it('reads back the hue and tone it made', () => {
+    for (const [hue, tone] of [[0, 50], [90, 20], [210, 70], [330, 90]]) {
+      const back = hueToneFromHex(hexFromHueTone(hue, tone))
+      expect(Math.abs(back.hue - hue)).toBeLessThanOrEqual(2)
+      expect(Math.abs(back.tone - tone)).toBeLessThanOrEqual(2)
+    }
+  })
+
+  it('starts mid-way for something that is not a color', () => {
+    expect(hueToneFromHex('rojo')).toEqual({ hue: 0, tone: 50 })
+  })
+})
+
+describe('tryTargetAccount', () => {
+  const accounts = [
+    { id: 'usd-side', linked_card_id: 'dop' },
+    { id: 'dop', linked_card_id: null },
+    { id: 'main', linked_card_id: null },
+  ]
+
+  it('prefers the card in focus, then the main account', () => {
+    expect(tryTargetAccount({ inFocus: 'dop', primary: 'main', accounts })).toBe('dop')
+    expect(tryTargetAccount({ inFocus: null, primary: 'main', accounts })).toBe('main')
+    expect(tryTargetAccount({ inFocus: 'gone', primary: 'gone-too', accounts })).toBe('dop')
+  })
+
+  it('has no card to open when there are none, so the notice has no «Probar»', () => {
+    expect(tryTargetAccount({ inFocus: null, primary: null, accounts: [] })).toBeNull()
   })
 })
