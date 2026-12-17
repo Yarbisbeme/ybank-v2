@@ -81,6 +81,11 @@ export interface YCardProps {
    * type and no digits either, which would be invented.
    */
   bankOnly?: boolean;
+  /**
+   * A card behind another in a stack: only its colour and type show. Its name, amount and digits
+   * fade out, because the sliver that peeked past the front card read as a figure (audit P3).
+   */
+  tucked?: boolean;
 }
 
 /** Hover tilt range (desktop). */
@@ -138,6 +143,7 @@ export function YCard(props: YCardProps) {
     debitCard = null,
     noBalance = false,
     bankOnly = false,
+    tucked = false,
   } = props;
   const patternId = useId();
   const [hover, setPointer] = useState({ on: false, x: 0.3, y: 0.2 });
@@ -176,6 +182,12 @@ export function YCard(props: YCardProps) {
   const transformStyle = shouldTilt
     ? `rotateX(${((0.5 - pointer.y) * 2 * maxRotateX).toFixed(2)}deg) rotateY(${((pointer.x - 0.5) * 2 * maxRotateY).toFixed(2)}deg)`
     : 'none';
+
+  // Faded, not removed: the card keeps its layout, so nothing jumps when it comes to the front.
+  const tuckedClass = cn(
+    'transition-opacity duration-250 ease-[var(--ease-standard)] motion-reduce:transition-none',
+    tucked && 'opacity-0',
+  );
 
   const textureStyle = getCardTextureStyle(finish);
   const sheenStyle = getCardSheenStyle(effectiveBase, finish, px, py);
@@ -338,7 +350,11 @@ export function YCard(props: YCardProps) {
           </div>
         </div>
 
-        <div className="relative z-10 my-auto flex flex-col gap-0.5 pointer-events-none">
+        <div
+          data-testid="card-face"
+          data-tucked={tucked || undefined}
+          className={cn('relative z-10 my-auto flex flex-col gap-0.5 pointer-events-none', tuckedClass)}
+        >
           <p className={cn(isSmall ? 'body-strong' : 'title-s', 'truncate', mutedInkClass)}>{name}</p>
           {/* The miniature names the card; its money lives in Cuentas (an unlabelled figure on a
               sleeping card read as real money: art-direction exam, honest data). */}
@@ -354,7 +370,7 @@ export function YCard(props: YCardProps) {
           )}
         </div>
 
-        <div className={cn('relative z-10 flex items-end justify-between gap-3 pointer-events-none', isSmall && 'hidden')}>
+        <div className={cn('relative z-10 flex items-end justify-between gap-3 pointer-events-none', isSmall && 'hidden', tuckedClass)}>
           <span className="flex items-baseline gap-2.5 min-w-0">
             <span className={cn('card-number whitespace-nowrap', mutedInkClass)}>
               {bankOnly ? null : `•••• ${last4 || (debitCard ? '····' : '0000')}`}
