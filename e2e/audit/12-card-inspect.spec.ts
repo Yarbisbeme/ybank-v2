@@ -232,6 +232,8 @@ test.describe('Inspeccionar una tarjeta en el móvil', () => {
   test('la vista previa del editor también se puede inspeccionar', async ({ page }) => {
     await signInOnMobile(page)
     await page.getByRole('button', { name: 'Diseñar nueva tarjeta' }).first().click()
+    // Measured once the sheet has risen to its place, not while it is still moving.
+    await expect(page.getByTestId('sheet-panel')).toHaveAttribute('data-motion', 'open')
     const preview = page.getByRole('dialog').locator('article').first()
     const box = (await preview.boundingBox())!
     const f = await finger(page)
