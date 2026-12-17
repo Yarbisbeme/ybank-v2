@@ -645,6 +645,66 @@
   }
 }
 
+/* Tablet menu: slides in from the left and the veil fades, like a sheet; it leaves the same way. */
+.y2-drawer-panel[data-motion='open'] {
+  animation: y2-drawer-in var(--duration-base) var(--ease-standard) both;
+}
+.y2-drawer-panel[data-motion='closing'] {
+  animation: y2-drawer-out var(--duration-base) var(--ease-standard) both;
+}
+.y2-drawer-backdrop[data-motion='open'] {
+  animation: y2-fade-in var(--duration-base) var(--ease-standard) both;
+}
+.y2-drawer-backdrop[data-motion='closing'] {
+  animation: y2-fade-out var(--duration-base) var(--ease-standard) both;
+}
+
+@keyframes y2-drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes y2-drawer-out {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes y2-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes y2-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* Reduced motion: no slide; the menu only fades, so it still never cuts in or out. */
+@media (prefers-reduced-motion: reduce) {
+  .y2-drawer-panel[data-motion='open'] {
+    animation-name: y2-fade-in;
+  }
+  .y2-drawer-panel[data-motion='closing'] {
+    animation-name: y2-fade-out;
+  }
+}
+
 .animate-skeleton {
   animation: skeleton-shimmer 1.5s var(--ease-standard) infinite;
 }

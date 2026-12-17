@@ -13,6 +13,7 @@ import { Button, IconButton, YMark } from '@/components/atoms';
 import { NAV_ITEMS, isRouteActive } from './nav-items';
 import { NavCount } from './NavCount';
 import type { SidebarUser } from './Sidebar';
+import { useSheetLinger } from './Sheet';
 import { LICENSE_LABEL, SOURCE_CODE_URL } from '@/shared/config/app';
 
 export interface MobileNavDrawerProps {
@@ -43,6 +44,8 @@ export function MobileNavDrawer({
   const t = useTranslations();
   const drawerRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
+  // Stays drawn while it slides out, so closing is never a cut (owner, 2026-12-17).
+  const { present } = useSheetLinger(open);
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -105,18 +108,25 @@ export function MobileNavDrawer({
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [open]);
 
-  if (!open || typeof document === 'undefined') {
+  if (!present || typeof document === 'undefined') {
     return null;
   }
 
+  const motion = open ? 'open' : 'closing';
   const initial = user?.name?.trim().charAt(0).toUpperCase() || 'Y';
 
   return createPortal(
-    <div className="fixed inset-0 z-drawer flex lg:hidden">
+    <div
+      data-testid="nav-drawer"
+      data-motion={motion}
+      // While it slides out it no longer takes taps, so a tap meant for the page lands there.
+      className={cn('fixed inset-0 z-drawer flex lg:hidden', !open && 'pointer-events-none')}
+    >
       <div
         aria-hidden="true"
         onClick={onClose}
-        className="fixed inset-0 bg-black/50"
+        data-motion={motion}
+        className="y2-drawer-backdrop fixed inset-0 bg-black/50"
       />
 
       <div
@@ -125,7 +135,9 @@ export function MobileNavDrawer({
         aria-modal="true"
         aria-label={t('nav.menu')}
         tabIndex={-1}
-        className="relative z-drawer flex h-full w-72 max-w-full flex-col border-r border-line-strong bg-surface shadow-overlay focus:outline-none"
+        data-testid="nav-drawer-panel"
+        data-motion={motion}
+        className="y2-drawer-panel relative z-drawer flex h-full w-72 max-w-full flex-col border-r border-line-strong bg-surface shadow-overlay focus:outline-none"
       >
         <div className="flex items-center justify-between border-b border-line px-4 py-4">
           <YMark lockup size={24} />

@@ -9,7 +9,7 @@ import { transactionKeys } from '@/lib/transaction-keys';
 import { useTheme } from '@teispace/next-themes';
 import { useLocale, useTranslations } from 'next-intl';
 import { INTL_LOCALE } from '@/shared/i18n/catalogs';
-import { Menu, Moon, Plus, Search, Sun } from 'lucide-react';
+import { Menu, Plus, Search } from 'lucide-react';
 import type { Account, Category, Tag, Transaction, TransactionFormData } from '@/types';
 import { signOut } from '@/lib/actions/auth';
 import { useAccounts, useCategories, useGlobalSearch, useTags } from '@/hooks/useCatalogs';
@@ -187,6 +187,7 @@ export function DashboardShell({
       variant="surface"
       size="md"
       aria-label={t('nav.openMenu')}
+      data-testid="tablet-menu"
       onClick={() => setIsDrawerOpen(true)}
       className="relative"
     >
@@ -301,26 +302,8 @@ export function DashboardShell({
                 <Search size={18} strokeWidth={2} />
               </IconButton>
 
-              {isHydrated ? (
-                      <IconButton
-                        variant="surface"
-                        size="md"
-                        aria-label={
-                          theme === 'dark'
-                            ? t('header.themeToLight')
-                            : t('header.themeToDark')
-                        }
-                        onClick={handleToggleTheme}
-                        className="hidden md:inline-flex"
-                      >
-                        {theme === 'dark' ? (
-                          <Sun size={18} strokeWidth={2} />
-                        ) : (
-                          <Moon size={18} strokeWidth={2} />
-                        )}
-                      </IconButton>
-                    ) : null}
-
+              {/* Changing the theme lives at the foot of the sidebar on a computer and in the
+                  menu on a tablet, so this row no longer waits for it. */}
                     {/* The Buzón lives on Inicio only (owner 2026-12-14): the other screens
                         stay quiet, and Inicio already says what waits. */}
                     {isHome ? <InboxTriggerButton /> : null}

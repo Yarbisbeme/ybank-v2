@@ -165,7 +165,7 @@ export function StatementMappingStep({
           <h2
             data-testid="mapping-hero-title"
             data-count={validCount}
-            className="font-display text-[22px] sm:text-[26px] leading-[1.15] font-bold tracking-tight text-ink tabular-nums"
+            className="title-l text-ink tabular-nums"
           >
             {heroTitle}
           </h2>
@@ -221,16 +221,16 @@ export function StatementMappingStep({
             <span className="min-w-0 flex-1 flex flex-col gap-0.5">
               <span
                 className={cn(
-                  'flex items-center gap-1.5 text-[12px] leading-[16px] font-semibold min-w-0',
+                  'flex items-center gap-1.5 label min-w-0',
                   trayMode === 'date' ? 'text-action' : 'text-ink-2',
                 )}
               >
                 <span>{t('colDate')}</span>
-                <span className="hidden md:inline shrink-0 font-mono text-[12px] leading-[16px] px-1 rounded-chip border border-line bg-canvas text-ink-2">
+                <span className="hidden md:inline shrink-0 font-mono text-xs px-1 rounded-chip border border-line bg-canvas text-ink-2">
                   {dateFormat}
                 </span>
               </span>
-              <span className="truncate text-xs md:text-[13px] leading-[17px] font-semibold text-ink">
+              <span className="truncate label text-ink">
                 {columnMap.dateColumn}
               </span>
             </span>
@@ -262,13 +262,13 @@ export function StatementMappingStep({
             <span className="min-w-0 flex-1 flex flex-col gap-0.5">
               <span
                 className={cn(
-                  'text-[12px] leading-[16px] font-semibold',
+                  'label',
                   trayMode === 'description' ? 'text-action' : 'text-ink-2',
                 )}
               >
                 {t('colDescription')}
               </span>
-              <span className="truncate text-xs md:text-[13px] leading-[17px] font-semibold text-ink">
+              <span className="truncate label text-ink">
                 {columnMap.descriptionColumn}
               </span>
             </span>
@@ -300,13 +300,13 @@ export function StatementMappingStep({
             <span className="min-w-0 flex-1 flex flex-col gap-0.5">
               <span
                 className={cn(
-                  'text-[12px] leading-[16px] font-semibold',
+                  'label',
                   trayMode === 'amount' ? 'text-action' : 'text-ink-2',
                 )}
               >
                 {t('colAmountsShort')}
               </span>
-              <span className="truncate text-xs md:text-[13px] leading-[17px] font-semibold text-ink">
+              <span className="truncate label text-ink">
                 {amountColumnSummary}
               </span>
             </span>
