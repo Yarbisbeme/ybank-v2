@@ -245,6 +245,9 @@ export default function TransactionForm({
     extractInitialTagIds(initialData?.tags),
   );
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
+  // Set by the first Guardar that found something missing. From then on each missing piece says so
+  // under its own field, and the message leaves as soon as the piece is filled in.
+  const [triedSave, setTriedSave] = useState(false);
   const deleteConfirmRef = useRef<HTMLDivElement>(null);
   const cancelDeleteRef = useRef<HTMLButtonElement>(null);
 
@@ -416,21 +419,25 @@ export default function TransactionForm({
     });
   };
 
+  const splitError = !splitting
+    ? null
+    : items.some((item) => !(Number(String(item.unit_price ?? '').replace(/,/g, '')) > 0))
+      ? t('errors.splitAmounts')
+      : items.some((item) => !item.category_id)
+        ? t('errors.splitCategories')
+        : null;
+  const rateMissing = crossCurrency && rate === null;
+
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
     if (isSubmitting || !isOnline) {
       return;
     }
 
-    if (splitting) {
-      if (items.some((item) => !(Number(String(item.unit_price ?? '').replace(/,/g, '')) > 0))) {
-        toast.error(t('errors.splitAmounts'));
-        return;
-      }
-      if (items.some((item) => !item.category_id)) {
-        toast.error(t('errors.splitCategories'));
-        return;
-      }
+    if (splitError) {
+      setTriedSave(true);
+      document.querySelector<HTMLElement>('[data-testid="form-split"] input')?.focus();
+      return;
     }
 
     if (repeating) {
@@ -438,8 +445,9 @@ export default function TransactionForm({
       return;
     }
 
-    if (crossCurrency && rate === null) {
-      toast.error(t('errors.rate'));
+    if (rateMissing) {
+      setTriedSave(true);
+      document.getElementById('tx-rate')?.focus();
       return;
     }
 
@@ -727,6 +735,7 @@ export default function TransactionForm({
               label={t('rate')}
               htmlFor="tx-rate"
               hint={t('rateHint')}
+              error={triedSave && rateMissing ? t('errors.rate') : undefined}
               required
               className="md:col-span-2"
             >
@@ -785,7 +794,7 @@ export default function TransactionForm({
             />
           </Field>
 
-          <Field label={t('tags')} htmlFor="tx-tags">
+          <Field label={t('tags')} htmlFor="tx-tags" optional>
             <TagInput
               id="tx-tags"
               availableTags={availableTags}
@@ -798,6 +807,7 @@ export default function TransactionForm({
           <Field
             label={t('description')}
             htmlFor="tx-note"
+            optional
             className="md:col-span-2"
           >
             <TextInput
@@ -832,9 +842,18 @@ export default function TransactionForm({
             categoryOptions={categoryOptions}
             currency={activeCurrency}
           />
+          {triedSave && splitError ? (
+            <p role="alert" data-testid="form-split-error" className="small text-debit pt-2">
+              {splitError}
+            </p>
+          ) : null}
         </Expand>
 
-        <div className="border-t border-line pt-4">
+        {/* Stays on screen at the foot of the sheet while the form scrolls under it (owner 2026-12-17). */}
+        <div
+          data-testid="tx-form-actions"
+          className="sticky bottom-0 z-10 -mx-5 border-t border-line bg-surface-raised px-5 pt-4 pb-4"
+        >
           {isDeleteConfirmOpen ? (
             <div
               ref={deleteConfirmRef}
@@ -912,12 +931,12 @@ export default function TransactionForm({
               ) : null}
             </div>
           )}
+          {!isOnline ? (
+            <p id="tx-form-offline" data-testid="tx-form-offline" role="status" className="small text-ink-2 pt-2">
+              {t('offlineHint')}
+            </p>
+          ) : null}
         </div>
-        {!isOnline ? (
-          <p id="tx-form-offline" data-testid="tx-form-offline" role="status" className="small text-ink-2 -mt-2">
-            {t('offlineHint')}
-          </p>
-        ) : null}
       </form>
     </>
   );

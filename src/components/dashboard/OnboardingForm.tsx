@@ -8,7 +8,8 @@ import type { CurrencyCode } from '@/types';
 import { completeOnboarding } from '@/lib/actions/auth';
 import { cn } from '@/lib/utils';
 import { Button, IconButton } from '@/components/atoms';
-import { AmountInput, Field, Segmented, TextInput } from '@/components/molecules';
+import { AmountInput, Field, SearchSelect, Segmented, TextInput } from '@/components/molecules';
+import { onboardingSteps, type OnboardingStep } from '@/features/auth/onboarding-steps';
 
 interface InstitutionItem {
   id: string;
@@ -16,22 +17,27 @@ interface InstitutionItem {
 }
 
 export interface OnboardingFormProps {
-  initialStep: number;
+  needsName: boolean;
+  needsPassword: boolean;
   defaultName: string;
   institutions: InstitutionItem[];
 }
 
-/** Steps in the wizard. The main account's currency is also the profile's, so it has no step of its own. */
-const TOTAL_STEPS = 3;
-
-/** Three-step account setup wizard styled with flat YBank 2.0 controls. */
+/**
+ * First-run setup, one screen at a time. Only the screens this person still needs are shown and
+ * counted; the main account's currency is also the profile's, so it has no screen of its own.
+ */
 export default function OnboardingForm({
-  initialStep,
+  needsName,
+  needsPassword,
   defaultName,
   institutions,
 }: OnboardingFormProps) {
   const t = useTranslations('onboarding');
-  const [step, setStep] = useState(initialStep);
+  const [steps] = useState(() => onboardingSteps({ needsName, needsPassword }));
+  const [index, setIndex] = useState(0);
+  const step: OnboardingStep = steps[index];
+  const total = steps.length;
   const [loading, setLoading] = useState(false);
 
   const [formData, setFormData] = useState({
@@ -44,12 +50,25 @@ export default function OnboardingForm({
   });
 
   const tf = useTranslations('feedback.onboarding');
-  const handleNext = () => setStep((prev) => prev + 1);
-  const handleBack = () => setStep((prev) => prev - 1);
+  const handleNext = () => setIndex((prev) => Math.min(prev + 1, total - 1));
+  const handleBack = () => setIndex((prev) => Math.max(prev - 1, 0));
+  const backButton =
+    index > 0 ? (
+      <IconButton
+        size="lg"
+        variant="surface"
+        aria-label={t('back')}
+        data-testid="onboarding-back"
+        disabled={loading}
+        onClick={handleBack}
+      >
+        <ArrowLeft size={18} strokeWidth={2} />
+      </IconButton>
+    ) : null;
 
-  const isValidStep1 = formData.fullName.trim().length > 0;
-  const isValidStep2 = formData.password.length >= 6;
-  const isValidStep3 =
+  const isValidName = formData.fullName.trim().length > 0;
+  const isValidPassword = formData.password.length >= 6;
+  const isValidAccount =
     formData.accountName.trim().length > 0 && formData.institutionId !== '';
 
   const handleSubmit = async () => {
@@ -82,34 +101,32 @@ export default function OnboardingForm({
   };
 
   return (
-    <div className="rounded-panel border border-line bg-surface p-6 sm:p-8 flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-3">
-        <span
-          className="label text-ink-2 tabular-nums"
-          data-testid="onboarding-step"
-          data-step={step}
-          data-total={TOTAL_STEPS}
-        >
-          {t('step', { step, total: TOTAL_STEPS })}
-        </span>
-        <div className="flex items-center gap-1.5" aria-hidden="true">
-          {Array.from({ length: TOTAL_STEPS }, (_, i) => i + 1).map((s) => (
-            <span
-              key={s}
-              className={cn(
-                'h-1.5 rounded-chip transition-all duration-150',
-                s === step
-                  ? 'w-6 bg-action'
-                  : s < step
-                    ? 'w-3 bg-ink'
-                    : 'w-3 bg-surface-sunk',
-              )}
-            />
-          ))}
+    // On the page itself, no box around it: the setup is the whole screen (design skill §8).
+    <div
+      className="flex flex-col gap-6"
+      data-testid="onboarding-step"
+      data-step={index + 1}
+      data-total={total}
+      data-kind={step}
+    >
+      {total > 1 ? (
+        <div className="flex items-center justify-between gap-3" data-testid="onboarding-step-counter">
+          <span className="label text-ink-2 tabular-nums">{t('step', { step: index + 1, total })}</span>
+          <div className="flex items-center gap-1.5" aria-hidden="true">
+            {steps.map((key, i) => (
+              <span
+                key={key}
+                className={cn(
+                  'h-1.5 rounded-chip transition-all duration-150',
+                  i === index ? 'w-6 bg-action' : i < index ? 'w-3 bg-ink' : 'w-3 bg-surface-sunk',
+                )}
+              />
+            ))}
+          </div>
         </div>
-      </div>
+      ) : null}
 
-      {step === 1 ? (
+      {step === 'name' ? (
         <div className="flex flex-col gap-5">
           <div>
             <h2 className="title text-ink">{t('name.title')}</h2>
@@ -133,7 +150,7 @@ export default function OnboardingForm({
             variant="primary"
             size="lg"
             fullWidth
-            disabled={!isValidStep1}
+            disabled={!isValidName}
             rightIcon={<ArrowRight size={16} strokeWidth={2} />}
             onClick={handleNext}
           >
@@ -142,7 +159,7 @@ export default function OnboardingForm({
         </div>
       ) : null}
 
-      {step === 2 ? (
+      {step === 'password' ? (
         <div className="flex flex-col gap-5">
           <div>
             <h2 className="title text-ink">{t('password.title')}</h2>
@@ -169,20 +186,13 @@ export default function OnboardingForm({
           </Field>
 
           <div className="flex items-center gap-3">
-            <IconButton
-              size="lg"
-              variant="surface"
-              aria-label={t('back')}
-              onClick={handleBack}
-            >
-              <ArrowLeft size={18} strokeWidth={2} />
-            </IconButton>
+            {backButton}
 
             <Button
               variant="primary"
               size="lg"
               fullWidth
-              disabled={!isValidStep2}
+              disabled={!isValidPassword}
               rightIcon={<ArrowRight size={16} strokeWidth={2} />}
               onClick={handleNext}
             >
@@ -192,7 +202,7 @@ export default function OnboardingForm({
         </div>
       ) : null}
 
-      {step === 3 ? (
+      {step === 'account' ? (
         <div className="flex flex-col gap-5">
           <div>
             <h2 className="title text-ink">{t('account.title')}</h2>
@@ -203,27 +213,13 @@ export default function OnboardingForm({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Field label={t('account.institution')} htmlFor="institution" required>
-              <select
+              <SearchSelect
                 id="institution"
-                aria-required="true"
+                options={institutions.map((inst) => ({ id: inst.id, label: inst.name }))}
                 value={formData.institutionId}
-                onChange={(e) =>
-                  setFormData((prev) => ({
-                    ...prev,
-                    institutionId: e.target.value,
-                  }))
-                }
-                className="h-10 w-full rounded-control border border-line-strong bg-surface px-3 body text-ink focus:border-action focus:outline-none"
-              >
-                <option value="" disabled>
-                  {t('account.bankPlaceholder')}
-                </option>
-                {institutions.map((inst) => (
-                  <option key={inst.id} value={inst.id}>
-                    {inst.name}
-                  </option>
-                ))}
-              </select>
+                onChange={(institutionId) => setFormData((prev) => ({ ...prev, institutionId }))}
+                placeholder={t('account.bankPlaceholder')}
+              />
             </Field>
 
             <Field label={t('account.name')} htmlFor="accountName" required>
@@ -255,7 +251,7 @@ export default function OnboardingForm({
             />
           </Field>
 
-          <Field label={t('account.balance')} htmlFor="initialBalance">
+          <Field label={t('account.balance')} htmlFor="initialBalance" optional>
             <AmountInput
               id="initialBalance"
               size="lg"
@@ -269,21 +265,13 @@ export default function OnboardingForm({
           </Field>
 
           <div className="flex items-center gap-3">
-            <IconButton
-              size="lg"
-              variant="surface"
-              aria-label={t('back')}
-              disabled={loading}
-              onClick={handleBack}
-            >
-              <ArrowLeft size={18} strokeWidth={2} />
-            </IconButton>
+            {backButton}
 
             <Button
               variant="primary"
               size="lg"
               fullWidth
-              disabled={!isValidStep3}
+              disabled={!isValidAccount}
               data-testid="onboarding-enter"
               loading={loading}
               loadingLabel={t('account.saving')}

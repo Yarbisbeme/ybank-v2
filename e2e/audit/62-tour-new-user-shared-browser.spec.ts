@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { newAuditEmail, signIn, sql } from './helpers'
+import { chooseOnboardingBank, newAuditEmail, signIn, sql } from './helpers'
 
 // QA 2026-12-08: a new user who signs up in a browser another user had used never got the tour.
 // The offline cache (IndexedDB) restored the previous user's profile ("tour already seen").
@@ -51,7 +51,7 @@ test('un usuario nuevo en un navegador ya usado ve la guía y su propio perfil',
   await page.getByLabel(/Contraseña/).fill('audit-pass-123')
   await page.locator('form button[type="submit"]').first().click()
   await page.waitForURL(/onboarding|dashboard/, { timeout: 20_000 })
-  await page.locator('select').first().selectOption({ label: 'Banco Popular' })
+  await chooseOnboardingBank(page, 'Banco Popular')
   await page.locator('#accountName').fill('Nómina')
   await page.locator('#initialBalance').fill('25000')
   await page.getByRole('button', { name: /entrar a ybank/i }).click()

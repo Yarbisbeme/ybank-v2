@@ -168,7 +168,8 @@ export default function TransactionModalWrapper({
             : t('titles.new');
 
   return (
-    <Sheet key="form" open onClose={onClose} title={title} size="lg">
+    // No bottom padding: the form's actions sit flush at the foot of the sheet.
+    <Sheet key="form" open onClose={onClose} title={title} size="lg" bodyClassName="pb-0">
       {status === 'loading' ? (
         <div className="flex flex-col gap-3 py-4">
           <Skeleton variant="tile" label={t('loading')} />

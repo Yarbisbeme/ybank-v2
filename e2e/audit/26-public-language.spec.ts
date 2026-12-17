@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { newAuditEmail, sql } from './helpers'
+import { chooseOnboardingBank, newAuditEmail, sql } from './helpers'
 
 // i18n phase 3 (owner's plan, 2026-11-30): the public pages speak the visitor's language (browser
 // or cookie) before there is a profile, and the account created from them keeps that language.
@@ -29,8 +29,9 @@ test.describe('Páginas públicas en inglés', () => {
     await page.waitForURL(/onboarding|dashboard/, { timeout: 20_000 })
 
     await expect(page.getByRole('heading', { name: 'Set up your account' })).toBeVisible()
-    await expect(page.getByText('Step 3 of 3')).toBeVisible()
-    await page.locator('select').first().selectOption({ label: 'Banco Popular' })
+    // Only the account is left after an email sign-up, so there is no step counter to read.
+    await expect(page.getByTestId('onboarding-step')).toHaveAttribute('data-kind', 'account')
+    await chooseOnboardingBank(page, 'Banco Popular')
     await page.getByPlaceholder('E.g. Payroll').fill('Payroll')
     await page.getByRole('button', { name: 'Enter YBank' }).click()
     await page.waitForURL(/dashboard/, { timeout: 30_000 })

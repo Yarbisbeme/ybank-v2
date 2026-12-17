@@ -174,11 +174,13 @@ export function DashboardShell({
       .map((part) => part.charAt(0).toUpperCase())
       .join('') || 'YB';
 
-  const todayLabel = new Date().toLocaleDateString(INTL_LOCALE[locale], {
+  // Only the first letter goes up: CSS capitalize would also give "De Diciembre".
+  const todayWords = new Date().toLocaleDateString(INTL_LOCALE[locale], {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
   });
+  const todayLabel = todayWords.charAt(0).toLocaleUpperCase(INTL_LOCALE[locale]) + todayWords.slice(1);
 
   // Tablet has neither the sidebar nor the bottom bar. Every screen puts this one menu
   // button at the same spot: 20 px from the top, 24 px in, centred in a 40 px row.
@@ -272,7 +274,7 @@ export function DashboardShell({
                       <Greeting className="title-s sm:title lg:title-l text-ink truncate" data-testid="header-greeting" data-name={firstName}>
                         {t('header.greeting', { name: firstName })}
                       </Greeting>
-                      <p className="hidden md:block small text-ink-2 capitalize truncate">
+                      <p className="hidden md:block small text-ink-2 truncate" data-testid="header-date">
                         {todayLabel}
                       </p>
                     </div>

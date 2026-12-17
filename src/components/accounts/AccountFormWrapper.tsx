@@ -259,6 +259,7 @@ export default function AccountFormWrapper({
   const [slot, setSlot] = useState<'account' | 'debit'>('account');
   const onDebit = slot === 'debit' && debit !== null;
   const [debitErrors, setDebitErrors] = useState<{ last4?: string; expiry?: string }>({});
+  const [triedSave, setTriedSave] = useState(false);
   const saveCard = useSaveAccountCard();
   const removeCard = useRemoveAccountCard();
 
@@ -440,6 +441,29 @@ export default function AccountFormWrapper({
     setDebitErrors({});
   };
 
+  // What Guardar still needs, each said under its own field once a save has tried (owner
+  // 2026-12-17: errors under the field, never in a toast that leaves before it is read).
+  const missing = {
+    name: !accountData.name.trim(),
+    institution:
+      fields.institution === 'required' && !accountData.institution_id && !accountData.institution?.id,
+    // The other-currency side of a dual card shares the main card's limit.
+    limit:
+      accountData.type === 'credit_card' && !accountData.linked_card_id && !(Number(accountData.credit_limit) > 0),
+    link: linking && !linkId,
+  };
+  const firstMissing = missing.name
+    ? 'acc-name'
+    : missing.institution
+      ? 'acc-institution'
+      : missing.limit
+        ? 'acc-credit-limit'
+        : missing.link
+          ? 'acc-link-card'
+          : null;
+  const fieldError = (key: keyof typeof missing, message: string) =>
+    triedSave && missing[key] ? message : undefined;
+
   const selectSlot = (next: 'account' | 'debit') => {
     setSlot(next);
     setActiveTab('datos');
@@ -489,31 +513,11 @@ export default function AccountFormWrapper({
       return;
     }
 
-    if (!accountData.name.trim()) {
-      toast.error(t('errors.name'));
+    if (firstMissing) {
+      setTriedSave(true);
       selectSlot('account');
-      return;
-    }
-    if (
-      fields.institution === 'required' &&
-      !accountData.institution_id &&
-      !accountData.institution?.id
-    ) {
-      toast.error(t('errors.institution'));
-      selectSlot('account');
-      return;
-    }
-
-    // The other-currency side of a dual card shares the main card's limit.
-    if (accountData.type === 'credit_card' && !accountData.linked_card_id && !(Number(accountData.credit_limit) > 0)) {
-      toast.error(t('errors.limit'), { testId: 'account-error-limit' });
-      selectSlot('account');
-      return;
-    }
-
-    if (linking && !linkId) {
-      toast.error(t('errors.linkCard', { currency: dollarCurrency }));
-      selectSlot('account');
+      // The Datos tab may only mount on this render, so the field gets its focus after it.
+      requestAnimationFrame(() => document.getElementById(firstMissing)?.focus());
       return;
     }
 
@@ -835,7 +839,7 @@ export default function AccountFormWrapper({
                               onChange={(e) => patchDebit({ last4: e.target.value.replace(/\D/g, '') })}
                             />
                           </Field>
-                          <Field label={t('expiry')} htmlFor="acc-debit-expiry" error={debitErrors.expiry}>
+                          <Field label={t('expiry')} htmlFor="acc-debit-expiry" optional error={debitErrors.expiry}>
                             <TextInput
                               id="acc-debit-expiry"
                               inputMode="numeric"
@@ -866,9 +870,10 @@ export default function AccountFormWrapper({
                   {activeTab === 'datos' && !onDebit ? (
                     <div ref={motion.ref} className="flex flex-col gap-5">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <Field label={t('name')} htmlFor="acc-name" required>
+                        <Field label={t('name')} htmlFor="acc-name" required error={fieldError('name', t('errors.name'))}>
                           <TextInput
                             id="acc-name"
+                            invalid={Boolean(fieldError('name', t('errors.name')))}
                             value={accountData.name}
                             placeholder={t('namePlaceholder')}
                             onChange={(e) => handlePatch({ name: e.target.value })}
@@ -888,9 +893,11 @@ export default function AccountFormWrapper({
                         {fields.institution !== 'none' ? (
                           <div data-motion-id="institution">
                             <Field
-                              label={fields.institution === 'optional' ? t('institutionOptional') : t('institution')}
+                              label={t('institution')}
                               htmlFor="acc-institution"
                               required={fields.institution === 'required'}
+                              optional={fields.institution === 'optional'}
+                              error={fieldError('institution', t('errors.institution'))}
                             >
                               <SearchSelect
                                 id="acc-institution"
@@ -937,7 +944,11 @@ export default function AccountFormWrapper({
                         ) : fields.credit ? (
                           <>
                             <div data-motion-id="credit-limit">
-                              <Field label={t('creditLimit')} htmlFor="acc-credit-limit">
+                              <Field
+                                label={t('creditLimit')}
+                                htmlFor="acc-credit-limit"
+                                error={fieldError('limit', t('errors.limit'))}
+                              >
                                 <AmountInput
                                   id="acc-credit-limit"
                                   currency={accountData.currency}
@@ -1016,6 +1027,7 @@ export default function AccountFormWrapper({
                                   label={t('linkCard', { currency: dollarCurrency })}
                                   htmlFor="acc-link-card"
                                   hint={t('linkCardHint')}
+                                  error={fieldError('link', t('errors.linkCard', { currency: dollarCurrency }))}
                                 >
                                   <SearchSelect
                                     id="acc-link-card"
@@ -1063,6 +1075,7 @@ export default function AccountFormWrapper({
                           <div data-motion-id="last4">
                             <Field
                               label={fields.digits === 'account' ? t('last4Account') : t('last4')}
+                              optional
                               htmlFor="acc-last4"
                             >
                               <TextInput
@@ -1083,7 +1096,7 @@ export default function AccountFormWrapper({
 
                         {fields.expiry ? (
                           <div data-motion-id="expiry">
-                            <Field label={t('expiry')} htmlFor="acc-expiry">
+                            <Field label={t('expiry')} htmlFor="acc-expiry" optional>
                               <TextInput
                                 id="acc-expiry"
                                 inputMode="numeric"
