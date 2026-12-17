@@ -1,5 +1,6 @@
 import { test, type Page } from '@playwright/test'
-import { auditUser, signIn, snap, sql, watch } from './helpers'
+import { writeFileSync } from 'node:fs'
+import { OUT, auditUser, signIn, sql, watch } from './helpers'
 
 // Audit-only tour (never merged): every screen of the shared audit user, after the whole suite
 // has filled it with data, in desktop and 390 px, light and dark. Each step is best effort so one
@@ -26,6 +27,14 @@ const VARIANTS = [
   { name: 'm390-dark', width: 390, height: 844, theme: 'dark' },
 ] as const
 
+// Own capture with a short network wait: some 390 px screens never go network-idle.
+async function snap(page: Page, name: string, errors: string[]) {
+  await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+  await page.screenshot({ path: `${OUT}/${name}.png`, fullPage: true, timeout: 20_000 })
+  const text = (await page.locator('body').innerText()).replace(/\n{2,}/g, '\n').slice(0, 4000)
+  writeFileSync(`${OUT}/${name}.txt`, `URL: ${page.url()}\nERRORS:\n${errors.join('\n') || '(none)'}\n\nTEXT:\n${text}`)
+}
+
 async function step(page: Page, name: string, errors: string[], run: () => Promise<void>) {
   try {
     await run()
@@ -38,7 +47,7 @@ async function step(page: Page, name: string, errors: string[], run: () => Promi
 
 for (const variant of VARIANTS) {
   test(`tour ${variant.name}`, async ({ page }) => {
-    test.setTimeout(240_000)
+    test.setTimeout(600_000)
     const { email } = auditUser()
     const userId = sql(`select id from auth.users where email = '${email}'`)
     sql(`update profiles set theme_preference = '${variant.theme}', tour_completed = true where id = '${userId}'`)
@@ -51,7 +60,7 @@ for (const variant of VARIANTS) {
     for (const [name, url] of ROUTES) {
       await step(page, `${variant.name}-${name}`, errors, async () => {
         await page.goto(url)
-        await page.waitForLoadState('networkidle').catch(() => {})
+        await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
       })
     }
 
@@ -68,7 +77,7 @@ for (const variant of VARIANTS) {
     await step(page, `${variant.name}-receipt`, errors, async () => {
       await page.goto('/transactions')
       await page.getByTestId('move-row').first().waitFor()
-      await page.waitForLoadState('networkidle').catch(() => {})
+      await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
       await page.getByTestId('move-row').first().click()
       await page.getByTestId('receipt-edit').first().waitFor()
     })
@@ -78,6 +87,6 @@ for (const variant of VARIANTS) {
         await page.getByTestId('account-panel').first().waitFor()
       })
     }
-    await snap(page, `zz-${variant.name}-errors-end`, errors)
+    writeFileSync(`${OUT}/zz-${variant.name}-errors.txt`, errors.join('\n') || '(none)')
   })
 }

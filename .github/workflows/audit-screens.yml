@@ -35,4 +35,5 @@ jobs:
         with:
           name: audit-screens
           path: e2e/.audit/
+          include-hidden-files: true
           retention-days: 7
