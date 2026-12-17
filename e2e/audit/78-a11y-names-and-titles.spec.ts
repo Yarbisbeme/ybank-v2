@@ -9,7 +9,7 @@ test.describe('Nombres accesibles, títulos y encabezados', () => {
   test('los campos del movimiento se anuncian por su etiqueta', async ({ page }) => {
     const errors = watch(page)
     await signIn(page)
-    await page.getByRole('button', { name: /registrar movimiento|nuevo movimiento/i }).first().click()
+    await page.getByRole('button', { name: /anotar movimiento|nuevo movimiento/i }).first().click()
     const form = page.locator('#tx-form').last()
     await expect(form.locator('#tx-amount')).toBeVisible()
 

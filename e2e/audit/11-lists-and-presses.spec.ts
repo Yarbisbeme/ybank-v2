@@ -130,8 +130,8 @@ test.describe('Listas: solo se mueven cuando su contenido cambia por algo que hi
     const before = balanceOf('Nómina')
     await resetRows(page)
 
-    await page.getByRole('button', { name: /registrar movimiento/i }).first().click()
-    await page.getByRole('radio', { name: 'Salida', exact: true }).click()
+    await page.getByRole('button', { name: /anotar movimiento/i }).first().click()
+    await page.getByTestId('tx-type-expense').click()
     await page.locator('#tx-amount').last().fill('100')
     const account = page.locator('#tx-account').last()
     await account.click()
@@ -190,10 +190,10 @@ test.describe('Pulsaciones: todo lo que se pulsa responde al instante', () => {
 
   test('un botón se hunde al presionarlo, antes de soltar', async ({ page }) => {
     await signIn(page)
-    const button = page.getByRole('button', { name: /registrar movimiento/i }).first()
+    const button = page.getByRole('button', { name: /anotar movimiento/i }).first()
     await button.hover()
     await page.mouse.down()
-    await expect.poll(() => scaleOf(page, /registrar movimiento/i)).toBe('0.97')
+    await expect.poll(() => scaleOf(page, /anotar movimiento/i)).toBe('0.97')
     await page.mouse.up()
   })
 
@@ -216,9 +216,9 @@ test.describe('Pulsaciones: todo lo que se pulsa responde al instante', () => {
   test('con "reducir movimiento" el botón no se hunde', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await signIn(page)
-    await page.getByRole('button', { name: /registrar movimiento/i }).first().hover()
+    await page.getByRole('button', { name: /anotar movimiento/i }).first().hover()
     await page.mouse.down()
-    const scale = await scaleOf(page, /registrar movimiento/i)
+    const scale = await scaleOf(page, /anotar movimiento/i)
     await page.mouse.up()
     expect(['none', '1']).toContain(scale)
   })

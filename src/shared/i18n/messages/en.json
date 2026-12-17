@@ -339,7 +339,13 @@
       "tourStart": "Start quick tour",
       "freeSoftware": "YBank 2.0 is free software ({license})",
       "sourceOnGithub": "Source code on GitHub",
-      "signOut": "Sign out"
+      "signOut": "Sign out",
+      "elsewhereTitle": "On other screens",
+      "elsewhereBody": "These options now live next to what they adjust.",
+      "elsewhereEmails": "Bank emails",
+      "elsewhereEmailsHint": "In Movements, so your movements record themselves",
+      "elsewhereImport": "Import accounts",
+      "elsewhereImportHint": "In Accounts, from a spreadsheet"
     },
     "hero": {
       "region": "Identity and main account",
@@ -736,16 +742,21 @@
     "design": "Design card",
     "designNew": "Design new card",
     "new": "New",
-    "importStatement": "Import statement",
-    "importStatementLong": "Import account statement",
     "newCard": "New card",
     "footer": {
       "used": "Used",
       "limit": "Limit",
       "cutoff": "Closes on the {day}"
     },
-    "importSheet": "Import accounts from a spreadsheet",
-    "importSheetBack": "Accounts"
+    "importSheetBack": "Accounts",
+    "importChoices": {
+      "open": "Import",
+      "title": "Import",
+      "statement": "Statement for {name}",
+      "statementHint": "The PDF, Excel or CSV your bank gave you",
+      "sheet": "Several accounts from a spreadsheet",
+      "sheetHint": "Create your accounts at once with the template"
+    }
   },
   "accounts": {
     "archived": {
@@ -1131,7 +1142,8 @@
     },
     "stage": {
       "flat": "Flat: ideal to copy your physical card",
-      "hover": "Hover to see how the light hits it"
+      "hover": "Hover to see how the light hits it",
+      "press": "Press and hold the card to see how the light hits it"
     },
     "name": "Card name",
     "namePlaceholder": "E.g. Payroll Popular",
@@ -1183,7 +1195,8 @@
       },
       "materia": {
         "label": "Texture",
-        "hint": "Subtle relief and light that follows the cursor"
+        "hint": "Subtle relief and light that follows the cursor",
+        "hintTouch": "Subtle relief and light that moves while you hold the card"
       }
     },
     "mainColor": "Main color",
@@ -1403,7 +1416,8 @@
       "title": "Bank emails",
       "back": "Transactions",
       "connect": "Connect emails",
-      "receiving": "Receiving emails"
+      "receiving": "Receiving emails",
+      "short": "Emails"
     },
     "scheduled": {
       "entry": "Scheduled",
@@ -1600,7 +1614,7 @@
       "forwarded_email": "You forwarded it: check the details before recording it.",
       "statement_received": "Your statement arrived: open it to review it.",
       "account_statement": "It's an account statement, not a transaction.",
-      "email_too_large": "It's too large for us to read. If it has your statement, download it and upload it in “Import statement”.",
+      "email_too_large": "It's too large for us to read. If it has your statement, download it and upload it in Accounts, with “Import”.",
       "paired_with_existing_movement": "Matched with a transaction that already existed.",
       "repeat_of_deleted_movement": "Another notice of a transaction you deleted.",
       "unknown_sender": "We don't recognize the sender {domain}.",

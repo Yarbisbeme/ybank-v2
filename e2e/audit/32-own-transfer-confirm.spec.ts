@@ -173,14 +173,14 @@ test.describe.serial('Buzón → Transferencias propias ACH (E1-E5)', () => {
     expect(balance(destId)).toBe(destBefore)
   })
 
-  test('"No, es otro ingreso" abre el formulario prellenado como Entrada sin tocar saldos', async ({ page }) => {
+  test('"No, es otro ingreso" abre el formulario prellenado como Ingreso sin tocar saldos', async ({ page }) => {
     const outEmailId = seedUnknownDestination('1200.00', '2026-11-30')
     const inEmailId = seedOwnTransferToConfirm('1200.00', '2026-11-30', '2026-12-01', { outgoingEmailId: outEmailId })
     try {
       await openInbox(page)
       await page.getByTestId('pair-no').click()
-      await expect(page.getByRole('dialog', { name: 'Registrar desde el correo' })).toBeVisible()
-      await expect(page.getByRole('radio', { name: 'Entrada' })).toBeChecked()
+      await expect(page.getByRole('dialog', { name: 'Anotar desde el correo' })).toBeVisible()
+      await expect(page.getByTestId('tx-type-income')).toBeChecked()
       expect(sql(`select status from inbound_emails where id = '${inEmailId}'`)).toBe('needs_review')
     } finally {
       sql(`delete from inbound_emails where id in ('${inEmailId}', '${outEmailId}')`)

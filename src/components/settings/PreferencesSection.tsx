@@ -5,6 +5,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useTheme } from '@teispace/next-themes';
+import Link from 'next/link';
+import { ChevronRight, FileSpreadsheet, Mail } from 'lucide-react';
 import type { Account, CurrencyCode } from '@/types';
 import { signOut } from '@/lib/actions/auth';
 import {
@@ -750,6 +752,35 @@ export default function PreferencesSection() {
               </Button>
             </div>
 
+            {/* Audit M10: these options moved next to what they adjust, so a
+                person who still looks for them here finds the way there. */}
+            <nav
+              aria-labelledby="settings-elsewhere-title"
+              data-testid="settings-elsewhere"
+              className="border-t border-line pt-5 flex flex-col gap-1"
+            >
+              <h2 id="settings-elsewhere-title" className="title-s text-ink">
+                {tp('profile.elsewhereTitle')}
+              </h2>
+              <p className="small text-ink-2">{tp('profile.elsewhereBody')}</p>
+              <ul className="mt-2 flex flex-col divide-y divide-line">
+                <ElsewhereLink
+                  href="/transactions/emails"
+                  testId="settings-elsewhere-emails"
+                  icon={<Mail size={20} strokeWidth={1.75} />}
+                  label={tp('profile.elsewhereEmails')}
+                  hint={tp('profile.elsewhereEmailsHint')}
+                />
+                <ElsewhereLink
+                  href="/accounts/import-accounts"
+                  testId="settings-elsewhere-import"
+                  icon={<FileSpreadsheet size={20} strokeWidth={1.75} />}
+                  label={tp('profile.elsewhereImport')}
+                  hint={tp('profile.elsewhereImportHint')}
+                />
+              </ul>
+            </nav>
+
             <div className="border-t border-line pt-5 flex flex-wrap items-center justify-between gap-4">
               <div className="flex flex-col gap-0.5">
                 <p className="small font-semibold text-ink">
@@ -779,5 +810,38 @@ export default function PreferencesSection() {
       ) : null}
       </div>
     </div>
+  );
+}
+
+function ElsewhereLink({
+  href,
+  testId,
+  icon,
+  label,
+  hint,
+}: {
+  href: string;
+  testId: string;
+  icon: React.ReactNode;
+  label: string;
+  hint: string;
+}) {
+  return (
+    <li>
+      <Link
+        href={href}
+        data-testid={testId}
+        className="flex min-h-14 items-center gap-3 py-3 transition-colors duration-150 hover:bg-surface-sunk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action"
+      >
+        <span className="shrink-0 text-ink-2" aria-hidden>
+          {icon}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="body-strong text-ink">{label}</span>
+          <span className="small text-ink-2">{hint}</span>
+        </span>
+        <ChevronRight size={16} strokeWidth={2} aria-hidden className="shrink-0 text-ink-3" />
+      </Link>
+    </li>
   );
 }

@@ -591,7 +591,7 @@ export default function TransactionForm({
         <Segmented<TxFormType>
           data-testid="tx-type"
           aria-label={t('typeLabel')}
-          options={TX_TYPES.map((value) => ({ value, label: t(`types.${value}`) }))}
+          options={TX_TYPES.map((value) => ({ value, label: t(`types.${value}`), testId: `tx-type-${value}` }))}
           value={type}
           onChange={handleTypeChange}
           fullWidth
