@@ -1152,7 +1152,6 @@
     "type": "Tipo de cuenta",
     "typePlaceholder": "Seleccionar tipo...",
     "institution": "Institución financiera",
-    "institutionOptional": "Institución financiera (opcional)",
     "institutionOptionalHint": "Puede no estar en un banco: una billetera, un bróker o un certificado. Si es así, déjalo vacío.",
     "institutionPlaceholder": "Buscar banco...",
     "currency": "Moneda",
@@ -1332,6 +1331,7 @@
     "suggestedTags": "Etiquetas sugeridas",
     "createTag": "Crear etiqueta “{name}”",
     "removeItem": "Quitar {label}",
+    "optional": "Opcional",
     "skipToContent": "Saltar al contenido"
   },
   "movements": {

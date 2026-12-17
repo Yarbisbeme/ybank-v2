@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { newAuditEmail, saveAuditUser, snap, sql, watch } from './helpers'
+import { chooseOnboardingBank, newAuditEmail, saveAuditUser, snap, sql, watch } from './helpers'
 
 // Creates the user the later specs share ("Nómina" = 25,000 DOP + default "Efectivo").
 
@@ -23,7 +23,7 @@ test('sign up with email → onboarding → dashboard', async ({ page }) => {
   saveAuditUser({ email, password })
 
   // Onboarding step 3: main account
-  await page.locator('select').first().selectOption({ label: 'Banco Popular' })
+  await chooseOnboardingBank(page, 'Banco Popular')
   await page.locator('#accountName').fill('Nómina')
   await page.locator('#initialBalance').fill('25000')
   await snap(page, '04-onboarding-account', errors)

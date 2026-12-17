@@ -1152,7 +1152,6 @@
     "type": "Account type",
     "typePlaceholder": "Select type...",
     "institution": "Financial institution",
-    "institutionOptional": "Financial institution (optional)",
     "institutionOptionalHint": "It may not be at a bank: a wallet, a broker or a certificate. If so, leave it empty.",
     "institutionPlaceholder": "Search bank...",
     "currency": "Currency",
@@ -1332,6 +1331,7 @@
     "suggestedTags": "Suggested tags",
     "createTag": "Create tag “{name}”",
     "removeItem": "Remove {label}",
+    "optional": "Optional",
     "skipToContent": "Skip to content"
   },
   "movements": {

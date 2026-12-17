@@ -649,7 +649,7 @@ export default function PreferencesSection() {
                   />
                 </Field>
 
-                <Field label={tp('profile.phone')} htmlFor="pref-phone">
+                <Field label={tp('profile.phone')} htmlFor="pref-phone" optional>
                   <TextInput
                     id="pref-phone"
                     type="tel"
@@ -664,6 +664,7 @@ export default function PreferencesSection() {
                 <Field
                   label={tp('profile.bio')}
                   htmlFor="pref-bio"
+                  optional
                   className="md:col-span-2"
                 >
                   <textarea

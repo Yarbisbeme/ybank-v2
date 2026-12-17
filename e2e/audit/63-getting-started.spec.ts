@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
-import { newAuditEmail, snap, sql, watch } from './helpers'
+import { chooseOnboardingBank, newAuditEmail, snap, sql, watch } from './helpers'
 
 // "Primeros pasos" and the short tour (owner approved 2026-12-08, maqueta guia-primeros-pasos;
 // 4 steps and hand marks: owner 2026-12-09, maqueta tareas-ui-2026-12-09/primeros-pasos.html).
@@ -23,7 +23,7 @@ async function signUp(page: Page, email: string) {
   await page.getByTestId('signup-submit').click()
   await page.waitForURL(/onboarding|dashboard/, { timeout: 20_000 })
   // Seeded reference data: the bank is chosen by its name.
-  await page.locator('#institution').selectOption({ label: 'Banco Popular' })
+  await chooseOnboardingBank(page, 'Banco Popular')
   await page.locator('#accountName').fill('Nómina')
   await page.getByTestId('onboarding-enter').click()
   await page.waitForURL(/dashboard/, { timeout: 30_000 })

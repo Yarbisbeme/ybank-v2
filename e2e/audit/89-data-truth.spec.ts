@@ -1,5 +1,5 @@
 import { test, expect, type Page, type Route } from '@playwright/test'
-import { newAuditEmail, snap, sql, watch } from './helpers'
+import { chooseOnboardingBank, newAuditEmail, snap, sql, watch } from './helpers'
 
 // "Verdad de los datos" (owner approved the scenarios, 2026-12-15):
 //
@@ -30,7 +30,7 @@ const RATE_RPC = '**/rest/v1/rpc/exchange_rate_quote'
 const figure = (page: Page) => page.getByTestId('home-total-figure')
 
 test.describe.serial('Verdad de los datos', () => {
-  test('A1: la moneda se elige junto al saldo y el onboarding termina en el paso 3 de 3', async ({ page }) => {
+  test('A1: la moneda se elige junto al saldo, en el único paso que le queda a quien se registró con correo', async ({ page }) => {
     const errors = watch(page)
     email = newAuditEmail()
     await page.goto('/sign-up')
@@ -40,10 +40,14 @@ test.describe.serial('Verdad de los datos', () => {
     await page.getByTestId('signup-submit').click()
     await page.waitForURL(/onboarding|dashboard/, { timeout: 20_000 })
 
-    await expect(page.getByTestId('onboarding-step')).toHaveAttribute('data-step', '3')
-    await expect(page.getByTestId('onboarding-step')).toHaveAttribute('data-total', '3')
+    // Name and password came with the sign-up: only the account is left, so no counter and no Atrás.
+    await expect(page.getByTestId('onboarding-step')).toHaveAttribute('data-kind', 'account')
+    await expect(page.getByTestId('onboarding-step')).toHaveAttribute('data-total', '1')
+    await expect(page.getByTestId('onboarding-step-counter')).toHaveCount(0)
+    await expect(page.getByTestId('onboarding-back')).toHaveCount(0)
+    await expect(page.getByTestId('initialBalance-optional')).toBeVisible()
     await expect(page.getByTestId('onboarding-account-currency-DOP')).toHaveAttribute('aria-checked', 'true')
-    await page.locator('#institution').selectOption({ label: 'Banco Popular' })
+    await chooseOnboardingBank(page, 'Banco Popular')
     await page.locator('#accountName').fill('Ahorro dólares')
     await page.locator('#initialBalance').fill('1000')
     await page.getByTestId('onboarding-account-currency-USD').click()

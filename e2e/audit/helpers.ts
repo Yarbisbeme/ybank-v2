@@ -100,6 +100,17 @@ export async function openImportChoices(page: Page) {
   await expect(page.getByTestId('accounts-import-choices')).toBeVisible()
 }
 
+/**
+ * Picks the onboarding bank in the app's own selector, by the seeded institution's id (the name is
+ * reference data, so it is looked up, never clicked as text).
+ */
+export async function chooseOnboardingBank(page: Page, name: string) {
+  const id = sql(`select id from institutions where name = '${name}'`)
+  await page.locator('#institution').click()
+  await page.locator(`#institution-listbox-opt-${id}`).click()
+  await expect(page.locator('#institution')).toHaveAttribute('data-value', id)
+}
+
 export async function openMovementForm(page: Page, row: Locator) {
   await row.click()
   await page.getByTestId('receipt-edit').click()
