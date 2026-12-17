@@ -173,8 +173,6 @@ export default function AccountFormWrapper({
   const [unlocksSeenAt] = useState<string | null>(readUnlocksSeen);
   const freshUnlocks = useMemo(() => newlyEarned(unlocks, unlocksSeenAt), [unlocks, unlocksSeenAt]);
   const [freeHexInput, setFreeHexInput] = useState('');
-  // The free color starts where the card's color is, so a nudge of a slider is a small change.
-  const [freeHueTone, setFreeHueTone] = useState(() => hueToneFromHex(accountData.color));
   const [showFreeHex, setShowFreeHex] = useState(false);
   const [network, setNetwork] = useState<CardNetwork>(initialStyle.network);
 
@@ -214,6 +212,9 @@ export default function AccountFormWrapper({
       include_in_net_worth: true,
     };
   });
+  // The free color starts where the card's color is, so a nudge of a slider is a small change.
+  // It reads accountData, so it must be declared after it.
+  const [freeHueTone, setFreeHueTone] = useState(() => hueToneFromHex(accountData.color));
 
   const fields = accountFormFields(accountData.type);
   const motion = useTypeChangeMotion(accountData.type);

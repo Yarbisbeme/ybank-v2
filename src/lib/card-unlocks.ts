@@ -165,8 +165,8 @@ export function hexFromHueTone(hue: number, tone: number): string {
 }
 
 /** "#rrggbb" → the closest hue and tone, so the sliders start where the card's color is. */
-export function hueToneFromHex(hex: string): { hue: number; tone: number } {
-  const value = normalizeFreeHex(hex)
+export function hueToneFromHex(hex: string | null | undefined): { hue: number; tone: number } {
+  const value = hex ? normalizeFreeHex(hex) : null
   if (!value) return { hue: 0, tone: 50 }
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(value.slice(i, i + 2), 16) / 255)
   const max = Math.max(r, g, b)

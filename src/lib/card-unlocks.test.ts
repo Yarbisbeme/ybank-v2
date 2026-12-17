@@ -119,6 +119,9 @@ describe('free color sliders', () => {
 
   it('starts mid-way for something that is not a color', () => {
     expect(hueToneFromHex('rojo')).toEqual({ hue: 0, tone: 50 })
+    // A new card may have no color yet: the editor must still open.
+    expect(hueToneFromHex(null)).toEqual({ hue: 0, tone: 50 })
+    expect(hueToneFromHex(undefined)).toEqual({ hue: 0, tone: 50 })
   })
 })
 
