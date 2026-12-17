@@ -147,11 +147,10 @@ test.describe.serial('Crear y editar una tarjeta con saldo en dólares', () => {
     expect(row(ADD_RD, 'current_balance'), 'pesos untouched').toBe('-2000')
   })
 
-  test('desactivar la tarjeta archiva sus dos partes', async ({ page }) => {
+  test('archivar la tarjeta archiva sus dos partes', async ({ page }) => {
     await signIn(page)
     const editor = await openEditor(page, ADD_RD)
-    await editor.getByRole('switch', { name: 'Activar o desactivar cuenta' }).click()
-    await save(editor)
+    await editor.getByTestId('account-archive').click()
     await expect(editor).toBeHidden()
     const primary = idOf(ADD_RD)
     await expect.poll(() => row(ADD_RD, 'is_active')).toBe('f')

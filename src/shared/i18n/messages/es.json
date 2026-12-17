@@ -775,7 +775,10 @@
       "deleteTitle": "¿Eliminar {name}?",
       "deleteBody": "Se borra para siempre. No tiene movimientos, así que ningún saldo cambia.",
       "loadError": "No pudimos cargar tus cuentas archivadas.",
-      "dual": "{first} y {second}"
+      "dual": "{first} y {second}",
+      "archivedNow": "Archivaste {name}.",
+      "archivedUnsaved": "Archivaste {name}. Los cambios que hiciste no se guardaron.",
+      "undoArchiveFailed": "No pudimos deshacerlo: {name} sigue archivada."
     },
     "types": {
       "savings": "Ahorro",
@@ -1254,9 +1257,6 @@
       "previewOnly": "Vista previa · {status}",
       "previewNote": "Puedes verlo aquí. Al guardar, la tarjeta queda en {kept} hasta que lo ganes."
     },
-    "active": "Cuenta activa",
-    "activeHint": "Visible en saldos y filtros.",
-    "activeAria": "Activar o desactivar cuenta",
     "saving": "Guardando...",
     "saveChanges": "Guardar cambios",
     "create": "Crear cuenta",
@@ -1301,8 +1301,13 @@
       "label": "Color en hexadecimal",
       "apply": "Usar color",
       "invalid": "Escribe un color como #2b6f6a",
-      "locked": "Anota 20 movimientos por correo y deja Por revisar en cero ({done} de {total})"
-    }
+      "locked": "Anota 20 movimientos por correo y deja Por revisar en cero ({done} de {total})",
+      "hue": "Color",
+      "tone": "Claro u oscuro",
+      "writeCode": "Escribir el código"
+    },
+    "archive": "Archivar",
+    "archiving": "Archivando…"
   },
   "common": {
     "retry": "Reintentar",
@@ -2307,6 +2312,15 @@
       "settingsEmails": "Ajustes › Correos del banco",
       "settingsImport": "Ajustes › Importar cuentas",
       "settingsProfile": "Ajustes › Perfil"
+    }
+  },
+  "cardUnlocks": {
+    "earned": "Ganaste {items}.",
+    "try": "Probar",
+    "items": {
+      "metal": "el acabado Metálico",
+      "holo": "el acabado Holográfico",
+      "free_color": "el color libre"
     }
   }
 }

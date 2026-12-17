@@ -41,6 +41,8 @@ export interface CardStackProps {
   showArrows?: boolean;
   /** The account just created: its card fills with its colour as it appears. */
   born?: { accountId: string; material: LiquidMaterial } | null;
+  /** The account just archived: its card empties in place before it leaves (audit M12). */
+  draining?: { accountId: string; material: LiquidMaterial } | null;
 }
 
 /** Height of the stage for a card width; a loading stack reserves the same. */
@@ -69,6 +71,7 @@ export function CardStack({
   creditFaces,
   showArrows = true,
   born = null,
+  draining = null,
 }: CardStackProps) {
   const initialIndex = Math.max(
     0,
@@ -303,6 +306,8 @@ export function CardStack({
             <div
               key={acc.id}
               data-card-index={k}
+              data-card-account={acc.id}
+              data-draining={draining?.accountId === acc.id || undefined}
               className="slot"
               aria-hidden={!isActive}
               style={{
@@ -316,7 +321,12 @@ export function CardStack({
               <SharedCard
                 accountId={isActive && acc.id === sharedAccountId ? acc.id : null}
               >
-                {born?.accountId === acc.id ? (
+                {draining?.accountId === acc.id ? (
+                  // Mounted full and asked to be empty: it drains from the brim, then stays grey.
+                  <LiquidCard awake={false} fillOnMount material={draining.material}>
+                    {card}
+                  </LiquidCard>
+                ) : born?.accountId === acc.id ? (
                   <LiquidCard awake fillOnMount material={born.material}>
                     {card}
                   </LiquidCard>

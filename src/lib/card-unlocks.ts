@@ -110,3 +110,75 @@ export function normalizeFreeHex(input: string): string | null {
   const value = input.trim().startsWith('#') ? input.trim() : `#${input.trim()}`
   return HEX6.test(value) ? value.toLowerCase() : null
 }
+
+/**
+ * What to announce once on this device (audit M13): earned since the person last looked at the
+ * finishes and not announced here before, in the order the editor lists them.
+ */
+export function unlocksToAnnounce(
+  unlocks: CardUnlocks | null | undefined,
+  lastSeen: string | null,
+  announced: readonly string[],
+): CardUnlockKey[] {
+  return newlyEarned(unlocks, lastSeen).filter((key) => !announced.includes(key))
+}
+
+/**
+ * The card «Probar» opens: the one the person is looking at, else their main account, else the
+ * first card that is not the second side of a dual card. None when there are no cards.
+ */
+export function tryTargetAccount(input: {
+  inFocus: string | null
+  primary: string | null | undefined
+  accounts: { id: string; linked_card_id?: string | null }[]
+}): string | null {
+  const has = (id: string | null | undefined): id is string => Boolean(id) && input.accounts.some((a) => a.id === id)
+  if (has(input.inFocus)) return input.inFocus
+  if (has(input.primary)) return input.primary
+  return (input.accounts.find((a) => !a.linked_card_id) ?? input.accounts[0])?.id ?? null
+}
+
+/** The editor tab where an earned key can be tried. */
+export function unlockTab(key: CardUnlockKey): 'acabado' | 'color' {
+  return key === 'free_color' ? 'color' : 'acabado'
+}
+
+// The free color is chosen with two sliders (owner 2026-12-17): the hue around the wheel and how
+// light or dark it is. Saturation stays fixed so every pick reads as a card color, not a neon.
+const FREE_SATURATION = 0.6
+const LIGHTEST = 0.85
+const DARKEST = 0.15
+
+const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))
+
+/** Hue 0–360 and tone 0 (lightest) to 100 (darkest) → "#rrggbb". */
+export function hexFromHueTone(hue: number, tone: number): string {
+  const h = ((hue % 360) + 360) % 360
+  const l = LIGHTEST - (clamp(tone, 0, 100) / 100) * (LIGHTEST - DARKEST)
+  const c = (1 - Math.abs(2 * l - 1)) * FREE_SATURATION
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1))
+  const m = l - c / 2
+  const [r, g, b] =
+    h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x]
+  const byte = (v: number) => Math.round((v + m) * 255).toString(16).padStart(2, '0')
+  return `#${byte(r)}${byte(g)}${byte(b)}`
+}
+
+/** "#rrggbb" → the closest hue and tone, so the sliders start where the card's color is. */
+export function hueToneFromHex(hex: string | null | undefined): { hue: number; tone: number } {
+  const value = hex ? normalizeFreeHex(hex) : null
+  if (!value) return { hue: 0, tone: 50 }
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(value.slice(i, i + 2), 16) / 255)
+  const max = Math.max(r, g, b)
+  const min = Math.min(r, g, b)
+  const l = (max + min) / 2
+  const d = max - min
+  let hue = 0
+  if (d > 0) {
+    if (max === r) hue = 60 * (((g - b) / d) % 6)
+    else if (max === g) hue = 60 * ((b - r) / d + 2)
+    else hue = 60 * ((r - g) / d + 4)
+  }
+  const tone = ((LIGHTEST - clamp(l, DARKEST, LIGHTEST)) / (LIGHTEST - DARKEST)) * 100
+  return { hue: Math.round((hue + 360) % 360), tone: Math.round(tone) }
+}

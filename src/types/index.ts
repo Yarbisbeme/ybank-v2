@@ -398,6 +398,8 @@ export interface ModalState {
     editSchedule?: import('@/lib/schedules').ScheduleRule | null;
     /** New account filled from a bank email naming an account YBank does not have (Buzón). */
     accountPrefill?: { institutionId: string; last4: string | null; currency: string } | null;
+    /** The card editor opens on this tab (an earned finish or colour to try, audit M13). */
+    accountTab?: 'acabado' | 'color' | null;
     /** That email: read again once the new account is saved. */
     retryEmailId?: string | null;
   } | null;

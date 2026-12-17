@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslations } from 'next-intl';
 import { X } from 'lucide-react';
@@ -78,6 +78,21 @@ export function useSheetLinger(open: boolean): { present: boolean; session: numb
 
 /** Open sheets, oldest first: the last one is on top and owns the keyboard. */
 const openSheets: symbol[] = [];
+/** Who wants to hear when the first sheet opens or the last one closes (useAnySheetOpen). */
+const sheetListeners = new Set<() => void>();
+const tellSheetListeners = () => sheetListeners.forEach((listener) => listener());
+
+/** Whether any sheet is open now: a notice waits for none (audit M13: never over a half-filled form). */
+export function useAnySheetOpen(): boolean {
+  return useSyncExternalStore(
+    (listener) => {
+      sheetListeners.add(listener);
+      return () => sheetListeners.delete(listener);
+    },
+    () => openSheets.length > 0,
+    () => false,
+  );
+}
 /** Body overflow before the first sheet locked scrolling; restored only when the last sheet closes. */
 let savedBodyOverflow: string | null = null;
 
@@ -278,6 +293,7 @@ export function Sheet({
       document.body.style.overflow = 'hidden';
     }
     openSheets.push(token);
+    tellSheetListeners();
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (openSheets[openSheets.length - 1] !== token) {
@@ -319,6 +335,7 @@ export function Sheet({
       document.removeEventListener('keydown', handleKeyDown);
       const at = openSheets.indexOf(token);
       if (at !== -1) openSheets.splice(at, 1);
+      tellSheetListeners();
       if (openSheets.length === 0) {
         document.body.style.overflow = savedBodyOverflow ?? '';
         savedBodyOverflow = null;

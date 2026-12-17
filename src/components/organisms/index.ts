@@ -48,6 +48,7 @@ export {
   ConfirmDialog,
   Sheet,
   SheetPresence,
+  useAnySheetOpen,
   useSheetLinger,
   type ConfirmDialogProps,
   type SheetProps,

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Check, Plus, Trash2 } from 'lucide-react';
+import { Archive, Check, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import type {
   AccountType,
@@ -16,7 +16,9 @@ import { useCreditCardSummaries } from '@/hooks/useMetrics';
 import { useDigitAliases, useRemoveAccountCard, useSaveAccountCard } from '@/hooks/useIngestion';
 import { useYBankStore } from '@/store/useYBankStore';
 import { useCardContinuityStore } from '@/store/useCardContinuityStore';
-import { AchievementBadge, Button, Switch, formatMoney } from '@/components/atoms';
+import { useRefreshAccounts } from '@/hooks/useArchivedAccounts';
+import { archiveAccount, reactivateAccount } from '@/lib/actions/accounts';
+import { AchievementBadge, Button, Switch, TOUCH_AREA, formatMoney, toast as notice } from '@/components/atoms';
 import { useCardUnlocks } from '@/hooks/useCardUnlocks';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import {
@@ -27,6 +29,8 @@ import {
   newlyEarned,
   normalizeFreeHex,
   type CardUnlockKey,
+  hexFromHueTone,
+  hueToneFromHex,
 } from '@/lib/card-unlocks';
 import { availableCredit, cardDebt, previewCreditFace } from '@/lib/credit-card';
 import { estimatedPrimaryDebt, linkableDollarCards } from '@/lib/dual-card-form';
@@ -119,6 +123,14 @@ function formatExpiry(raw: string): string {
 
 const EXPIRY = /^(0[1-9]|1[0-2])\/\d{2}$/;
 
+/** How long «Deshacer» lasts after archiving: as long as after reactivating (Cuentas archivadas). */
+const ARCHIVE_UNDO_MS = 4000;
+
+/** The hue slider's track: the wheel at the free color's middle tone. */
+const HUE_TRACK = `linear-gradient(to right, ${[0, 60, 120, 180, 240, 300, 359]
+  .map((hue) => hexFromHueTone(hue, 50))
+  .join(', ')})`;
+
 /** The discreet text action of the form (same look as "Desglosar recibo"). */
 const TEXT_ACTION =
   'inline-flex items-center gap-1.5 self-start h-8 px-2 -mx-2 rounded-control small text-ink-2 hover:text-ink hover:bg-surface-sunk transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2';
@@ -127,6 +139,8 @@ export interface AccountFormWrapperProps {
   initialData?: EditCreateAccount;
   institutions: Institution[];
   onSuccess?: () => void;
+  /** Opens on this tab instead of Datos (an earned finish or colour to try). */
+  initialTab?: 'acabado' | 'color' | null;
 }
 
 /** Five-tab YBank 2.0 card designer ("Datos · Base · Color · Forma · Acabado"). */
@@ -134,10 +148,11 @@ export default function AccountFormWrapper({
   initialData,
   institutions,
   onSuccess,
+  initialTab = null,
 }: AccountFormWrapperProps) {
   const isEditing = Boolean(initialData?.id);
   const t = useTranslations('accountForm');
-  const [activeTab, setActiveTab] = useState<EditorTab>('datos');
+  const [activeTab, setActiveTab] = useState<EditorTab>(initialTab ?? 'datos');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { mutateAsync: saveAccount } = useSaveAccount();
   const markBorn = useCardContinuityStore((s) => s.markBorn);
@@ -161,6 +176,7 @@ export default function AccountFormWrapper({
   const [unlocksSeenAt] = useState<string | null>(readUnlocksSeen);
   const freshUnlocks = useMemo(() => newlyEarned(unlocks, unlocksSeenAt), [unlocks, unlocksSeenAt]);
   const [freeHexInput, setFreeHexInput] = useState('');
+  const [showFreeHex, setShowFreeHex] = useState(false);
   const [network, setNetwork] = useState<CardNetwork>(initialStyle.network);
 
   const [accountData, setAccountData] = useState<EditCreateAccount>(() => {
@@ -199,6 +215,9 @@ export default function AccountFormWrapper({
       include_in_net_worth: true,
     };
   });
+  // The free color starts where the card's color is, so a nudge of a slider is a small change.
+  // It reads accountData, so it must be declared after it.
+  const [freeHueTone, setFreeHueTone] = useState(() => hueToneFromHex(accountData.color));
 
   const fields = accountFormFields(accountData.type);
   const motion = useTypeChangeMotion(accountData.type);
@@ -247,6 +266,60 @@ export default function AccountFormWrapper({
     setAccountData((prev) => ({ ...prev, ...patch }));
   };
 
+  // What the person can change here, as it stands; compared with how it opened to tell whether
+  // «Archivar» leaves changes unsaved (audit M12).
+  const editableNow = JSON.stringify([accountData, cardBase, secondaryColor, shapeIntensity, cardFinish, network]);
+  const [editableAtOpen] = useState(editableNow);
+  const hasUnsavedChanges = editableNow !== editableAtOpen;
+
+  const tArchived = useTranslations('accounts.archived');
+  const refreshAccounts = useRefreshAccounts();
+  const [isArchiving, setIsArchiving] = useState(false);
+  const [archiveError, setArchiveError] = useState<string | null>(null);
+
+  /**
+   * «Archivar» (audit M12): archived at once, without saving what was changed here. The sheet goes
+   * down, the card empties in the carousel and then leaves; «Deshacer» fills it again in its place.
+   * Everything after the sheet closes runs outside this component, which is gone by then.
+   */
+  const handleArchive = async () => {
+    const accountId = initialData?.id;
+    if (!accountId || isArchiving) return;
+    const name = initialData?.name ?? accountData.name;
+    const unsaved = hasUnsavedChanges;
+    setArchiveError(null);
+    setIsArchiving(true);
+    const response = await archiveAccount(accountId);
+    if (!response.success) {
+      setIsArchiving(false);
+      setArchiveError(response.error);
+      return;
+    }
+    const continuity = useCardContinuityStore.getState();
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // With reduced motion the card simply leaves; otherwise it keeps its place while it empties.
+    if (reduceMotion) void refreshAccounts();
+    else continuity.markArchiving(accountId, () => void refreshAccounts());
+
+    const undo = async () => {
+      continuity.clearArchiving(accountId);
+      const back = await reactivateAccount(accountId);
+      if (!back.success) {
+        void refreshAccounts();
+        notice.error(tArchived('undoArchiveFailed', { name }), { testId: 'account-archive-undo-failed' });
+        return;
+      }
+      useCardContinuityStore.getState().markBorn(accountId);
+      void refreshAccounts();
+    };
+    notice.success(tArchived(unsaved ? 'archivedUnsaved' : 'archivedNow', { name }), {
+      testId: 'account-archived',
+      duration: ARCHIVE_UNDO_MS,
+      action: { label: tArchived('undo'), onClick: () => void undo() },
+    });
+    onSuccess?.();
+  };
+
   // Looking at the finishes (or the colors, for the free color) marks what was earned as seen.
   useEffect(() => {
     if (activeTab !== 'acabado' && activeTab !== 'color') return;
@@ -263,6 +336,13 @@ export default function AccountFormWrapper({
     freshUnlocks.includes(key) ? (
       <AchievementBadge label={t('finishes.new')} data-testid={`unlock-new-${key}`} />
     ) : null;
+
+  const pickFreeColor = (hue: number, tone: number) => {
+    setFreeHueTone({ hue, tone });
+    const hex = hexFromHueTone(hue, tone);
+    setFreeHexInput(hex);
+    handlePatch({ color: hex, custom_text_theme: getCardTextTone(hex) });
+  };
 
   const applyFreeHex = () => {
     const hex = normalizeFreeHex(freeHexInput);
@@ -694,6 +774,8 @@ export default function AccountFormWrapper({
                     className="max-w-sm w-full"
                     data-testid="account-form-preview"
                     data-face={previewFace?.kind ?? 'balance'}
+                    data-color={accountData.color}
+                    data-text-tone={accountData.custom_text_theme ?? undefined}
                   >
                     {accountCard(true)}
                   </div>
@@ -1185,33 +1267,94 @@ export default function AccountFormWrapper({
                           {newBadge('free_color')}
                         </span>
                         {canUseFreeColor(unlocks) ? (
-                          <div className="flex items-end gap-2.5">
-                            <Field label={t('freeColor.label')} htmlFor="free-color-input" className="flex-1">
-                              <TextInput
-                                id="free-color-input"
-                                value={freeHexInput}
-                                placeholder="#2b6f6a"
-                                autoComplete="off"
-                                spellCheck={false}
-                                maxLength={7}
-                                onChange={(event) => setFreeHexInput(event.target.value)}
-                                onKeyDown={(event) => {
-                                  if (event.key === 'Enter') {
-                                    event.preventDefault();
-                                    applyFreeHex();
-                                  }
-                                }}
-                                className="font-mono"
+                          <div className="flex flex-col gap-3">
+                            <label htmlFor="free-color-hue" className="flex flex-col gap-1.5">
+                              <span className="small text-ink-2">{t('freeColor.hue')}</span>
+                              <input
+                                id="free-color-hue"
+                                data-testid="free-color-hue"
+                                type="range"
+                                min={0}
+                                max={359}
+                                step={1}
+                                value={freeHueTone.hue}
+                                aria-valuetext={hexFromHueTone(freeHueTone.hue, freeHueTone.tone)}
+                                onChange={(event) => pickFreeColor(Number(event.target.value), freeHueTone.tone)}
+                                className="color-slider"
+                                style={{ background: HUE_TRACK }}
                               />
-                            </Field>
-                            <span
-                              aria-hidden="true"
-                              className="h-10 w-10 shrink-0 rounded-control border border-line-strong"
-                              style={{ backgroundColor: normalizeFreeHex(freeHexInput) ?? accountData.color }}
-                            />
-                            <Button variant="secondary" onClick={applyFreeHex} data-testid="free-color-apply">
-                              {t('freeColor.apply')}
-                            </Button>
+                            </label>
+                            <label htmlFor="free-color-tone" className="flex flex-col gap-1.5">
+                              <span className="small text-ink-2">{t('freeColor.tone')}</span>
+                              <input
+                                id="free-color-tone"
+                                data-testid="free-color-tone"
+                                type="range"
+                                min={0}
+                                max={100}
+                                step={1}
+                                value={freeHueTone.tone}
+                                aria-valuetext={hexFromHueTone(freeHueTone.hue, freeHueTone.tone)}
+                                onChange={(event) => pickFreeColor(freeHueTone.hue, Number(event.target.value))}
+                                className="color-slider"
+                                style={{
+                                  background: `linear-gradient(to right, ${hexFromHueTone(freeHueTone.hue, 0)}, ${hexFromHueTone(freeHueTone.hue, 50)}, ${hexFromHueTone(freeHueTone.hue, 100)})`,
+                                }}
+                              />
+                            </label>
+                            <button
+                              type="button"
+                              data-testid="free-color-hex-toggle"
+                              aria-expanded={showFreeHex}
+                              aria-controls="free-color-hex"
+                              onClick={() => setShowFreeHex((shown) => !shown)}
+                              className={cn(
+                                'relative self-start small text-ink-2 underline underline-offset-4 rounded-control px-1 -mx-1 py-1 hover:text-ink focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
+                                TOUCH_AREA,
+                              )}
+                            >
+                              {t('freeColor.writeCode')}
+                            </button>
+                            {/* Opens by growing, not by appearing (motion rule). */}
+                            <div
+                              id="free-color-hex"
+                              inert={!showFreeHex}
+                              className={cn(
+                                'grid transition-[grid-template-rows] duration-250 ease-standard motion-reduce:transition-none',
+                                showFreeHex ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
+                              )}
+                            >
+                              <div className="min-h-0 overflow-hidden -m-1 p-1">
+                                <div className="flex items-end gap-2.5">
+                                  <Field label={t('freeColor.label')} htmlFor="free-color-input" className="flex-1">
+                                    <TextInput
+                                      id="free-color-input"
+                                      value={freeHexInput}
+                                      placeholder="#2b6f6a"
+                                      autoComplete="off"
+                                      spellCheck={false}
+                                      maxLength={7}
+                                      onChange={(event) => setFreeHexInput(event.target.value)}
+                                      onKeyDown={(event) => {
+                                        if (event.key === 'Enter') {
+                                          event.preventDefault();
+                                          applyFreeHex();
+                                        }
+                                      }}
+                                      className="font-mono"
+                                    />
+                                  </Field>
+                                  <span
+                                    aria-hidden="true"
+                                    className="h-10 w-10 shrink-0 rounded-control border border-line-strong"
+                                    style={{ backgroundColor: normalizeFreeHex(freeHexInput) ?? accountData.color }}
+                                  />
+                                  <Button variant="secondary" onClick={applyFreeHex} data-testid="free-color-apply">
+                                    {t('freeColor.apply')}
+                                  </Button>
+                                </div>
+                              </div>
+                            </div>
                           </div>
                         ) : (
                           <p className="small text-ink-2" data-testid="free-color-locked">
@@ -1389,17 +1532,26 @@ export default function AccountFormWrapper({
                     ) : null}
 
                   <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 border-t border-line pt-4">
-                    {isEditing ? (
-                      <div className="flex items-center justify-between gap-3 rounded-tile border border-line bg-surface-sunk px-3.5 py-2.5 sm:flex-1">
-                        <div>
-                          <p className="body-strong text-ink">{t('active')}</p>
-                          <p className="small text-ink-2">{t('activeHint')}</p>
-                        </div>
-                        <Switch
-                          checked={Boolean(accountData.is_active ?? true)}
-                          onCheckedChange={(checked) => handlePatch({ is_active: checked })}
-                          aria-label={t('activeAria')}
-                        />
+                    {isEditing && accountData.is_active !== false ? (
+                      <div className="flex flex-col gap-1.5">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          leftIcon={<Archive size={16} strokeWidth={2} aria-hidden />}
+                          loading={isArchiving}
+                          loadingLabel={t('archiving')}
+                          disabled={isSubmitting}
+                          data-testid="account-archive"
+                          onClick={() => void handleArchive()}
+                          className="self-start"
+                        >
+                          {t('archive')}
+                        </Button>
+                        {archiveError ? (
+                          <p role="alert" data-testid="account-archive-error" className="small text-debit">
+                            {archiveError}
+                          </p>
+                        ) : null}
                       </div>
                     ) : null}
 
@@ -1409,6 +1561,7 @@ export default function AccountFormWrapper({
                       size="lg"
                       loading={isSubmitting}
                       loadingLabel={t('saving')}
+                      disabled={isArchiving}
                       className={isEditing ? 'sm:w-56' : 'w-full'}
                     >
                       {isEditing ? t('saveChanges') : t('create')}

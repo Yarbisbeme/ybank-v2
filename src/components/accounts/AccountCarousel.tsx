@@ -27,7 +27,7 @@ import { useAccountMonthMetrics, useCreditCardSummaries } from '@/hooks/useMetri
 import { visibleCards } from '@/lib/credit-card';
 import { useMediaQuery, LG_UP, MD_UP } from '@/hooks/useMediaQuery';
 import { useModalStore } from '@/store/useModalStore';
-import { useCardContinuityStore } from '@/store/useCardContinuityStore';
+import { ARCHIVE_DRAIN_DELAY_MS, useCardContinuityStore } from '@/store/useCardContinuityStore';
 import { useCardInFocusStore } from '@/store/useCardInFocusStore';
 import { Button, IconButton, Skeleton, formatMoney } from '@/components/atoms';
 import { EmptyState } from '@/components/molecules';
@@ -194,6 +194,21 @@ export default function AccountCarousel({
   const [bornBefore] = useState(() => useCardContinuityStore.getState().born);
   const born = newborn === bornBefore ? null : newborn;
   const [welcomedId, setWelcomedId] = useState<string | null>(null);
+
+  // The account just archived keeps its card here; once the sheet is gone it empties (audit M12).
+  const archiving = useCardContinuityStore((s) => s.archiving);
+  const [drainingId, setDrainingId] = useState<string | null>(null);
+  if (drainingId && archiving?.accountId !== drainingId) setDrainingId(null);
+  useEffect(() => {
+    if (!archiving) return;
+    const id = archiving.accountId;
+    const timer = setTimeout(() => setDrainingId(id), ARCHIVE_DRAIN_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [archiving]);
+  const draining =
+    archiving && drainingId === archiving.accountId
+      ? { accountId: drainingId, material: archiving.material }
+      : null;
 
   const primaryAccountId = profile?.primary_account_id;
 
@@ -409,6 +424,7 @@ export default function AccountCarousel({
     creditFaces,
     showArrows,
     born,
+    draining,
   };
 
   // Cuentas always names its active card (any arrival may pair with it); Inicio

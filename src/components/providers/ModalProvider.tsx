@@ -141,6 +141,7 @@ export default function ModalProvider() {
           <AccountFormWrapper
             institutions={institutions}
             onSuccess={onAccountSaved}
+            initialTab={shownPayload?.accountTab ?? null}
             initialData={
               shownPayload?.accountId
                 ? accounts.find((acc) => acc.id === shownPayload.accountId)

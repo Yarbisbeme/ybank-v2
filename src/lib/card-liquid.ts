@@ -123,6 +123,9 @@ function strengthOf(material: LiquidMaterial): number {
   return strength;
 }
 
+/** Seconds a full card takes to empty (the run towards 'empty' from the brim). */
+export const DRAIN_SECONDS = 0.45 + 0.5 * BRIM;
+
 /**
  * The motion towards a full or an empty card. With `before` it goes on from that surface, keeping
  * its sway, so undoing half-way (or an undo that could not be saved) never cuts the movement.
