@@ -1027,9 +1027,47 @@
 }
 
 .y2-stack .segs {
+  /* One dot's slot (its width plus the gap) and the width of the front dot; the windowed strip
+     uses them to size itself and to slide its track. */
+  --seg-slot: 12px;
+  --seg-on: 24px;
+  display: flex;
+  align-items: center;
+}
+
+.y2-stack .segs.tabs {
+  --seg-slot: 16px;
+  --seg-on: 28px;
+}
+
+/* Past seven accounts the strip shows seven dots and clips the rest (audit C2, I4); the margin
+   keeps a focused dot's outline whole. */
+.y2-stack .segs.windowed {
+  width: calc(6 * var(--seg-slot) + var(--seg-on));
+  overflow: clip;
+  overflow-clip-margin: 6px;
+}
+
+.y2-stack .segs-track {
   display: flex;
   gap: 4px;
   align-items: center;
+}
+
+/* The base layer gives every element min-width: 0, so without this a clipped strip would squeeze
+   all its dots into the window instead of sliding them past it. */
+.y2-stack .segs-track,
+.y2-stack .segs-track > * {
+  flex: none;
+}
+
+.y2-stack .segs.windowed .segs-track {
+  transform: translateX(calc(var(--dot-start, 0) * var(--seg-slot) * -1));
+  transition: transform var(--duration-base) var(--ease-standard);
+}
+
+.y2-stack .segs .seg {
+  display: flex;
 }
 
 .y2-stack .foot .segs button {
@@ -1045,17 +1083,28 @@
   background: transparent;
 }
 
-.y2-stack .segs span {
+.y2-stack .segs span:not(.seg) {
   width: 8px;
   height: 3px;
   border-radius: 1px;
   background: var(--line-strong);
-  transition: width 250ms cubic-bezier(.2, .8, .2, 1), background 250ms;
+  transform: scale(var(--dot-scale, 1));
+  transition:
+    width var(--duration-base) var(--ease-standard),
+    background var(--duration-base) var(--ease-standard),
+    transform var(--duration-base) var(--ease-standard);
 }
 
 .y2-stack .segs span.on {
   width: 24px;
   background: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .y2-stack .segs-track,
+  .y2-stack .segs span:not(.seg) {
+    transition: none !important;
+  }
 }
 
 /*

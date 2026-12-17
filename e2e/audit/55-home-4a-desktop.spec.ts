@@ -23,6 +23,24 @@ let parked: string[] = []
 const month = () =>
   new Intl.DateTimeFormat('es-DO', { month: 'long', timeZone: 'America/Santo_Domingo' }).format(new Date())
 
+/**
+ * Chooses a card by its dot. Past seven accounts only a window of dots is on screen and the rest
+ * cannot be tapped, so the arrow keys first bring the card's dot into the window, as a person would.
+ */
+async function chooseCard(cards: Locator, accountId: string) {
+  const dot = cards.locator(`[data-testid="card-stack-dot"][data-account-id="${accountId}"]`)
+  const order = await cards
+    .getByTestId('card-stack-dot')
+    .evaluateAll((els) => els.map((el) => [el.getAttribute('data-account-id'), el.getAttribute('aria-selected')]))
+  const target = order.findIndex(([id]) => id === accountId)
+  const current = order.findIndex(([, selected]) => selected === 'true')
+  const key = target > current ? 'ArrowRight' : 'ArrowLeft'
+  for (let i = 0; i < order.length && (await dot.getAttribute('data-in-window')) !== 'true'; i += 1) {
+    await cards.locator('[data-testid="card-stack-dot"][aria-selected="true"]').press(key)
+  }
+  await dot.click()
+}
+
 function seedEmail(key: string, minutesAgo: number, subject: string, event: object | null) {
   const dedupe = `e2e-home4d-${key}-${Date.now()}`
   sql(`insert into inbound_emails (user_id, dedupe_key, storage_path, status, reason, subject, event, received_at)
@@ -150,7 +168,7 @@ test.describe.serial('Bloque 4A: Inicio en tableta y escritorio', () => {
     // Choosing a card tints the block with its colour; the total does not move.
     const total = await hero.locator('[data-total-kind]').innerText()
     const before = await washOf(page, '[data-home-wallet]')
-    await cards.getByRole('tab', { name: CARD_BHD }).click()
+    await chooseCard(cards, cardIds[CARD_BHD])
     await expect(cards.getByRole('tab', { name: CARD_BHD })).toHaveAttribute('aria-selected', 'true')
     await expect.poll(() => washOf(page, '[data-home-wallet]')).not.toBe(before)
     expect(await hero.locator('[data-total-kind]').innerText()).toBe(total)
@@ -282,7 +300,7 @@ test.describe.serial('Bloque 4A: Inicio en tableta y escritorio', () => {
     expect(monthBox!.x + monthBox!.width).toBeLessThanOrEqual(creditBox!.x)
 
     // Turning the tablet keeps the card in focus.
-    await cards.getByRole('tab', { name: CARD_BHD }).click()
+    await chooseCard(cards, cardIds[CARD_BHD])
     await page.setViewportSize({ width: 1280, height: 900 })
     await expect(cards.getByRole('tab', { name: CARD_BHD })).toHaveAttribute('aria-selected', 'true')
     await page.setViewportSize({ width: 834, height: 1112 })

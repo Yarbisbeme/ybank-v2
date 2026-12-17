@@ -817,7 +817,6 @@
       "transfers": "Traspasos entre tus cuentas",
       "emptyTitle": "Sin movimientos todavía",
       "emptyBodyLast": "El último fue el {date}. Cuando anotes un ingreso, un gasto o un traspaso, aquí verás cómo va el mes.",
-      "emptyBody": "Cuando anotes un ingreso, un gasto o un traspaso, aquí verás cómo va el mes.",
       "loadError": "No pudimos cargar tu mes.",
       "retry": "Reintentar",
       "lensOn": "{label}: {value}. Ver solo estos movimientos abajo",
