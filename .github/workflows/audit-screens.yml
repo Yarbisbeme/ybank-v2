@@ -1,0 +1,38 @@
+# Throwaway workflow for the UI/UX audit: runs the whole E2E suite with evidence on and keeps the
+# screenshots. Lives only on audit/* branches; never merged.
+name: Audit screens
+
+on:
+  push:
+    branches: ['audit/**']
+
+jobs:
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Start local Supabase
+        run: |
+          for port in 54321 54322 54323; do
+            if sudo lsof -i :$port -sTCP:LISTEN -t >/dev/null 2>&1; then sudo fuser -k $port/tcp || true; fi
+          done
+          npx supabase start || { npx supabase stop --no-backup || true; npx supabase start; }
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: E2E with evidence
+        continue-on-error: true
+        run: |
+          export E2E_SUPABASE_PUBLISHABLE_KEY="$(npx supabase status -o json | jq -r .PUBLISHABLE_KEY)"
+          E2E_EVIDENCE=1 npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: audit-screens
+          path: e2e/.audit/
+          retention-days: 7
