@@ -170,7 +170,18 @@ export function CreditCardPanel({ card, secondary, summary, metrics, secondarySp
         </span>
       </LedgerLensRow>
     </div>
-  ) : null;
+  ) : (
+    // Same height as the row it waits for, so nothing below it moves when the month arrives.
+    <div className={cn(BLOCK, 'pt-2 pb-2.5')} data-testid="credit-month-spend-loading">
+      <div className="grid min-h-8 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-1">
+        <Skeleton variant="line" className="w-2/5" />
+        <span className="flex flex-col items-end gap-1">
+          <Skeleton variant="line" className="w-20" />
+          {secondary ? <Skeleton variant="line" className="w-16" /> : null}
+        </span>
+      </div>
+    </div>
+  );
 
   const categorize =
     metrics && metrics.uncategorizedCount > 0 && metrics.firstUncategorizedId ? (
