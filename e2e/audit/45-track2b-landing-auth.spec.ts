@@ -1,11 +1,12 @@
 import { test, expect } from '@playwright/test'
 import { snap, watch } from './helpers'
 
-// Track 2B (2026-12-02):
+// Track 2B (2026-12-02). Since 2026-12-17 the owner asked for an «Ejemplo» tag on sample
+// amounts («Pulido» scenario 9), so the landing shows two and each auth screen one.
 // - Landing: solid header (no backdrop-blur), zero rounded-full, --action Hero CTA,
-//   zero "Ejemplo" / "Próximamente" badges, unclipped CardStack in desktop & full-bleed mobile,
+//   zero "Próximamente" badges, unclipped CardStack in desktop & full-bleed mobile,
 //   dark-safe .ink-band, no black/* or white/* leaks.
-// - Auth (/sign-in, /sign-up): "Tu banco" without "Ejemplo" badge or "YBank Personal", visible
+// - Auth (/sign-in, /sign-up): "Tu banco" without "YBank Personal", visible
 //   card showcase at 390px, inline role="alert" error decoupled from password field (no duplicate toast),
 //   and show/hide password + realistic example placeholders on /sign-up.
 
@@ -25,7 +26,7 @@ test.describe('Track 2B: Portada y Acceso', () => {
     // 2) Zero rounded-full elements anywhere on Landing
     await expect(page.locator('.rounded-full')).toHaveCount(0)
 
-    // 3) Hero CTA uses --action, and zero "Ejemplo" / "Próximamente" chips anywhere on Landing
+    // 3) Hero CTA uses --action, and zero "Próximamente" chips anywhere on Landing
     const heroCtaBg = await page.getByRole('link', { name: /crear cuenta gratis/i }).first().evaluate((el) => getComputedStyle(el).backgroundColor)
     const actionColor = await page.evaluate(() => {
       const probe = document.createElement('span')
@@ -37,7 +38,8 @@ test.describe('Track 2B: Portada y Acceso', () => {
     })
     expect(heroCtaBg).toBe(actionColor)
 
-    await expect(page.getByText('Ejemplo', { exact: true })).toHaveCount(0)
+    // Sample amounts carry their «Ejemplo» tag (owner, 2026-12-17, «Pulido» scenario 9).
+    await expect(page.getByTestId('sample-tag')).toHaveCount(2)
     await expect(page.getByText('Próximamente', { exact: true })).toHaveCount(0)
 
     // 4) Desktop Hero CardStack fits all visible cards cleanly inside .stage without clipping
@@ -116,7 +118,7 @@ test.describe('Track 2B: Portada y Acceso', () => {
 
     await expect(page.getByText('YBank Personal')).toHaveCount(0)
     await expect(page.getByText('Tu banco')).toBeVisible()
-    await expect(page.getByText('Ejemplo', { exact: true })).toHaveCount(0)
+    await expect(page.getByTestId('sample-tag')).toHaveCount(1)
 
     // Submit invalid credentials -> single inline alert, password input NOT aria-invalid, zero duplicate toast
     await page.locator('#signin-email').fill('nobody-track2b@ybank.test')
@@ -134,7 +136,7 @@ test.describe('Track 2B: Portada y Acceso', () => {
     // Mobile 390px keeps card showcase visible
     await page.setViewportSize({ width: 390, height: 844 })
     await expect(page.getByText('Cuenta principal')).toBeVisible()
-    await expect(page.getByText('Ejemplo', { exact: true })).toHaveCount(0)
+    await expect(page.getByTestId('sample-tag')).toHaveCount(1)
     await snap(page, '45-signin-mobile-light', errors)
 
     // Dark desktop
@@ -157,7 +159,7 @@ test.describe('Track 2B: Portada y Acceso', () => {
 
     await expect(page.getByText('YBank Personal')).toHaveCount(0)
     await expect(page.getByText('Tu banco')).toBeVisible()
-    await expect(page.getByText('Ejemplo', { exact: true })).toHaveCount(0)
+    await expect(page.getByTestId('sample-tag')).toHaveCount(1)
 
     await expect(page.locator('#signup-name')).toHaveAttribute('placeholder', 'Ej. María Pérez')
     await expect(page.locator('#signup-email')).toHaveAttribute('placeholder', 'tu@correo.com')
