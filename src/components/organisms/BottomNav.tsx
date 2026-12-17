@@ -3,11 +3,15 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { useTheme } from '@teispace/next-themes';
 import { Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useAccounts } from '@/hooks/useCatalogs';
+import { useCardInFocusStore } from '@/store/useCardInFocusStore';
 import { IconButton } from '@/components/atoms';
-import { NAV_ITEMS, isRouteActive } from './nav-items';
+import { MOBILE_NAV_ITEMS, isRouteActive, mobileNavIndex } from './nav-items';
 import { NavCount } from './NavCount';
+import { getNavMarkColor, getNavTileColor } from './y-card';
 
 export interface BottomNavProps {
   onNewTransaction: () => void;
@@ -16,80 +20,105 @@ export interface BottomNavProps {
   className?: string;
 }
 
-/** Mobile bottom navigation bar matching YBank 2.0 spacing and active ink state. */
+/**
+ * Mobile bottom navigation, in two pieces that float over the content: a bar with Inicio,
+ * Movimientos and Ajustes as icons, and the + set apart on its right at the same height (56px,
+ * 8px above the system area, so it covers as little of the page as it can). Each
+ * tab keeps its name for screen readers. The active tab sits on a tile tinted with the colour of
+ * the card in focus (a quiet ink when none is, or when that colour would get lost on the bar),
+ * so it reads apart from the others by shape, not only by colour.
+ *
+ * The tile is one piece that slides to the new tab (200 ms, no bounce, only the background
+ * moves; the icons change colour in place). Cuentas has no tab: it opens from the card stack or
+ * from "Ver todas" on Inicio, and while it is open Inicio stays marked.
+ */
 export function BottomNav({ onNewTransaction, badges, className }: BottomNavProps) {
   const pathname = usePathname();
   const t = useTranslations();
-  const leftItems = NAV_ITEMS.slice(0, 2);
-  const rightItems = NAV_ITEMS.slice(2, 4);
+  const focusedId = useCardInFocusStore((s) => s.accountId);
+  const { data: accounts = [] } = useAccounts();
+  const { resolvedTheme } = useTheme();
+  const theme = resolvedTheme === 'dark' ? 'dark' : 'light';
+  const focused = focusedId ? accounts.find((a) => a.id === focusedId) : undefined;
+  const markColor = getNavMarkColor(
+    focused?.color || focused?.institution?.brand_color_primary,
+    theme,
+  );
+  const tileColor = getNavTileColor(markColor, theme);
+  const markedIndex = mobileNavIndex(pathname);
 
   return (
     <nav
       aria-label={t('nav.mobile')}
+      data-testid="bottom-nav"
       className={cn(
-        'y2-vt-bottom-nav md:hidden fixed inset-x-0 bottom-0 z-sticky border-t border-line bg-surface px-2 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))]',
+        'y2-vt-bottom-nav md:hidden fixed inset-x-3 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-sticky flex h-14 items-stretch gap-2',
         className,
       )}
     >
-      <div className="grid grid-cols-5 items-center gap-1">
-        {leftItems.map((item) => {
-          const active = isRouteActive(pathname, item.href);
+      <div
+        data-testid="bottom-nav-bar"
+        className="relative flex min-w-0 flex-1 items-center gap-1 rounded-sheet border border-line bg-surface-raised p-1.5 shadow-overlay"
+      >
+        {/* Three tabs share the bar's inner width with two 4px gaps: (100% - 12px padding - 8px) / 3. */}
+        <span
+          aria-hidden="true"
+          data-testid="bottom-nav-mark"
+          data-index={markedIndex}
+          className="absolute inset-y-1.5 left-1.5 w-[calc((100%_-_20px)/3)] rounded-tile shadow-[inset_0_0_0_1px_var(--line)] transition-[transform,background-color,opacity] duration-200 ease-[var(--ease-standard)] motion-reduce:transition-none"
+          style={{
+            backgroundColor: tileColor,
+            transform: `translateX(calc(${Math.max(markedIndex, 0)} * (100% + 4px)))`,
+            opacity: markedIndex < 0 ? 0 : 1,
+          }}
+        />
+        {MOBILE_NAV_ITEMS.map((item, index) => {
+          const current = isRouteActive(pathname, item.href);
+          const marked = index === markedIndex;
           const Icon = item.icon;
+          const label = t(`nav.${item.labelKey}`);
           return (
             <Link
               key={item.href}
               href={item.href}
-              aria-current={active ? 'page' : undefined}
+              // Load the whole tab ahead, so a tap opens it at once instead of waiting on the server.
+              prefetch
+              data-testid={`bottom-nav-${item.labelKey}`}
+              aria-current={current ? 'page' : undefined}
+              data-active={marked ? 'true' : undefined}
               className={cn(
-                'flex min-h-12 flex-col items-center justify-center gap-1 rounded-control py-1.5 nav transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
-                active ? 'text-ink font-semibold' : 'text-ink-2 hover:text-ink',
+                'relative flex h-[42px] min-w-11 flex-1 basis-0 select-none items-center justify-center rounded-tile transition-colors duration-150 ease-[var(--ease-standard)] motion-reduce:transition-none [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
+                marked ? 'text-ink' : 'text-ink-2 hover:text-ink',
               )}
             >
-              <span className="relative">
-                <Icon size={20} strokeWidth={2} />
+              <span className="relative flex h-5 w-7 shrink-0 items-center justify-center">
+                <Icon
+                  size={20}
+                  strokeWidth={2}
+                  aria-hidden="true"
+                  data-testid={marked ? 'bottom-nav-active-icon' : undefined}
+                />
                 <NavCount count={badges?.[item.href]} className="absolute -top-2 -right-3" />
               </span>
-              <span className="truncate">{t(`nav.${item.mobileLabelKey ?? item.labelKey}`)}</span>
-            </Link>
-          );
-        })}
-
-        <div className="flex items-center justify-center">
-          <IconButton
-            data-tour="new-transaction"
-            data-testid="new-transaction-mobile"
-            variant="primary"
-            size="lg"
-            aria-label={t('actions.newMovement')}
-            onClick={onNewTransaction}
-            className="h-13 w-13 rounded-tile"
-          >
-            <Plus size={22} strokeWidth={2.2} />
-          </IconButton>
-        </div>
-
-        {rightItems.map((item) => {
-          const active = isRouteActive(pathname, item.href);
-          const Icon = item.icon;
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={active ? 'page' : undefined}
-              className={cn(
-                'flex min-h-12 flex-col items-center justify-center gap-1 rounded-control py-1.5 nav transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
-                active ? 'text-ink font-semibold' : 'text-ink-2 hover:text-ink',
-              )}
-            >
-              <span className="relative">
-                <Icon size={20} strokeWidth={2} />
-                <NavCount count={badges?.[item.href]} className="absolute -top-2 -right-3" />
+              <span data-testid={marked ? 'bottom-nav-active-label' : undefined} className="sr-only">
+                {label}
               </span>
-              <span className="truncate">{t(`nav.${item.mobileLabelKey ?? item.labelKey}`)}</span>
             </Link>
           );
         })}
       </div>
+
+      <IconButton
+        data-tour="new-transaction"
+        data-testid="new-transaction-mobile"
+        variant="primary"
+        size="lg"
+        aria-label={t('actions.newMovement')}
+        onClick={onNewTransaction}
+        className="h-14 w-14 shrink-0 rounded-sheet shadow-overlay [-webkit-tap-highlight-color:transparent]"
+      >
+        <Plus size={24} strokeWidth={2.2} />
+      </IconButton>
     </nav>
   );
 }

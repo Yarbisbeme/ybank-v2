@@ -25,7 +25,6 @@ async function signUp(page: Page, email: string) {
   // Seeded reference data: the bank is chosen by its name.
   await page.locator('#institution').selectOption({ label: 'Banco Popular' })
   await page.locator('#accountName').fill('Nómina')
-  await page.getByTestId('onboarding-account-save').click()
   await page.getByTestId('onboarding-enter').click()
   await page.waitForURL(/dashboard/, { timeout: 30_000 })
 }
@@ -97,11 +96,10 @@ test('primeros pasos: guía corta, Muéstrame, se marcan solos o a mano y se pue
     await snap(page, '131-first-steps-desktop', errors)
   })
 
-  await test.step('Muéstrame en correos: abre la pestaña y resalta mi dirección', async () => {
+  await test.step('Muéstrame en correos: abre Correos del banco en Movimientos y resalta mi dirección', async () => {
     await open(page, 'emails').click()
-    await expect(page).toHaveURL(/\/settings\?tab=emails/)
+    await expect(page).toHaveURL(/\/transactions\/emails/)
     await expect(tour(page, 'focus-emails')).toBeVisible()
-    await expect(page.getByTestId('tab-emails')).toHaveAttribute('aria-selected', 'true')
     await expectSpotlightOn(page, page.locator('[data-tour="bank-email-address"]'))
     await snap(page, '132-focus-bank-email', errors)
     await tour(page).getByTestId('tour-next').click()

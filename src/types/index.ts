@@ -64,7 +64,7 @@ export const TaxType = {
 export type TaxType = typeof TaxType[keyof typeof TaxType];
 
 /** Who created a movement (transactions.origin, doc 06 §5.8). */
-export type TransactionOrigin = 'manual' | 'email_auto' | 'email_reviewed' | 'adjustment'
+export type TransactionOrigin = 'manual' | 'email_auto' | 'email_reviewed' | 'adjustment' | 'scheduled'
 
 export const Operation = {
   BUY: 'buy',
@@ -351,6 +351,8 @@ export interface YBankStore {
   updateRateContext: (institutionId: string) => Promise<void>;
   preferredAccountId: string | null;
   isCalculatingRate: boolean;
+  /** The last ask for a rate came back empty or failed. Not kept across launches. */
+  rateUnavailable: boolean;
 }
 
 // ==========================================
@@ -392,6 +394,8 @@ export interface ModalState {
     forceEditMode?: boolean;
     /** Bank email being confirmed from the review queue (doc 06 §3.3). */
     reviewEmailId?: string | null;
+    /** A scheduled rule opened from Programados to change it (the + form, prefilled). */
+    editSchedule?: import('@/lib/schedules').ScheduleRule | null;
     /** New account filled from a bank email naming an account YBank does not have (Buzón). */
     accountPrefill?: { institutionId: string; last4: string | null; currency: string } | null;
     /** That email: read again once the new account is saved. */

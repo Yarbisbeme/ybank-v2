@@ -73,7 +73,7 @@ async function installReader(page: Page, { password }: { password?: string } = {
 }
 
 async function openInbox(page: Page) {
-  await page.goto('/transactions')
+  await page.goto('/dashboard')
   await page.getByRole('button', { name: /Abrir buzón/ }).first().click()
   await expect(inbox(page)).toBeVisible()
 }

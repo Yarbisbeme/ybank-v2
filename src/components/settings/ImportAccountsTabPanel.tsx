@@ -75,7 +75,11 @@ function lastFourSpan(digits: string) {
  * Ajustes → "Importar cuentas": downloads a live-bank Excel template and previews/imports
  * up to 100 accounts atomically through Postgres (`import_accounts`).
  */
-export function ImportAccountsTabPanel() {
+/**
+ * `titled={false}` when the page around it already carries the heading (its id must be
+ * "import-accounts-title"): the panel then keeps only the explanation under it.
+ */
+export function ImportAccountsTabPanel({ titled = true }: { titled?: boolean } = {}) {
   const t = useTranslations('prefs.import');
   const te = useTranslations('errors');
   const locale = (useLocale() === 'en' ? 'en' : 'es') as Locale;
@@ -554,9 +558,11 @@ export function ImportAccountsTabPanel() {
     <div className="mx-auto w-full max-w-3xl px-5 md:px-6 lg:px-10 pt-6 pb-24 sm:pb-10 flex flex-col gap-6">
       {hiddenFileInput}
       <section aria-labelledby="import-accounts-title" className="flex flex-col gap-2">
-        <h2 id="import-accounts-title" className="title text-ink">
-          {t('title')}
-        </h2>
+        {titled ? (
+          <h2 id="import-accounts-title" className="title text-ink">
+            {t('title')}
+          </h2>
+        ) : null}
         <p className="body text-ink-2">{t('body')}</p>
       </section>
 

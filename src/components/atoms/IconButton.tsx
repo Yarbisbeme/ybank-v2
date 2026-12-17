@@ -1,9 +1,10 @@
 import { forwardRef } from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
+import { TOUCH_AREA } from './touch-area';
 
 const iconButtonVariants = cva(
-  'inline-flex items-center justify-center shrink-0 rounded-control transition-[color,background-color,border-color,opacity,scale] duration-150 motion-safe:enabled:active:scale-[0.97] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
+  'relative inline-flex items-center justify-center shrink-0 rounded-control transition-[color,background-color,border-color,opacity,scale] duration-150 motion-safe:enabled:active:scale-[0.97] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
   {
     variants: {
       variant: {
@@ -38,7 +39,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
       <button
         ref={ref}
         type={type}
-        className={cn(iconButtonVariants({ variant, size }), className)}
+        className={cn(iconButtonVariants({ variant, size }), TOUCH_AREA, className)}
         {...props}
       >
         {children}

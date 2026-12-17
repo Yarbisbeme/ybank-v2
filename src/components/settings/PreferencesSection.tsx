@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -21,7 +21,8 @@ import { useTranslations } from 'next-intl';
 import { LOCALES, type Locale } from '@/shared/i18n/locales';
 import { LICENSE_LABEL, SOURCE_CODE_URL } from '@/shared/config/app';
 import { cn } from '@/lib/utils';
-import { Button, Money, Skeleton, formatMoney } from '@/components/atoms';
+import { settingsCurrencySummary, waitingForRate } from '@/lib/currency-totals';
+import { Button, Money, Skeleton, TOUCH_AREA_Y, formatMoney } from '@/components/atoms';
 import {
   Field,
   Segmented,
@@ -34,15 +35,24 @@ import {
   type AppearancePreviewMode,
 } from '@/components/organisms';
 import { AppearanceTabPanel } from './AppearanceTabPanel';
-import { BankEmailsTabPanel } from './BankEmailsTabPanel';
-import { ImportAccountsTabPanel } from './ImportAccountsTabPanel';
 import { SettingsHero } from './SettingsHero';
+import { SWIPE_EDGE_PX, startsInSidewaysControl, swipeTarget } from './swipe-tabs';
 import { IdeasTabPanel } from './ideas/IdeasTabPanel';
 import { WorkshopTabPanel } from './ideas/WorkshopTabPanel';
 import { useIsIdeasAdmin, useMyIdeas, useWorkshopIdeas } from '@/hooks/useSuggestions';
 import { unreadTotal } from '@/features/suggestions/core/ideas';
 
-type SettingsTabId = 'currency' | 'appearance' | 'goals' | 'emails' | 'import' | 'profile' | 'ideas' | 'taller';
+type SettingsTabId = 'currency' | 'appearance' | 'profile' | 'ideas' | 'taller';
+
+/**
+ * Tabs that moved out of Ajustes (plan step 7): each now lives where its result shows. Old links
+ * (the guide's "Muéstrame", a workshop idea's destination, a bookmark) land on the new place.
+ */
+export const MOVED_SETTINGS_TABS: Record<string, string> = {
+  emails: '/transactions/emails',
+  import: '/accounts/import-accounts',
+  goals: '/dashboard#savings-goal',
+};
 
 interface ProfileRecord {
   id?: string;
@@ -62,10 +72,9 @@ interface ProfileDraftState {
   fullName?: string;
   phone?: string;
   bio?: string;
-  goalInput?: string;
 }
 
-const SETTINGS_TAB_IDS: SettingsTabId[] = ['currency', 'appearance', 'goals', 'emails', 'import', 'profile', 'ideas'];
+const SETTINGS_TAB_IDS: SettingsTabId[] = ['currency', 'appearance', 'profile', 'ideas'];
 /** Only the workshop's admin gets this tab; for anyone else "?tab=taller" opens Moneda. */
 const ADMIN_TAB_IDS: SettingsTabId[] = ['taller'];
 
@@ -74,7 +83,7 @@ function TabCount({ count, label, testId }: { count: number; label: string; test
   return (
     <span
       data-testid={testId}
-      className="min-w-[18px] rounded-full bg-action px-1.5 text-center text-[11px] font-semibold leading-[18px] text-action-ink"
+      className="min-w-[18px] rounded-chip bg-action px-1.5 text-center text-[12px] font-semibold leading-[18px] text-action-ink"
     >
       <span aria-hidden="true">{count}</span>
       <span className="sr-only">{label}</span>
@@ -88,11 +97,12 @@ export default function PreferencesSection() {
   const queryClient = useQueryClient();
   const { theme: activeNextTheme, setTheme } = useTheme();
   const openModal = useModalStore((state) => state.openModal);
-  const { preferredRate, updateRateContext } = useYBankStore();
+  const { preferredRate, rateUnavailable, updateRateContext } = useYBankStore();
   // One main currency for the whole app (same as Inicio's switch), saved in the profile.
   const { currency: activeCurrency, setCurrency: setCurrencyPreference } = useCurrencyPreference();
   const t = useTranslations('settings');
   const tp = useTranslations('prefs');
+  const th = useTranslations('home');
   const { locale, setLocale } = useLocalePreference();
   const { data: isIdeasAdmin = false } = useIsIdeasAdmin();
   const { data: myIdeas = [] } = useMyIdeas();
@@ -103,14 +113,7 @@ export default function PreferencesSection() {
   const settingsTabs: TabOption<SettingsTabId>[] = visibleTabIds.map((id) => ({
     value: id,
     label: t(`tabs.${id}`),
-    mobileLabel:
-      id === 'emails'
-        ? t('tabs.emailsShort')
-        : id === 'import'
-          ? t('tabs.importShort')
-          : id === 'ideas'
-            ? t('tabs.ideasShort')
-            : undefined,
+    mobileLabel: id === 'ideas' ? t('tabs.ideasShort') : undefined,
     badge:
       id === 'ideas' && unreadNotes > 0 ? (
         <TabCount count={unreadNotes} label={t('tabs.unreadBadge', { count: unreadNotes })} testId="tab-ideas-count" />
@@ -128,9 +131,13 @@ export default function PreferencesSection() {
 
   const profileData = rawProfile as ProfileRecord | undefined;
 
-  // ?tab= opens a tab directly: the guide's focus ("Muéstrame") lands on bank emails or import.
+  // ?tab= opens a tab directly (a workshop idea's destination); a tab that moved goes to its place.
   const searchParams = useSearchParams();
   const tabParam = searchParams.get('tab');
+  const movedTo = tabParam ? MOVED_SETTINGS_TABS[tabParam] ?? null : null;
+  useEffect(() => {
+    if (movedTo) router.replace(movedTo);
+  }, [movedTo, router]);
   const requestedTab = [...SETTINGS_TAB_IDS, ...ADMIN_TAB_IDS].find((id) => id === tabParam) ?? null;
   const [chosenTab, setActiveTab] = useState<SettingsTabId>(requestedTab ?? 'currency');
   const [lastRequestedTab, setLastRequestedTab] = useState(requestedTab);
@@ -140,22 +147,45 @@ export default function PreferencesSection() {
   }
   const activeTab: SettingsTabId =
     ADMIN_TAB_IDS.includes(chosenTab) && !isIdeasAdmin ? 'currency' : chosenTab;
+
+  // Phones: a sideways swipe over the sections moves to the next or previous one, in the order of
+  // the tabs. Vertical scrolling, the tab rail and anything that scrolls or edits sideways keep
+  // their own gestures, and so do touches at the screen's edges.
+  const swipeStart = useRef<{ x: number; y: number; at: number } | null>(null);
+  const handleSwipeStart = (event: React.TouchEvent<HTMLDivElement>) => {
+    swipeStart.current = null;
+    if (event.touches.length !== 1) return;
+    if (!window.matchMedia('(width < 48rem)').matches) return;
+    const touch = event.touches[0];
+    if (touch.clientX < SWIPE_EDGE_PX || touch.clientX > window.innerWidth - SWIPE_EDGE_PX) return;
+    if (startsInSidewaysControl(event.target, event.currentTarget)) return;
+    swipeStart.current = { x: touch.clientX, y: touch.clientY, at: event.timeStamp };
+  };
+  const handleSwipeEnd = (event: React.TouchEvent<HTMLDivElement>) => {
+    const start = swipeStart.current;
+    swipeStart.current = null;
+    if (!start || event.changedTouches.length !== 1) return;
+    const touch = event.changedTouches[0];
+    const next = swipeTarget(
+      visibleTabIds,
+      activeTab,
+      touch.clientX - start.x,
+      touch.clientY - start.y,
+      event.timeStamp - start.at,
+    );
+    if (next) setActiveTab(next);
+  };
   const [isUploading, setIsUploading] = useState(false);
   const [draft, setDraft] = useState<ProfileDraftState>({});
 
   const baseFullName = profileData?.full_name || '';
   const basePhone = profileData?.phone || '';
   const baseBio = profileData?.bio || '';
-  const baseGoal =
-    profileData?.monthly_savings_goal !== null &&
-    profileData?.monthly_savings_goal !== undefined
-      ? String(profileData.monthly_savings_goal)
-      : '';
+  const savedGoal = Number(profileData?.monthly_savings_goal ?? 0);
 
   const currentFullName = draft.fullName ?? baseFullName;
   const currentPhone = draft.phone ?? basePhone;
   const currentBio = draft.bio ?? baseBio;
-  const currentGoalInput = draft.goalInput ?? baseGoal;
 
 
   const currentTheme: AppearancePreviewMode =
@@ -200,39 +230,17 @@ export default function PreferencesSection() {
     updateRateContext,
   ]);
 
+  // The same total as Inicio without debts, so the two screens never show different figures.
   const currencySummary = useMemo(() => {
-    const nonCredit = accounts.filter((acc: Account) => acc.type !== 'credit_card');
-    let dopTotal = 0;
-    let usdTotal = 0;
-
-    for (const acc of nonCredit) {
-      const bal = Number(acc.current_balance) || 0;
-      if (acc.currency === 'USD') {
-        usdTotal += bal;
-      } else {
-        dopTotal += bal;
-      }
-    }
-
     const rate = preferredRate?.rate || null;
-    const hasMixedCurrencies = dopTotal !== 0 && usdTotal !== 0;
-
-    let combinedTotal = activeCurrency === 'USD' ? usdTotal : dopTotal;
-    if (rate) {
-      combinedTotal =
-        activeCurrency === 'USD'
-          ? usdTotal + dopTotal / rate
-          : dopTotal + usdTotal * rate;
-    }
-
-    return {
-      dopTotal,
-      usdTotal,
-      combinedTotal,
-      rate,
-      canCombine: !hasMixedCurrencies || Boolean(rate),
-    };
+    return { ...settingsCurrencySummary(accounts, activeCurrency, rate), rate };
   }, [accounts, activeCurrency, preferredRate]);
+  const currencyTotal = currencySummary.total;
+  const waitingTotal = waitingForRate(
+    currencyTotal.kind === 'separate',
+    Boolean(currencySummary.rate),
+    rateUnavailable,
+  );
 
   const isProfileDirty =
     currentFullName !== baseFullName ||
@@ -310,26 +318,6 @@ export default function PreferencesSection() {
     });
   };
 
-  const handleSaveGoal = () => {
-    const numericGoal = Number(currentGoalInput);
-    if (!Number.isFinite(numericGoal) || numericGoal < 0) {
-      toast.error(tp('toasts.goalInvalid'), { testId: 'goal-error-invalid' });
-      return;
-    }
-    updateProfile(
-      { monthly_savings_goal: numericGoal },
-      {
-        onSuccess: () => {
-          setDraft((prev) => ({ ...prev, goalInput: undefined }));
-          toast.success(tp('toasts.goalSaved'));
-        },
-        onError: (error) => {
-          toast.error(tp('toasts.goalError', { message: error.message }));
-        },
-      },
-    );
-  };
-
   const handleSaveProfile = () => {
     const trimmedName = currentFullName.trim();
     if (!trimmedName) {
@@ -363,6 +351,9 @@ export default function PreferencesSection() {
     router.push('/sign-in');
   };
 
+  // A tab that moved: nothing to show while the new place opens.
+  if (movedTo) return null;
+
   if (isLoadingProfile || (isLoadingAccounts && accounts.length === 0)) {
     return (
       <div className="flex flex-col gap-6 pt-4">
@@ -373,11 +364,7 @@ export default function PreferencesSection() {
     );
   }
 
-  const parsedGoalValue = Number(currentGoalInput);
-  const displayGoal =
-    Number.isFinite(parsedGoalValue) && parsedGoalValue > 0 ? parsedGoalValue : 0;
-  const goalPresets =
-    activeCurrency === 'DOP' ? [10000, 15000, 25000] : [150, 250, 500];
+  const displayGoal = Number.isFinite(savedGoal) && savedGoal > 0 ? savedGoal : 0;
 
   return (
     <div className="flex flex-col">
@@ -401,6 +388,17 @@ export default function PreferencesSection() {
       />
       )}
 
+      {/* Phones: the sections fill at least one screen so the profile card can always scroll away,
+          and the page rests either on the card or on the tabs (scroll snap on the shell's main). */}
+      <div
+        data-testid="settings-sections"
+        onTouchStart={handleSwipeStart}
+        onTouchEnd={handleSwipeEnd}
+        onTouchCancel={() => {
+          swipeStart.current = null;
+        }}
+        className="flex flex-col max-md:snap-start max-md:min-h-[calc(100dvh-env(safe-area-inset-top))]"
+      >
       <div className="mx-auto w-full max-w-6xl px-5 md:px-6 lg:px-10 pt-5 md:pt-6">
         <Tabs
           aria-label={t('sections')}
@@ -425,19 +423,36 @@ export default function PreferencesSection() {
                 <p className="small health-card-ink-muted">
                   {tp('currency.combined')}
                 </p>
-                {currencySummary.canCombine ? (
-                  <Money
-                    value={currencySummary.combinedTotal}
-                    currency={activeCurrency}
-                    size="l"
-                    className="mt-1 block text-current"
-                  />
-                ) : (
-                  <p className="title text-current mt-1 tabular-nums">
-                    {formatMoney(currencySummary.dopTotal, { currency: 'DOP' })} +{' '}
-                    {formatMoney(currencySummary.usdTotal, { currency: 'USD' })}
-                  </p>
-                )}
+                <div
+                  data-testid="settings-currency-total"
+                  data-kind={waitingTotal ? 'waiting' : currencyTotal.kind}
+                  data-total={currencyTotal.kind === 'separate' ? undefined : currencyTotal.total}
+                  data-currency={currencyTotal.kind === 'separate' ? undefined : currencyTotal.currency}
+                >
+                  {waitingTotal ? (
+                    <Skeleton variant="line" className="mt-2 h-8 w-48" />
+                  ) : currencyTotal.kind === 'separate' ? (
+                    <p className="title text-current mt-1 tabular-nums">
+                      {currencyTotal.totals
+                        .map((t) => formatMoney(t.amount, { currency: t.currency as CurrencyCode }))
+                        .join(' + ')}
+                    </p>
+                  ) : (
+                    <div className="mt-1 flex items-baseline gap-2">
+                      {currencyTotal.kind === 'combined' ? (
+                        <span aria-label={th('approximate')} className="title health-card-ink-muted">
+                          ≈
+                        </span>
+                      ) : null}
+                      <Money
+                        value={currencyTotal.total}
+                        currency={currencyTotal.currency as CurrencyCode}
+                        size="l"
+                        className="block text-current"
+                      />
+                    </div>
+                  )}
+                </div>
               </div>
 
               <div className="flex flex-col items-start sm:items-end gap-1.5">
@@ -455,6 +470,7 @@ export default function PreferencesSection() {
                       <button
                         key={curr}
                         type="button"
+                        data-testid={`preferences-currency-${curr}`}
                         aria-pressed={isSelected}
                         disabled={isSaving}
                         onClick={() => {
@@ -463,7 +479,8 @@ export default function PreferencesSection() {
                           }
                         }}
                         className={cn(
-                          'h-7 rounded-chip px-3 label transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
+                          TOUCH_AREA_Y,
+                          'relative h-7 rounded-chip px-3 label transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
                           isSelected
                             ? 'bg-canvas text-ink font-semibold'
                             : 'health-card-ink-muted hover:text-current',
@@ -524,113 +541,6 @@ export default function PreferencesSection() {
             primaryCardColor={primaryCardColor}
             onChange={handleThemeChange}
           />
-        </div>
-      ) : null}
-
-      {activeTab === 'goals' ? (
-        <div
-          id="settings-panel-goals"
-          role="tabpanel"
-          aria-labelledby="settings-goals"
-          className="y2-tab-panel mx-auto w-full max-w-6xl px-5 md:px-6 lg:px-10 pt-6 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start"
-        >
-            <div className="lg:col-span-5 rounded-panel border health-card-ink p-5 md:p-6 flex flex-col gap-2">
-              <p className="small health-card-ink-muted">
-                {tp('goals.title')}
-              </p>
-              {displayGoal > 0 ? (
-                <Money
-                  value={displayGoal}
-                  currency={activeCurrency}
-                  size="l"
-                  className="text-current"
-                />
-              ) : (
-                <p className="title text-current">{tp('goals.none')}</p>
-              )}
-              <p className="small health-card-ink-muted pt-1">
-                {tp('goals.body', { currency: activeCurrency })}
-              </p>
-            </div>
-
-            <div className="lg:col-span-7 flex flex-col gap-4">
-              <div className="flex flex-col sm:flex-row sm:items-end gap-2.5">
-                <Field
-                  label={tp('goals.define', { currency: activeCurrency })}
-                  htmlFor="settings-goal-input"
-                  className="flex-1"
-                >
-                  <TextInput
-                    id="settings-goal-input"
-                    type="number"
-                    min={0}
-                    step={activeCurrency === 'DOP' ? 500 : 25}
-                    value={currentGoalInput}
-                    disabled={isSaving}
-                    onChange={(e) =>
-                      setDraft((prev) => ({ ...prev, goalInput: e.target.value }))
-                    }
-                    className="tabular-nums"
-                  />
-                </Field>
-
-                <Button
-                  variant="primary"
-                  loading={isSaving}
-                  loadingLabel={tp('goals.saving')}
-                  onClick={handleSaveGoal}
-                  className="w-full sm:w-auto shrink-0"
-                >
-                  {tp('goals.save')}
-                </Button>
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <span className="label text-ink-2">
-                  {tp('goals.presets', { currency: activeCurrency })}
-                </span>
-                <div className="grid grid-cols-3 gap-2">
-                  {goalPresets.map((preset) => (
-                    <Button
-                      key={preset}
-                      size="sm"
-                      variant="secondary"
-                      onClick={() =>
-                        setDraft((prev) => ({
-                          ...prev,
-                          goalInput: String(preset),
-                        }))
-                      }
-                      className="w-full tabular-nums"
-                    >
-                      {new Intl.NumberFormat('en-US').format(preset)}
-                    </Button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        ) : null}
-
-      {activeTab === 'emails' ? (
-        <div
-          id="settings-panel-emails"
-          role="tabpanel"
-          aria-labelledby="settings-emails"
-          className="y2-tab-panel w-full"
-        >
-          <BankEmailsTabPanel />
-        </div>
-      ) : null}
-
-      {activeTab === 'import' ? (
-        <div
-          id="settings-panel-import"
-          role="tabpanel"
-          aria-labelledby="settings-import"
-          className="y2-tab-panel w-full"
-        >
-          <ImportAccountsTabPanel />
         </div>
       ) : null}
 
@@ -779,6 +689,7 @@ export default function PreferencesSection() {
                   href={SOURCE_CODE_URL}
                   target="_blank"
                   rel="noopener noreferrer"
+                  data-testid="settings-source-link"
                   className="small font-medium text-action hover:underline self-start"
                 >
                   {tp('profile.sourceOnGithub')}
@@ -796,6 +707,7 @@ export default function PreferencesSection() {
             </div>
           </div>
       ) : null}
+      </div>
     </div>
   );
 }

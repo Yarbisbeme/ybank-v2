@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { TOUCH_AREA } from '@/components/atoms';
 import AccountCarousel from '@/components/accounts/AccountCarousel';
 import CreditHealthBento from '@/components/dashboard/CreditHealthBento';
 import CreditRail from '@/components/dashboard/CreditRail';
@@ -10,14 +11,17 @@ import { GettingStarted } from '@/components/dashboard/GettingStarted';
 import MonthlyCategoryBreakdown from '@/components/dashboard/MonthlyCategoryBreakdown';
 import HeroBalance from '@/components/dashboard/NetWorth/HeroBalance';
 import PendingReviewPreview from '@/components/dashboard/PendingReviewPreview';
+import PendingReviewRow from '@/components/dashboard/PendingReviewRow';
+import SavingsGoal from '@/components/dashboard/SavingsGoal';
 import ClientTransactionTable from '@/components/Transactions/ClientTransactionTable';
 
 /**
  * Inicio, in three bands that answer "how am I doing?":
  * 1. What I have: the total and the cards (desktop: one block tinted by the card in focus).
  *    Then, while the person is starting, "Primeros pasos" (gone once done or hidden).
- *    Phones put the quiet credit row between the total and the cards.
- * 2. How I'm doing: the month (left) and what asks for attention (right: credit, then to review).
+ *    Phones put the quiet credit row between the total and the cards, and a "Por revisar" row
+ *    under the cards when bank emails are waiting.
+ * 2. How I'm doing: the month's savings against the goal and its spending (left) and what asks for attention (right: credit, then to review).
  * 3. What happened: recent activity.
  */
 export default function DashboardPage() {
@@ -40,10 +44,16 @@ export default function DashboardPage() {
         }
       />
 
+      {/* Phones: what came from the bank and waits, in one row that opens the inbox. */}
+      <PendingReviewRow />
+
       <GettingStarted />
 
       <div className="md:grid md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:gap-8 lg:gap-10">
-        <MonthlyCategoryBreakdown />
+        <div className="flex flex-col md:gap-8">
+          <SavingsGoal />
+          <MonthlyCategoryBreakdown />
+        </div>
         <div className="hidden md:flex md:flex-col md:gap-8 md:border-l md:border-line md:pl-8 lg:pl-10">
           <CreditRail />
           <PendingReviewPreview />
@@ -58,7 +68,8 @@ export default function DashboardPage() {
           <h2 className="title text-ink">{t('recentActivity')}</h2>
           <Link
             href="/transactions"
-            className="small text-ink-2 hover:text-ink transition-colors inline-flex items-center gap-1 whitespace-nowrap"
+            data-testid="dashboard-see-all"
+            className={`${TOUCH_AREA} relative small text-ink-2 hover:text-ink transition-colors inline-flex items-center gap-1 whitespace-nowrap`}
           >
             <span>{t('seeAll')}</span>
             <ArrowRight size={13} strokeWidth={2} aria-hidden="true" />

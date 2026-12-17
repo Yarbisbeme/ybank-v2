@@ -6,6 +6,8 @@ import { auditUser, signIn, snap, sql, watch } from './helpers'
 //   Escenario: hay una tarjeta en foco (al frente en Inicio, o la cuenta abierta en Cuentas) → «Cuenta» la trae
 //   Escenario: no hay tarjeta en foco (Movimientos) → mi cuenta principal
 //   Escenario: no hay ninguna de las dos → vacío, la elijo yo
+//   Escenario: abro el formulario antes de que llegue mi cuenta principal (dispositivo nuevo, o la copia
+//              guardada de otra versión se tiró) → «Cuenta» la toma al llegar, si no elegí otra
 //
 // Requires 01 (the audit user and its accounts). UI found by data-testid / id; the account is read
 // from the selector's value (an id), never from its text.
@@ -114,6 +116,36 @@ test('sin tarjeta en foco ni cuenta principal: «Cuenta» vacía', async ({ page
     await signIn(page)
     await page.goto('/transactions')
     await expect(await sourceOfNewMovement(page)).toHaveAttribute('data-value', '')
+  } finally {
+    setPrimary(original)
+  }
+})
+
+test('abierto antes de que llegue mi cuenta principal: «Cuenta» la toma al llegar', async ({ page }) => {
+  // CI 2026-12-15/16: the form read the main account only when it opened, so a tap before the
+  // profile arrived left «Cuenta» empty for good. Here the device has no saved copy and the
+  // profile read is held back until the form is open.
+  const original = primaryId()
+  const primary = sql(`select id from accounts where user_id = ${me()} and linked_card_id is null and is_active order by created_at, id limit 1`)
+  setPrimary(primary)
+  try {
+    await signIn(page)
+    await page.evaluate(() => new Promise<void>((done) => {
+      const request = indexedDB.deleteDatabase('keyval-store')
+      request.onsuccess = request.onerror = request.onblocked = () => done()
+    }))
+    let release: () => void = () => {}
+    const held = new Promise<void>((resolve) => { release = resolve })
+    await page.route(/\/rest\/v1\/profiles/, async (route) => {
+      await held
+      await route.continue()
+    })
+    await page.goto('/transactions')
+    const field = await sourceOfNewMovement(page)
+    await expect(field).toHaveAttribute('data-value', '')
+    release()
+    await expect(field).toHaveAttribute('data-value', primary)
+    await page.keyboard.press('Escape')
   } finally {
     setPrimary(original)
   }

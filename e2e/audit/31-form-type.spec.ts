@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { auditUser, signIn, sql, moveRow } from './helpers'
+import { auditUser, signIn, sql, moveRow, openMovementForm } from './helpers'
 
 // Bug reported by the owner (2026-12-01): the movement form always opened on "Salida", whatever
 // the movement or the bank email was. The form must open on the type of what it shows.
@@ -39,7 +39,7 @@ test.describe.serial('Formulario: abre en el tipo del movimiento', () => {
     seedMovement('income', 'Ingreso tipo QA')
     await signIn(page)
     await page.goto('/transactions')
-    await moveRow(page, 'Ingreso tipo QA').first().click()
+    await openMovementForm(page, moveRow(page, 'Ingreso tipo QA').first())
     await expect(typeTab(page)).toHaveAccessibleName('Entrada')
   })
 
@@ -47,9 +47,7 @@ test.describe.serial('Formulario: abre en el tipo del movimiento', () => {
     seedMovement('transfer', 'Traspaso tipo QA')
     await signIn(page)
     await page.goto('/transactions')
-    await moveRow(page, 'Traspaso tipo QA').first().click()
-    // Transfers open their detail first (the DB adds the transferred amount as a line).
-    await page.getByRole('dialog').getByRole('button', { name: 'Editar traspaso' }).click()
+    await openMovementForm(page, moveRow(page, 'Traspaso tipo QA').first())
     await expect(typeTab(page)).toHaveAccessibleName('Traspaso')
   })
 
@@ -59,11 +57,10 @@ test.describe.serial('Formulario: abre en el tipo del movimiento', () => {
     await page.getByRole('button', { name: 'Registrar movimiento' }).filter({ visible: true }).first().click()
     await expect(typeTab(page)).toHaveAccessibleName('Salida')
     await page.keyboard.press('Escape')
-    await moveRow(page, 'Ingreso tipo QA').first().click()
+    await openMovementForm(page, moveRow(page, 'Ingreso tipo QA').first())
     await expect(typeTab(page)).toHaveAccessibleName('Entrada')
     await page.keyboard.press('Escape')
-    await moveRow(page, 'Traspaso tipo QA').first().click()
-    await page.getByRole('dialog').getByRole('button', { name: 'Editar traspaso' }).click()
+    await openMovementForm(page, moveRow(page, 'Traspaso tipo QA').first())
     await expect(typeTab(page)).toHaveAccessibleName('Traspaso')
   })
 
@@ -75,8 +72,9 @@ test.describe.serial('Formulario: abre en el tipo del movimiento', () => {
       returning id`).split('\n')[0]
     try {
       await signIn(page)
-      await page.goto('/transactions')
-      await page.getByRole('button', { name: /^Abrir buzón, / }).click()
+      // The Buzón opens from Inicio only (owner 2026-12-14).
+      await page.goto('/dashboard')
+      await page.getByTestId('inbox-trigger').filter({ visible: true }).click()
       await page.locator(`[data-review-id="${emailId}"]`).getByRole('button', { name: 'Revisar y anotar' }).click()
       await expect(typeTab(page)).toHaveAccessibleName('Entrada')
     } finally {

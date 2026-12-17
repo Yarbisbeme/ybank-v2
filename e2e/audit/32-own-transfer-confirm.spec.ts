@@ -67,7 +67,7 @@ const inbox = (page: Page) => page.getByRole('dialog', { name: 'Buzón' })
 
 async function openInbox(page: Page) {
   await signIn(page)
-  await page.goto('/transactions')
+  await page.goto('/dashboard')
   await page.getByRole('button', { name: /^Abrir buzón, / }).click()
   await expect(inbox(page)).toBeVisible()
 }
@@ -89,15 +89,15 @@ test.describe.serial('Buzón → Transferencias propias ACH (E1-E5)', () => {
     const inEmailId = seedOwnTransferToConfirm('2000.00', '2026-11-28', '2026-12-01', { outgoingEmailId: outEmailId })
 
     await openInbox(page)
-    const card = inbox(page).locator(`[data-review-id="${inEmailId}"]`)
-    await expect(card.getByTestId('own-transfer-source')).toHaveText(SOURCE)
-    await expect(card.getByTestId('own-transfer-destination')).toHaveText(DEST)
-    // The hint for an outgoing email still waiting: confirming resolves both emails.
-    await expect(card.getByTestId('own-transfer-hint')).toHaveAttribute('data-source-kind', 'outgoing_email')
+    // Both emails wait: one question between the two cards, and confirming resolves both.
+    const card = page.getByTestId('transfer-pair')
+    await expect(card).toHaveAttribute('data-review-id', inEmailId)
+    await expect(card.getByTestId('pair-source')).toHaveAttribute('data-account-id', sourceId)
+    await expect(card.getByTestId('pair-destination')).toHaveAttribute('data-account-id', destId)
     await snap(page, '32-own-transfer-e2', [])
 
-    await card.getByRole('button', { name: 'Sí, es mi transferencia' }).click()
-    await expect(page.getByTestId('own-transfer-saved-outgoing_email')).toBeVisible()
+    await card.getByTestId('pair-yes').click()
+    await expect(card).toHaveAttribute('data-state', 'done')
 
     await expect.poll(() => sql(`select status from inbound_emails where id = '${inEmailId}'`)).toBe('recorded')
     expect(sql(`select status from inbound_emails where id = '${outEmailId}'`)).toBe('recorded')
@@ -178,8 +178,7 @@ test.describe.serial('Buzón → Transferencias propias ACH (E1-E5)', () => {
     const inEmailId = seedOwnTransferToConfirm('1200.00', '2026-11-30', '2026-12-01', { outgoingEmailId: outEmailId })
     try {
       await openInbox(page)
-      const card = inbox(page).locator(`[data-review-id="${inEmailId}"]`)
-      await card.getByRole('button', { name: 'No, es otro ingreso' }).click()
+      await page.getByTestId('pair-no').click()
       await expect(page.getByRole('dialog', { name: 'Registrar desde el correo' })).toBeVisible()
       await expect(page.getByRole('radio', { name: 'Entrada' })).toBeChecked()
       expect(sql(`select status from inbound_emails where id = '${inEmailId}'`)).toBe('needs_review')
@@ -261,12 +260,12 @@ test.describe.serial('Buzón → Transferencias propias ACH (E1-E5)', () => {
     try {
       await signIn(page)
       await expect(page.locator('html')).toHaveAttribute('lang', 'en')
-      await page.goto('/transactions')
+      await page.goto('/dashboard')
       await page.getByRole('button', { name: /^Open inbox, / }).click()
       const sheet = page.getByRole('dialog', { name: 'Inbox' })
-      await expect(sheet.getByRole('button', { name: "Yes, it's my transfer" })).toBeVisible()
-      await expect(sheet.getByRole('button', { name: "No, it's another income" })).toBeVisible()
-      await expect(sheet.getByText(/Sí, es mi transferencia|Traspaso probable|Buzón/)).toHaveCount(0)
+      await expect(sheet.getByTestId('pair-yes')).toHaveText("Yes, it's the same")
+      await expect(sheet.getByTestId('pair-no')).toHaveText('No, they are two')
+      await expect(sheet.getByText(/Sí, es la misma|Dos avisos del banco|Buzón/)).toHaveCount(0)
     } finally {
       sql(`update profiles set language = 'es' where id = '${userId}'`)
       sql(`delete from inbound_emails where id in ('${inEmailId}', '${outEmailId}')`)

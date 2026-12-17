@@ -53,7 +53,7 @@ export const APP_TOUR_STEPS: TourStepDefinition[] = [
 
 /** "Muéstrame": a first step takes the person to the exact control, with one focus card. */
 export const FOCUS_STEPS: Record<FocusId, TourStepDefinition> = {
-  emails: { id: 'focus-emails', route: '/settings?tab=emails', target: '[data-tour="bank-email-address"]' },
+  emails: { id: 'focus-emails', route: '/transactions/emails', target: '[data-tour="bank-email-address"]' },
   statement: { id: 'focus-statement', route: '/accounts', target: '[data-testid="accounts-import-statement"]' },
   move: { id: 'focus-move', route: null, target: '[data-tour="new-transaction"]' },
   style: { id: 'focus-style', route: '/accounts', target: '[data-tour="accounts-stage"]' },

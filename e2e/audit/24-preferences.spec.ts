@@ -50,20 +50,31 @@ test.describe('Ajustes: lo que la pantalla promete se guarda', () => {
     expect(profile('bio')).toBe('Bio de prueba QA')
   })
 
-  test('meta mensual: se guarda', async ({ page }) => {
+  // The goal moved to Inicio (plan step 7), next to the month it measures.
+  async function openGoalEditor(page: Page) {
+    await page.goto('/dashboard')
+    const section = page.getByTestId('savings-goal')
+    await expect(section).toBeVisible()
+    await section.getByTestId(/^savings-goal-(edit|set)$/).click()
+    await expect(page.locator('#savings-goal-input')).toBeVisible()
+  }
+
+  test('meta mensual: se guarda desde Inicio', async ({ page }) => {
     await signIn(page)
-    await openTab(page, 'Metas')
-    await page.locator('#settings-goal-input').fill('15000')
-    await page.getByRole('button', { name: 'Guardar meta' }).click()
+    await openGoalEditor(page)
+    await page.locator('#savings-goal-input').fill('15000')
+    await page.getByTestId('savings-goal-save').click()
     await expect.poll(() => profile('monthly_savings_goal')).toBe('15000')
+    await expect(page.locator('#savings-goal-input')).toBeHidden()
   })
 
   test('meta inválida: se rechaza con un mensaje y no se guarda', async ({ page }) => {
     await signIn(page)
     const before = profile('monthly_savings_goal')
-    await openTab(page, 'Metas')
-    await page.locator('#settings-goal-input').fill('-5')
-    await page.getByRole('button', { name: 'Guardar meta' }).click()
+    await openGoalEditor(page)
+    // The amount field only takes digits, so an empty goal is the invalid one now.
+    await page.locator('#savings-goal-input').fill('')
+    await page.getByTestId('savings-goal-save').click()
     await expect(page.getByTestId('goal-error-invalid')).toBeVisible()
     expect(profile('monthly_savings_goal')).toBe(before)
   })

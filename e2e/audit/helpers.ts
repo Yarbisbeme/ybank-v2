@@ -39,8 +39,9 @@ export async function snap(page: Page, name: string, errors: string[]) {
 
 /** SQL against the LOCAL Supabase database container (test fixtures and assertions only). */
 export function sql(query: string): string {
+  // -q: only the rows, without the "INSERT 0 1" tag that broke ids taken from "returning id".
   // stderr is captured (not printed) so server warnings don't flood the report; it is still in the thrown error.
-  return execFileSync('docker', ['exec', 'supabase_db_ybank-v2', 'psql', '-U', 'postgres', '-tA', '-v', 'ON_ERROR_STOP=1', '-c', query], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
+  return execFileSync('docker', ['exec', 'supabase_db_ybank-v2', 'psql', '-U', 'postgres', '-qtA', '-v', 'ON_ERROR_STOP=1', '-c', query], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
 }
 
 export function saveAuditUser(user: { email: string; password: string }) {
@@ -75,6 +76,18 @@ export async function expectBalance(accountName: string, expected: number, messa
 }
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/** Opens a movement's form the way a person does: its row opens the receipt, and «Editar» the form. */
+export async function openMovementForm(page: Page, row: Locator) {
+  await row.click()
+  await page.getByTestId('receipt-edit').click()
+  await expect(page.locator('#tx-form')).toBeVisible()
+}
+
+/** A movement row found by the id of the movement it shows. */
+export function moveRowById(scope: Page | Locator, id: string): Locator {
+  return scope.locator(`[data-testid="move-row"][data-transaction-id="${id}"]`)
+}
 
 /**
  * A movement row found by its own description. The description is test data that the spec wrote,

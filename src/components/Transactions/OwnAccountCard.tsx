@@ -7,6 +7,8 @@ import { Field, SearchSelect } from '@/components/molecules';
 import { useConfirmInboundEmail } from '@/hooks/useIngestion';
 import { ownAccountPayload, type OwnAccountConfirmation } from '@/lib/review-queue';
 import type { Account } from '@/types';
+import { errorTestId } from '@/i18n/use-error-text';
+import { useInboxStore } from '@/store/useInboxStore';
 import { TransferReceiptFrame } from './TransferReceiptFrame';
 
 export interface OwnAccountCardProps {
@@ -34,6 +36,7 @@ export function OwnAccountCard({
 }: OwnAccountCardProps) {
   const t = useTranslations('inbox');
   const confirm = useConfirmInboundEmail();
+  const askAgain = useInboxStore((s) => s.askAgain);
   const [sourceId, setSourceId] = useState(confirmation.sourceAccountId);
   const [destinationId, setDestinationId] = useState(confirmation.destinationAccountId);
   const [choice, setChoice] = useState<'own' | 'other' | null>(null);
@@ -55,7 +58,11 @@ export function OwnAccountCard({
             testId: destination ? 'own-account-saved-own' : 'own-account-saved-other',
           });
         },
-        onError: (error) => toast.error(error.message),
+        onError: (error) => {
+          // Written by hand meanwhile: the Buzón asks whether it is that one.
+          if ((error as { code?: string }).code === 'db.already_recorded') askAgain(emailId, sourceId || null);
+          toast.error(error.message, { testId: errorTestId(error) });
+        },
         onSettled: () => setChoice(null),
       },
     );

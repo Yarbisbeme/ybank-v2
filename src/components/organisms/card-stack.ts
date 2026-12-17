@@ -1,3 +1,27 @@
+/**
+ * How far a finger may slide sideways and still count as a tap on the card. Fingers drift a few
+ * pixels while tapping, and phones themselves allow about 8 to 10 before they call it a drag; a
+ * smaller allowance here made those taps do nothing, so the card needed a second try to open.
+ */
+export const STACK_TAP_SLOP_PX = 10;
+
+/** True once a press has slid far enough sideways to be a swipe of the stack, not a tap. */
+export function isStackDrag(deltaX: number): boolean {
+  return Math.abs(deltaX) > STACK_TAP_SLOP_PX;
+}
+
+/** Travel, in CSS px, after which a touch on the stack is read as either sideways or vertical. */
+export const STACK_AXIS_LOCK_PX = 4;
+
+/**
+ * Which way a touch on the stack is going once it has travelled far enough: 'x' for a swipe of the
+ * cards, 'y' for a scroll of the page, or null while it is still too short to tell.
+ */
+export function stackGestureAxis(dx: number, dy: number): 'x' | 'y' | null {
+  if (Math.hypot(dx, dy) < STACK_AXIS_LOCK_PX) return null;
+  return Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+}
+
 export interface CardStackFrame {
   x: number;
   scale: number;

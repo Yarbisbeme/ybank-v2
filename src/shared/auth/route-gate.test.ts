@@ -48,6 +48,13 @@ describe('decideRoute', () => {
     expect(d).toEqual({ action: 'next', clearCookies: ['sb-ref-auth-token', 'sb-ref-auth-token-code-verifier'] })
   })
 
+  it('forwards a recovery link that landed on the home page to /auth/confirm, with or without a session', () => {
+    expect(decide('/', [], 'token_hash=abc&type=recovery'))
+      .toEqual({ action: 'redirect', to: '/auth/confirm?token_hash=abc&type=recovery', clearCookies: [] })
+    expect(decide('/', ['sb-ref-auth-token'], 'token_hash=abc&type=recovery'))
+      .toMatchObject({ action: 'redirect', to: '/auth/confirm?token_hash=abc&type=recovery' })
+  })
+
   it('forwards an OAuth code that landed on the home page to the callback', () => {
     expect(decide('/', [], 'code=abc-123')).toEqual({ action: 'redirect', to: '/auth/callback?code=abc-123', clearCookies: [] })
   })

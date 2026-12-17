@@ -15,6 +15,8 @@ export interface SheetProps {
   onClose: () => void;
   title?: string;
   description?: string;
+  /** Beside the close button, e.g. the Buzón's «1 de 3». */
+  headerAside?: React.ReactNode;
   'aria-label'?: string;
   size?: SheetSize;
   side?: SheetSide;
@@ -23,6 +25,8 @@ export interface SheetProps {
   footer?: React.ReactNode;
   bodyClassName?: string;
   className?: string;
+  /** The panel's own surface, e.g. tinted with the colour of the person's card. */
+  panelStyle?: React.CSSProperties;
 }
 
 const SIZE_CLASSES: Record<SheetSize, string> = {
@@ -54,6 +58,7 @@ export function Sheet({
   onClose,
   title,
   description,
+  headerAside,
   'aria-label': ariaLabel,
   size = 'md',
   side = 'center',
@@ -62,6 +67,7 @@ export function Sheet({
   footer,
   bodyClassName,
   className,
+  panelStyle,
 }: SheetProps) {
   const tc = useTranslations('common');
   const titleId = useId();
@@ -191,6 +197,7 @@ export function Sheet({
         aria-label={!title ? ariaLabel : undefined}
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
+        style={panelStyle}
         className={cn(
           'relative z-modal flex flex-col border border-line-strong bg-surface-raised text-ink shadow-overlay overflow-hidden focus:outline-none',
           panelClasses,
@@ -216,6 +223,7 @@ export function Sheet({
                 </p>
               ) : null}
             </div>
+            {headerAside ? <div className="ml-auto shrink-0">{headerAside}</div> : null}
 
             <IconButton
               variant="ghost"

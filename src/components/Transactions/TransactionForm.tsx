@@ -10,8 +10,14 @@ import {
   useSaveTag,
   useSaveTransaction,
 } from '@/hooks/useCatalogs';
+import { useQueryClient } from '@tanstack/react-query';
 import { useConfirmInboundEmail } from '@/hooks/useIngestion';
-import { Button, formatMoney, type CurrencyCode } from '@/components/atoms';
+import { errorTestId } from '@/i18n/use-error-text';
+import { isArrivalNotice } from '@/lib/inbox-matches';
+import { ingestionKeys } from '@/lib/ingestion-keys';
+import type { ReviewRow } from '@/lib/review-queue';
+import { useInboxStore } from '@/store/useInboxStore';
+import { Button, Expand, formatMoney, type CurrencyCode } from '@/components/atoms';
 import { useCreditCardCycle, useCreditCardSummaries, useTransferTaxRate } from '@/hooks/useMetrics';
 import { useYBankStore } from '@/store/useYBankStore';
 import { visibleCards } from '@/lib/credit-card';
@@ -42,6 +48,20 @@ import {
 import ExpenseSplitSection from './ExpenseSplitSection';
 import { sourceAmountForDestination, transferSourceAmount } from '@/lib/transfer-amount';
 import { useIsOnline } from '@/hooks/useIsOnline';
+import { useSaveSchedule, useScheduleNextDates } from '@/hooks/useSchedules';
+import {
+  defaultDueMode,
+  defaultMonthDay,
+  defaultWeekdays,
+  repeatProblem,
+  repeatRule,
+  toggleWeekday,
+  type DueMode,
+  type RepeatFrequency,
+  type RepeatState,
+} from '@/lib/schedule-form';
+import { RepeatSection } from './RepeatSection';
+import { sumParts, type ScheduleRule } from '@/lib/schedules';
 
 type TxFormType = 'expense' | 'income' | 'transfer';
 
@@ -53,12 +73,21 @@ export interface TransactionFormProps {
   defaultAccountId?: string | null;
   /** Bank email being confirmed (review queue): saving records it with confirm_inbound_email. */
   reviewEmailId?: string | null;
+  /** A scheduled rule being changed: the form starts from it and saves the rule (save_schedule). */
+  schedule?: ScheduleRule | null;
   onSuccess: () => void;
   /** Tells the sheet when the movement became a card payment, so its title says so. */
   onPayingChange?: (paying: boolean) => void;
 }
 
 const TX_TYPES: TxFormType[] = ['expense', 'income', 'transfer'];
+
+function toLocalIso(day: Date): string {
+  const y = day.getFullYear();
+  const m = String(day.getMonth() + 1).padStart(2, '0');
+  const d = String(day.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
 
 function getSafeType(rawType?: string): TxFormType {
   const t = String(rawType || '').toLowerCase().trim();
@@ -96,6 +125,7 @@ export default function TransactionForm({
   initialData,
   defaultAccountId,
   reviewEmailId = null,
+  schedule = null,
   onSuccess,
   onPayingChange,
 }: TransactionFormProps) {
@@ -104,8 +134,11 @@ export default function TransactionForm({
   const t = useTranslations('movementForm');
   const tc = useTranslations('common');
   const tPay = useTranslations('pay');
+  const tRepeat = useTranslations('movementForm.repeat');
   const { mutate: createTagOptimistic } = useSaveTag();
   const { mutate: saveTx, isPending: isSaving } = useSaveTransaction();
+  const tAlready = useTranslations('inbox.already');
+  const queryClient = useQueryClient();
   const { mutate: confirmEmail, isPending: isConfirming } = useConfirmInboundEmail();
   const isSubmitting = isSaving || isConfirming;
   // Nothing is queued offline yet (doc 01 A.3 needs an idempotent save first): the button says
@@ -125,10 +158,22 @@ export default function TransactionForm({
   const initialSource = cardSideOf(initialData?.account_id || defaultAccountId || '', accounts);
   const [accountId, setAccountIdRaw] = useState(initialSource.cardId);
   const [accountSide, setAccountSide] = useState<CardSideKey>(initialSource.side);
+  const [accountPicked, setAccountPicked] = useState(false);
   const setAccountId = (next: string) => {
+    setAccountPicked(true);
     setAccountIdRaw(next);
     setAccountSide('primary');
   };
+  // A new movement opened before the main account or the accounts arrived (a new device, or the
+  // copy of another release thrown away) starts empty: the default fills «Cuenta» when it comes,
+  // unless the person already picked one (CI 2026-12-16, e2e 70).
+  const [seededFrom, setSeededFrom] = useState(defaultAccountId || '');
+  if (!initialData && !accountPicked && !accountId && defaultAccountId && defaultAccountId !== seededFrom) {
+    const next = cardSideOf(defaultAccountId, accounts);
+    setSeededFrom(defaultAccountId);
+    setAccountIdRaw(next.cardId);
+    setAccountSide(next.side);
+  }
   const [note, setNote] = useState(
     initialData?.description || initialData?.note || '',
   );
@@ -175,12 +220,25 @@ export default function TransactionForm({
     if (initialData?.date) {
       return initialData.date.split('T')[0].split(' ')[0];
     }
-    const now = new Date();
-    const y = now.getFullYear();
-    const m = String(now.getMonth() + 1).padStart(2, '0');
-    const d = String(now.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
+    return toLocalIso(new Date());
   });
+
+  // «Se repite» (docs/propuestas/movimientos-programados.md §2). The first date is the form's date.
+  const [today] = useState(() => toLocalIso(new Date()));
+  const [repeatFields, setRepeatFields] = useState<Omit<RepeatState, 'startsOn'>>(() =>
+    schedule
+      ? {
+          frequency: schedule.frequency,
+          weekdays: (schedule.weekdays ?? []) as RepeatState['weekdays'],
+          monthDay: schedule.month_day ?? 0,
+          endsOn: schedule.ends_on,
+        }
+      : { frequency: 'none', weekdays: [], monthDay: 0, endsOn: null },
+  );
+  const [chosenDueMode, setChosenDueMode] = useState<DueMode | null>(schedule?.mode ?? null);
+  // One id per form: a retry after a lost answer saves the same rule, never a second one.
+  const [scheduleClientId] = useState(() => crypto.randomUUID());
+  const { mutate: saveRule, isPending: isSavingRule } = useSaveSchedule();
 
   const [availableTags, setAvailableTags] = useState<Tag[]>(tags);
   const [selectedTags, setSelectedTags] = useState<string[]>(() =>
@@ -200,6 +258,15 @@ export default function TransactionForm({
     });
     return () => window.cancelAnimationFrame(frame);
   }, [isDeleteConfirmOpen]);
+
+  const changeFrequency = (frequency: RepeatFrequency) => {
+    setRepeatFields((prev) => ({
+      ...prev,
+      frequency,
+      weekdays: frequency === prev.frequency ? prev.weekdays : defaultWeekdays(frequency, date),
+      monthDay: frequency === 'monthly' && prev.monthDay === 0 ? defaultMonthDay(date) : prev.monthDay,
+    }));
+  };
 
   const handleTypeChange = (nextType: TxFormType) => {
     setType(nextType);
@@ -229,6 +296,14 @@ export default function TransactionForm({
       ? (accounts.find((acc) => acc.id === destinationAccountId && acc.type === 'credit_card') ?? null)
       : null;
   const paying = payCard !== null;
+  // A rule repeats a movement: not an edit, an email to review or a card payment. A split expense
+  // repeats with its items (approved «Regla con desglose»).
+  const canRepeat = schedule !== null || (!isEditing && !reviewEmailId && !paying);
+  const repeat: RepeatState = { ...repeatFields, startsOn: date };
+  const repeating = canRepeat && repeat.frequency !== 'none';
+  const dueMode: DueMode = chosenDueMode ?? defaultDueMode(selectedAccount?.type);
+  const ruleProblem = repeating ? repeatProblem(repeat) : null;
+  const { data: ruleDates } = useScheduleNextDates(repeating && !ruleProblem ? repeatRule(repeat) : null);
   // Without a cutoff day there is no cycle: only «Todo» can be offered.
   const hasCycle = payCard?.cutoff_day != null;
   const { data: cycle = null, isFetched: cycleFetched } = useCreditCardCycle(hasCycle ? payCard?.id : null);
@@ -242,6 +317,30 @@ export default function TransactionForm({
     if (next === amount) return;
     setAmount(next);
     setAmountFlash((n) => n + 1);
+  };
+  // A split's total is the sum of its items (approved: everywhere). It is not typed: it follows
+  // the items, with the same settle animation as any figure that changes.
+  const splitting = type === 'expense' && isSplit;
+  const itemsTotal = sumParts(items.map((item) => item.unit_price));
+  const shownAmount = splitting ? (itemsTotal > 0 ? itemsTotal.toFixed(2) : '') : amount;
+  const [flashedTotal, setFlashedTotal] = useState(itemsTotal);
+  if (splitting && itemsTotal !== flashedTotal) {
+    setFlashedTotal(itemsTotal);
+    setAmountFlash((n) => n + 1);
+  }
+  const toggleSplit = () => {
+    if (splitting) {
+      // Closing keeps the total that was there.
+      setAmount(shownAmount);
+      setIsSplit(false);
+      return;
+    }
+    // Opening: the first item starts with what was typed, so the total does not change.
+    if (items.length === 1 && !String(items[0].unit_price ?? '').trim() && Number(amount) > 0) {
+      setItems([{ ...items[0], unit_price: amount }]);
+      setFlashedTotal(Number(amount));
+    }
+    setIsSplit(true);
   };
   // Choosing a card (or its other currency) opens on «Al corte», as «Pagar» does. Coming back to
   // the card already chosen keeps what is there.
@@ -321,19 +420,20 @@ export default function TransactionForm({
       return;
     }
 
-    if (type === 'expense' && isSplit) {
-      const splitTotal = items.reduce(
-        (sum, item) => sum + Number(item.unit_price || 0),
-        0,
-      );
-      if (Math.abs(splitTotal - Number(amount)) > 0.01) {
-        toast.error(t('errors.splitTotal'));
+    if (splitting) {
+      if (items.some((item) => !(Number(String(item.unit_price ?? '').replace(/,/g, '')) > 0))) {
+        toast.error(t('errors.splitAmounts'));
         return;
       }
       if (items.some((item) => !item.category_id)) {
         toast.error(t('errors.splitCategories'));
         return;
       }
+    }
+
+    if (repeating) {
+      submitRule();
+      return;
     }
 
     if (crossCurrency && rate === null) {
@@ -348,7 +448,7 @@ export default function TransactionForm({
       date,
       note,
       tagIds: selectedTags,
-      amount: parseFloat(amount) || 0,
+      amount: parseFloat(shownAmount) || 0,
     };
 
     if (type === 'transfer') {
@@ -368,10 +468,9 @@ export default function TransactionForm({
       payload.items = [];
     } else {
       payload.destinationAccountId = null;
-      payload.categoryId =
-        type === 'expense' && isSplit ? null : categoryId || null;
+      payload.categoryId = splitting ? null : categoryId || null;
       payload.items =
-        type === 'expense' && isSplit
+        splitting
           ? items.map((item) => {
             const price = parseFloat(String(item.unit_price)) || 0;
             const qty = Number(item.quantity) || 1;
@@ -394,13 +493,83 @@ export default function TransactionForm({
             onSuccess();
           },
           // The form stays open with what was typed (e.g. already resolved on another device).
-          onError: (error) => toast.error(error.message),
+          onError: (error) => {
+            if ((error as { code?: string }).code !== 'db.already_recorded') {
+              toast.error(error.message);
+              return;
+            }
+            // Already there: they can look at it, or save again to record this one apart.
+            const inbox = useInboxStore.getState();
+            inbox.markAnother(reviewEmailId);
+            toast.error(error.message, {
+              testId: errorTestId(error),
+              description: tAlready('saveAgain'),
+              action: {
+                label: tAlready('see'),
+                onClick: () => {
+                  const notice = queryClient
+                    .getQueryData<ReviewRow[]>(ingestionKeys.pending)
+                    ?.find((row) => row.id === reviewEmailId);
+                  const arrived = type === 'transfer' && isArrivalNotice(notice);
+                  inbox.askAgain(reviewEmailId, (arrived ? targetAccountId : sourceAccountId) || null);
+                  onSuccess();
+                  inbox.openInbox();
+                },
+              },
+            });
+          },
         },
       );
       return;
     }
     saveTx(payload, { onSuccess: () => onSuccess() });
   };
+
+  // The rule, not one movement: the bank rate of each day is applied when it is recorded.
+  function submitRule() {
+    if (ruleProblem || isSavingRule) {
+      return;
+    }
+    const recordsToday = dueMode === 'auto' && ruleDates?.[0] === today;
+    saveRule(
+      {
+        id: schedule?.id,
+        clientId: scheduleClientId,
+        type,
+        amount: parseFloat(shownAmount) || 0,
+        accountId: sourceAccountId || '',
+        destinationAccountId: type === 'transfer' ? targetAccountId || null : null,
+        categoryId: type === 'transfer' || splitting ? null : categoryId || null,
+        items: splitting
+          ? items.map((item) => ({
+              name: item.name ?? '',
+              categoryId: item.category_id ?? '',
+              amount: parseFloat(String(item.unit_price ?? '').replace(/,/g, '')) || 0,
+            }))
+          : [],
+        note,
+        tagIds: selectedTags,
+        mode: dueMode,
+        frequency: repeat.frequency as Exclude<RepeatFrequency, 'none'>,
+        weekdays: repeat.frequency === 'daily' || repeat.frequency === 'weekly' ? repeat.weekdays : null,
+        monthDay: repeat.frequency === 'monthly' ? repeat.monthDay : null,
+        startsOn: repeat.startsOn,
+        endsOn: repeat.endsOn,
+      },
+      {
+        onSuccess: () => {
+          toast.success(tRepeat(schedule ? 'updated' : recordsToday ? 'savedToday' : 'saved'));
+          onSuccess();
+        },
+        // Everything typed stays; the person can try again from the toast or the button.
+        onError: (error) =>
+          toast.error(tRepeat('notSaved'), {
+            description: error.message,
+            action: { label: tRepeat('retry'), onClick: submitRule },
+          }),
+      },
+    );
+  }
 
   const handleConfirmDelete = () => {
     if (!initialData?.id) {
@@ -427,7 +596,7 @@ export default function TransactionForm({
         />
 
         <Field
-          label={type === 'expense' && isSplit ? t('amountSplit') : t('amount')}
+          label={splitting ? t('amountSplit') : t('amount')}
           htmlFor="tx-amount"
           required
         >
@@ -441,8 +610,8 @@ export default function TransactionForm({
               id="tx-amount"
               variant="hero"
               currency={paying ? payCurrency : activeCurrency}
-              value={amount}
-              disabled={type === 'expense' && isSplit}
+              value={shownAmount}
+              disabled={splitting}
               placeholder="0.00"
               onChange={(next) => {
                 setAmount(next);
@@ -520,8 +689,9 @@ export default function TransactionForm({
                     variant="ghost"
                     size="sm"
                     data-testid="tx-split-toggle"
+                    data-state={splitting ? 'on' : 'off'}
                     leftIcon={<SplitSquareHorizontal size={14} strokeWidth={2} />}
-                    onClick={() => setIsSplit((prev) => !prev)}
+                    onClick={toggleSplit}
                     // -my-1: the 24 px button overflows the 16 px label row instead of making it
                     // taller, so «Categoría» starts level with «Cuenta» on desktop.
                     className="h-6 -my-1 px-2 text-ink-2 hover:text-ink"
@@ -596,7 +766,7 @@ export default function TransactionForm({
             </div>
           ) : null}
 
-          <Field label={t('date')} htmlFor="tx-date">
+          <Field label={repeating ? tRepeat('startsOn') : t('date')} htmlFor="tx-date">
             <DatePicker
               id="tx-date"
               mode="single"
@@ -633,15 +803,30 @@ export default function TransactionForm({
           </Field>
         </div>
 
-        {type === 'expense' && isSplit ? (
+        {canRepeat ? (
+          <RepeatSection
+            repeat={repeat}
+            dueMode={dueMode}
+            today={today}
+            allowNone={schedule === null}
+            onFrequencyChange={changeFrequency}
+            onToggleWeekday={(day) =>
+              setRepeatFields((prev) => ({ ...prev, weekdays: toggleWeekday(prev.frequency, prev.weekdays, day) }))
+            }
+            onMonthDayChange={(monthDay) => setRepeatFields((prev) => ({ ...prev, monthDay }))}
+            onEndsOnChange={(endsOn) => setRepeatFields((prev) => ({ ...prev, endsOn }))}
+            onDueModeChange={setChosenDueMode}
+          />
+        ) : null}
+
+        <Expand open={splitting} testId="form-split-reveal">
           <ExpenseSplitSection
             items={items}
             setItems={setItems}
             categoryOptions={categoryOptions}
-            amount={amount}
             currency={activeCurrency}
           />
-        ) : null}
+        </Expand>
 
         <div className="border-t border-line pt-4">
           {isDeleteConfirmOpen ? (
@@ -683,22 +868,26 @@ export default function TransactionForm({
               <Button
                 data-testid="tx-submit"
                 data-state={!isOnline ? 'offline' : isSubmitting ? 'saving' : 'ready'}
-                data-action={isEditing ? 'save' : paying ? 'pay' : 'create'}
+                data-action={isEditing ? 'save' : paying ? 'pay' : repeating ? 'repeat' : 'create'}
                 type="submit"
                 form="tx-form"
                 variant="primary"
                 size="lg"
                 fullWidth
-                loading={isSubmitting}
+                loading={isSubmitting || isSavingRule}
                 loadingLabel={t('saving')}
-                disabled={isDeleting || !isOnline}
-                aria-describedby={isOnline ? undefined : 'tx-form-offline'}
+                disabled={isDeleting || !isOnline || ruleProblem !== null}
+                aria-describedby={!isOnline ? 'tx-form-offline' : ruleProblem ? 'form-repeat-problem' : undefined}
               >
                 {!isOnline
                   ? t('offline')
                   : isEditing
                     ? t('saveChanges')
-                    : paying
+                    : repeating
+                      ? schedule
+                        ? t('saveChanges')
+                        : tRepeat('save')
+                      : paying
                       ? Number(amount) > 0
                         ? tPay('payAmount', { amount: formatMoney(Number(amount), { currency: payCurrency }) })
                         : tPay('pay')

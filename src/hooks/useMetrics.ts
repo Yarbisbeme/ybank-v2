@@ -10,6 +10,7 @@ import { creditFaceFromSummary, type CardSummaryRow, type CreditFace } from '@/l
 import type { Account } from '@/types';
 import type { CardCycleRow } from '@/lib/card-payment';
 import { dbErrorText } from '@/shared/supabase/errors';
+import type { MonthSavingsRow } from '@/lib/savings';
 import type { Database } from '@/shared/supabase/database.types';
 
 /** Monthly metrics of one account, computed in Postgres over all of its movements. */
@@ -44,6 +45,25 @@ export function useDashboardSpending() {
     },
   });
   return { ...query, window };
+}
+
+/**
+ * The month's savings (income minus spending) against the goal, measured in Postgres in the
+ * person's currency. Under metricsKeys.all, so every write that moves money refreshes it.
+ */
+export function useMonthSavings(currency: string) {
+  const { monthStart } = dashboardWindow();
+  return useQuery({
+    queryKey: metricsKeys.savings(currency, monthStart),
+    queryFn: async (): Promise<MonthSavingsRow | null> => {
+      const { data, error } = await getSupabaseBrowserClient().rpc('month_savings', {});
+      if (error) throw new Error(dbErrorText(error));
+      const rows = (data as MonthSavingsRow[] | null) ?? [];
+      return rows[0] ?? null;
+    },
+    // One retry: three left a skeleton on Inicio for several seconds before the error showed.
+    retry: 1,
+  });
 }
 
 // numeric columns may arrive as strings depending on the driver; the UI wants numbers.

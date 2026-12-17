@@ -37,9 +37,9 @@ function arrive(reason: string | null, status: string, confirmationUrl: string |
 // A link of the shape Gmail sends (the DB only accepts these hosts, backend #96); fictitious code.
 const GMAIL_LINK = 'https://mail-settings.google.com/mail/vf-%5BANGjdJ_e2eFakeCode%5D'
 
+// Bank emails moved from Ajustes to Movimientos (plan step 7): /transactions/emails.
 async function openTab(page: Page) {
-  await page.goto('/settings')
-  await page.getByRole('tab', { name: /Correos/ }).click()
+  await page.goto('/transactions/emails')
   await expect(page.getByTestId('bank-email-pass')).toBeVisible()
 }
 
@@ -112,19 +112,18 @@ test.describe.serial('Ajustes → Correos del banco', () => {
     addAccounts()
     await signIn(page)
     await openTab(page)
-    const panel = page.getByRole('tabpanel')
     const toggles = page.getByTestId('gmail-bank-toggles').locator('button')
     await expect(toggles.first()).toHaveAttribute('data-bank-id', 'bhd')
 
-    await panel.getByRole('button', { name: /Solo mis bancos/ }).click()
+    await page.getByTestId('gmail-preset-yours').click()
     await expect(page.getByTestId('gmail-filter')).toContainText('bhd.com.do OR bhdleon.com.do')
     await expect(page.getByTestId('gmail-filter')).not.toContainText('apap.com.do')
     await expect(page.getByTestId('gmail-filter')).not.toContainText('scotiabank.com')
-    await panel.getByRole('button', { name: /^Todos/ }).click()
+    await page.getByTestId('gmail-preset-all').click()
     await expect(page.getByTestId('gmail-filter')).toHaveText(gmailFilterQuery())
 
     // Only the bank YBank cannot read is named; the cash account is not a bank.
-    await expect(panel.getByTestId('banks-not-read')).toHaveAttribute('data-banks', 'Banesco')
+    await expect(page.getByTestId('banks-not-read')).toHaveAttribute('data-banks', 'Banesco')
     await snap(page, '103-bank-emails-banks', errors)
     dropAccounts()
   })
@@ -189,7 +188,7 @@ test.describe.serial('Ajustes → Correos del banco', () => {
     const status = page.getByTestId('bank-email-status')
     await expect(status).toHaveAttribute('data-state', 'error', { timeout: 20_000 })
     fail = false
-    await page.getByRole('tabpanel').getByRole('button', { name: 'Reintentar' }).click()
+    await page.getByTestId('bank-email-status-retry').click()
     await expect(status).toHaveAttribute('data-state', 'waiting')
   })
 
@@ -254,7 +253,6 @@ test.describe.serial('Ajustes → Correos del banco', () => {
     // Verify real persisted dark mode capture of connected pass + bank logos
     sql(`update profiles set theme_preference = 'dark' where id = '${userId}'`)
     await page.reload()
-    await page.getByRole('tab', { name: /Correos/ }).click()
     await expect(page.locator('html')).toHaveClass(/\bdark\b/)
     await page.getByRole('button', { name: 'Ver pasos de configuración' }).click()
     await expect(page.getByTestId('forwarding-steps-list')).toBeVisible()

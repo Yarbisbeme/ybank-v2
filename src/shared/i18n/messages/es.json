@@ -2,10 +2,8 @@
   "nav": {
     "home": "Inicio",
     "accounts": "Cuentas",
-    "accountsShort": "Tarjetas",
     "movements": "Movimientos",
     "settings": "Ajustes",
-    "settingsShort": "Tú",
     "main": "Navegación principal",
     "mobile": "Navegación móvil",
     "menu": "Menú de navegación",
@@ -22,7 +20,12 @@
     "settings": "Ajustes",
     "signIn": "Iniciar sesión",
     "signUp": "Crear cuenta",
-    "onboarding": "Configura tu cuenta"
+    "onboarding": "Configura tu cuenta",
+    "bankEmails": "Correos del banco",
+    "importAccounts": "Importar cuentas",
+    "scheduled": "Programados",
+    "forgotPassword": "Recuperar contraseña",
+    "resetPassword": "Nueva contraseña"
   },
   "landing": {
     "home": "YBank Inicio",
@@ -30,12 +33,11 @@
     "signIn": "Iniciar sesión",
     "signUp": "Crear cuenta",
     "signUpFree": "Crear cuenta gratis",
-    "haveAccount": "Ya tengo cuenta",
     "hero": {
       "region": "Presentación",
       "title": "Tu dinero, claro.",
       "body": "Pesos y dólares en un solo lugar. Gratis y sin anuncios.",
-      "swipe": "Desliza las tarjetas",
+      "swipe": "Usa las flechas o arrastra una tarjeta",
       "swipeTouch": "Desliza, o mantén una presionada"
     },
     "month": {
@@ -129,7 +131,8 @@
       "loading": "Entrando...",
       "submit": "Iniciar sesión",
       "or": "o continúa con",
-      "google": "Continuar con Google"
+      "google": "Continuar con Google",
+      "forgot": "¿Olvidaste tu contraseña?"
     },
     "google": {
       "failed": "No pudimos entrar con Google. Intenta de nuevo o usa tu correo.",
@@ -148,6 +151,30 @@
       "submit": "Comenzar ahora",
       "or": "o regístrate con",
       "google": "Registrarse con Google"
+    },
+    "forgot": {
+      "title": "Recuperar contraseña",
+      "subtitle": "Escribe el correo con el que entras y te mandamos un enlace para poner una contraseña nueva.",
+      "submit": "Mandar enlace",
+      "loading": "Mandando...",
+      "sent": "Si hay una cuenta con ese correo, te mandamos un enlace para poner una contraseña nueva. Míralo también en spam.",
+      "rateLimited": "Ya te mandamos uno hace poco. Espera un minuto y vuelve a intentarlo.",
+      "offline": "No se pudo enviar. Revisa tu conexión y vuelve a intentarlo.",
+      "failed": "No se pudo enviar el enlace. Vuelve a intentarlo en un rato.",
+      "backToSignIn": "Volver a iniciar sesión"
+    },
+    "reset": {
+      "title": "Nueva contraseña",
+      "subtitle": "Usa al menos 6 caracteres, como al crear la cuenta.",
+      "label": "Contraseña nueva",
+      "placeholder": "Mínimo 6 caracteres",
+      "submit": "Guardar contraseña",
+      "loading": "Guardando...",
+      "done": "Listo, ya tienes contraseña nueva",
+      "offline": "No se pudo guardar. Revisa tu conexión y vuelve a intentarlo.",
+      "expiredTitle": "Este enlace ya no sirve",
+      "expiredBody": "Cada enlace sirve una sola vez y vence en una hora. Pide otro y úsalo enseguida.",
+      "requestAnother": "Pedir otro"
     }
   },
   "onboarding": {
@@ -177,16 +204,10 @@
       "name": "Nombre de la cuenta",
       "namePlaceholder": "Ej. Nómina",
       "balance": "Saldo inicial",
-      "save": "Guardar cuenta"
-    },
-    "currency": {
-      "title": "Moneda principal",
-      "body": "Usaremos esta moneda para resumir tu saldo total.",
-      "label": "Moneda",
-      "dop": "DOP — Peso dominicano",
-      "usd": "USD — Dólar estadounidense",
-      "saving": "Guardando...",
-      "enter": "Entrar a YBank"
+      "currency": "Moneda de la cuenta",
+      "currencyHint": "Tu saldo total también se resumirá en esta moneda. Puedes cambiarla en Ajustes.",
+      "enter": "Entrar a YBank",
+      "saving": "Guardando..."
     }
   },
   "tour": {
@@ -249,11 +270,6 @@
     "tabs": {
       "currency": "Moneda",
       "appearance": "Apariencia",
-      "goals": "Metas",
-      "emails": "Correos del banco",
-      "emailsShort": "Correos",
-      "import": "Importar cuentas",
-      "importShort": "Importar",
       "profile": "Perfil",
       "ideas": "Ideas y mejoras",
       "ideasShort": "Ideas",
@@ -291,7 +307,7 @@
       "profileError": "Error al guardar perfil: {message}"
     },
     "currency": {
-      "combined": "Patrimonio combinado en Inicio",
+      "combined": "Tienes en total",
       "main": "Moneda principal",
       "choose": "Seleccionar moneda principal",
       "note": "Se guarda al instante y unifica los totales de Inicio sin alterar los saldos individuales de tus cuentas.",
@@ -617,7 +633,28 @@
     "today": "hoy",
     "yesterday": "ayer",
     "openInbox": "Abrir buzón",
-    "walletRegion": "Lo que tengo"
+    "walletRegion": "Lo que tengo",
+    "savings": {
+      "title": "Ahorro de {month}",
+      "loading": "Cargando tu ahorro del mes",
+      "change": "Cambiar meta",
+      "set": "Fijar meta",
+      "noGoalBody": "Fija cuánto quieres apartar cada mes y aquí verás cuánto llevas.",
+      "inputLabel": "Meta mensual en {currency}",
+      "presets": "Sugerencias",
+      "cancel": "Cancelar",
+      "save": "Guardar meta",
+      "of": "de {goal}",
+      "met": "Meta cumplida",
+      "metBody": "Ya apartaste lo que te propusiste este mes.",
+      "left": "Te faltan {amount} para tu meta.",
+      "negative": "Este mes llevas más gastos que ingresos.",
+      "noRate": "Tu meta es {goal}. Hoy no hay tasa para sumar tus monedas, así que no podemos medirla.",
+      "barLabel": "Ahorrado {saved} de {goal}",
+      "error": "No pudimos leer tu ahorro del mes.",
+      "retry": "Reintentar"
+    },
+    "reviewScheduled": "Programado · {when}"
   },
   "health": {
     "title": "Salud financiera",
@@ -685,6 +722,7 @@
     "inFavor": "A favor {amounts}",
     "carousel": "carrusel",
     "yourCards": "Tus tarjetas",
+    "seeAllCards": "Ver todas",
     "yourAccounts": "Tus cuentas",
     "previous": "Tarjeta anterior",
     "next": "Tarjeta siguiente",
@@ -705,7 +743,9 @@
       "used": "Usado",
       "limit": "Límite",
       "cutoff": "Corta el {day}"
-    }
+    },
+    "importSheet": "Importar cuentas desde una hoja",
+    "importSheetBack": "Cuentas"
   },
   "accounts": {
     "archived": {
@@ -871,6 +911,7 @@
       "debtNonNegative": "La deuda no puede ser negativa",
       "creditLimitRequired": "El límite de crédito es obligatorio para tarjetas de crédito",
       "amountPositive": "El monto debe ser positivo",
+      "partCategoryRequired": "Cada ítem del desglose necesita su categoría",
       "dateInvalid": "Fecha inválida (YYYY-MM-DD)",
       "accountInvalid": "Cuenta inválida",
       "ratePositive": "La tasa debe ser mayor que 0",
@@ -938,6 +979,7 @@
       "requeue_not_allowed": "Los correos registrados o descartados no se reprocesan",
       "invalid_resolution": "Resolución no válida",
       "getting_started_step_unknown": "Paso no válido",
+      "card_unlocks_readonly": "Los acabados se ganan con logros",
       "email_already_resolved": "Este correo ya fue resuelto o no existe",
       "type_and_account_required": "Falta el tipo o la cuenta del movimiento",
       "amount_must_be_positive": "El monto debe ser mayor que 0",
@@ -982,7 +1024,22 @@
       "suggestion_closed": "Esa ficha ya no se puede cambiar",
       "suggestion_note_invalid": "Escribe una nota de hasta {max} caracteres",
       "suggestion_reason_required": "Escribe por qué se descarta",
-      "suggestion_destination_required": "Elige a qué pantalla lleva «Muéstrame»"
+      "suggestion_destination_required": "Elige a qué pantalla lleva «Muéstrame»",
+      "schedule_invalid_rule": "Revisa cada cuánto se repite",
+      "schedule_no_dates": "Con esas fechas no se repite nunca",
+      "schedule_part_invalid": "La parte {index} necesita su categoría y un monto mayor que 0",
+      "schedule_split_amount": "Para cambiar el monto, cambia las partes",
+      "schedule_not_found": "No encontramos esa programación",
+      "schedule_ended": "Esta programación ya terminó",
+      "schedule_account_inactive": "La cuenta de esta programación está archivada",
+      "occurrence_not_found": "No encontramos esa fecha programada",
+      "occurrence_recorded": "Ese día ya se anotó: bórralo desde el movimiento",
+      "occurrence_skipped": "Ese día se saltó: deshaz el salto para anotarlo",
+      "insufficient_balance": "No alcanza el saldo de {accountName}",
+      "credit_limit_exceeded": "No alcanza el disponible de {accountName}",
+      "already_recorded": "Ya tienes un movimiento igual. No se anotó otro.",
+      "link_changed": "Ese movimiento cambió. No se tocó nada.",
+      "link_not_undoable": "Esto ya no se puede deshacer."
     },
     "auth": {
       "invalid_credentials": "Credenciales incorrectas",
@@ -1171,12 +1228,18 @@
       },
       "metal": {
         "label": "Metálico",
-        "status": "Vista previa · al registrarte 30 días"
+        "status": "Completa Primeros pasos ({done} de {total})"
       },
       "holo": {
         "label": "Holográfico",
-        "status": "Vista previa · al cumplir 1 presupuesto"
-      }
+        "status": "Cumple tu meta de ahorro un mes",
+        "statusNoGoal": "Fija tu meta de ahorro en Inicio"
+      },
+      "earned": "Ganado",
+      "kept": "Ya lo tiene esta tarjeta",
+      "new": "Nuevo",
+      "previewOnly": "Vista previa · {status}",
+      "previewNote": "Puedes verlo aquí. Al guardar, la tarjeta queda en {kept} hasta que lo ganes."
     },
     "active": "Cuenta activa",
     "activeHint": "Visible en saldos y filtros.",
@@ -1219,6 +1282,13 @@
       "expiryInvalid": "Escribe el vencimiento como MM/AA",
       "pending": "{count, plural, one {# correo pendiente del buzón ya sugiere esta cuenta.} other {# correos pendientes del buzón ya sugieren esta cuenta.}}",
       "cardFailed": "La cuenta se guardó, pero la tarjeta no: {message}"
+    },
+    "freeColor": {
+      "title": "Color libre",
+      "label": "Color en hexadecimal",
+      "apply": "Usar color",
+      "invalid": "Escribe un color como #2b6f6a",
+      "locked": "Anota 20 movimientos por correo y deja Por revisar en cero ({done} de {total})"
     }
   },
   "common": {
@@ -1313,7 +1383,8 @@
       "showSplit": "Ver desglose",
       "hideSplit": "Ocultar desglose",
       "splitTitle": "Desglose ({items})",
-      "edit": "Editar"
+      "edit": "Editar",
+      "scheduled": "Programado"
     },
     "items": "{count, plural, one {# ítem} other {# ítems}}",
     "selection": {
@@ -1327,6 +1398,104 @@
       "open": "Abrir buzón →",
       "drafts": "{count, plural, one {# recibo del banco esperando tu visto bueno} other {# recibos del banco esperando tu visto bueno}}",
       "notices": "{count, plural, one {Tienes # aviso en tu buzón} other {Tienes # avisos en tu buzón}}"
+    },
+    "emails": {
+      "title": "Correos del banco",
+      "back": "Movimientos",
+      "connect": "Conectar correos",
+      "receiving": "Recibiendo correos"
+    },
+    "scheduled": {
+      "entry": "Programados",
+      "weekAhead": {
+        "title": "Esta semana viene",
+        "notCounted": "No cuenta en tus saldos",
+        "seeAll": "{count, plural, one {Ver el programado} other {Ver los # programados}}"
+      },
+      "title": "Programados",
+      "back": "Movimientos",
+      "summary": "Hasta el {date}, si todo se cumple",
+      "income": "Entran",
+      "expense": "Salen",
+      "nothingLeft": "No falta nada más este mes.",
+      "groups": {
+        "ask": "Te preguntan el día que toca",
+        "auto": "Se anotan solos"
+      },
+      "paused": "En pausa",
+      "pausedArchived": "En pausa: archivaste la cuenta",
+      "next": "Próxima: {date}",
+      "noNext": "Sin fechas por venir",
+      "emptyTitle": "Aún no tienes programados",
+      "emptyBody": "Un programado repite un movimiento por ti, como el pasaje de cada día o lo que mandas cada mes. Se crea desde el +, eligiendo «Se repite».",
+      "loadFailed": "No se pudieron cargar",
+      "retry": "Reintentar",
+      "rule": {
+        "everyDay": "Todos los días",
+        "weekdays": "De lunes a viernes",
+        "days": "Los {days}",
+        "weekly": "Cada {day}",
+        "semimonthly": "El 15 y el último día",
+        "monthly": "Cada mes el {day}"
+      },
+      "unnamed": {
+        "expense": "Salida",
+        "income": "Entrada",
+        "transfer": "Traspaso",
+        "payment": "Pago"
+      },
+      "sheet": {
+        "nextDates": "Próximas fechas",
+        "noneLeft": "Ya no le quedan fechas.",
+        "skipHint": "Toca una fecha para saltarla esa vez.",
+        "skipped": "Saltada esa vez: {date}",
+        "undo": "Deshacer",
+        "skip": "Saltar el {date}",
+        "unskip": "Volver a contar el {date}",
+        "pause": "Pausar",
+        "pausedNote": "No se anota ni se pregunta hasta que la reanudes, y los días en pausa no se recuperan.",
+        "edit": "Editar",
+        "end": "Terminar",
+        "ended": "Terminaste {name}. Lo ya anotado se queda.",
+        "history": "Lo que ya pasó",
+        "historyEmpty": "Todavía no ha tocado ninguna fecha.",
+        "status": {
+          "recorded": "Anotado",
+          "skipped": "Saltado",
+          "pending": "Por confirmar"
+        },
+        "modes": {
+          "ask": "El día que toca te pregunta",
+          "auto": "El día que toca se anota solo"
+        },
+        "account": "Desde {account}",
+        "to": "De {from} a {to}",
+        "parts": "Desglose",
+        "noCategory": "Sin categoría",
+        "notSaved": "No se guardó",
+        "loadFailed": "No se pudieron cargar las fechas"
+      },
+      "due": {
+        "waiting": "Por confirmar",
+        "late": "Por confirmar, tocaba el {date}",
+        "notRecorded": "No se pudo anotar solo",
+        "notSaved": "No se guardó",
+        "skipped": "Saltada esa vez: {name}",
+        "undo": "Deshacer",
+        "amount": "Monto de {name}",
+        "showParts": "Ver los ítems de {name}",
+        "partAmount": "Monto de {name}",
+        "partsInvalid": "Cada ítem necesita un monto mayor que 0",
+        "noCategory": "Sin categoría",
+        "skip": "Saltar",
+        "confirm": "Confirmar",
+        "confirming": "Confirmando",
+        "confirmed": "Anotado: {name}"
+      },
+      "origin": {
+        "repeats": "Se repite {repeat}",
+        "ended": "Viene de {name}, que ya terminó"
+      }
     }
   },
   "inbox": {
@@ -1339,7 +1508,7 @@
       "received": "Recibido",
       "noSubject": "(sin asunto)",
       "unavailable": "El texto de este correo no está disponible",
-      "unavailableBody": "Los avisos de seguridad no se guardan porque pueden traer claves, y los correos más viejos no tienen el texto.",
+      "unavailableBody": "Los avisos de seguridad no se guardan porque pueden traer claves, y los correos más viejos o demasiado pesados no tienen el texto.",
       "error": "No pudimos abrir el correo",
       "loading": "Abriendo el correo"
     },
@@ -1359,7 +1528,7 @@
       "next": "Siguiente recibo",
       "position": "{current} de {total}",
       "review": "Revisar y anotar",
-      "notExpense": "No fue un gasto",
+      "dismiss": "No anotar",
       "swipeRight": "Anotar →",
       "swipeLeft": "← No anotar"
     },
@@ -1426,10 +1595,14 @@
       "gmail_forwarding_confirmation": "Es la confirmación de reenvío de Gmail.",
       "transfer_destination_unknown": "El correo no dice a dónde fue la transferencia: dinos si fue a una cuenta tuya o a un tercero.",
       "own_transfer_to_confirm": "Parece que es tu transferencia del {date} desde {sourceAccountName}: confírmala.",
+      "alike_movement": "Ya tienes un movimiento de este monto. Anótalo solo si es otro.",
+      "identical_notice": "El banco ya había mandado este mismo aviso. Anótalo solo si es otro movimiento.",
       "forwarded_email": "Lo reenviaste tú: revisa los datos antes de registrarlo.",
       "statement_received": "Llegó tu estado de cuenta: ábrelo para revisarlo.",
       "account_statement": "Es un estado de cuenta, no un movimiento.",
+      "email_too_large": "Pesa demasiado y no pudimos leerlo. Si trae tu estado de cuenta, descárgalo y súbelo en «Importar estado».",
       "paired_with_existing_movement": "Emparejado con un movimiento que ya existía.",
+      "repeat_of_deleted_movement": "Es otro aviso de un movimiento que borraste.",
       "unknown_sender": "No reconocemos al remitente {domain}.",
       "unknown_template": "Aún no reconocemos este formato de correo.",
       "extraction_failed": "Reconocimos el correo, pero no pudimos leer sus datos.",
@@ -1466,6 +1639,68 @@
       "swipeDismiss": "← Descartar",
       "viewEmail": "Ver el correo del estado de {bank}",
       "yourBank": "Tu banco"
+    },
+    "scheduled": {
+      "label": "Programado · {date}",
+      "today": "Toca hoy. Al confirmarlo se anota y mueve tu saldo.",
+      "late": "Tocaba el {date} y sigue esperando.",
+      "notRecorded": "No se pudo anotar solo.",
+      "swipeRight": "Confirmar",
+      "swipeLeft": "Saltar",
+      "confirm": "Confirmar",
+      "skip": "Saltar esta vez",
+      "confirmed": "Anotado: {name}",
+      "skipped": "Saltada esa vez: {name}",
+      "undo": "Deshacer",
+      "notSaved": "No se guardó"
+    },
+    "already": {
+      "label": "Aviso del banco",
+      "from": "Aviso del banco, {date}",
+      "notice": {
+        "purchase": "Compra de {amount}",
+        "purchaseAt": "Compra de {amount} en {merchant}",
+        "fee": "Cargo de {amount}",
+        "payment": "Pago de {amount}",
+        "left": "Salieron {amount}",
+        "withdrawal": "Retiro de {amount}",
+        "cardPayment": "Pago de tarjeta de {amount}",
+        "arrived": "Llegaron {amount}",
+        "returned": "Te devolvieron {amount}"
+      },
+      "question": "Ya tienes este movimiento. ¿Es el mismo?",
+      "questionSeveral": "Ya tienes {count} de este monto. ¿Es alguno?",
+      "questionArrival": "Ya anotamos lo que llegó a {account}. ¿Es la misma transferencia?",
+      "yes": "Sí, es el mismo",
+      "yesChosen": "Es el que elegí",
+      "yesArrival": "Sí, es la misma",
+      "no": "No, es otro",
+      "noneOfThem": "Ninguno, es otro",
+      "each": "Ya anotados, {amount} cada uno",
+      "byHand": "{date}, anotado a mano",
+      "transferTo": "Traspaso a {account}",
+      "alsoByEmail": "También llegó por correo",
+      "joined": "Unidos. Tu saldo no cambió.",
+      "joinedArrival": "Unidos. De {account} salieron {amount}.",
+      "joinedArrivalNoName": "Unidos en una sola transferencia.",
+      "changed": "Ese movimiento cambió. No se unió nada.",
+      "again": "Buscar de nuevo",
+      "offline": "Sin conexión: podrás responder cuando vuelva.",
+      "searching": "Buscando si ya lo tienes",
+      "see": "Verlo",
+      "saveAgain": "Si es otro, vuelve a guardarlo."
+    },
+    "pair": {
+      "label": "Dos avisos del banco",
+      "question": "¿Es la misma transferencia?",
+      "left": "Salió de {account}",
+      "arrived": "Llegó a {account}",
+      "yes": "Sí, es la misma",
+      "no": "No, son dos",
+      "transferTo": "Traspaso a {account}",
+      "twoEmails": "Llegó en dos correos del banco",
+      "recordedOnce": "Anotada una sola vez.",
+      "offline": "Sin conexión: podrás responder cuando vuelva."
     }
   },
   "movementForm": {
@@ -1473,7 +1708,6 @@
       "loading": "Cargando...",
       "fromEmail": "Registrar desde el correo",
       "new": "Nuevo movimiento",
-      "detail": "Detalle del movimiento",
       "edit": "Editar movimiento"
     },
     "loading": "Cargando movimiento",
@@ -1484,7 +1718,7 @@
     },
     "typeLabel": "Tipo de movimiento",
     "amount": "Monto",
-    "amountSplit": "Monto desglosado",
+    "amountSplit": "Total de los ítems",
     "account": "Cuenta",
     "sourceAccount": "Cuenta origen",
     "chooseAccount": "Seleccionar cuenta...",
@@ -1519,18 +1753,14 @@
     "create": "Registrar movimiento",
     "savedFromEmail": "Movimiento registrado desde el correo",
     "errors": {
-      "splitTotal": "La suma del desglose no coincide con el monto total.",
       "splitCategories": "Todos los ítems del desglose deben tener una categoría.",
+      "splitAmounts": "Cada ítem del desglose necesita un monto mayor que 0.",
       "rate": "Escribe la tasa de cambio del comprobante."
     },
     "splitSection": {
       "title": "Desglose de recibo",
       "addItem": "Añadir ítem",
-      "splitTotal": "Desglosado",
-      "target": "Objetivo",
-      "balanced": "Cuadra",
-      "missing": "Faltan {amount}",
-      "over": "Sobran {amount}",
+      "totalHint": "El total es la suma de los ítems.",
       "itemName": "Concepto del ítem",
       "itemPlaceholder": "Ej. Leche, pan, café",
       "itemCategory": "Categoría del ítem",
@@ -1538,32 +1768,73 @@
       "itemAmount": "Monto del ítem",
       "removeItem": "Eliminar ítem"
     },
-    "detail": {
+    "receipt": {
+      "edit": "Editar",
+      "parts": "Partes del movimiento",
       "noDescription": "Movimiento sin descripción",
-      "editTransfer": "Editar traspaso",
-      "editMovement": "Editar movimiento",
-      "origin": "Desde",
-      "destination": "Hacia",
-      "thirdParty": "Otra persona",
-      "account": "Cuenta",
-      "category": "Categoría",
       "unknownAccount": "Cuenta desconocida",
-      "destinationFallback": "Cuenta destino",
-      "multipleCategories": "Múltiples categorías",
-      "items": "Desglose de ítems",
-      "breakdown": "Desglose",
-      "subtransactionsCount": "{count, plural, one {# ítem} other {# ítems}}",
-      "total": "Total {amount}",
-      "transferOwnType": "Traspaso entre tus cuentas",
-      "transferThirdPartyType": "Traspaso a tercera persona",
-      "expenseSplitType": "Compra desglosada",
-      "incomeSplitType": "Ingreso desglosado",
-      "expenseType": "Gasto",
-      "incomeType": "Ingreso",
-      "noItems": "Sin ítems registrados",
-      "noItemsBody": "Este movimiento no tiene desglose por recibo.",
-      "item": "Ítem",
-      "noCategory": "Sin categoría"
+      "noCategory": "Sin categoría",
+      "unnamed": "Ítem",
+      "sent": "Lo que enviaste",
+      "tax": "Impuesto DGII",
+      "arrivedAt": "Llegaron {amount}, tasa {rate}",
+      "arrived": "Llegaron {amount}",
+      "fromEmail": "Llegó en un correo del banco",
+      "fromStatement": "Vino de un estado de cuenta",
+      "email": "Recibo",
+      "offline": "Sin conexión: solo puedes verlo",
+      "failed": "No pudimos traer lo demás.",
+      "loading": "Cargando el resto del movimiento",
+      "loadFailed": "No pudimos traer este movimiento.",
+      "taxAt": "Impuesto DGII ({rate})"
+    },
+    "repeat": {
+      "label": "Se repite",
+      "options": {
+        "none": "No",
+        "daily": "Diario",
+        "weekly": "Semanal",
+        "semimonthly": "Quincena",
+        "monthly": "Mensual"
+      },
+      "weekdays": "Días",
+      "weekday": "Día de la semana",
+      "monthDay": "Día del mes",
+      "nextDates": "Próximas fechas",
+      "today": "hoy",
+      "loadingDates": "Calculando fechas",
+      "datesFailed": "No se pudieron calcular las fechas.",
+      "noDates": "Con esas fechas no se repite nunca.",
+      "dueMode": "El día que toca",
+      "dueModes": {
+        "ask": "Preguntarme",
+        "auto": "Anotar solo"
+      },
+      "dueModeHint": {
+        "ask": "Ese día te pregunto antes de anotarlo.",
+        "auto": "Se anota solo ese día, si alcanza el saldo."
+      },
+      "ends": "Termina",
+      "endsPlaceholder": "Sin fecha final",
+      "startsOn": "Primera fecha",
+      "notes": {
+        "shorterMonth": "Si el mes es más corto, el último día.",
+        "semimonthly": "El 15 y el último día de cada mes.",
+        "pastStart": "Las fechas que ya pasaron no se anotan: empieza en la próxima que toca."
+      },
+      "problems": {
+        "weekdays": "Elige al menos un día",
+        "monthDay": "Elige un día del mes entre 1 y 31",
+        "endsBeforeStart": "La fecha final es antes de la primera"
+      },
+      "save": "Guardar y repetir",
+      "saved": "Movimiento programado",
+      "savedToday": "Programado, y el de hoy ya se anotó",
+      "notSaved": "No se guardó",
+      "retry": "Reintentar",
+      "datesRetry": "Reintentar",
+      "editTitle": "Editar programado",
+      "updated": "Programado actualizado"
     }
   },
   "statements": {
@@ -1904,11 +2175,7 @@
       "improvement": "Mejora",
       "problem": "Algo falla"
     },
-    "kindBand": {
-      "idea": "FICHA · IDEA",
-      "improvement": "FICHA · MEJORA",
-      "problem": "FICHA · ALGO NO FUNCIONA"
-    },
+    "band": "FICHA",
     "kindLegend": "Tipo de ficha",
     "stages": {
       "new": "Recibida",
@@ -1964,19 +2231,19 @@
     },
     "notes": {
       "title": "Notas al dorso",
-      "yours": "TU FICHA · {date}",
-      "you": "TÚ · {date}",
-      "admin": "{name} · YBANK · {date}",
-      "adminNoName": "YBANK · {date}",
-      "ai": "BORRADOR DE IA · {date}",
+      "you": "Tú",
+      "admin": "{name}, de YBank",
+      "adminNoName": "YBank",
+      "ai": "Borrador de IA",
       "internal": "Interna",
       "replyLabel": "Tu nota",
-      "replyPlaceholder": "Escribe en el siguiente renglón",
+      "replyPlaceholder": "Escribe tu nota",
       "send": "Enviar nota",
       "sending": "Enviando…",
       "hiddenHint": "Las notas internas del taller nunca se ven aquí.",
       "loadError": "No pudimos cargar las notas.",
-      "none": "Todavía no hay notas."
+      "none": "Todavía no hay notas. Escribe la primera.",
+      "retry": "Reintentar"
     },
     "workshop": {
       "title": "Taller",

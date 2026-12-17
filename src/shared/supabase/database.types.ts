@@ -437,6 +437,7 @@ export type Database = {
         Row: {
           avatar_url: string | null
           bio: string | null
+          card_unlocks: Json
           currency_preference:
             | Database["public"]["Enums"]["currency_code"]
             | null
@@ -454,6 +455,7 @@ export type Database = {
         Insert: {
           avatar_url?: string | null
           bio?: string | null
+          card_unlocks?: Json
           currency_preference?:
             | Database["public"]["Enums"]["currency_code"]
             | null
@@ -471,6 +473,7 @@ export type Database = {
         Update: {
           avatar_url?: string | null
           bio?: string | null
+          card_unlocks?: Json
           currency_preference?:
             | Database["public"]["Enums"]["currency_code"]
             | null
@@ -494,6 +497,131 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      // Written only by functions (20261215100000_scheduled_transactions.sql); read through RLS.
+      scheduled_occurrences: {
+        Row: {
+          amount: number | null
+          created_at: string
+          due_date: string
+          id: string
+          reason_code: string | null
+          reason_params: Json
+          resolved_at: string | null
+          schedule_id: string
+          status: string
+          transaction_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount?: number | null
+          created_at?: string
+          due_date?: string
+          id?: string
+          reason_code?: string | null
+          reason_params?: Json
+          resolved_at?: string | null
+          schedule_id?: string
+          status?: string
+          transaction_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          amount?: number | null
+          created_at?: string
+          due_date?: string
+          id?: string
+          reason_code?: string | null
+          reason_params?: Json
+          resolved_at?: string | null
+          schedule_id?: string
+          status?: string
+          transaction_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      // Written only by functions (20261215100000_scheduled_transactions.sql); read through RLS.
+      scheduled_transactions: {
+        Row: {
+          account_id: string
+          amount: number
+          category_id: string | null
+          client_id: string
+          created_at: string
+          description: string
+          ends_on: string | null
+          ended_at: string | null
+          frequency: string
+          generate_from: string
+          id: string
+          mode: string
+          month_day: number | null
+          pause_reason: string | null
+          paused_at: string | null
+          payment_method: Database["public"]["Enums"]["payment_method"] | null
+          starts_on: string
+          tag_ids: string[]
+          transfer_to_account_id: string | null
+          type: Database["public"]["Enums"]["transaction_type"]
+          updated_at: string
+          user_id: string
+          weekdays: number[] | null
+        }
+        Insert: {
+          account_id?: string
+          amount?: number
+          category_id?: string | null
+          client_id?: string
+          created_at?: string
+          description?: string
+          ends_on?: string | null
+          ended_at?: string | null
+          frequency?: string
+          generate_from?: string
+          id?: string
+          mode?: string
+          month_day?: number | null
+          pause_reason?: string | null
+          paused_at?: string | null
+          payment_method?: Database["public"]["Enums"]["payment_method"] | null
+          starts_on?: string
+          tag_ids?: string[]
+          transfer_to_account_id?: string | null
+          type?: Database["public"]["Enums"]["transaction_type"]
+          updated_at?: string
+          user_id?: string
+          weekdays?: number[] | null
+        }
+        Update: {
+          account_id?: string
+          amount?: number
+          category_id?: string | null
+          client_id?: string
+          created_at?: string
+          description?: string
+          ends_on?: string | null
+          ended_at?: string | null
+          frequency?: string
+          generate_from?: string
+          id?: string
+          mode?: string
+          month_day?: number | null
+          pause_reason?: string | null
+          paused_at?: string | null
+          payment_method?: Database["public"]["Enums"]["payment_method"] | null
+          starts_on?: string
+          tag_ids?: string[]
+          transfer_to_account_id?: string | null
+          type?: Database["public"]["Enums"]["transaction_type"]
+          updated_at?: string
+          user_id?: string
+          weekdays?: number[] | null
+        }
+        Relationships: []
       }
       statement_imports: {
         Row: {
@@ -925,9 +1053,12 @@ export type Database = {
         Returns: string
       }
       complete_onboarding: { Args: { p: Json }; Returns: string }
-      confirm_own_transfer: { Args: { p_email_id: string }; Returns: string }
+      confirm_own_transfer: {
+        Args: { p_check_existing?: boolean; p_email_id: string }
+        Returns: string
+      }
       confirm_inbound_email: {
-        Args: { p_email_id: string; p_tx: Json }
+        Args: { p_check_existing?: boolean; p_email_id: string; p_tx: Json }
         Returns: string
       }
       create_credit_card: { Args: { p: Json }; Returns: string }
@@ -994,6 +1125,31 @@ export type Database = {
         Returns: Json
       }
       inbound_email_body: { Args: { p_email_id: string }; Returns: Json }
+      inbox_matches: {
+        Args: { p_account_id?: string; p_email_id: string }
+        Returns: {
+          account_id: string
+          amount: number
+          category_id: string | null
+          currency: string
+          date: string
+          description: string | null
+          how: string
+          origin: string
+          transaction_id: string
+          transfer_to_account_id: string | null
+          type: string
+        }[]
+      }
+      link_inbound_email: {
+        Args: {
+          p_account_id?: string
+          p_email_id: string
+          p_transaction_id: string
+        }
+        Returns: string
+      }
+      unlink_inbound_email: { Args: { p_email_id: string }; Returns: undefined }
       is_usable_category: {
         Args: { p_category_id: string }
         Returns: boolean
@@ -1078,6 +1234,62 @@ export type Database = {
           type: string
         }[]
       }
+      month_savings: {
+        Args: { p_month?: string }
+        Returns: {
+          converted: boolean
+          currency: string
+          goal: number
+          income: number | null
+          month: string
+          saved: number | null
+          spent: number | null
+        }[]
+      }
+      // Scheduled movements (20261215100000_scheduled_transactions.sql; parts in
+      // 20261215200000_scheduled_split.sql).
+      confirm_occurrence: {
+        Args: { p_amount?: number; p_items?: Json; p_occurrence: string }
+        Returns: string
+      }
+      end_schedule: { Args: { p_ended: boolean; p_id: string }; Returns: undefined }
+      pause_schedule: { Args: { p_id: string; p_paused: boolean }; Returns: undefined }
+      save_schedule: { Args: { p_rule: Json }; Returns: string }
+      schedule_next_dates: {
+        Args: { p_count?: number; p_rule: Json }
+        Returns: string[]
+      }
+      skip_occurrence: {
+        Args: { p_date: string; p_schedule: string }
+        Returns: string
+      }
+      undo_occurrence: { Args: { p_occurrence: string }; Returns: undefined }
+      unskip_occurrence: {
+        Args: { p_date: string; p_schedule: string }
+        Returns: undefined
+      }
+      upcoming_scheduled: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          account_id: string
+          amount: number
+          category_id: string | null
+          currency: Database["public"]["Enums"]["currency_code"]
+          description: string | null
+          due_date: string
+          items: Json
+          mode: string
+          occurrence_id: string | null
+          reason_code: string | null
+          reason_params: Json | null
+          schedule_id: string
+          status: string
+          transaction_id: string | null
+          transfer_to_account_id: string | null
+          type: Database["public"]["Enums"]["transaction_type"]
+        }[]
+      }
+      refresh_card_unlocks: { Args: Record<PropertyKey, never>; Returns: Json }
       today_rd: { Args: Record<PropertyKey, never>; Returns: string }
       transfer_tax_rule: {
         Args: { p_date: string; p_kind: string }

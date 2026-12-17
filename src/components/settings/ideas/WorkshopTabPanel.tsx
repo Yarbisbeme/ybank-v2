@@ -18,7 +18,7 @@ import {
   type IdeaKind,
 } from '@/features/suggestions/core/ideas';
 import { IdeaCard, useStampDate } from './IdeaCard';
-import { IdeaNoteForm, IdeaNotesList, RULED_PAPER } from './IdeaNotes';
+import { IdeaNoteForm, IdeaNotesList } from './IdeaNotes';
 
 const PILE_SWATCH: Record<IdeaKind, string> = {
   idea: 'var(--card-ultramar)',
@@ -45,7 +45,7 @@ export function WorkshopTabPanel() {
   const card = cards[position] ?? null;
 
   return (
-    <div className="w-full px-5 md:px-6 lg:px-10 pt-6 pb-10">
+    <div className="y2-ideas w-full px-5 md:px-6 lg:px-10 pt-6 pb-10">
       <div className="flex flex-wrap items-baseline justify-between gap-2 pb-6">
         <h2 className="title-l text-ink">{t('workshop.title')}</h2>
         <p className="small text-ink-3">{t('workshop.only')}</p>
@@ -54,7 +54,7 @@ export function WorkshopTabPanel() {
       {isLoading ? (
         <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)_340px]">
           <Skeleton className="h-40 w-full" />
-          <Skeleton className="mx-auto h-[380px] w-full max-w-[320px] rounded-[14px]" />
+          <Skeleton className="mx-auto h-[380px] w-full max-w-[320px] rounded-card" />
           <Skeleton className="h-64 w-full" />
         </div>
       ) : isError ? (
@@ -119,10 +119,9 @@ export function WorkshopTabPanel() {
             <aside
               aria-label={t('workshop.back')}
               data-testid="workshop-back"
-              className="flex flex-col gap-5 rounded-[14px] border border-line bg-surface px-5 pt-4 pb-5"
-              style={RULED_PAPER}
+              className="flex flex-col gap-5 rounded-card border border-line bg-[var(--idea-paper)] px-5 pt-4 pb-5"
             >
-              <h3 className="font-mono text-[11px] tracking-[0.12em] text-ink-3">{t('workshop.back').toUpperCase()}</h3>
+              <h3 className="font-mono text-[12px] tracking-[0.12em] text-ink-3">{t('workshop.back').toUpperCase()}</h3>
               <IdeaNotesList suggestionId={card.id} seat="workshop" />
               <IdeaNoteForm
                 key={card.id}
@@ -247,7 +246,7 @@ function WorkshopBench({ card, pileLabel, position, total, onMove }: WorkshopBen
             setPending({ mode: 'decline' });
           }
         }}
-        className="w-full max-w-[320px] rounded-[14px] focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-4"
+        className="w-full max-w-[320px] rounded-card focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-4"
       >
         <IdeaCard
           idea={card}
@@ -372,7 +371,7 @@ function WorkshopBench({ card, pileLabel, position, total, onMove }: WorkshopBen
         </p>
       ) : null}
 
-      <p id="workshop-keyboard-hint" className="hidden text-center text-[11px] text-ink-3 md:block">
+      <p id="workshop-keyboard-hint" className="hidden text-center text-[12px] text-ink-3 md:block">
         {t('workshop.keyboardHint')}
       </p>
     </section>

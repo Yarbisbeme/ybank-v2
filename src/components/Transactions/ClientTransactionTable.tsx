@@ -14,6 +14,8 @@ import { Button, IconButton, Money } from '@/components/atoms';
 import { useTranslations } from 'next-intl';
 import { TransactionTable, type MoveRowData } from '@/components/organisms';
 import { summarizeByCurrency } from './transactions-ledger';
+import { DueRows } from '@/components/Scheduled/DueRows';
+import { useDueRows } from '@/components/Scheduled/useDueRows';
 import type { TransactionFormData } from '@/types';
 
 export interface ClientTransactionTableProps {
@@ -23,6 +25,8 @@ export interface ClientTransactionTableProps {
   groupByDay?: boolean;
   showAccountName?: boolean;
   showFilterSummary?: boolean;
+  /** Movimientos: the scheduled dates waiting for the person open today's group. */
+  showDue?: boolean;
 }
 
 /** Connects TransactionTable organism to React Query pagination, filters, and direct multi-selection. */
@@ -33,6 +37,7 @@ export default function ClientTransactionTable({
   groupByDay = false,
   showAccountName = false,
   showFilterSummary = false,
+  showDue = false,
 }: ClientTransactionTableProps = {}) {
   const searchParams = useSearchParams();
   const openModal = useModalStore((state) => state.openModal);
@@ -95,6 +100,27 @@ export default function ClientTransactionTable({
     () => (data?.transactions ?? []) as unknown as MoveRowData[],
     [data?.transactions],
   );
+  // «Por confirmar» (Movimientos only): the scheduled dates waiting for the person open Hoy. A date
+  // confirmed here keeps its row, so its new movement is held back from the list until leaving.
+  const due = useDueRows(
+    {
+      type: filters.type === 'income' || filters.type === 'expense' || filters.type === 'transfer' ? filters.type : null,
+      accountId: activeAccountId,
+      startDate: filters.startDate,
+      endDate: filters.endDate,
+    },
+    showDue && groupByDay,
+  );
+  const dueRows = due.rows;
+  const hiddenIds = due.hiddenTransactionIds;
+  const ledgerRows = useMemo(
+    () => (hiddenIds.size === 0 ? transactions : transactions.filter((tx) => !tx.id || !hiddenIds.has(tx.id))),
+    [transactions, hiddenIds],
+  );
+  const todayLead =
+    showDue && groupByDay && currentPage === 1 && dueRows.length > 0 ? (
+      <DueRows rows={dueRows} today={due.today} />
+    ) : undefined;
   const totalItems = data?.total ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalItems / TRANSACTIONS_PAGE_SIZE));
   const isQueryLoading =
@@ -249,7 +275,8 @@ export default function ClientTransactionTable({
 
   const fullTable = (
     <TransactionTable
-      transactions={transactions}
+      transactions={ledgerRows}
+      todayLead={todayLead}
       activeAccountId={activeAccountId}
       isLoading={isQueryLoading}
       error={isError ? t('checkConnection') : null}
@@ -389,7 +416,7 @@ export default function ClientTransactionTable({
         <div
           role="region"
           aria-label={t('selection.region')}
-          className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-sticky flex items-center gap-3 rounded-panel border border-line-strong bg-surface-raised px-4 py-2.5 shadow-overlay max-w-[calc(100vw-24px)]"
+          className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] md:bottom-6 left-1/2 -translate-x-1/2 z-sticky flex items-center gap-3 rounded-panel border border-line-strong bg-surface-raised px-4 py-2.5 shadow-overlay max-w-[calc(100vw-24px)]"
         >
           <span className="inline-flex items-center rounded-chip bg-surface-sunk px-2.5 py-1 label text-ink shrink-0">
             {t('items', { count: selectionSummary.count })}

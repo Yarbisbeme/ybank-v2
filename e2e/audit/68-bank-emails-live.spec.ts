@@ -18,8 +18,7 @@ test.describe.serial('Correos del banco al día sin recargar', () => {
 
   test('la confirmación de Gmail llega con la pestaña abierta: aparece "Confirmar en Gmail"', async ({ page }) => {
     await signIn(page)
-    await page.goto('/settings')
-    await page.getByRole('tab', { name: /Correos/ }).click()
+    await page.goto('/transactions/emails')
     await expect(page.getByTestId('bank-email-pass')).toBeVisible()
     await expect(page.getByTestId('gmail-confirm-link')).toHaveCount(0)
 

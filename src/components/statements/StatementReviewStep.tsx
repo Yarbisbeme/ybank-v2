@@ -605,7 +605,7 @@ export function StatementReviewStep({
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 nav tabular-nums text-ink-2">
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 caption tabular-nums text-ink-2">
                         <span>{shortDate(line.date, locale)}</span>
                         {renderTransferStatusNote(line)}
                       </div>
@@ -617,7 +617,7 @@ export function StatementReviewStep({
                           onClick={() =>
                             setExpandedRowIndex(isExpanded ? null : line.index)
                           }
-                          className="nav font-medium text-ink-2 underline underline-offset-4 hover:text-ink cursor-pointer rounded-chip focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+                          className="caption font-medium text-ink-2 underline underline-offset-4 hover:text-ink cursor-pointer rounded-chip focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
                         >
                           {isExpanded ? t('doneAction') : t('changeTransferAction')}
                         </button>
@@ -651,7 +651,7 @@ export function StatementReviewStep({
                               })
                             }
                             className={cn(
-                              'px-2.5 py-1.5 nav font-medium rounded-control border text-center cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
+                              'px-2.5 py-1.5 caption font-medium rounded-control border text-center cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
                               activeMode === 'own'
                                 ? 'border-ink bg-ink text-canvas font-semibold'
                                 : 'border-line-strong bg-surface text-ink-2 hover:text-ink hover:border-ink/40',
@@ -676,7 +676,7 @@ export function StatementReviewStep({
                               })
                             }
                             className={cn(
-                              'px-2.5 py-1.5 nav font-medium rounded-control border text-center cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
+                              'px-2.5 py-1.5 caption font-medium rounded-control border text-center cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
                               activeMode === 'card'
                                 ? 'border-ink bg-ink text-canvas font-semibold'
                                 : 'border-line-strong bg-surface text-ink-2 hover:text-ink hover:border-ink/40',
@@ -694,7 +694,7 @@ export function StatementReviewStep({
                               handleDecisionChange(line.index, { mode: 'third_party' })
                             }
                             className={cn(
-                              'px-2.5 py-1.5 nav font-medium rounded-control border text-center cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
+                              'px-2.5 py-1.5 caption font-medium rounded-control border text-center cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
                               activeMode === 'third_party'
                                 ? 'border-ink bg-ink text-canvas font-semibold'
                                 : 'border-line-strong bg-surface text-ink-2 hover:text-ink hover:border-ink/40',
@@ -711,7 +711,7 @@ export function StatementReviewStep({
                             handleDecisionChange(line.index, { mode: 'expense' })
                           }
                           className={cn(
-                            'px-2.5 py-1.5 nav font-medium rounded-control border text-center cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
+                            'px-2.5 py-1.5 caption font-medium rounded-control border text-center cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
                             activeMode === 'expense'
                               ? 'border-ink bg-ink text-canvas font-semibold'
                               : 'border-line-strong bg-surface text-ink-2 hover:text-ink hover:border-ink/40',
@@ -766,7 +766,7 @@ export function StatementReviewStep({
                                     {isSuggested ? ` · ${t('suggestedTag')}` : ''}
                                   </span>
                                 </span>
-                                <span className="nav text-ink-2 shrink-0">{acc.currency}</span>
+                                <span className="caption text-ink-2 shrink-0">{acc.currency}</span>
                               </button>
                             )
                           })}
@@ -812,7 +812,7 @@ export function StatementReviewStep({
                                   />
                                   <span className="truncate">{card.name}</span>
                                 </span>
-                                <span className="nav text-ink-2 shrink-0">
+                                <span className="caption text-ink-2 shrink-0">
                                   {card.last_4_digits ? `•••• ${card.last_4_digits}` : card.currency}
                                 </span>
                               </button>
@@ -820,7 +820,7 @@ export function StatementReviewStep({
                           })}
                         </div>
                         {line.taxLineIndex != null ? (
-                          <span className="nav text-ink-2">{t('taxIncludedInPayment')}</span>
+                          <span className="caption text-ink-2">{t('taxIncludedInPayment')}</span>
                         ) : null}
                       </div>
                     ) : null}
@@ -867,7 +867,7 @@ export function StatementReviewStep({
                                   })}
                                 </span>
                                 {isSuggested ? (
-                                  <span className="nav font-semibold text-credit shrink-0">
+                                  <span className="caption font-semibold text-credit shrink-0">
                                     {t('recommendedTag')}
                                   </span>
                                 ) : null}
@@ -1050,7 +1050,7 @@ export function StatementReviewStep({
                         />
                       </div>
 
-                      <div className="flex items-center justify-between gap-3 nav text-ink-2 tabular-nums">
+                      <div className="flex items-center justify-between gap-3 caption text-ink-2 tabular-nums">
                         <span className="truncate">
                           {shortDate(line.date, locale)}
                           {assignedCat ? ` · ${assignedCat}` : ''}
@@ -1108,7 +1108,7 @@ export function StatementReviewStep({
               className="flex w-full items-center justify-between gap-2 py-3 small font-semibold text-ink-2 hover:text-ink cursor-pointer rounded-chip focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
             >
               <span>{t('coveredSection', { count: view.coveredLines.length })}</span>
-              <span className="inline-flex items-center gap-1 nav font-medium">
+              <span className="inline-flex items-center gap-1 caption font-medium">
                 {showCovered ? t('hideMatched') : t('showMatched')}
                 <ChevronDown
                   size={14}
@@ -1147,7 +1147,7 @@ export function StatementReviewStep({
                           className="shrink-0 whitespace-nowrap"
                         />
                       </div>
-                      <span className="nav text-ink-2 tabular-nums">
+                      <span className="caption text-ink-2 tabular-nums">
                         {shortDate(line.date, locale)}
                       </span>
                     </div>
@@ -1169,7 +1169,7 @@ export function StatementReviewStep({
               className="flex w-full items-center justify-between gap-2 py-3 small font-semibold text-ink-2 hover:text-ink cursor-pointer rounded-chip focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
             >
               <span>{t('extraSection', { count: view.extraLines.length })}</span>
-              <span className="inline-flex items-center gap-1 nav font-medium">
+              <span className="inline-flex items-center gap-1 caption font-medium">
                 {showExtra ? t('hideMatched') : t('showMatched')}
                 <ChevronDown
                   size={14}
@@ -1202,7 +1202,7 @@ export function StatementReviewStep({
                           className="shrink-0 whitespace-nowrap"
                         />
                       </div>
-                      <span className="nav text-ink-2 tabular-nums">
+                      <span className="caption text-ink-2 tabular-nums">
                         {shortDate(extra.date, locale)}
                       </span>
                     </div>
@@ -1224,7 +1224,7 @@ export function StatementReviewStep({
               className="flex w-full items-center justify-between gap-2 py-3 small font-semibold text-ink-2 hover:text-ink cursor-pointer rounded-chip focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
             >
               <span>{t('matchedSection', { count: view.matchedLines.length })}</span>
-              <span className="inline-flex items-center gap-1 nav font-medium">
+              <span className="inline-flex items-center gap-1 caption font-medium">
                 {showMatched ? t('hideMatched') : t('showMatched')}
                 <ChevronDown
                   size={14}
@@ -1263,7 +1263,7 @@ export function StatementReviewStep({
                             className="shrink-0 whitespace-nowrap"
                           />
                         </div>
-                        <div className="flex flex-wrap items-center gap-x-2 nav text-ink-2 tabular-nums">
+                        <div className="flex flex-wrap items-center gap-x-2 caption text-ink-2 tabular-nums">
                           <span>{shortDate(line.date, locale)}</span>
                           {line.status === 'matched_tax' ? (
                             <span data-testid="statement-matched-tax">· {t('dgiiIncluded')}</span>
@@ -1303,7 +1303,7 @@ export function StatementReviewStep({
               {view.projection ? (
                 <span
                   className={cn(
-                    'nav tabular-nums',
+                    'caption tabular-nums',
                     view.projection.isReconciled ? 'text-credit' : 'text-pending',
                   )}
                 >
@@ -1314,7 +1314,7 @@ export function StatementReviewStep({
                       })}
                 </span>
               ) : (
-                <span className="nav text-ink-2">{fileName}</span>
+                <span className="caption text-ink-2">{fileName}</span>
               )}
             </div>
 
@@ -1336,7 +1336,7 @@ export function StatementReviewStep({
               <span className="small font-semibold text-ink">{t('footerNothingToAdd')}</span>
               <span
                 className={cn(
-                  'nav',
+                  'caption',
                   view.headlineKind === 'all_covered' ? 'text-ink-2' : 'text-credit',
                 )}
               >

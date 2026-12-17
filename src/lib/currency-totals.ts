@@ -99,3 +99,37 @@ export function netWorthEntries(accounts: AccountLike[], includeDebts: boolean):
   }
   return entries
 }
+
+/**
+ * Balances of the counted accounts of some types: Inicio shows how much sits in savings and how
+ * much in checking and cash under the total, not how many accounts there are.
+ */
+export function typeEntries(accounts: AccountLike[], types: readonly string[]): CurrencyAmount[] {
+  const { included } = partitionNetWorthAccounts(accounts)
+  return included
+    .filter((a) => types.includes(a.type))
+    .map((a) => ({ currency: a.currency ?? 'DOP', amount: Number(a.current_balance) || 0 }))
+}
+
+/**
+ * True while a total that needs a rate has none yet and the ask has not failed: the screen shows a
+ * placeholder instead of "Falta tasa", which is only for a rate that really could not be had.
+ */
+export function waitingForRate(needsRate: boolean, hasRate: boolean, rateUnavailable: boolean): boolean {
+  return needsRate && !hasRate && !rateUnavailable
+}
+
+/**
+ * Ajustes → Moneda: the same total Inicio shows without debts (accounts left out of the total stay
+ * out, the USD side of a dual card follows its card), plus how much of it is in each currency.
+ */
+export function settingsCurrencySummary(
+  accounts: AccountLike[],
+  main: string,
+  rate: number | null,
+): { total: CombinedTotal; dopTotal: number; usdTotal: number } {
+  const entries = netWorthEntries(accounts, false)
+  const sum = (currency: string) =>
+    round2(entries.filter((e) => e.currency === currency).reduce((s, e) => s + e.amount, 0))
+  return { total: combineTotals(entries, main, rate), dopTotal: sum('DOP'), usdTotal: sum('USD') }
+}

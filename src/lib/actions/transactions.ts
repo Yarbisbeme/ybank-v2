@@ -56,8 +56,10 @@ export async function saveTransaction(payload: unknown) {
  * Review queue (doc 06 §3.3): records a bank email the app could not record by itself, with what
  * the person confirmed or corrected. confirm_inbound_email() saves it through save_transaction()
  * (same rules), marks the email as recorded and learns the card digits, in one transaction.
+ * With checkExisting it refuses (db.already_recorded) when that movement is already there; false
+ * once the person said it is another one.
  */
-export async function confirmInboundEmail(emailId: string, payload: unknown) {
+export async function confirmInboundEmail(emailId: string, payload: unknown, checkExisting = true) {
     if (!z.string().uuid().safeParse(emailId).success) return failure(errorRef('validation.emailInvalid'))
     const parsed = saveTransactionSchema.safeParse(payload)
     if (!parsed.success) return failure(zodErrorRef(parsed.error))
@@ -67,7 +69,11 @@ export async function confirmInboundEmail(emailId: string, payload: unknown) {
     const built = buildTransaction(parsed.data)
     if ('error' in built) return failure(built.error)
 
-    const { data: id, error } = await supabase.rpc('confirm_inbound_email', { p_email_id: emailId, p_tx: built.tx })
+    const { data: id, error } = await supabase.rpc('confirm_inbound_email', {
+        p_email_id: emailId,
+        p_tx: built.tx,
+        p_check_existing: checkExisting,
+    })
     if (error) return failure(dbErrorRef(error))
     return { success: true as const, data: { id } }
 }

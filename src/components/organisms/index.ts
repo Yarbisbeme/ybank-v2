@@ -9,7 +9,7 @@ export {
   type TourStepDefinition,
 } from './app-tour';
 export { BottomNav, type BottomNavProps } from './BottomNav';
-export { CardStack, type CardStackProps } from './CardStack';
+export { CardStack, cardStackStageHeight, type CardStackProps } from './CardStack';
 export { CommandPalette, type CommandPaletteProps } from './CommandPalette';
 export {
   filterCommandItems,
@@ -58,11 +58,11 @@ export { YCard, type YCardProps } from './YCard';
 export { LiquidCard, type LiquidCardProps } from './LiquidCard';
 export {
   CARD_METAL_HEX,
+  getMetalTintHex,
   CARD_PALETTE,
-  YMARK_BIG_PATH,
-  YMARK_SMALL_PATH,
   getAccountCardStyle,
   accountTypeKey,
+  defaultPatternForType,
   getCardBackgroundStyle,
   getCardBarColor,
   getCardHoloStyle,
@@ -70,8 +70,12 @@ export {
   getCardLuminance,
   getCardSheenStyle,
   getCardTextTone,
+  getCardSurfaceTone,
+  getCardSurfaceStops,
   getCardTextureStyle,
   getCardWashAlpha,
+  getNavTileColor,
+  getNavMarkColor,
   hexToWash,
   mapDbPatternToCardShape,
   mixHex,

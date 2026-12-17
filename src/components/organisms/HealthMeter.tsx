@@ -228,7 +228,7 @@ export function HealthMeter({
             <span className="text-ink-2">{t('missingRateShort')}</span>
           </div>
           {actionHref ? (
-            <Link href={actionHref} className="nav text-ink-2 hover:text-ink whitespace-nowrap inline-flex items-center gap-1">
+            <Link href={actionHref} className="caption text-ink-2 hover:text-ink whitespace-nowrap inline-flex items-center gap-1">
               <span>{t('viewDetail')}</span>
               <ArrowRight size={13} strokeWidth={2} aria-hidden="true" />
             </Link>
@@ -293,7 +293,7 @@ export function HealthMeter({
             <button
               type="button"
               onClick={onAction}
-              className="nav font-semibold text-ink hover:underline whitespace-nowrap cursor-pointer inline-flex items-center gap-1"
+              className="caption font-semibold text-ink hover:underline whitespace-nowrap cursor-pointer inline-flex items-center gap-1"
             >
               <span>{actionLabel ?? t('addCard')}</span>
               <ArrowRight size={13} strokeWidth={2} aria-hidden="true" />
@@ -353,7 +353,7 @@ export function HealthMeter({
             <span className="font-semibold text-pending">{t('badge.noLimit')}</span>
           </div>
           {actionHref ? (
-            <Link href={actionHref} className="nav text-ink-2 hover:text-ink whitespace-nowrap inline-flex items-center gap-1">
+            <Link href={actionHref} className="caption text-ink-2 hover:text-ink whitespace-nowrap inline-flex items-center gap-1">
               <span>{t('configureLimit')}</span>
               <ArrowRight size={13} strokeWidth={2} aria-hidden="true" />
             </Link>
@@ -444,7 +444,7 @@ export function HealthMeter({
               <span className="text-ink-2 font-medium" data-testid="credit-usage" data-percent={health.utilizationPercent}>
                 {health.utilizationPercent}% {t('usedSuffix')}
               </span>
-              <span className={cn('nav font-semibold', STATUS_TEXT_INK[health.level])}>
+              <span className={cn('caption font-semibold', STATUS_TEXT_INK[health.level])}>
                 {t(`badge.${health.badge}`)}
               </span>
             </div>
@@ -452,7 +452,7 @@ export function HealthMeter({
             {actionHref ? (
               <Link
                 href={actionHref}
-                className="nav font-medium text-ink-2 hover:text-ink whitespace-nowrap shrink-0 inline-flex items-center gap-1"
+                className="caption font-medium text-ink-2 hover:text-ink whitespace-nowrap shrink-0 inline-flex items-center gap-1"
               >
                 <span>{quietRightText}</span>
                 <ArrowRight size={13} strokeWidth={2} aria-hidden="true" />

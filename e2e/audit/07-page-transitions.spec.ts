@@ -15,7 +15,7 @@ test.describe('Transición entre páginas', () => {
     const errors = watch(page)
     await signInRecording(page)
 
-    await page.getByRole('link', { name: 'Cuentas' }).first().click()
+    await page.getByTestId('sidebar-accounts').click()
     await page.waitForURL(/\/accounts/)
     await expect
       .poll(async () => (await animations(page)).map((a) => a.name))
@@ -27,7 +27,7 @@ test.describe('Transición entre páginas', () => {
   test('nunca se ven dos páginas a la vez: la nueva entra cuando la vieja ya se fue', async ({ page }) => {
     await signInRecording(page)
 
-    await page.getByRole('link', { name: 'Cuentas' }).first().click()
+    await page.getByTestId('sidebar-accounts').click()
     await page.waitForURL(/\/accounts/)
     await expect.poll(async () => (await animations(page)).length).toBeGreaterThan(0)
 
@@ -39,40 +39,90 @@ test.describe('Transición entre páginas', () => {
     expect(inn!.delay).toBeGreaterThanOrEqual(out!.delay + out!.duration)
   })
 
-  test('en móvil, el menú no queda tapado ni muestra la pestaña anterior durante la transición', async ({ page }) => {
+  test('en móvil, la barra no queda tapada y su marca viaja a la pestaña nueva durante la transición', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await signInRecording(page)
     await page.waitForLoadState('networkidle')
-    const nav = page.getByRole('navigation', { name: 'Navegación móvil' })
+    const nav = page.getByTestId('bottom-nav')
+    const mark = nav.getByTestId('bottom-nav-mark')
+    const plus = nav.getByTestId('new-transaction-mobile')
+    await expect(mark).toHaveAttribute('data-index', '0')
 
     // Slow the transition down so a frame in the middle of it can be inspected.
     const cdp = await page.context().newCDPSession(page)
     await cdp.send('Animation.enable')
     await cdp.send('Animation.setPlaybackRate', { playbackRate: 0.1 })
 
-    await nav.getByRole('link', { name: 'Tarjetas' }).click()
+    await nav.getByTestId('bottom-nav-movements').click()
     await page.waitForFunction(() => window.__vtReady > 0 && window.__vtPending > 0, undefined, {
       polling: 50,
     })
-    const duringTransition = await page.screenshot({ clip: (await nav.boundingBox())! })
+    // The page enters from the right, the side of the tab that was tapped.
+    expect((await animations(page)).map((a) => a.name)).toContain('y2-page-in-from-right')
+    // The tile is already on its way to Movimientos: it slides instead of jumping.
+    await expect(mark).toHaveAttribute('data-index', '1')
+    expect(await mark.evaluate((el) => el.getAnimations().length)).toBeGreaterThan(0)
+    // The + is part of the bar's layer, so the moving page never covers it. Its corners are
+    // rounded (16px) and the page shows through them while it slides, so compare the button
+    // itself: its full height, without the corner squares.
+    const plusClip = async () => {
+      const box = (await plus.boundingBox())!
+      return { x: box.x + 16, y: box.y, width: box.width - 32, height: box.height }
+    }
+    const duringTransition = await page.screenshot({ clip: await plusClip() })
 
     await settled(page)
     await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 })
-    const afterTransition = await page.screenshot({ clip: (await nav.boundingBox())! })
+    await expect(nav.getByTestId('bottom-nav-movements')).toHaveAttribute('aria-current', 'page')
+    const afterTransition = await page.screenshot({ clip: await plusClip() })
 
     expect(duringTransition.equals(afterTransition)).toBe(true)
   })
 
+  test('en móvil, volver a una pestaña de la izquierda hace entrar la página desde la izquierda', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await signInRecording(page)
+    const nav = page.getByTestId('bottom-nav')
+
+    await nav.getByTestId('bottom-nav-settings').click()
+    await page.waitForURL(/\/settings/)
+    await settled(page)
+    await reset(page)
+
+    await nav.getByTestId('bottom-nav-home').click()
+    await page.waitForURL(/\/dashboard/)
+    await expect
+      .poll(async () => (await animations(page)).map((a) => a.name))
+      .toContain('y2-page-in-from-left')
+    await settled(page)
+  })
+
+  test('en móvil, Cuentas no tiene pestaña: se abre con "Ver todas" y deja Inicio marcado', async ({ page }) => {
+    const errors = watch(page)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await signInRecording(page)
+    const nav = page.getByTestId('bottom-nav')
+    await expect(nav.getByRole('link')).toHaveCount(3)
+    await expect(nav.getByTestId('bottom-nav-accounts')).toHaveCount(0)
+
+    await page.getByTestId('home-see-all-cards').click()
+    await page.waitForURL(/\/accounts/)
+    await settled(page)
+    await expect(nav.getByTestId('bottom-nav-mark')).toHaveAttribute('data-index', '0')
+    await expect(nav.getByTestId('bottom-nav-home')).toHaveAttribute('data-active', 'true')
+    await snap(page, '07-accounts-from-see-all-mobile', errors)
+  })
+
   test('pasar de tarjeta en Cuentas no anima la página', async ({ page }) => {
     await signInRecording(page)
-    await page.getByRole('link', { name: 'Cuentas' }).first().click()
+    await page.getByTestId('sidebar-accounts').click()
     await page.waitForURL(/\/accounts/)
     await settled(page)
     await reset(page)
 
     const urlBefore = page.url()
-    const next = page.getByRole('button', { name: 'Tarjeta siguiente' }).first()
-    const prev = page.getByRole('button', { name: 'Tarjeta anterior' }).first()
+    const next = page.getByTestId('card-stack-next').first()
+    const prev = page.getByTestId('card-stack-previous').first()
     await ((await next.isEnabled()) ? next : prev).click()
     await expect.poll(() => page.url()).not.toBe(urlBefore)
     await settled(page)

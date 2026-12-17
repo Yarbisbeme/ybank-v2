@@ -7,7 +7,7 @@ import { auditUser, signIn, snap, sql, watch } from './helpers'
 //   (512 any, 512 maskable, 192 any) with zero SVG/'any' fallback.
 // - viewport includes viewport-fit=cover and <meta name="color-scheme" content="light dark">
 // - <meta name="theme-color"> & style.colorScheme switch dynamically (#f4f3ef light vs #0e0e10 dark)
-// - BottomNav surface background matches #ffffff (light) and #17171a (dark)
+// - BottomNav (floating, surface-raised) background matches #ffffff (light) and #202024 (dark)
 // Requires 01.
 
 let userId = ''
@@ -83,7 +83,7 @@ test.describe.serial('PWA: barra inferior libre, color-scheme e iconos PNG níti
       .toBe(true)
 
     const lightBottomNavBg = await page
-      .locator('nav.y2-vt-bottom-nav')
+      .getByTestId('bottom-nav-bar')
       .evaluate((el) => getComputedStyle(el).backgroundColor)
     expect(lightBottomNavBg).toBe('rgb(255, 255, 255)')
 
@@ -110,9 +110,9 @@ test.describe.serial('PWA: barra inferior libre, color-scheme e iconos PNG níti
       .toBe(true)
 
     const darkBottomNavBg = await page
-      .locator('nav.y2-vt-bottom-nav')
+      .getByTestId('bottom-nav-bar')
       .evaluate((el) => getComputedStyle(el).backgroundColor)
-    expect(darkBottomNavBg).toBe('rgb(23, 23, 26)')
+    expect(darkBottomNavBg).toBe('rgb(32, 32, 36)')
 
     await page.goto('/dashboard')
     await snap(page, '118-pwa-mobile-dark', errors)
@@ -133,9 +133,9 @@ test.describe.serial('PWA: barra inferior libre, color-scheme e iconos PNG níti
       .toBe(true)
 
     const reloadedBottomNavBg = await page
-      .locator('nav.y2-vt-bottom-nav')
+      .getByTestId('bottom-nav-bar')
       .evaluate((el) => getComputedStyle(el).backgroundColor)
-    expect(reloadedBottomNavBg).toBe('rgb(23, 23, 26)')
+    expect(reloadedBottomNavBg).toBe('rgb(32, 32, 36)')
 
     expect(errors).toEqual([])
   })

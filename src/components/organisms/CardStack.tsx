@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { CreditCard, Plus, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -12,7 +12,7 @@ import { LiquidCard } from './LiquidCard';
 import { SharedCard } from './SharedCard';
 import type { CreditFace } from '@/lib/credit-card';
 import type { LiquidMaterial } from '@/lib/card-liquid';
-import { computeCardFrame, computeLiveDragOffset } from './card-stack';
+import { computeCardFrame, computeLiveDragOffset, isStackDrag, stackGestureAxis } from './card-stack';
 import {
   getAccountCardStyle,
   hexToWash,
@@ -41,6 +41,11 @@ export interface CardStackProps {
   showArrows?: boolean;
   /** The account just created: its card fills with its colour as it appears. */
   born?: { accountId: string; material: LiquidMaterial } | null;
+}
+
+/** Height of the stage for a card width; a loading stack reserves the same. */
+export function cardStackStageHeight(cardWidth: number): number {
+  return Math.round(cardWidth / 1.586) + 48;
 }
 
 /**
@@ -77,6 +82,49 @@ export function CardStack({
   const t = useTranslations('cards');
   const didDragRef = useRef(false);
   const capturedPointerIdRef = useRef<number | null>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const canSwipe = accounts.length > 1;
+
+  // A swipe of the cards must not also scroll the page. touch-action: pan-y still lets the
+  // vertical part of a sideways swipe move the page a little and leave it gliding (a fling). Phones
+  // spend the next tap anywhere (the bottom bar, the card) on stopping that glide: Chrome on Android
+  // suppresses the tap that cancels a fling, and Safari on iPhone does the same, so it had to be
+  // repeated. Once a touch is plainly sideways, its moves are kept from
+  // scrolling. touchmove must be non-passive for that, so it is added here and not through React.
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage || !canSwipe) return;
+    let start: { x: number; y: number } | null = null;
+    let axis: 'x' | 'y' | null = null;
+    const onTouchStart = (event: TouchEvent) => {
+      axis = null;
+      start = event.touches.length === 1
+        ? { x: event.touches[0].clientX, y: event.touches[0].clientY }
+        : null;
+    };
+    const onTouchMove = (event: TouchEvent) => {
+      if (!start || event.touches.length !== 1) return;
+      if (axis === null) {
+        const touch = event.touches[0];
+        axis = stackGestureAxis(touch.clientX - start.x, touch.clientY - start.y);
+      }
+      if (axis === 'x' && event.cancelable) event.preventDefault();
+    };
+    const onTouchEnd = () => {
+      start = null;
+      axis = null;
+    };
+    stage.addEventListener('touchstart', onTouchStart, { passive: true });
+    stage.addEventListener('touchmove', onTouchMove, { passive: false });
+    stage.addEventListener('touchend', onTouchEnd, { passive: true });
+    stage.addEventListener('touchcancel', onTouchEnd, { passive: true });
+    return () => {
+      stage.removeEventListener('touchstart', onTouchStart);
+      stage.removeEventListener('touchmove', onTouchMove);
+      stage.removeEventListener('touchend', onTouchEnd);
+      stage.removeEventListener('touchcancel', onTouchEnd);
+    };
+  }, [canSwipe]);
 
   if (accounts.length === 0) {
     return (
@@ -135,7 +183,6 @@ export function CardStack({
     }
   };
 
-  const stageHeight = Math.round(cardWidth / 1.586) + 48;
   const liveOffset = computeLiveDragOffset(
     drag?.deltaX ?? 0,
     cardWidth,
@@ -155,13 +202,15 @@ export function CardStack({
       className={cn('y2 y2-stack w-full', className)}
     >
       <div
+        ref={stageRef}
+        data-testid="card-stack-stage"
         className={cn(
           'stage',
           drag && 'dragging',
-          // Past the tap threshold it is a swipe, not a press (no card sink).
-          drag && Math.abs(drag.deltaX) > 6 && 'moved',
+          // Past the tap allowance it is a swipe, not a press (no card sink).
+          drag && isStackDrag(drag.deltaX) && 'moved',
         )}
-        style={{ height: `${stageHeight}px` }}
+        style={{ height: `${cardStackStageHeight(cardWidth)}px` }}
         onPointerDown={(e) => {
           if (accounts.length <= 1) return;
           didDragRef.current = false;
@@ -171,7 +220,8 @@ export function CardStack({
         onPointerMove={(e) => {
           if (!drag) return;
           const deltaX = e.clientX - drag.startX;
-          if (Math.abs(deltaX) > 6) {
+          // Within the allowance the press stays a tap, so the card under it still opens.
+          if (isStackDrag(deltaX)) {
             didDragRef.current = true;
             if (capturedPointerIdRef.current === null) {
               e.currentTarget.setPointerCapture?.(e.pointerId);
@@ -228,6 +278,7 @@ export function CardStack({
               {...getAccountCardStyle(acc)}
               shape={mapDbPatternToCardShape(
                 acc.custom_pattern || acc.institution?.card_pattern,
+                acc.type,
               )}
               active={false}
               tilt={isActive}

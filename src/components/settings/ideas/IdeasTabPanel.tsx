@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { ArrowRight, ChevronLeft, ChevronRight, RotateCcw, Trophy } from 'lucide-react';
 import { AchievementBadge, Button, Skeleton } from '@/components/atoms';
 import {
+  useIdeaNotes,
   useMarkIdeaRead,
   useMarkIdeasSeen,
   useMyIdeas,
@@ -20,13 +21,25 @@ import {
   unreadTotal,
   type Idea,
 } from '@/features/suggestions/core/ideas';
-import { IdeaCard, useStampDate } from './IdeaCard';
+import { IdeaCard, IdeaSeal, useStampDate } from './IdeaCard';
 import { IdeaComposer } from './IdeaComposer';
-import { IdeaNoteForm, IdeaNotesList, RULED_PAPER } from './IdeaNotes';
+import { IdeaNoteForm, IdeaNotesList } from './IdeaNotes';
 
 /** Long enough for the last fresh hole of a five-stage jump to finish punching. */
 const PUNCH_SETTLE_MS = 1600;
 const SWIPE_MIN_PX = 48;
+/** Every card is at least this tall, front and back: turning or changing it never moves the page. */
+const CARD_MIN_PX = 432;
+
+/** What just happened to the card on top. Nothing moves when the screen opens. */
+type CardMotion = 'none' | 'next' | 'prev' | 'flip';
+
+const MOTION_CLASS: Record<CardMotion, string> = {
+  none: '',
+  next: 'motion-safe:animate-[y2-card-deal_240ms_var(--ease-standard)]',
+  prev: '[--deal-from:-28px] motion-safe:animate-[y2-card-deal_240ms_var(--ease-standard)]',
+  flip: 'motion-safe:animate-[y2-card-flip_320ms_var(--ease-standard)]',
+};
 
 /** "Ideas y mejoras": hand in a card, then follow it in the deck. */
 export function IdeasTabPanel() {
@@ -39,25 +52,26 @@ export function IdeasTabPanel() {
   const position = ideas.length > 0 ? Math.min(index, ideas.length - 1) : 0;
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-5 md:px-6 lg:px-10 pt-6 pb-10">
-      <div className="flex flex-col gap-1.5 pb-6">
-        <h2 className="title-l text-ink">{t('title')}</h2>
-        <p className="body text-ink-2 max-w-[56ch]">{t('intro')}</p>
-      </div>
-
-      <div className="grid grid-cols-1 gap-10 md:grid-cols-[minmax(0,420px)_minmax(0,1fr)] md:items-start lg:gap-16">
-        <IdeaComposer
-          onHandedIn={() => {
-            setIndex(0);
-            requestAnimationFrame(() =>
-              deckRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }),
-            );
-          }}
-        />
+    <div className="y2-ideas mx-auto w-full max-w-6xl px-5 md:px-6 lg:px-10 pt-6 pb-10">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start xl:gap-[72px]">
+        <div>
+          <div className="flex flex-col gap-1.5 pb-6">
+            <h2 className="title-l text-ink">{t('title')}</h2>
+            <p className="body text-ink-2 max-w-[56ch]">{t('intro')}</p>
+          </div>
+          <IdeaComposer
+            onHandedIn={() => {
+              setIndex(0);
+              requestAnimationFrame(() =>
+                deckRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }),
+              );
+            }}
+          />
+        </div>
 
         {isLoading ? (
           <div className="flex flex-col items-center gap-4">
-            <Skeleton className="h-[360px] w-full max-w-[320px] rounded-[14px]" />
+            <Skeleton className="h-[432px] w-full max-w-[320px] rounded-card" />
           </div>
         ) : isError ? (
           <p role="alert" data-testid="idea-deck-error" className="small text-debit">
@@ -83,6 +97,9 @@ function IdeaDeck({ ideas, position, onMove, ref }: IdeaDeckProps) {
   const stamp = useStampDate();
   const [flippedId, setFlippedId] = useState<string | null>(null);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const [motion, setMotion] = useState<CardMotion>('none');
+  const [cardHeight, setCardHeight] = useState(CARD_MIN_PX);
+  const holderRef = useRef<HTMLDivElement>(null);
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
   const { mutate: markRead } = useMarkIdeaRead();
   const { mutate: markSeen } = useMarkIdeasSeen();
@@ -101,14 +118,35 @@ function IdeaDeck({ ideas, position, onMove, ref }: IdeaDeckProps) {
     return () => clearTimeout(timer);
   }, [hasFresh, markSeen]);
 
+  // A card that needs more room grows downwards, and the deck keeps that size from then on.
+  useEffect(() => {
+    const card = holderRef.current?.firstElementChild;
+    if (!(card instanceof HTMLElement)) return;
+    const observer = new ResizeObserver(() =>
+      setCardHeight((height) => Math.max(height, card.offsetHeight)),
+    );
+    observer.observe(card);
+    return () => observer.disconnect();
+  }, [idea.id, flipped]);
+
+  // Turning a card replaces the button that was pressed: the one in its place takes the focus.
+  useEffect(() => {
+    if (motion !== 'flip') return;
+    holderRef.current
+      ?.querySelector<HTMLElement>('[data-testid="idea-flip"]')
+      ?.focus({ preventScroll: true });
+  }, [motion, flipped]);
+
   const move = (delta: number) => {
     if (total < 2) return;
+    setMotion(delta > 0 ? 'next' : 'prev');
     setFlippedId(null);
     setConfirmingId(null);
     onMove(stepIndex(position, delta, total));
   };
 
   const flip = () => {
+    setMotion('flip');
     if (flipped) {
       setFlippedId(null);
       return;
@@ -158,27 +196,34 @@ function IdeaDeck({ ideas, position, onMove, ref }: IdeaDeckProps) {
         {total > 2 ? (
           <span
             aria-hidden="true"
-            className="absolute inset-x-3 top-3 bottom-0 rotate-[4deg] rounded-[14px] border border-line bg-surface-sunk"
+            className="absolute inset-x-3 top-3 bottom-0 rotate-[4deg] rounded-card border border-line-strong bg-[var(--idea-stub)]"
           />
         ) : null}
         {total > 1 ? (
           <span
             aria-hidden="true"
-            className="absolute inset-x-1.5 top-1.5 bottom-0 -rotate-[3deg] rounded-[14px] border border-line bg-surface"
+            className="absolute inset-x-1.5 top-1.5 bottom-0 -rotate-[3deg] rounded-card border border-line-strong bg-[var(--idea-under)]"
           />
         ) : null}
 
         <div
           key={`${idea.id}-${flipped ? 'back' : 'front'}`}
+          ref={holderRef}
+          data-testid="idea-holder"
+          data-motion={motion}
           aria-live="polite"
           aria-label={t('cardLabel', { index: position + 1, total, title: idea.title })}
           role="group"
-          className="relative motion-safe:animate-[y2-card-flip_320ms_var(--ease-standard)]"
+          className={cn('relative', MOTION_CLASS[motion])}
         >
           {flipped ? (
-            <IdeaBack idea={idea} onFlipBack={flip} />
+            <IdeaBack idea={idea} height={cardHeight} onFlipBack={flip} />
           ) : (
-            <IdeaCard idea={idea} bandNote={t('sentOn', { date: stamp(idea.createdAt) })}>
+            <IdeaCard
+              idea={idea}
+              bandNote={t('sentOn', { date: stamp(idea.createdAt) })}
+              style={{ minHeight: cardHeight }}
+            >
               <IdeaFrontExtras
                 idea={idea}
                 onFlip={flip}
@@ -214,7 +259,7 @@ function IdeaDeck({ ideas, position, onMove, ref }: IdeaDeckProps) {
             <span data-testid="idea-position" className="small font-semibold text-ink">
               {t('position', { index: position + 1, total })}
             </span>
-            <span className="text-[11px] text-ink-3 md:hidden">{t('swipeHint')}</span>
+            <span className="text-[12px] text-ink-3 md:hidden">{t('swipeHint')}</span>
           </p>
           <Button
             variant="secondary"
@@ -257,7 +302,7 @@ function IdeaFrontExtras({
   const t = useTranslations('ideas.deck');
 
   return (
-    <div className="flex flex-col gap-3 pt-1">
+    <>
       {idea.status === 'done' ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <AchievementBadge
@@ -284,95 +329,125 @@ function IdeaFrontExtras({
         </p>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <button
-          type="button"
-          data-testid="idea-flip"
-          onClick={onFlip}
-          className="inline-flex items-center gap-1.5 small font-semibold text-ink hover:text-action focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2 rounded-chip"
+      {confirming && canWithdraw(idea) ? (
+        <div
+          role="group"
+          aria-label={t('withdraw')}
+          className="flex flex-col gap-2 rounded-control bg-[var(--idea-stub)] p-3"
         >
-          <RotateCcw size={14} aria-hidden="true" />
-          {t('flip')}
-        </button>
+          <p className="small text-ink">{t('withdrawAsk')}</p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="danger"
+              size="sm"
+              data-testid="idea-withdraw-confirm"
+              loading={withdrawing}
+              onClick={onWithdraw}
+            >
+              {t('withdrawConfirm')}
+            </Button>
+            <Button variant="ghost" size="sm" onClick={onKeep}>
+              {t('withdrawKeep')}
+            </Button>
+          </div>
+          {withdrawError ? (
+            <p role="alert" data-testid={errorTestId(withdrawError) ?? 'idea-withdraw-error'} className="small text-debit">
+              {withdrawError.message}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
+      {/* Wraps upwards: on a narrow phone the mark goes above and "Voltear" keeps its place. */}
+      <div className="flex min-h-5 flex-wrap-reverse items-center gap-x-4 gap-y-2">
+        <FlipButton label={t('flip')} onClick={onFlip} />
         {idea.unreadCount > 0 ? (
           <span
             data-testid="idea-unread"
-            className="inline-flex items-center gap-1.5 rounded-chip bg-action px-2 py-0.5 label text-action-ink"
+            className="inline-flex items-center rounded-chip bg-action px-2 py-0.5 label text-action-ink"
           >
-            <span aria-hidden="true" className="size-1.5 rounded-full bg-action-ink" />
             {t('unread')}
           </span>
         ) : null}
-      </div>
-
-      {canWithdraw(idea) ? (
-        confirming ? (
-          <div
-            role="group"
-            aria-label={t('withdraw')}
-            className="flex flex-col gap-2 rounded-control bg-surface-sunk p-3"
-          >
-            <p className="small text-ink">{t('withdrawAsk')}</p>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="danger"
-                size="sm"
-                data-testid="idea-withdraw-confirm"
-                loading={withdrawing}
-                onClick={onWithdraw}
-              >
-                {t('withdrawConfirm')}
-              </Button>
-              <Button variant="ghost" size="sm" onClick={onKeep}>
-                {t('withdrawKeep')}
-              </Button>
-            </div>
-            {withdrawError ? (
-              <p role="alert" data-testid={errorTestId(withdrawError) ?? 'idea-withdraw-error'} className="small text-debit">
-                {withdrawError.message}
-              </p>
-            ) : null}
-          </div>
-        ) : (
+        {canWithdraw(idea) && !confirming ? (
           <button
             type="button"
             data-testid="idea-withdraw"
             onClick={onAskWithdraw}
-            className="self-start small text-ink-3 underline-offset-2 hover:text-debit hover:underline"
+            className="ml-auto small text-ink-3 underline-offset-2 hover:text-debit hover:underline"
           >
             {t('withdraw')}
           </button>
-        )
-      ) : null}
-    </div>
+        ) : null}
+      </div>
+    </>
   );
 }
 
-/** The back: notes on ruled paper and the next line to write. */
-function IdeaBack({ idea, onFlipBack }: { idea: Idea; onFlipBack: () => void }) {
+function FlipButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      data-testid="idea-flip"
+      onClick={onClick}
+      className="inline-flex items-center gap-1.5 small font-semibold text-ink hover:text-action focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2 rounded-chip"
+    >
+      <RotateCcw size={14} aria-hidden="true" />
+      {label}
+    </button>
+  );
+}
+
+interface IdeaBackProps {
+  idea: Idea;
+  /** The front's height: the back takes it and the notes scroll inside. */
+  height: number;
+  onFlipBack: () => void;
+}
+
+/** The back: the slips stuck on the card, opened at the latest, and the next one to write. */
+function IdeaBack({ idea, height, onFlipBack }: IdeaBackProps) {
   const t = useTranslations('ideas');
-  const stamp = useStampDate();
+  const notesRef = useRef<HTMLDivElement>(null);
+  const { data: notes } = useIdeaNotes(idea.id, 'author');
+  const noteCount = notes?.length ?? 0;
+
+  useLayoutEffect(() => {
+    const el = notesRef.current;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
+    // Keep the swipe inside only when there is something to scroll: otherwise the page must move.
+    el.style.overscrollBehavior = el.scrollHeight > el.clientHeight ? 'contain' : 'auto';
+  }, [noteCount]);
 
   return (
     <article
       data-testid="idea-notes"
-      className={cn('relative w-full overflow-hidden rounded-[14px] bg-surface shadow-card')}
+      style={{ height }}
+      className="relative flex w-full flex-col overflow-hidden rounded-card border border-[var(--idea-edge)] bg-[var(--idea-paper)] shadow-card"
     >
-      <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
-        <span className="font-mono text-[11px] tracking-[0.12em] text-ink-3">
-          {t('notes.yours', { date: stamp(idea.createdAt) })}
-        </span>
-        <span
-          data-testid="idea-back-stage"
-          className="rotate-[-4deg] rounded-[6px] border-2 border-ink px-1.5 font-mono text-[10px] font-semibold tracking-[0.16em] text-ink"
-        >
-          {t(`stages.${idea.status}`).toUpperCase()}
-        </span>
+      <header className="flex min-h-[60px] shrink-0 items-center justify-between gap-3 border-b border-line px-5 py-2">
+        <h4 className="line-clamp-2 font-display text-[16px] font-bold leading-5 text-ink break-words">
+          {idea.title}
+        </h4>
+        <IdeaSeal status={idea.status} data-testid="idea-back-stage" />
       </header>
 
-      <div className="flex flex-col gap-5 px-5 pt-4 pb-5" style={RULED_PAPER}>
-        <p className="font-display text-[16px] font-bold text-ink break-words">{idea.title}</p>
+      <div
+        ref={notesRef}
+        role="region"
+        aria-label={t('notes.title')}
+        tabIndex={0}
+        className="min-h-0 flex-1 overflow-y-auto px-5 py-3 [scrollbar-width:thin] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-action"
+      >
         <IdeaNotesList suggestionId={idea.id} seat="author" />
+      </div>
+
+      <div className="flex min-h-5 shrink-0 items-center px-5 pt-2 pb-5 box-content">
+        <FlipButton label={t('deck.flipBack')} onClick={onFlipBack} />
+      </div>
+
+      <div className="flex min-h-[92px] shrink-0 flex-col justify-center border-t border-line bg-[var(--idea-stub)] px-3 py-3">
         <IdeaNoteForm
           suggestionId={idea.id}
           seat="author"
@@ -380,15 +455,6 @@ function IdeaBack({ idea, onFlipBack }: { idea: Idea; onFlipBack: () => void }) 
           label={t('notes.replyLabel')}
           placeholder={t('notes.replyPlaceholder')}
         />
-        <button
-          type="button"
-          data-testid="idea-flip"
-          onClick={onFlipBack}
-          className="inline-flex items-center gap-1.5 self-start small font-semibold text-ink hover:text-action focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2 rounded-chip"
-        >
-          <RotateCcw size={14} aria-hidden="true" />
-          {t('deck.flipBack')}
-        </button>
       </div>
     </article>
   );

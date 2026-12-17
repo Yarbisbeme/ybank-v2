@@ -101,6 +101,21 @@ test.describe.serial('Bloque 4A: Rediseño de Inicio (/dashboard)', () => {
 
     const hero = page.getByRole('region', { name: 'Saldo general' })
     await expect(hero).toBeVisible()
+    // The bar shows icons; each tab keeps its name for screen readers, and the active one sits on
+    // a tinted tile, a shape and not only a colour, under the current link.
+    const bottomNav = page.getByRole('navigation', { name: 'Navegación móvil' })
+    await expect(bottomNav.getByTestId('bottom-nav-active-label')).toHaveCount(1)
+    await expect(bottomNav.locator('[aria-current="page"]').getByTestId('bottom-nav-active-label')).toHaveText('Inicio')
+    await expect(bottomNav.locator('[aria-current="page"]').getByTestId('bottom-nav-active-icon')).toBeVisible()
+    await expect(bottomNav.getByTestId('bottom-nav-mark')).toBeVisible()
+    await expect(bottomNav.getByTestId('bottom-nav-mark')).toHaveAttribute('data-index', '0')
+    // Phone scale: the bar and the + are 56 tall and sit 8px above the bottom edge, so together
+    // they cover 64px of the page.
+    const barBox = (await bottomNav.getByTestId('bottom-nav-bar').boundingBox())!
+    const plusBox = (await bottomNav.getByTestId('new-transaction-mobile').boundingBox())!
+    expect(Math.round(barBox.height)).toBe(56)
+    expect([Math.round(plusBox.width), Math.round(plusBox.height)]).toEqual([56, 56])
+    expect(Math.round(844 - (barBox.y + barBox.height))).toBe(8)
     // No DOP | USD toggle on Home.
     await expect(hero.getByRole('radiogroup', { name: 'Moneda de visualización' })).toHaveCount(0)
 

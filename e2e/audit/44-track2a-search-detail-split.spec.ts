@@ -48,7 +48,7 @@ test.describe.serial('Track 2A: Buscador, Comprobante y Desglose', () => {
     sql(`update profiles set theme_preference = 'system', language = 'es' where id = '${userId}'`)
   })
 
-  test('ExpenseSplitSection: plano sobre Sheet, X neutro y colores honestos (--pending / --debit / --credit)', async ({ page }) => {
+  test('ExpenseSplitSection: plano sobre Sheet, X neutro y el total es la suma de los ítems', async ({ page }) => {
     const errors = watch(page)
     await signIn(page)
     await page.goto('/transactions')
@@ -76,43 +76,35 @@ test.describe.serial('Track 2A: Buscador, Comprobante y Desglose', () => {
     // No triple nested box with bg-surface-sunk inside the Sheet.
     await expect(form.locator('.bg-surface-sunk.rounded-panel')).toHaveCount(0)
 
-    // 1) Missing state -> text-pending (NOT text-debit red while filling!)
+    // The amount typed before opening the split moves into the first item, so nothing is lost.
+    const total = page.getByTestId('form-split-total')
+    await expect(total).toHaveAttribute('data-total', '1000.00')
+    await expect(form.locator('#tx-amount')).toBeDisabled()
+
+    // The total is the sum of the items (escenario aprobado 2026-12-15): no missing / over state.
     await form.getByLabel('Concepto del ítem').first().fill('Frutas y vegetales')
     const catCombo = form.getByRole('combobox', { name: 'Categoría del ítem' }).first()
     await catCombo.click()
     await catCombo.fill('Alim')
     await page.getByRole('option').first().click()
-    await form.getByLabel('Monto del ítem').first().fill('600')
-
-    const missingLabel = form.getByTestId('split-status')
-    await expect(missingLabel).toHaveAttribute('data-state', 'missing')
-    await expect(missingLabel).toHaveAttribute('data-remaining', '400')
-    await expect(missingLabel).toHaveClass(/text-pending/)
-    await expect(missingLabel).not.toHaveClass(/text-debit/)
+    await page.getByTestId('form-split-item-0-amount').locator('input').first().fill('600')
+    await expect(total).toHaveAttribute('data-total', '600.00')
+    await expect(form.locator('#tx-amount')).toHaveValue(/600/)
+    await expect(page.getByTestId('split-status')).toHaveCount(0)
 
     // Remove button uses neutral ghost icon (not danger/red).
-    const removeBtn = form.getByRole('button', { name: 'Eliminar ítem' }).first()
-    await expect(removeBtn).not.toHaveClass(/text-debit/)
+    await expect(page.getByTestId('form-split-item-0-remove')).not.toHaveClass(/text-debit/)
 
-    // 2) Over state -> text-debit (only when exceeding total)
-    await form.getByRole('button', { name: 'Añadir ítem' }).click()
+    // A second item adds up, and it opens its height instead of popping in.
+    await page.getByTestId('form-split-add').click()
+    await expect(page.getByTestId('form-split-count')).toHaveAttribute('data-count', '2')
     await form.getByLabel('Concepto del ítem').nth(1).fill('Detergente')
     const catCombo2 = form.getByRole('combobox', { name: 'Categoría del ítem' }).nth(1)
     await catCombo2.click()
     await catCombo2.fill('Hogar')
     await page.getByRole('option').first().click()
-    await form.getByLabel('Monto del ítem').nth(1).fill('500')
-
-    const overLabel = form.getByTestId('split-status')
-    await expect(overLabel).toHaveAttribute('data-state', 'over')
-    await expect(overLabel).toHaveAttribute('data-remaining', '-100')
-    await expect(overLabel).toHaveClass(/text-debit/)
-
-    // 3) Balanced state -> text-credit ("Cuadra")
-    await form.getByLabel('Monto del ítem').nth(1).fill('400')
-    const balancedLabel = form.getByTestId('split-status')
-    await expect(balancedLabel).toHaveAttribute('data-state', 'balanced')
-    await expect(balancedLabel).toHaveClass(/text-credit/)
+    await page.getByTestId('form-split-item-1-amount').locator('input').first().fill('400')
+    await expect(total).toHaveAttribute('data-total', '1000.00')
 
     await snap(page, '44-track2a-split-form', errors)
     await page.locator('button[type="submit"][form="tx-form"]').click()
@@ -171,7 +163,7 @@ test.describe.serial('Track 2A: Buscador, Comprobante y Desglose', () => {
     expect(errors).toEqual([])
   })
 
-  test('TransactionDetailView: comprobante plano con fecha, etiquetas, mini-tarjeta y subtransacciones DGII', async ({ page }) => {
+  test('MovementReceipt: el desglose, las etiquetas y el impuesto DGII van impresos en el recibo', async ({ page }) => {
     const errors = watch(page)
     await signIn(page)
     await page.goto('/transactions')
@@ -187,9 +179,8 @@ test.describe.serial('Track 2A: Buscador, Comprobante y Desglose', () => {
     await expect(sheet.getByTestId('detail-items')).toHaveAttribute('data-count', '2')
     const fruit = sheet.getByTestId('detail-item-name').filter({ hasText: 'Frutas y vegetales' })
     await expect(fruit).toBeVisible()
-    await expect(sheet.getByRole('button', { name: 'Editar movimiento' })).toBeVisible()
-    // No nested card wrapper inside the detail sheet and no presence animation on rows.
-    await expect(sheet.locator('.bg-surface.rounded-panel')).toHaveCount(0)
+    await expect(sheet.getByTestId('receipt-edit')).toBeVisible()
+    // No presence animation on rows.
     const rowAnim = await fruit.evaluate((el) => getComputedStyle(el).animationName)
     expect(rowAnim).toBe('none')
 
@@ -222,7 +213,7 @@ test.describe.serial('Track 2A: Buscador, Comprobante y Desglose', () => {
            where t.user_id = '${userId}' and t.description = '${TRANSFER_DESC}' ${where}`)
     expect(Number(items('and i.tax_rule_id is not null'))).toBeGreaterThan(0)
     await expect(transferSheet.getByTestId('detail-items')).toHaveAttribute('data-count', items(''))
-    await expect(transferSheet.getByRole('button', { name: 'Editar traspaso' })).toBeVisible()
+    await expect(transferSheet.getByTestId('receipt-edit')).toBeVisible()
     await snap(page, '44-track2a-transfer-dgii', errors)
 
     expect(errors).toEqual([])

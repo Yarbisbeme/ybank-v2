@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { shortDate } from '@/shared/i18n/format';
 import type { Locale } from '@/shared/i18n/locales';
-import { Check, ChevronDown } from 'lucide-react';
+import { Check, ChevronDown, Repeat } from 'lucide-react';
 import { cn, getCategoryIcon } from '@/lib/utils';
 import { IconButton, Money, type CurrencyCode } from '@/components/atoms';
 import { resolveMovePresentation, type MoveRowData } from './move-row';
@@ -93,6 +93,7 @@ export function MoveRow({
         data-subtitle={subtitle.key}
         data-sign={presentation.sign}
         data-item-count={itemCount}
+        data-origin={transaction.origin ?? undefined}
         className={cn(
           'border-b border-line transition-colors duration-150',
           !bare && 'last:border-b-0',
@@ -100,7 +101,7 @@ export function MoveRow({
           className,
         )}
       >
-      <div className={cn('flex items-center gap-3 py-3', bare ? 'px-0' : 'px-3 sm:px-4')}>
+      <div className={cn('flex items-center gap-3 py-2.5 md:py-3', bare ? 'px-0' : 'px-3 sm:px-4')}>
         {canSelect && onToggleSelect ? (
           <button
             type="button"
@@ -177,7 +178,18 @@ export function MoveRow({
             <p data-testid="move-row-title" className="body-strong text-ink truncate">
               {transaction.description || t('row.movement')}
             </p>
-            <p data-testid="move-row-subtitle" className="small text-ink-2 truncate">{subtitleText}</p>
+            <p data-testid="move-row-subtitle" className="small text-ink-2 truncate">
+              {transaction.origin === 'scheduled' ? (
+                <Repeat
+                  data-testid="move-row-repeat"
+                  aria-label={t('row.scheduled')}
+                  size={12}
+                  strokeWidth={2}
+                  className="mr-1 inline-block align-[-1px]"
+                />
+              ) : null}
+              {subtitleText}
+            </p>
           </div>
 
           <Money
@@ -235,7 +247,7 @@ export function MoveRow({
               <div className="min-w-0">
                 <p className="small text-ink truncate">{item.name || 'Ítem'}</p>
                 {item.category?.name ? (
-                  <p className="nav text-ink-2 truncate">{item.category.name}</p>
+                  <p className="caption text-ink-2 truncate">{item.category.name}</p>
                 ) : null}
               </div>
               <Money

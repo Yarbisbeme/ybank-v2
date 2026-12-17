@@ -10,7 +10,6 @@ import type {
 export type CardBase = 'plana' | 'degradado' | 'materia';
 export type CardShape =
   | 'none'
-  | 'hojas'
   | 'geo'
   | 'dots'
   | 'curve'
@@ -51,10 +50,8 @@ export const CARD_PALETTE: Record<CardColorKey, string> = {
 };
 
 export const CARD_METAL_HEX = '#b9b8b3';
-export const YMARK_BIG_PATH =
-  'M794.0 223.0 C945.6 309.2 812.3 573.2 653.0 495.0 C779.6 445.3 798.8 347.3 794.0 223.0Z';
-export const YMARK_SMALL_PATH =
-  'M651.0 223.0 C640.3 321.5 731.3 334.4 696.0 430.0 C803.7 374.2 754.0 245.0 651.0 223.0Z';
+/** How far the metal finish pulls the card's own color toward brushed steel (plan step 8). */
+export const CARD_METAL_TINT = 0.3;
 
 function parseHexRgb(hex: string): [number, number, number] | null {
   const clean = hex.trim().replace(/^#/, '');
@@ -84,6 +81,39 @@ export function mixHex(hex: string, toHex: string, amount: number): string {
   return `rgb(${mixChannel(0)}, ${mixChannel(1)}, ${mixChannel(2)})`;
 }
 
+/** Turns the rgb() value mixHex returns back into a hex color. */
+function rgbToHex(rgb: string): string {
+  const parts = rgb.match(/\d+/g)?.map(Number) ?? [0, 0, 0];
+  return `#${parts.slice(0, 3).map((c) => c.toString(16).padStart(2, '0')).join('')}`;
+}
+
+/**
+ * The metal finish tints the card's own color instead of replacing it (plan step 8): a blue
+ * metal card stays blue, only brushed toward steel. Every palette color keeps 4.5:1 with its ink.
+ */
+export function getMetalTintHex(color?: string | null): string {
+  return rgbToHex(mixHex(resolveCardHex(color), CARD_METAL_HEX, CARD_METAL_TINT));
+}
+
+/** The card's first and second colors once the finish is applied. */
+function finishColors(
+  finish: CardFinish,
+  color?: string | null,
+  secondaryColor?: string | null,
+): { primary: string; secondary: string } {
+  const secondary = secondaryColor ? resolveCardHex(secondaryColor) : CARD_PALETTE.tinta;
+  if (finish === 'metal') {
+    return { primary: getMetalTintHex(color), secondary: getMetalTintHex(secondary) };
+  }
+  return { primary: resolveCardHex(color), secondary };
+}
+
+/** How far the materia base lightens its top corner and darkens its bottom one. */
+const MATERIA_LIGHT_EDGE = 0.18;
+const MATERIA_DARK_EDGE = 0.28;
+/** How far along a two-color gradient the card's text reaches. */
+const DEGRADADO_TEXT_REACH = 0.66;
+
 /** Resolves a CardColorKey or raw hex string into a normalized hex color. */
 export function resolveCardHex(color?: string | null): string {
   if (!color) {
@@ -110,22 +140,133 @@ export function getCardLuminance(hex: string): number {
   return (r * 299 + g * 587 + b * 114) / 1000;
 }
 
-/** Switches card text to dark ink when luminance exceeds 150 (SKILL.md rule). */
-export function getCardTextTone(hex: string): 'light' | 'dark' {
-  return getCardLuminance(hex) > 150 ? 'dark' : 'light';
+/** WCAG 2.x relative luminance (0..1) of a hex color. */
+export function getRelativeLuminance(hex: string): number {
+  const rgb = parseHexRgb(hex);
+  if (!rgb) {
+    return 0;
+  }
+  const [r, g, b] = rgb.map((channel) => {
+    const c = channel / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-/** Returns exact foreground hex matching card luminance (with metal finish override). */
+/** WCAG 2.x contrast ratio (1..21) between two hex colors. */
+export function getContrastRatio(a: string, b: string): number {
+  const la = getRelativeLuminance(a);
+  const lb = getRelativeLuminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+const CARD_INK_LIGHT = '#ffffff';
+const CARD_INK_DARK = '#0e0e10';
+
+/**
+ * Picks the card ink (white or ink) with the higher WCAG contrast against the card color.
+ * The old perceived-luminance cut (> 150) left white text on menta, turquesa and coral at
+ * 2.6–3.7:1, unreadable for the 12 px bank name and type on the card.
+ */
+export function getCardTextTone(hex: string): 'light' | 'dark' {
+  return getContrastRatio(CARD_INK_DARK, hex) > getContrastRatio(CARD_INK_LIGHT, hex)
+    ? 'dark'
+    : 'light';
+}
+
+/**
+ * The colors a card's surface shows under its text. A gradient card can run from coral to
+ * near-black, so the ink has to read on all of that, not only on the chosen color.
+ */
+export function getCardSurfaceStops(options: {
+  base?: CardBase;
+  color?: string | null;
+  secondaryColor?: string | null;
+  finish?: CardFinish;
+}): string[] {
+  const finish = options.finish ?? 'mate';
+  const base = options.base ?? 'materia';
+  const { primary, secondary } = finishColors(finish, options.color, options.secondaryColor);
+
+  if (base === 'plana') {
+    return [primary];
+  }
+  if (base === 'degradado') {
+    // The text sits on the first two thirds of the 135° gradient (name, balance and last four on
+    // the left, the type and star at the top right); the far corner holds no text.
+    return [
+      primary,
+      rgbToHex(mixHex(primary, secondary, DEGRADADO_TEXT_REACH / 2)),
+      rgbToHex(mixHex(primary, secondary, DEGRADADO_TEXT_REACH)),
+    ];
+  }
+  return [
+    rgbToHex(mixHex(primary, '#ffffff', MATERIA_LIGHT_EDGE)),
+    primary,
+    rgbToHex(mixHex(primary, '#000000', MATERIA_DARK_EDGE)),
+  ];
+}
+
+/**
+ * Picks the ink (white or ink) whose worst contrast under the card's text is higher, so the
+ * balance and the last four digits stay readable where the gradient runs dark.
+ */
+export function getCardSurfaceTone(options: {
+  base?: CardBase;
+  color?: string | null;
+  secondaryColor?: string | null;
+  finish?: CardFinish;
+}): 'light' | 'dark' {
+  const stops = getCardSurfaceStops(options);
+  const worst = (ink: string) => Math.min(...stops.map((stop) => getContrastRatio(ink, stop)));
+  return worst(CARD_INK_DARK) > worst(CARD_INK_LIGHT) ? 'dark' : 'light';
+}
+
+/** Returns the exact ink hex for a card, judged on its whole surface (base, gradient and finish). */
 export function getCardInkHex(
   color?: string | null,
   finish: CardFinish = 'mate',
+  base: CardBase = 'plana',
+  secondaryColor?: string | null,
 ): string {
-  const effectiveHex =
-    finish === 'metal' ? CARD_METAL_HEX : resolveCardHex(color);
-  return getCardTextTone(effectiveHex) === 'dark' ? '#0e0e10' : '#ffffff';
+  return getCardSurfaceTone({ base, color, secondaryColor, finish }) === 'dark'
+    ? CARD_INK_DARK
+    : CARD_INK_LIGHT;
 }
 
 /** Computes a subtle section wash color (default 12% opacity) from the active card. */
+/** The bottom bar's surface in each theme (--surface in tokens.css). */
+/** The floating bottom bar sits on surface-raised. */
+const NAV_SURFACE = { light: '#ffffff', dark: '#202024' } as const;
+const NAV_INK = { light: '#0e0e10', dark: '#f4f3ef' } as const;
+
+/**
+ * Colour of the bottom bar's active-tab mark: the card in focus, so the active card tints the
+ * navigation too. Null (the mark falls back to ink) when there is no card in focus or its colour
+ * would get lost on the bar, under 3:1 against the surface.
+ */
+export function getNavMarkColor(
+  color: string | null | undefined,
+  theme: 'light' | 'dark',
+): string | null {
+  if (!color) {
+    return null;
+  }
+  const hex = resolveCardHex(color);
+  return getContrastRatio(hex, NAV_SURFACE[theme]) >= 3 ? hex : null;
+}
+
+/**
+ * Background of the bottom bar's active tab, which wraps its icon: the mark colour mixed into the
+ * bar (16% light, 24% dark), or a quiet ink (8% light, 12% dark) when there is no card colour to
+ * use, so the icon on it always keeps its contrast.
+ */
+export function getNavTileColor(markColor: string | null, theme: 'light' | 'dark'): string {
+  return markColor
+    ? rgbToHex(mixHex(markColor, NAV_SURFACE[theme], theme === 'light' ? 0.84 : 0.76))
+    : rgbToHex(mixHex(NAV_INK[theme], NAV_SURFACE[theme], theme === 'light' ? 0.92 : 0.88));
+}
+
 export function hexToWash(hex: string, alpha = 0.12): string {
   const rgb = parseHexRgb(resolveCardHex(hex));
   if (!rgb) {
@@ -152,9 +293,30 @@ export function accountTypeKey(type: AccountType | string | undefined | null): A
   }
 }
 
-/** Maps persisted database card_pattern values into YCard 5-layer shape tokens. */
+/**
+ * Pattern a card starts with when nobody chose one, by account type, so three new accounts of
+ * different kinds do not look alike. The person can always pick another in the designer.
+ */
+const DEFAULT_PATTERN_BY_TYPE: Record<AccountTypeKey, CustomPattern> = {
+  savings: 'curve',
+  checking: 'lines',
+  credit_card: 'geometric',
+  cash: 'dots',
+  investment: 'waves',
+  other: 'mesh',
+};
+
+export function defaultPatternForType(type: AccountType | string | undefined | null): CustomPattern {
+  return DEFAULT_PATTERN_BY_TYPE[accountTypeKey(type)];
+}
+
+/**
+ * Maps persisted database card_pattern values into YCard 5-layer shape tokens. With no pattern
+ * stored, the account type picks the default (curves when the type is unknown).
+ */
 export function mapDbPatternToCardShape(
   pattern?: CustomPattern | string | null,
+  accountType?: AccountType | string | null,
 ): CardShape {
   switch (pattern) {
     case 'solid':
@@ -171,11 +333,12 @@ export function mapDbPatternToCardShape(
       return 'waves';
     case 'lines':
       return 'lines';
+    // Soft curves by default (owner's decision). The old logo-leaf pattern ("hojas") was retired:
+    // it did not match YBank's identity, so any value left from it also gets curves.
     case 'hojas':
-      return 'hojas';
-    // Soft curves by default (owner's decision): the logo pattern made cards busy.
-    default:
       return 'curve';
+    default:
+      return accountType ? mapDbPatternToCardShape(defaultPatternForType(accountType)) : 'curve';
   }
 }
 
@@ -186,28 +349,24 @@ export function getCardBackgroundStyle(options: {
   secondaryColor?: string | null;
   finish?: CardFinish;
 }): CSSProperties {
-  const effectiveBase = options.finish === 'metal' ? 'materia' : options.base;
-  const primary =
-    options.finish === 'metal'
-      ? CARD_METAL_HEX
-      : resolveCardHex(options.color);
+  const { primary, secondary } = finishColors(
+    options.finish ?? 'mate',
+    options.color,
+    options.secondaryColor,
+  );
 
-  if (effectiveBase === 'plana') {
+  if (options.base === 'plana') {
     return { backgroundColor: primary };
   }
 
-  if (effectiveBase === 'degradado') {
-    const secondary = options.secondaryColor
-      ? resolveCardHex(options.secondaryColor)
-      : CARD_PALETTE.tinta;
-
+  if (options.base === 'degradado') {
     return {
       backgroundImage: `linear-gradient(135deg, ${primary} 0%, ${secondary} 100%)`,
     };
   }
 
-  const lightEdge = mixHex(primary, '#ffffff', 0.18);
-  const darkEdge = mixHex(primary, '#000000', 0.28);
+  const lightEdge = mixHex(primary, '#ffffff', MATERIA_LIGHT_EDGE);
+  const darkEdge = mixHex(primary, '#000000', MATERIA_DARK_EDGE);
   return {
     backgroundColor: primary,
     backgroundImage: `linear-gradient(155deg, ${lightEdge} 0%, ${primary} 48%, ${darkEdge} 100%)`,

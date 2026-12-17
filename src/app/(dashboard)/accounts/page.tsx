@@ -2,6 +2,7 @@
 
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { useClearFiltersOnLeave } from '@/hooks/useScreenFilters';
 import AccountStageSelector from '@/components/accounts/AccountStageSelector';
 import ArchivedAccounts from '@/components/accounts/ArchivedAccounts';
 import { useMovementsLensTitle } from '@/components/accounts/MovementsLensTitle';
@@ -14,6 +15,8 @@ export default function AccountsPage() {
   const searchParams = useSearchParams();
   const initialAccountId = searchParams.get('accountId') || '';
   const title = useMovementsLensTitle(t('title'));
+  // The ledger lens stays while the person swipes between accounts, not once they leave (M9).
+  useClearFiltersOnLeave();
 
   return (
     <div className="flex flex-col gap-6">

@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { monthName } from '@/shared/i18n/format';
 import type { Locale } from '@/shared/i18n/locales';
-import { AchievementBadge, Skeleton, formatMoney, type CurrencyCode } from '@/components/atoms';
+import { AchievementBadge, Skeleton, TOUCH_AREA, formatMoney, type CurrencyCode } from '@/components/atoms';
 import { useModalStore } from '@/store/useModalStore';
 import { cn } from '@/lib/utils';
 import { favorAmounts, usageIsApprox } from '@/lib/card-payment';
@@ -26,8 +26,8 @@ const TEXT_CLASSES: Record<CreditUsageTone, string> = {
   debit: 'text-debit',
 };
 
-const LINK_CLASSES =
-  'small text-ink-2 underline underline-offset-2 decoration-line-strong hover:text-ink transition-colors cursor-pointer shrink-0 rounded-chip focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2';
+// The link is small text; TOUCH_AREA gives it a 44 px target on touch screens.
+const LINK_CLASSES = `${TOUCH_AREA} relative small text-ink-2 underline underline-offset-2 decoration-line-strong hover:text-ink transition-colors cursor-pointer shrink-0 rounded-chip focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2`;
 
 /** Blocks after the first one sit under a hairline. */
 const BLOCK = 'flex flex-col gap-1.5 border-t border-line pt-3 pb-3.5';
@@ -153,7 +153,7 @@ export function CreditCardPanel({ card, secondary, summary, metrics, secondarySp
               />
             ) : null}
             {card.include_in_net_worth === false ? (
-              <span className="shrink-0 rounded-chip border border-line bg-surface-sunk px-2 py-0.5 nav text-ink-2">
+              <span className="shrink-0 rounded-chip border border-line bg-surface-sunk px-2 py-0.5 caption text-ink-2">
                 {t('outsideCapital')}
               </span>
             ) : null}
@@ -183,7 +183,7 @@ export function CreditCardPanel({ card, secondary, summary, metrics, secondarySp
           className={LINK_CLASSES}
           onClick={() => {
             const id = metrics.firstUncategorizedId;
-            if (id) openModal('transaction', { transactionId: id, accountId: card.id });
+            if (id) openModal('transaction', { transactionId: id, accountId: card.id, forceEditMode: true });
           }}
         >
           {t('summary.review')}

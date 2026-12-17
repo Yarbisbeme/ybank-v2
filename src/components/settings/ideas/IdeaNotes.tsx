@@ -8,28 +8,19 @@ import { useIdeaNotes, usePostIdeaNote } from '@/hooks/useSuggestions';
 import { useIsOnline } from '@/hooks/useIsOnline';
 import { cn } from '@/lib/utils';
 import { IDEA_NOTE_MAX, type IdeaNote, type IdeaSeat } from '@/features/suggestions/core/ideas';
-import { useStampDate } from './IdeaCard';
+import { useShortDate } from './IdeaCard';
+import { useAutoHeight } from './useAutoHeight';
 
-/** Ruled paper: the back of the card is where people write to each other. */
-export const RULED_PAPER: React.CSSProperties = {
-  backgroundImage:
-    'repeating-linear-gradient(to bottom, transparent 0, transparent 27px, var(--line) 27px, var(--line) 28px)',
-  backgroundPositionY: '10px',
-};
-
-function useNoteHeader() {
+/** Who wrote a slip: "Tú", "Ana, de YBank" or plain "YBank". */
+function useNoteAuthor() {
   const t = useTranslations('ideas.notes');
-  const stamp = useStampDate();
   return (note: IdeaNote) => {
-    const date = stamp(note.createdAt);
-    if (note.isMine) return t('you', { date });
-    if (note.role === 'ai') return t('ai', { date });
+    if (note.isMine) return t('you');
+    if (note.role === 'ai') return t('ai');
     if (note.role === 'admin') {
-      return note.authorName
-        ? t('admin', { name: note.authorName.toUpperCase(), date })
-        : t('adminNoName', { date });
+      return note.authorName ? t('admin', { name: note.authorName }) : t('adminNoName');
     }
-    return note.authorName ? `${note.authorName.toUpperCase()} · ${date}` : date;
+    return note.authorName;
   };
 }
 
@@ -41,10 +32,11 @@ export interface IdeaNotesListProps {
 /** The notes on the back of a card, oldest first. Internal notes only reach the workshop. */
 export function IdeaNotesList({ suggestionId, seat }: IdeaNotesListProps) {
   const t = useTranslations('ideas.notes');
-  const header = useNoteHeader();
-  const { data: notes, isLoading, isError } = useIdeaNotes(suggestionId, seat);
+  const author = useNoteAuthor();
+  const date = useShortDate();
+  const { data: notes, isLoading, isError, isFetching, refetch } = useIdeaNotes(suggestionId, seat);
 
-  if (isLoading) {
+  if (isLoading || (isError && isFetching)) {
     return (
       <div className="flex flex-col gap-3" aria-busy="true">
         <Skeleton className="h-4 w-32" />
@@ -54,9 +46,14 @@ export function IdeaNotesList({ suggestionId, seat }: IdeaNotesListProps) {
   }
   if (isError) {
     return (
-      <p role="alert" data-testid="idea-notes-error" className="small text-debit">
-        {t('loadError')}
-      </p>
+      <div className="flex flex-col items-start gap-2">
+        <p role="alert" data-testid="idea-notes-error" className="small text-debit">
+          {t('loadError')}
+        </p>
+        <Button variant="secondary" size="sm" data-testid="idea-notes-retry" onClick={() => void refetch()}>
+          {t('retry')}
+        </Button>
+      </div>
     );
   }
   if (!notes || notes.length === 0) {
@@ -64,7 +61,7 @@ export function IdeaNotesList({ suggestionId, seat }: IdeaNotesListProps) {
   }
 
   return (
-    <ol className="flex flex-col gap-4" aria-label={t('title')}>
+    <ol className="flex flex-col gap-3" aria-label={t('title')}>
       {notes.map((note) => (
         <li
           key={note.id}
@@ -72,23 +69,21 @@ export function IdeaNotesList({ suggestionId, seat }: IdeaNotesListProps) {
           data-role={note.role}
           data-mine={note.isMine ? 'true' : 'false'}
           data-internal={note.internal ? 'true' : 'false'}
-          className={cn(
-            'flex flex-col gap-1',
-            note.isMine && 'items-end text-right',
-          )}
+          className={cn('y2-slip', note.isMine ? 'self-end' : 'self-start')}
         >
           <span
             data-testid="idea-note-signature"
-            className="flex items-center gap-2 font-mono text-[11px] tracking-[0.1em] text-ink-3"
+            className="mb-0.5 flex flex-wrap items-center gap-x-1.5 caption text-[#55534a]"
           >
-            {header(note)}
+            {author(note) ? <b className="font-semibold text-[#0e0e10]">{author(note)}</b> : null}
+            {date(note.createdAt)}
             {note.internal ? (
-              <span className="rounded-chip border border-pending px-1.5 font-sans text-[10px] font-semibold tracking-normal text-pending">
+              <span className="rounded-chip border border-current px-1.5 font-semibold text-[#7a2e0e]">
                 {t('internal')}
               </span>
             ) : null}
           </span>
-          <p className="body text-ink whitespace-pre-line break-words leading-[28px]">{note.body}</p>
+          <p className="body whitespace-pre-line break-words">{note.body}</p>
         </li>
       ))}
     </ol>
@@ -120,6 +115,7 @@ export function IdeaNoteForm({
   const [internal, setInternal] = useState(false);
   const allowInternal = seat === 'workshop';
   const { mutate, isPending, error, reset } = usePostIdeaNote();
+  const fieldRef = useAutoHeight<HTMLTextAreaElement>(body);
   const fieldId = `${testIdPrefix}-${suggestionId}`;
   const canSend = body.trim().length > 0 && isOnline && !isPending;
 
@@ -145,9 +141,10 @@ export function IdeaNoteForm({
       </label>
       <div className="flex items-end gap-2">
         <textarea
+          ref={fieldRef}
           id={fieldId}
           data-testid={testIdPrefix}
-          rows={2}
+          rows={1}
           maxLength={IDEA_NOTE_MAX}
           value={body}
           placeholder={placeholder}
@@ -155,7 +152,11 @@ export function IdeaNoteForm({
             setBody(event.target.value);
             if (error) reset();
           }}
-          className="min-h-[56px] w-full resize-none rounded-control border border-line-strong bg-surface px-3 py-2 body text-ink placeholder:text-ink-3 focus:border-action focus:outline-none"
+          className={cn(
+            'max-h-[110px] w-full resize-none rounded-control border border-line-strong bg-[var(--idea-field)] px-3 py-[9px] body text-ink placeholder:text-ink-3 focus:border-action focus:outline-none',
+            // The workshop writes longer answers, and its hint needs the room.
+            seat === 'workshop' ? 'min-h-[88px]' : 'min-h-11',
+          )}
         />
         <Button
           type="submit"
@@ -163,9 +164,8 @@ export function IdeaNoteForm({
           data-testid={`${testIdPrefix}-send`}
           disabled={!canSend}
           loading={isPending}
-          loadingLabel={t('sending')}
-          aria-label={t('send')}
-          className="shrink-0 px-3"
+          aria-label={isPending ? t('sending') : t('send')}
+          className="size-11 shrink-0 px-0"
         >
           <Send size={16} aria-hidden="true" />
         </Button>

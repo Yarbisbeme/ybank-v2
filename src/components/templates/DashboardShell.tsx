@@ -14,7 +14,7 @@ import type { Account, Category, Tag, Transaction, TransactionFormData } from '@
 import { signOut } from '@/lib/actions/auth';
 import { useAccounts, useCategories, useGlobalSearch, useTags } from '@/hooks/useCatalogs';
 import { useFilterStore } from '@/store/useFilterStore';
-import { usePendingReviews } from '@/hooks/useIngestion';
+import { useReviewCount } from '@/hooks/useReviewCount';
 import { useModalStore } from '@/store/useModalStore';
 import { Button, IconButton, YMark } from '@/components/atoms';
 import {
@@ -26,6 +26,7 @@ import {
   type SidebarUser,
 } from '@/components/organisms';
 import { NavCount } from '@/components/organisms/NavCount';
+import { reviewBadges } from '@/components/organisms/nav-items';
 import { DataVersionSync } from '@/components/providers/DataVersionSync';
 import InboxSheet from '@/components/Transactions/InboxSheet';
 import { InboxTriggerButton } from '@/components/Transactions/InboxTriggerButton';
@@ -70,9 +71,10 @@ export function DashboardShell({
   const t = useTranslations();
   const locale = useLocale();
   const setFilter = useFilterStore((state) => state.setFilter);
-  // Bank emails waiting for the person: counted on "Movimientos", where the queue lives.
-  const { data: pendingReviews = [] } = usePendingReviews();
-  const navBadges = { '/transactions': pendingReviews.length };
+  const clearFilters = useFilterStore((state) => state.clearFilters);
+  // Bank emails and scheduled dates waiting for the person: counted on Inicio, where the Buzón opens.
+  const reviewCount = useReviewCount();
+  const navBadges = reviewBadges(reviewCount);
   const { theme, setTheme } = useTheme();
 
   const isHydrated = useSyncExternalStore(emptySubscribe, () => true, () => false);
@@ -177,6 +179,21 @@ export function DashboardShell({
     month: 'long',
   });
 
+  // Tablet has neither the sidebar nor the bottom bar. Every screen puts this one menu
+  // button at the same spot: 20 px from the top, 24 px in, centred in a 40 px row.
+  const tabletMenuButton = (
+    <IconButton
+      variant="surface"
+      size="md"
+      aria-label={t('nav.openMenu')}
+      onClick={() => setIsDrawerOpen(true)}
+      className="relative"
+    >
+      <Menu size={20} strokeWidth={2} />
+      <NavCount count={reviewCount} className="absolute -top-1.5 -right-1.5" />
+    </IconButton>
+  );
+
   return (
     <div className="flex h-dvh w-full overflow-hidden bg-canvas text-ink font-sans">
       <a
@@ -202,10 +219,13 @@ export function DashboardShell({
               tabIndex={-1}
               className={
                 isSettings
-                  ? 'focus:outline-none flex-1 overflow-y-auto overflow-x-hidden px-0 pt-[env(safe-area-inset-top)] pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-12 flex flex-col'
+                  ? // Phones: the page rests on the profile card or on the sections (PreferencesSection).
+                    // The bottom padding keeps the floating bar out of the snap area, so the end of a
+                    // section can still be scrolled above the bar instead of snapping back under it.
+                    'focus:outline-none flex-1 overflow-y-auto overflow-x-hidden px-0 pt-[env(safe-area-inset-top)] pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-12 flex flex-col max-md:snap-y max-md:snap-proximity max-md:scroll-pt-[env(safe-area-inset-top)] max-md:scroll-pb-[calc(5rem+env(safe-area-inset-bottom))]'
                   : isAccounts
-                    ? 'focus:outline-none flex-1 overflow-y-auto overflow-x-hidden px-5 md:px-6 lg:px-10 pt-[env(safe-area-inset-top)] md:pt-5 lg:pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-12 flex flex-col'
-                    : 'focus:outline-none flex-1 overflow-y-auto overflow-x-hidden px-5 md:px-6 lg:px-10 pt-[calc(0.75rem+env(safe-area-inset-top))] md:pt-5 lg:pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-12 flex flex-col'
+                    ? 'focus:outline-none flex-1 overflow-y-auto overflow-x-hidden px-5 md:px-6 lg:px-10 pt-[env(safe-area-inset-top)] md:pt-5 lg:pt-6 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-12 flex flex-col'
+                    : 'focus:outline-none flex-1 overflow-y-auto overflow-x-hidden px-5 md:px-6 lg:px-10 pt-[calc(0.75rem+env(safe-area-inset-top))] md:pt-5 lg:pt-6 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-12 flex flex-col'
               }
             >
               <div className="relative flex flex-1 flex-col w-full">
@@ -213,23 +233,11 @@ export function DashboardShell({
                 <div
                   className={
                     isSettings
-                      ? 'hidden md:flex lg:hidden absolute top-4 left-6 z-sticky'
-                      : 'hidden md:flex lg:hidden mx-auto mb-3 w-full max-w-6xl items-center'
+                      ? 'hidden md:flex lg:hidden absolute top-5 left-6 z-sticky h-10 items-center'
+                      : 'hidden md:flex lg:hidden mx-auto mb-3 w-full max-w-6xl h-10 items-center'
                   }
                 >
-                  <IconButton
-                    variant="surface"
-                    size="md"
-                    aria-label={t('nav.openMenu')}
-                    onClick={() => setIsDrawerOpen(true)}
-                    className="relative"
-                  >
-                    <Menu size={20} strokeWidth={2} />
-                    <NavCount
-                      count={pendingReviews.length}
-                      className="absolute -top-1.5 -right-1.5"
-                    />
-                  </IconButton>
+                  {tabletMenuButton}
                 </div>
               ) : (
               <header
@@ -238,19 +246,7 @@ export function DashboardShell({
                 } w-full max-w-6xl flex-nowrap items-center justify-between gap-3 md:gap-4`}
               >
                 <div className="flex items-center gap-2.5 md:gap-3 min-w-0">
-                  <IconButton
-                    variant="surface"
-                    size="md"
-                    aria-label={t('nav.openMenu')}
-                    onClick={() => setIsDrawerOpen(true)}
-                    className="hidden md:inline-flex lg:hidden relative"
-                  >
-                    <Menu size={20} strokeWidth={2} />
-                    <NavCount
-                      count={pendingReviews.length}
-                      className="absolute -top-1.5 -right-1.5"
-                    />
-                  </IconButton>
+                  <span className="hidden md:inline-flex lg:hidden">{tabletMenuButton}</span>
 
                   <Link
                     href="/settings"
@@ -324,7 +320,9 @@ export function DashboardShell({
                       </IconButton>
                     ) : null}
 
-                    <InboxTriggerButton />
+                    {/* The Buzón lives on Inicio only (owner 2026-12-14): the other screens
+                        stay quiet, and Inicio already says what waits. */}
+                    {isHome ? <InboxTriggerButton /> : null}
 
                     {/* Tablet has neither the sidebar nor the bottom bar: Inicio's one blue
                         action sits here. Its name keeps the visible word first. */}
@@ -368,7 +366,7 @@ export function DashboardShell({
                   {user.name}
                 </span>
                 {user.email ? (
-                  <span className="nav text-ink-2 truncate">{user.email}</span>
+                  <span className="caption text-ink-2 truncate">{user.email}</span>
                 ) : null}
               </div>
             </Link>
@@ -427,11 +425,14 @@ export function DashboardShell({
             initialData: tx as unknown as TransactionFormData,
           });
         }}
+        // A pick in the search is a fresh view: only what it names, not what was set before.
         onSelectCategory={(cat) => {
+          clearFilters();
           setFilter('categoryId', cat.id);
           router.push(`/transactions?categoryId=${cat.id}`);
         }}
         onSelectTag={(tag) => {
+          clearFilters();
           setFilter('tagId', tag.id);
           router.push(`/transactions?tagId=${tag.id}`);
         }}

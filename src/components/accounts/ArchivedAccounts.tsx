@@ -44,20 +44,22 @@ export default function ArchivedAccounts() {
   const { data: cards = [] } = useArchivedAccounts();
   const [open, setOpen] = useState(false);
 
-  if (cards.length === 0 && !open) return null;
-
+  // The line's room is always there: it answers late, and Movimientos below must not move.
   return (
-    <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="self-start inline-flex items-center gap-1.5 small text-ink-2 hover:text-ink rounded-chip cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
-      >
-        {t('line', { count: cards.length })}
-        <ArrowRight size={14} strokeWidth={2} aria-hidden="true" />
-      </button>
+    <div className="flex min-h-5">
+      {cards.length > 0 ? (
+        <button
+          type="button"
+          data-testid="archived-accounts-open"
+          onClick={() => setOpen(true)}
+          className="self-start inline-flex items-center gap-1.5 small text-ink-2 hover:text-ink rounded-chip cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+        >
+          {t('line', { count: cards.length })}
+          <ArrowRight size={14} strokeWidth={2} aria-hidden="true" />
+        </button>
+      ) : null}
       <ArchivedCardsSheet open={open} onClose={() => setOpen(false)} />
-    </>
+    </div>
   );
 }
 
@@ -220,7 +222,7 @@ function ArchivedCardsSheet({ open, onClose }: { open: boolean; onClose: () => v
                           last4={account.last_4_digits}
                           color={account.color || account.institution?.brand_color_primary}
                           {...getAccountCardStyle(account)}
-                          shape={mapDbPatternToCardShape(account.custom_pattern || account.institution?.card_pattern)}
+                          shape={mapDbPatternToCardShape(account.custom_pattern || account.institution?.card_pattern, account.type)}
                           size="sm"
                         />
                       </LiquidCard>

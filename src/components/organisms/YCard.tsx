@@ -12,18 +12,14 @@ import { cardExpired } from '@/lib/debit-card';
 import { CardInspectOverlay } from './CardInspectOverlay';
 import { useCardInspect } from './useCardInspect';
 import {
-  CARD_METAL_HEX,
-  YMARK_BIG_PATH,
-  YMARK_SMALL_PATH,
   accountTypeKey,
   getCardBackgroundStyle,
   getCardHoloStyle,
   getCardInkHex,
   getCardSheenStyle,
-  getCardTextTone,
+  getCardSurfaceTone,
   getCardTextureStyle,
   resolveCardHeader,
-  resolveCardHex,
   type CardBase,
   type CardFinish,
   type CardNetwork,
@@ -103,6 +99,12 @@ const SHAPE_OPACITY: Record<0 | 1 | 2, number> = {
 };
 
 /**
+ * Dark ink weighs more on a mid-tone card than white does at the same opacity, so a pattern
+ * drawn in dark ink is lighter to keep the card's color in front.
+ */
+const DARK_INK_SHAPE_SCALE = 0.55;
+
+/**
  * YBank 2.0 5-layer ISO card component with pointer-driven 3D tilt, specular sheen,
  * auto-contrast ink, and clean borderless typography matching bundle.js.
  */
@@ -143,11 +145,12 @@ export function YCard(props: YCardProps) {
   // A forced point (the lifted card) wins over the mouse.
   const pointer = tiltPoint ? { on: true, ...tiltPoint } : hover;
 
-  const effectiveBase: CardBase = finish === 'metal' ? 'materia' : base;
-  const effectiveHex =
-    finish === 'metal' ? CARD_METAL_HEX : resolveCardHex(color);
-  const textTone = getCardTextTone(effectiveHex);
-  const inkColor = getCardInkHex(color, finish);
+  // Metal keeps the chosen base and tints the color (plan step 8).
+  const effectiveBase: CardBase = base;
+  // Judged on the surface under the text, not only the chosen color: a gradient that runs to
+  // near-black needs white ink even when its first color takes dark ink.
+  const textTone = getCardSurfaceTone({ base: effectiveBase, color, secondaryColor, finish });
+  const inkColor = getCardInkHex(color, finish, effectiveBase, secondaryColor);
   const t = useTranslations('cards');
   const tAccounts = useTranslations('accounts');
   const typeLabel = debitCard ? t('debit') : tAccounts(`types.${accountTypeKey(accountType)}`);
@@ -242,7 +245,7 @@ export function YCard(props: YCardProps) {
           <CardShapeLayer
             patternId={patternId}
             shape={shape}
-            opacity={SHAPE_OPACITY[shapeIntensity]}
+            opacity={SHAPE_OPACITY[shapeIntensity] * (textTone === 'dark' ? DARK_INK_SHAPE_SCALE : 1)}
             inkColor={inkColor}
           />
         ) : null}
@@ -448,31 +451,6 @@ function CardShapeLayer({
       style={{ opacity, color: inkColor }}
       className="pointer-events-none absolute inset-0 z-0 h-full w-full"
     >
-      {shape === 'hojas' ? (
-        <>
-          <defs>
-            <pattern
-              id={patternId}
-              width="44"
-              height="44"
-              patternTransform="rotate(-8)"
-              patternUnits="userSpaceOnUse"
-            >
-                <g
-                  transform="translate(2 2) scale(0.13) translate(-640 -215)"
-                  fill="currentColor"
-                >
-                  <path d={YMARK_BIG_PATH} />
-                  <g transform="rotate(-15, 700, 350)">
-                    <path d={YMARK_SMALL_PATH} />
-                  </g>
-                </g>
-            </pattern>
-          </defs>
-          <rect width="100%" height="100%" fill={`url(#${patternId})`} />
-        </>
-      ) : null}
-
       {shape === 'dots' ? (
         <>
           <defs>

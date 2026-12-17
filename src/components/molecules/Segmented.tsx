@@ -2,12 +2,15 @@
 
 import { useRef } from 'react';
 import { cn } from '@/lib/utils';
+import { TOUCH_AREA_Y } from '@/components/atoms';
 
 export interface SegmentedOption<T extends string> {
   value: T;
   label: string;
   icon?: React.ReactNode;
   disabled?: boolean;
+  /** Stable id for E2E (`data-testid` on this option's button). */
+  testId?: string;
 }
 
 export interface SegmentedProps<T extends string> {
@@ -93,13 +96,15 @@ export function Segmented<T extends string>({
             type="button"
             role="radio"
             data-value={opt.value}
+            data-testid={opt.testId}
             aria-checked={isActive}
             disabled={isDisabled}
             tabIndex={isActive ? 0 : -1}
             onClick={() => onChange(opt.value)}
             onKeyDown={(e) => handleKeyDown(e, index)}
             className={cn(
-              'inline-flex items-center justify-center rounded-chip font-sans whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
+              'relative inline-flex items-center justify-center rounded-chip font-sans whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
+              TOUCH_AREA_Y,
               size === 'sm' ? 'h-7 px-2.5 label' : 'h-8 px-3 small',
               fullWidth && 'flex-1',
               isActive

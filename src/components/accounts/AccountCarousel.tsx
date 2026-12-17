@@ -9,10 +9,11 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
+import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from '@teispace/next-themes';
 import { useTranslations } from 'next-intl';
-import { CreditCard, FileDown, Plus } from 'lucide-react';
+import { ArrowRight, CreditCard, FileDown, FileSpreadsheet, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SmoothHeight } from './SmoothHeight';
 import type { Account } from '@/types';
@@ -31,6 +32,7 @@ import { Button, IconButton, Skeleton, formatMoney } from '@/components/atoms';
 import { EmptyState } from '@/components/molecules';
 import {
   CardStack,
+  cardStackStageHeight,
   getCardWashAlpha,
   hexToWash,
 } from '@/components/organisms';
@@ -310,11 +312,39 @@ export default function AccountCarousel({
     if (!isStackOnly) {
       return homeShell(<Skeleton variant="card" label={t('loading')} />);
     }
+    // Cuentas: the same block that comes next, measure by measure and in the card's colour when it is
+    // known, so Movimientos below never moves under the finger while the cards load.
+    const coming = accounts.find((acc) => acc.id === activeAccountId);
+    const comingColor = coming?.color || coming?.institution?.brand_color_primary;
+    const cardWidth = isDesktop ? 310 : 290;
     return (
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        <Skeleton variant="card" label={t('loading')} />
-        <Skeleton variant="card" className="hidden md:block" />
-      </div>
+      <>
+        <section
+          data-testid="accounts-stage-loading"
+          style={{ backgroundColor: hexToWash(comingColor ?? '', getCardWashAlpha(isDark)) }}
+          className="-mx-5 md:-mx-6 lg:mx-0 overflow-hidden rounded-none lg:rounded-panel px-5 pt-7 pb-5 md:px-6 md:py-5"
+        >
+          <div className={sideContent ? 'grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-stretch' : 'w-full'}>
+            <div className={cn('flex flex-col gap-3 md:gap-4 lg:gap-5', sideContent ? 'lg:col-span-7' : 'w-full')}>
+              <h2 className="title flex min-h-8 items-center text-ink">{title ?? t('yourCards')}</h2>
+              <div className="y2-stack w-full">
+                <div className="pt-2.5" style={{ height: `${cardStackStageHeight(cardWidth)}px` }}>
+                  <div className="mx-auto" style={{ width: `${cardWidth}px` }}>
+                    <Skeleton variant="card" label={t('loading')} />
+                  </div>
+                </div>
+                {accounts.length === 1 ? null : <div className="foot h-9" />}
+              </div>
+            </div>
+            {sideContent ? (
+              <div className="hidden lg:flex lg:col-span-5 lg:flex-col lg:border-l lg:border-line lg:pl-8">
+                {sideContent}
+              </div>
+            ) : null}
+          </div>
+        </section>
+        {sideContent ? <div className="lg:hidden">{sideContent}</div> : null}
+      </>
     );
   }
 
@@ -419,7 +449,18 @@ export default function AccountCarousel({
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="title text-ink">{title ?? t('yourCards')}</h2>
-            {addButton}
+            <div className="flex items-center gap-2">
+              {addButton}
+              {/* Phones have no Cuentas tab: this and the card itself lead there. */}
+              <Link
+                href="/accounts"
+                data-testid="home-see-all-cards"
+                className="md:hidden small text-ink-2 hover:text-ink transition-colors inline-flex min-h-11 items-center gap-1 whitespace-nowrap px-1"
+              >
+                <span>{t('seeAllCards')}</span>
+                <ArrowRight size={13} strokeWidth={2} aria-hidden="true" />
+              </Link>
+            </div>
           </div>
           <div className="-mx-5 md:-mx-6 lg:mx-0 lg:-mr-8">
             <CardStack
@@ -482,6 +523,14 @@ export default function AccountCarousel({
                   </StageIconAction>
                 </>
               ) : null}
+              {/* Several accounts at once from a spreadsheet (plan step 7; it was a tab in Ajustes). */}
+              <StageIconAction
+                label={t('importSheet')}
+                testId="accounts-import-sheet"
+                onClick={() => router.push('/accounts/import-accounts')}
+              >
+                <FileSpreadsheet size={16} strokeWidth={2} aria-hidden />
+              </StageIconAction>
               <StageIconAction
                 label={t('newCard')}
                 testId="accounts-new"
@@ -532,7 +581,7 @@ export default function AccountCarousel({
                     </span>
                   ) : null}
                   {activeAccount.include_in_net_worth === false ? (
-                    <span className="rounded-chip border border-line bg-surface-sunk px-2 py-0.5 nav text-ink-2">
+                    <span className="rounded-chip border border-line bg-surface-sunk px-2 py-0.5 caption text-ink-2">
                       {tAccounts('outsideCapital')}
                     </span>
                   ) : null}
@@ -565,7 +614,7 @@ export default function AccountCarousel({
                 <div className="min-w-0 flex flex-wrap items-center gap-2">
                   <span className="text-ink-2">{tAccounts(`bar.${barModel.labelKey}`)}</span>
                   {activeAccount.include_in_net_worth === false ? (
-                    <span className="rounded-chip border border-line bg-surface-sunk px-2 py-0.5 nav text-ink-2">
+                    <span className="rounded-chip border border-line bg-surface-sunk px-2 py-0.5 caption text-ink-2">
                       {tAccounts('outsideCapital')}
                     </span>
                   ) : null}

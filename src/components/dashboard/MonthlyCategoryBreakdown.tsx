@@ -9,7 +9,8 @@ import { useDashboardSpending } from '@/hooks/useMetrics';
 import { categoryDistribution, monthSpendTotals, paceBar, type CategoryDistributionItem } from '@/lib/spending';
 import { INTL_LOCALE } from '@/shared/i18n/catalogs';
 import { useYBankStore } from '@/store/useYBankStore';
-import { Button, Money, Skeleton, formatMoney } from '@/components/atoms';
+import { waitingForRate } from '@/lib/currency-totals';
+import { Button, Money, Skeleton, TOUCH_AREA, formatMoney } from '@/components/atoms';
 import { EmptyState } from '@/components/molecules';
 
 // ink-3 (not line-strong) for the third part: line-strong vanished on the dark canvas.
@@ -19,7 +20,7 @@ const segmentTone = (item: CategoryDistributionItem, idx: number) =>
 
 /** The month's spending: one figure, the same-day comparison, and where it went (top 3 + Otros). */
 export default function MonthlyCategoryBreakdown() {
-  const { currency, preferredRate } = useYBankStore();
+  const { currency, preferredRate, rateUnavailable } = useYBankStore();
   const t = useTranslations('home');
   const locale = useLocale();
   // Complete figures from Postgres (the table only holds one page of movements).
@@ -95,7 +96,7 @@ export default function MonthlyCategoryBreakdown() {
           style={{ left: `${pace.markPct}%` }}
         />
       </div>
-      <p className="nav text-ink-2 tabular-nums flex flex-wrap gap-x-4 gap-y-0.5">
+      <p className="caption text-ink-2 tabular-nums flex flex-wrap gap-x-4 gap-y-0.5">
         <span data-testid="month-pace-at">{t('paceAt', { date: prevSameDayShort, amount: money(totals.previous) })}</span>
         <span data-testid="month-pace-full" data-passed={pace.passedWholeMonth ? 'true' : 'false'}>
           {pace.passedWholeMonth
@@ -106,7 +107,10 @@ export default function MonthlyCategoryBreakdown() {
     </div>
   ) : null;
 
-  if (isLoading) {
+  // Spending in the other currency and no rate yet: wait with the total, not "Solo gastos en DOP".
+  const rateWait = waitingForRate(totals.excluded.length > 0, Boolean(preferredRate?.rate), rateUnavailable);
+
+  if (isLoading || rateWait) {
     return (
       <div className="py-5 border-b border-line md:border-b-0 md:py-0 flex flex-col gap-3.5">
         <Skeleton variant="line" className="w-40" />
@@ -142,7 +146,8 @@ export default function MonthlyCategoryBreakdown() {
         {heading}
         <Link
           href="/transactions"
-          className="small text-ink-2 hover:text-ink transition-colors inline-flex items-center gap-1 whitespace-nowrap"
+          data-testid="category-see-month"
+          className={`${TOUCH_AREA} relative small text-ink-2 hover:text-ink transition-colors inline-flex items-center gap-1 whitespace-nowrap`}
         >
           <span>{t('seeMonth')}</span>
           <ArrowRight size={13} strokeWidth={2} aria-hidden="true" />
@@ -161,7 +166,7 @@ export default function MonthlyCategoryBreakdown() {
             </div>
           ) : null}
           {distribution.excluded.length > 0 ? (
-            <p className="nav text-pending font-medium">{t('onlyCurrencySpend', { currency })}</p>
+            <p className="caption text-pending font-medium">{t('onlyCurrencySpend', { currency })}</p>
           ) : null}
           <EmptyState
             icon={<PieChart size={22} strokeWidth={2} />}
@@ -191,7 +196,7 @@ export default function MonthlyCategoryBreakdown() {
               </span>
             ) : null}
             {distribution.excluded.length > 0 ? (
-              <span className="nav text-pending font-medium">{t('onlyCurrencySpend', { currency })}</span>
+              <span className="caption text-pending font-medium">{t('onlyCurrencySpend', { currency })}</span>
             ) : null}
           </div>
 
@@ -228,7 +233,7 @@ export default function MonthlyCategoryBreakdown() {
                       </span>
                     </span>
                   </th>
-                  <td className="w-12 nav text-ink-2 tabular-nums">{item.sharePct}%</td>
+                  <td className="w-12 caption text-ink-2 tabular-nums">{item.sharePct}%</td>
                   <td className="text-right font-semibold text-ink tabular-nums whitespace-nowrap">
                     {approx}
                     {formatMoney(item.total, { currency })}

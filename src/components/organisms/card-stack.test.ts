@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { computeCardFrame, computeLiveDragOffset } from './card-stack';
+import {
+  STACK_TAP_SLOP_PX,
+  computeCardFrame,
+  computeLiveDragOffset,
+  isStackDrag,
+  STACK_AXIS_LOCK_PX,
+  stackGestureAxis,
+} from './card-stack';
 
 describe('computeCardFrame', () => {
   const width = 290;
@@ -66,5 +73,33 @@ describe('computeLiveDragOffset', () => {
     const freeRight = computeLiveDragOffset(90, 290, 2, 3);
     const dampedRight = computeLiveDragOffset(90, 290, 0, 3);
     expect(dampedRight).toBeCloseTo(freeRight * 0.25);
+  });
+});
+
+describe('isStackDrag', () => {
+  it('keeps the few pixels a finger drifts during a tap as a tap', () => {
+    expect(isStackDrag(0)).toBe(false);
+    expect(isStackDrag(8)).toBe(false);
+    expect(isStackDrag(-8)).toBe(false);
+    expect(isStackDrag(STACK_TAP_SLOP_PX)).toBe(false);
+  });
+
+  it('turns into a swipe past the allowance, in either direction', () => {
+    expect(isStackDrag(STACK_TAP_SLOP_PX + 1)).toBe(true);
+    expect(isStackDrag(-(STACK_TAP_SLOP_PX + 1))).toBe(true);
+  });
+});
+
+describe('stackGestureAxis', () => {
+  it('waits until the touch has travelled far enough to tell', () => {
+    expect(stackGestureAxis(STACK_AXIS_LOCK_PX - 1, 0)).toBeNull();
+  });
+
+  it('reads a mostly sideways move as a swipe of the cards', () => {
+    expect(stackGestureAxis(-12, 5)).toBe('x');
+  });
+
+  it('reads a mostly vertical move as a scroll of the page', () => {
+    expect(stackGestureAxis(3, -10)).toBe('y');
   });
 });

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslations } from 'next-intl';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
@@ -8,6 +8,8 @@ import { Camera, Check, ChevronDown, Plus } from 'lucide-react';
 import { useTheme } from '@teispace/next-themes';
 import type { Account, CurrencyCode } from '@/types';
 import { cn } from '@/lib/utils';
+import { primaryCardIdOf, visibleCards } from '@/lib/credit-card';
+import { useCreditCardSummaries } from '@/hooks/useMetrics';
 import { useCardContinuityStore } from '@/store/useCardContinuityStore';
 import { Button, formatMoney } from '@/components/atoms';
 import { SharedCard } from '@/components/organisms/SharedCard';
@@ -63,11 +65,16 @@ export function SettingsHero({
   const clearOpening = useCardContinuityStore((s) => s.clearOpening);
   const setFocused = useCardContinuityStore((s) => s.setFocused);
 
+  // One card per card: the dollar side of a dual card is part of its card, not a card of its own.
+  const cards = useMemo(() => visibleCards(accounts), [accounts]);
+  const primaryCardId = primaryAccountId ? primaryCardIdOf(primaryAccountId, accounts) : null;
   const primaryAccount =
-    accounts.find((acc) => acc.id === primaryAccountId) ?? accounts[0] ?? null;
+    cards.find((acc) => acc.id === primaryCardId) ?? cards[0] ?? null;
+  // A credit card shows what Cuentas shows for it: available credit and both debts.
+  const { faces: creditFaces } = useCreditCardSummaries(primaryAccount ? [primaryAccount] : []);
   const primaryAccountIdForShare = primaryAccount?.id ?? null;
   const isFavoritePrimary = Boolean(
-    primaryAccount && primaryAccountId && primaryAccount.id === primaryAccountId,
+    primaryAccount && primaryCardId && primaryAccount.id === primaryCardId,
   );
 
   useEffect(() => {
@@ -102,7 +109,7 @@ export function SettingsHero({
       style={{
         backgroundColor: hexToWash(activeColor ?? '', getCardWashAlpha(isDark)),
       }}
-      className="w-full px-5 md:px-6 lg:px-10 pt-9 pb-6 md:pt-14 md:pb-7 lg:py-8 transition-colors duration-250"
+      className="w-full max-md:snap-start px-5 md:px-6 lg:px-10 pt-9 pb-6 md:pt-14 md:pb-7 lg:py-8 transition-colors duration-250"
     >
       <div className="mx-auto max-w-6xl grid grid-cols-1 gap-6 items-start md:flex md:flex-row md:items-center md:justify-center md:gap-10 lg:gap-14">
         <div className="w-fit max-w-84 mx-auto md:w-auto md:max-w-72 md:mx-0 md:shrink-0 flex flex-row md:flex-col items-center md:text-center gap-3.5 md:gap-4">
@@ -175,8 +182,12 @@ export function SettingsHero({
             <div className="flex flex-wrap items-baseline justify-start md:justify-center gap-x-5 md:gap-x-6 gap-y-1.5 md:gap-y-2">
               <div className="flex flex-col md:items-center">
                 <span className="label text-ink-2">{t('accounts')}</span>
-                <span className="body-strong text-ink tabular-nums">
-                  {t('active', { count: accounts.length })}
+                <span
+                  data-testid="settings-hero-active-count"
+                  data-count={cards.length}
+                  className="body-strong text-ink tabular-nums"
+                >
+                  {t('active', { count: cards.length })}
                 </span>
               </div>
 
@@ -200,7 +211,7 @@ export function SettingsHero({
         <div className="md:w-84 md:shrink-0 flex flex-col items-center gap-2.5">
           {primaryAccount ? (
             <>
-              <div className="w-full max-w-84">
+              <div className="w-full max-w-84" data-testid="settings-hero-card" data-account-id={primaryAccount.id}>
                 <SharedCard
                   accountId={
                     isHydrated && isSettingsRoute && (isFavoritePrimary || canShareOut)
@@ -222,14 +233,16 @@ export function SettingsHero({
                     shape={mapDbPatternToCardShape(
                       primaryAccount.custom_pattern ||
                       primaryAccount.institution?.card_pattern,
+                      primaryAccount.type,
                     )}
-                    isFavorite={primaryAccountId === primaryAccount.id}
+                    creditFace={creditFaces.get(primaryAccount.id) ?? null}
+                    isFavorite={isFavoritePrimary}
                     onClick={() => onEditCard(primaryAccount.id)}
                   />
                 </SharedCard>
               </div>
 
-              {accounts.length > 1 ? (
+              {cards.length > 1 ? (
                 <div className="relative w-full max-w-84 flex flex-col items-center">
                   <Button
                     variant="ghost"
@@ -245,6 +258,7 @@ export function SettingsHero({
                       />
                     }
                     aria-expanded={isPickerOpen}
+                    data-testid="settings-primary-picker"
                     onClick={() => setIsPickerOpen((prev) => !prev)}
                   >
                     {t('choosePrimary')}
@@ -259,7 +273,7 @@ export function SettingsHero({
                       <p className="px-2.5 py-1 label text-ink-2">
                         {t('primaryHint')}
                       </p>
-                      {accounts.map((acc) => {
+                      {cards.map((acc) => {
                         const isCurrent = acc.id === primaryAccount.id;
                         const swatchHex = resolveCardHex(
                           acc.color || acc.institution?.brand_color_primary,
@@ -271,6 +285,8 @@ export function SettingsHero({
                             type="button"
                             role="option"
                             aria-selected={isCurrent}
+                            data-testid="settings-primary-option"
+                            data-account-id={acc.id}
                             onClick={() => {
                               setIsPickerOpen(false);
                               if (!isCurrent) {

@@ -139,7 +139,7 @@ function AccountYCard({ account }: { account: Account }) {
       last4={account.last_4_digits}
       color={account.color || account.institution?.brand_color_primary}
       {...getAccountCardStyle(account)}
-      shape={mapDbPatternToCardShape(account.custom_pattern || account.institution?.card_pattern)}
+      shape={mapDbPatternToCardShape(account.custom_pattern || account.institution?.card_pattern, account.type)}
     />
   )
 }
@@ -214,7 +214,7 @@ function UnbornCard({ paper, name, accountType }: { paper: PaperCard; name?: str
         ) : (
           <span className="label truncate">{paper.bankName}</span>
         )}
-        <span className="nav text-ink-2">{tAccounts(`types.${accountTypeKey(accountType ?? paper.accountType)}`)}</span>
+        <span className="caption text-ink-2">{tAccounts(`types.${accountTypeKey(accountType ?? paper.accountType)}`)}</span>
       </div>
       <p className="title-s truncate" data-testid="statement-unborn-name">
         {name?.trim() || paper.bankName}

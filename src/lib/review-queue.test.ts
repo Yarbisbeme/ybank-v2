@@ -9,6 +9,7 @@ import {
   resolveSwipeAction,
   reviewItemKind,
   reviewItemView,
+  receiptSign,
   ownAccountConfirmation,
   ownAccountPayload,
   ownTransferConfirmation,
@@ -39,6 +40,7 @@ describe('reasonText', () => {
     expect(reasonText('declined', 'needs_review')).toBe('El banco rechazó esta operación.')
     expect(reasonText('schedule_notice', 'needs_review')).toBe('Es un aviso de un pago programado, no un movimiento.')
     expect(reasonText('paired_with_existing_movement', 'recorded')).toBe('Emparejado con un movimiento que ya existía.')
+    expect(reasonText('repeat_of_deleted_movement', 'ignored')).toBe('Es otro aviso de un movimiento que borraste.')
   })
 
   it('without a reason, the status explains it', () => {
@@ -80,6 +82,34 @@ describe('reviewItemView', () => {
       title: 'Notificación de consumo',
       date: '2026-11-30',
     })
+  })
+})
+
+describe('receipt sign (M15)', () => {
+  const row = (eventType: string | undefined) => ({
+    id: 'e1',
+    status: 'needs_review',
+    reason: null,
+    subject: null,
+    received_at: '2026-11-30T14:00:00Z',
+    event: eventType ? { amount: '100.00', currency: 'DOP', eventType } : null,
+  })
+
+  it('the receipt is what the movement would be: money out, money in, or between accounts', () => {
+    expect(['purchase', 'fee', 'bill_payment'].map((e) => reviewItemView(row(e)).type)).toEqual(['expense', 'expense', 'expense'])
+    expect(['transfer_in', 'reversal', 'informative'].map((e) => reviewItemView(row(e)).type)).toEqual(['income', 'income', 'income'])
+    expect(['transfer_out', 'card_payment', 'cash_withdrawal'].map((e) => reviewItemView(row(e)).type)).toEqual(['transfer', 'transfer', 'transfer'])
+  })
+
+  it('an email nobody could read is treated as a spend, as its form opens', () => {
+    expect(reviewItemView(row(undefined)).type).toBe('expense')
+    expect(reviewItemView(row('something_new')).type).toBe('expense')
+  })
+
+  it('a spend shows minus, money in shows plus, a transfer shows no sign', () => {
+    expect(receiptSign('expense')).toBe('negative')
+    expect(receiptSign('income')).toBe('positive')
+    expect(receiptSign('transfer')).toBe('none')
   })
 })
 
@@ -292,6 +322,10 @@ describe('reviewItemKind with reason_code (doc 06 §5.6)', () => {
   })
   it('an account statement is only a notice', () => {
     expect(reviewItemKind(row('account_statement'))).toBe('notice')
+  })
+  it('an email too big to be read is only a notice that says what to do', () => {
+    expect(reviewItemKind(row('email_too_large'))).toBe('notice')
+    expect(reasonText('email_too_large', 'needs_review')).toContain('Importar estado')
   })
 })
 

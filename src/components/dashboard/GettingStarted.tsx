@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Check, ChevronRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { AchievementBadge } from '@/components/atoms';
+import { AchievementBadge, TOUCH_AREA } from '@/components/atoms';
 import { START_APP_TOUR_EVENT, startFocus } from '@/components/organisms/app-tour';
 import { useGettingStarted } from '@/hooks/useGettingStarted';
 import type { GettingStartedStep } from '@/lib/getting-started';
@@ -101,7 +101,7 @@ export function GettingStarted() {
           type="button"
           data-testid="getting-started-hide"
           onClick={hide}
-          className="small text-ink-2 underline underline-offset-2 decoration-line-strong hover:text-ink cursor-pointer rounded-chip order-2 md:order-none md:mt-1.5 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+          className={`${TOUCH_AREA} relative small text-ink-2 underline underline-offset-2 decoration-line-strong hover:text-ink cursor-pointer rounded-chip order-2 md:order-none md:mt-1.5 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2`}
         >
           {t('hide')}
         </button>

@@ -8,7 +8,7 @@ Dos skills resumen cómo trabajar en cada lado:
 - **Backend** (BD, migraciones, RPC, RLS, ingesta, entornos, despliegue): [`.agents/skills/ybank-backend/`](.agents/skills/ybank-backend/SKILL.md).
 - **Interfaz** (diseño, UI/UX, movimiento): [`.agents/skills/ybank-design/`](.agents/skills/ybank-design/SKILL.md) (ver §10).
 
-Las skills viven en `.agents/skills/`, la fuente común de todos los agentes. Esa carpeta y `.claude/` son **locales**: están en `.gitignore` y no forman parte del repo, así que no aparecen en un clon nuevo ni en un worktree; léelas desde la copia principal.
+Las skills viven en `.agents/skills/`, la fuente común de todos los agentes. **Están en el repo**: se cambian en una rama con su PR hacia `dev`, como el código, y sin secretos ni datos reales (§8). Todos los agentes usan la misma carpeta: avisa en el buzón antes de editarlas y no las edites en la copia principal. El resto de `.agents/` y `.claude/` sigue siendo local.
 
 ---
 
@@ -86,6 +86,7 @@ npm run db:types     # regenera src/shared/supabase/database.types.ts desde el p
 - **Edge Functions (`process-emails`, `receive-email`):** las despliega la CI (`deploy-functions.yml`) al fusionar en `dev` (staging) o en `main` (producción), cuando cambia `supabase/functions/` o `src/features/ingestion/core/` (los lectores de bancos van dentro). Necesita el secreto `SUPABASE_ACCESS_TOKEN` del repo. Si un release cambia lo que la función espera de la BD, aplica la migración en ese entorno **antes** de fusionar.
 - **El esquema vive en `supabase/migrations/`.** Todo cambio de BD es una migración nueva; nunca SQL pegado en el dashboard, nunca editar una migración ya aplicada.
 - **Orden:** local → staging (`npx supabase db push --remote=xmnpqgcrinwuydamrshu`) → producción en el release.
+- **Un PR con migración lleva sus pasos para la sesión de backend** (dueño, 2026-12-15): qué aplicar, el `migration list` previo, el `db push`, las consultas de solo lectura que lo comprueban y la medición antes y después. Ese PR no se fusiona hasta que la migración está en staging: la app de `dev` usa la BD de staging.
 - **Antes de aplicar en producción:** mide agregados antes y después (cuentas, suma de saldos, movimientos, `account_balance_check()`) y deben coincidir. Un `UPDATE` sobre `transactions` dispara el trigger de saldos: producción tiene filas heredadas que staging no tiene (incidente del 2026-11-28, ver `20261128240000_balance_trigger_null_safe.sql`). Revisa esas filas con conteos de solo lectura antes del `db push`.
 - **Nunca escribas en producción sin autorización explícita del dueño.** Consultas de diagnóstico: `npx supabase db query --remote --read-only "…"`, preferiblemente agregadas (conteos, no montos ni datos de personas).
 - Pruebas de triggers/políticas: `supabase/tests/*.sql`, contra la BD **local**. Se corren todas con `npm run test:sql`, también en CI (job `e2e`). Cada archivo va en una transacción que se revierte, y un `RAISE EXCEPTION 'FAIL …'` lo hace fallar.
@@ -98,6 +99,10 @@ npm run db:types     # regenera src/shared/supabase/database.types.ts desde el p
   - **No hace falta `supabase db reset` entre corridas:** cada corrida crea su propio usuario `audit+…@ybank.test` y `e2e/global-setup.ts` borra los de corridas anteriores.
   - **Varios agentes a la vez:** comparten el Supabase local. Cada agente tiene sus propios usuarios de prueba (`audit+<carpeta-del-worktree>-…@ybank.test`, o `E2E_NAMESPACE`) y la limpieza solo borra los suyos. Si el puerto 3100 está ocupado por la corrida de otro agente, usa otro (`E2E_PORT=3200`); nunca mates su servidor. No hagas `db reset` mientras otro agente corre pruebas.
   - **Esperas:** nunca `waitForTimeout`. Espera al estado real (`expectBalance`, `expect.poll`, `toBeVisible`).
+  - **Localizadores por id, nunca por texto ni clase** (dueño, 2026-12-15): `getByTestId`, o el id del dato que sembró la prueba (`[data-testid="move-row"][data-transaction-id="…"]`). Si el elemento no tiene `data-testid`, agrégaselo al componente. El texto cambia con el idioma y el diseño; el id no.
+  - **No hagas clic en una lista que todavía se acomoda:** espera a que termine de cargar (un estado del DOM, no un tiempo), y en el componente reserva el espacio de lo que llega después para que nada salte (#337).
+  - **Recargar no garantiza datos frescos:** la caché del dispositivo (IndexedDB) vuelve al recargar y cuenta como fresca. Lo que debe venir de la BD tras un cambio hecho fuera de la app se relee al montar, y la prueba que recarga lo comprueba (#340: el Buzón mostraba la copia vieja).
+  - **Cuando el CI falla:** antes de culpar al PR, mira si la misma prueba falla en `dev`. Antes de arreglarla, mira si `dev` ya trae el arreglo; en un conflicto con un arreglo que ya está en `dev`, quédate con el de `dev` (#334). Un job se reintenta **una sola vez**, y el reporte da la causa, no "inestable". Tras cada fusión, revisa el CI de `dev` antes de fusionar el siguiente PR.
   - **Bugs conocidos:** como test aparte con `test.fail('KNOWN BUG …')`. Al arreglar el bug ese test se pone rojo: borra el `.fail`.
 - Cuando verifiques saldos, compruébalos **en la BD**, no solo en pantalla (ver `e2e/audit/helpers.ts`).
 

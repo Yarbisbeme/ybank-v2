@@ -49,6 +49,8 @@ const panel = (page: Page) => page.getByTestId('account-panel').filter({ visible
 /** Panel height, where Movimientos starts, and whether anything inside the panel is cut. */
 async function measure(page: Page, id: string) {
   await page.goto(`/accounts?accountId=${id}`)
+  await expect(page.getByTestId('card-stack')).toBeVisible()
+  await expect(page.getByTestId('accounts-stage-loading')).toHaveCount(0)
   await expect(panel(page)).toBeVisible()
   await expect(page.getByTestId('next-payment-loading')).toHaveCount(0)
   await expect(page.getByTestId('accounts-movements')).toBeVisible()

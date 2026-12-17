@@ -15,6 +15,15 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'passwordRequired'),
 })
 
+export const passwordResetRequestSchema = z.object({
+  email: z.string().trim().email('email'),
+})
+
+// Same minimum as sign-up and Supabase's minimum_password_length.
+export const newPasswordSchema = z.object({
+  password: z.string().min(6, 'passwordMin'),
+})
+
 // Card style values stored in the DB (English; Spanish labels live in the UI).
 // Single source for the UI pickers; mirrored by CHECK constraints in
 // supabase/migrations/20261127100600_accounts_card_style.sql.
@@ -119,6 +128,38 @@ export const saveTransactionSchema = z.object({
   if (v.destinationAmount !== undefined && !v.destinationAccountId) {
     ctx.addIssue({ code: 'custom', path: ['destinationAccountId'], message: 'destinationRequired' })
   }
+})
+
+// A rule that repeats a movement (docs/propuestas/movimientos-programados.md). save_schedule()
+// checks the rest (ownership, dates that never come, the movement itself).
+export const saveScheduleSchema = z.object({
+  // A rule being changed (Programados → Editar); absent for a new one.
+  id: z.string().uuid().optional(),
+  clientId: z.string().uuid(),
+  type: z.enum(['income', 'expense', 'transfer']),
+  amount: z.coerce.number().positive('amountPositive').finite(),
+  accountId: z.string().uuid('accountInvalid'),
+  destinationAccountId: z.string().uuid().nullable().optional(),
+  categoryId: z.string().uuid().nullable().optional(),
+  note: z.string().max(200).optional(),
+  tagIds: z.array(z.string().uuid()).optional(),
+  mode: z.enum(['ask', 'auto']),
+  frequency: z.enum(['daily', 'weekly', 'semimonthly', 'monthly']),
+  weekdays: z.array(z.number().int().min(1).max(7)).nullable().optional(),
+  monthDay: z.number().int().min(1).max(31).nullable().optional(),
+  startsOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'dateInvalid'),
+  endsOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'dateInvalid').nullable().optional(),
+  // A split expense: its parts, each with a category; the amount is their sum (save_schedule checks).
+  items: z
+    .array(
+      z.object({
+        name: z.string().max(100),
+        categoryId: z.string().uuid('partCategoryRequired'),
+        amount: z.coerce.number().positive('amountPositive').finite(),
+      }),
+    )
+    .max(30)
+    .optional(),
 })
 
 // "Registrar corte" (doc 09 §4.2): figures from the bank's statement for the last cutoff.

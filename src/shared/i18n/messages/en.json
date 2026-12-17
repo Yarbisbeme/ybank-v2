@@ -2,10 +2,8 @@
   "nav": {
     "home": "Home",
     "accounts": "Accounts",
-    "accountsShort": "Cards",
     "movements": "Transactions",
     "settings": "Settings",
-    "settingsShort": "You",
     "main": "Main navigation",
     "mobile": "Mobile navigation",
     "menu": "Navigation menu",
@@ -22,7 +20,12 @@
     "settings": "Settings",
     "signIn": "Sign in",
     "signUp": "Create account",
-    "onboarding": "Set up your account"
+    "onboarding": "Set up your account",
+    "bankEmails": "Bank emails",
+    "importAccounts": "Import accounts",
+    "scheduled": "Scheduled",
+    "forgotPassword": "Recover password",
+    "resetPassword": "New password"
   },
   "landing": {
     "home": "YBank Home",
@@ -30,12 +33,11 @@
     "signIn": "Sign in",
     "signUp": "Sign up",
     "signUpFree": "Create a free account",
-    "haveAccount": "I have an account",
     "hero": {
       "region": "Introduction",
       "title": "Your money, clear.",
       "body": "Pesos and dollars in one place. Free and ad-free.",
-      "swipe": "Swipe the cards",
+      "swipe": "Use the arrows, or drag a card",
       "swipeTouch": "Swipe, or press and hold one"
     },
     "month": {
@@ -129,7 +131,8 @@
       "loading": "Signing in...",
       "submit": "Sign in",
       "or": "or continue with",
-      "google": "Continue with Google"
+      "google": "Continue with Google",
+      "forgot": "Forgot your password?"
     },
     "google": {
       "failed": "We couldn't sign you in with Google. Try again or use your email.",
@@ -148,6 +151,30 @@
       "submit": "Get started",
       "or": "or sign up with",
       "google": "Sign up with Google"
+    },
+    "forgot": {
+      "title": "Recover your password",
+      "subtitle": "Type the email you sign in with and we will send you a link to set a new password.",
+      "submit": "Send link",
+      "loading": "Sending...",
+      "sent": "If there is an account with that email, we sent a link to set a new password. Check your spam folder too.",
+      "rateLimited": "We sent you one a moment ago. Wait a minute and try again.",
+      "offline": "It could not be sent. Check your connection and try again.",
+      "failed": "The link could not be sent. Try again in a while.",
+      "backToSignIn": "Back to sign in"
+    },
+    "reset": {
+      "title": "New password",
+      "subtitle": "Use at least 6 characters, as when you created the account.",
+      "label": "New password",
+      "placeholder": "At least 6 characters",
+      "submit": "Save password",
+      "loading": "Saving...",
+      "done": "Done, you have a new password",
+      "offline": "It could not be saved. Check your connection and try again.",
+      "expiredTitle": "This link no longer works",
+      "expiredBody": "Each link works once and expires in an hour. Ask for another and use it right away.",
+      "requestAnother": "Ask for another"
     }
   },
   "onboarding": {
@@ -177,16 +204,10 @@
       "name": "Account name",
       "namePlaceholder": "E.g. Payroll",
       "balance": "Opening balance",
-      "save": "Save account"
-    },
-    "currency": {
-      "title": "Main currency",
-      "body": "We'll use this currency to sum up your total balance.",
-      "label": "Currency",
-      "dop": "DOP — Dominican peso",
-      "usd": "USD — US dollar",
-      "saving": "Saving...",
-      "enter": "Enter YBank"
+      "currency": "Account currency",
+      "currencyHint": "Your total balance will also be summed up in this currency. You can change it in Settings.",
+      "enter": "Enter YBank",
+      "saving": "Saving..."
     }
   },
   "tour": {
@@ -249,11 +270,6 @@
     "tabs": {
       "currency": "Currency",
       "appearance": "Appearance",
-      "goals": "Goals",
-      "emails": "Bank emails",
-      "emailsShort": "Emails",
-      "import": "Import accounts",
-      "importShort": "Import",
       "profile": "Profile",
       "ideas": "Ideas and improvements",
       "ideasShort": "Ideas",
@@ -291,7 +307,7 @@
       "profileError": "Couldn't save the profile: {message}"
     },
     "currency": {
-      "combined": "Combined net worth on Home",
+      "combined": "Your total",
       "main": "Main currency",
       "choose": "Choose main currency",
       "note": "Saved instantly. It unifies Home's totals without changing your accounts' own balances.",
@@ -617,7 +633,28 @@
     "today": "today",
     "yesterday": "yesterday",
     "openInbox": "Open inbox",
-    "walletRegion": "What you have"
+    "walletRegion": "What you have",
+    "savings": {
+      "title": "Saved in {month}",
+      "loading": "Loading this month's savings",
+      "change": "Change goal",
+      "set": "Set a goal",
+      "noGoalBody": "Set how much you want to put aside each month and you'll see how far along you are here.",
+      "inputLabel": "Monthly goal in {currency}",
+      "presets": "Suggestions",
+      "cancel": "Cancel",
+      "save": "Save goal",
+      "of": "of {goal}",
+      "met": "Goal met",
+      "metBody": "You've put aside what you planned this month.",
+      "left": "{amount} left to reach your goal.",
+      "negative": "This month you've spent more than you've earned.",
+      "noRate": "Your goal is {goal}. There's no rate today to add up your currencies, so we can't measure it.",
+      "barLabel": "Saved {saved} of {goal}",
+      "error": "We couldn't read your savings for this month.",
+      "retry": "Try again"
+    },
+    "reviewScheduled": "Scheduled · {when}"
   },
   "health": {
     "title": "Financial health",
@@ -685,6 +722,7 @@
     "inFavor": "In your favor {amounts}",
     "carousel": "carousel",
     "yourCards": "Your cards",
+    "seeAllCards": "See all",
     "yourAccounts": "Your accounts",
     "previous": "Previous card",
     "next": "Next card",
@@ -705,7 +743,9 @@
       "used": "Used",
       "limit": "Limit",
       "cutoff": "Closes on the {day}"
-    }
+    },
+    "importSheet": "Import accounts from a spreadsheet",
+    "importSheetBack": "Accounts"
   },
   "accounts": {
     "archived": {
@@ -871,6 +911,7 @@
       "debtNonNegative": "The debt can't be negative",
       "creditLimitRequired": "Credit cards need a credit limit",
       "amountPositive": "The amount must be positive",
+      "partCategoryRequired": "Every item in the split needs a category",
       "dateInvalid": "Invalid date (YYYY-MM-DD)",
       "accountInvalid": "Invalid account",
       "ratePositive": "The rate must be greater than 0",
@@ -938,6 +979,7 @@
       "requeue_not_allowed": "Recorded or dismissed emails aren't processed again",
       "invalid_resolution": "Invalid resolution",
       "getting_started_step_unknown": "Unknown step",
+      "card_unlocks_readonly": "Card finishes are earned with achievements",
       "email_already_resolved": "This email was already resolved or doesn't exist",
       "type_and_account_required": "The transaction's type or account is missing",
       "amount_must_be_positive": "The amount must be greater than 0",
@@ -982,7 +1024,22 @@
       "suggestion_closed": "That card can't be changed anymore",
       "suggestion_note_invalid": "Write a note of up to {max} characters",
       "suggestion_reason_required": "Write why it's declined",
-      "suggestion_destination_required": "Pick the screen “Show me” opens"
+      "suggestion_destination_required": "Pick the screen “Show me” opens",
+      "schedule_invalid_rule": "Check how often it repeats",
+      "schedule_no_dates": "With those dates it never repeats",
+      "schedule_part_invalid": "Part {index} needs its category and an amount above 0",
+      "schedule_split_amount": "To change the amount, change the parts",
+      "schedule_not_found": "That schedule was not found",
+      "schedule_ended": "This schedule has ended",
+      "schedule_account_inactive": "The account of this schedule is archived",
+      "occurrence_not_found": "That scheduled date was not found",
+      "occurrence_recorded": "That day is already recorded: delete it from the movement",
+      "occurrence_skipped": "That day was skipped: undo the skip to record it",
+      "insufficient_balance": "The balance of {accountName} does not cover it",
+      "credit_limit_exceeded": "The available credit of {accountName} does not cover it",
+      "already_recorded": "You already have a movement like this. No other was recorded.",
+      "link_changed": "That movement changed. Nothing was touched.",
+      "link_not_undoable": "This can no longer be undone."
     },
     "auth": {
       "invalid_credentials": "Wrong email or password",
@@ -1171,12 +1228,18 @@
       },
       "metal": {
         "label": "Metallic",
-        "status": "Preview · after 30 days with us"
+        "status": "Finish Getting started ({done} of {total})"
       },
       "holo": {
         "label": "Holographic",
-        "status": "Preview · after meeting 1 budget"
-      }
+        "status": "Meet your savings goal for a month",
+        "statusNoGoal": "Set your savings goal on Home"
+      },
+      "earned": "Earned",
+      "kept": "This card already has it",
+      "new": "New",
+      "previewOnly": "Preview · {status}",
+      "previewNote": "You can look at it here. When you save, the card stays {kept} until you earn it."
     },
     "active": "Active account",
     "activeHint": "Shown in balances and filters.",
@@ -1219,6 +1282,13 @@
       "expiryInvalid": "Enter the expiry as MM/YY",
       "pending": "{count, plural, one {# pending inbox email now suggests this account.} other {# pending inbox emails now suggest this account.}}",
       "cardFailed": "The account was saved, but the card was not: {message}"
+    },
+    "freeColor": {
+      "title": "Free color",
+      "label": "Hex color",
+      "apply": "Use color",
+      "invalid": "Type a color like #2b6f6a",
+      "locked": "Record 20 transactions by email and clear To review ({done} of {total})"
     }
   },
   "common": {
@@ -1313,7 +1383,8 @@
       "showSplit": "Show breakdown",
       "hideSplit": "Hide breakdown",
       "splitTitle": "Breakdown ({items})",
-      "edit": "Edit"
+      "edit": "Edit",
+      "scheduled": "Scheduled"
     },
     "items": "{count, plural, one {# item} other {# items}}",
     "selection": {
@@ -1327,6 +1398,104 @@
       "open": "Open inbox →",
       "drafts": "{count, plural, one {# bank receipt waiting for your OK} other {# bank receipts waiting for your OK}}",
       "notices": "{count, plural, one {You have # notice in your inbox} other {You have # notices in your inbox}}"
+    },
+    "emails": {
+      "title": "Bank emails",
+      "back": "Transactions",
+      "connect": "Connect emails",
+      "receiving": "Receiving emails"
+    },
+    "scheduled": {
+      "entry": "Scheduled",
+      "weekAhead": {
+        "title": "Coming this week",
+        "notCounted": "Not counted in your balances",
+        "seeAll": "{count, plural, one {See the scheduled one} other {See all # scheduled}}"
+      },
+      "title": "Scheduled",
+      "back": "Movements",
+      "summary": "Until {date}, if everything happens",
+      "income": "In",
+      "expense": "Out",
+      "nothingLeft": "Nothing else is due this month.",
+      "groups": {
+        "ask": "Ask me on the day",
+        "auto": "Written down on their own"
+      },
+      "paused": "Paused",
+      "pausedArchived": "Paused: you archived the account",
+      "next": "Next: {date}",
+      "noNext": "No dates ahead",
+      "emptyTitle": "No scheduled movements yet",
+      "emptyBody": "A scheduled movement repeats one for you, like a daily fare or what you send every month. Create it from +, choosing «Repeats».",
+      "loadFailed": "Couldn't load them",
+      "retry": "Try again",
+      "rule": {
+        "everyDay": "Every day",
+        "weekdays": "Monday to Friday",
+        "days": "On {days}",
+        "weekly": "Every {day}",
+        "semimonthly": "The 15th and the last day",
+        "monthly": "Every month on the {day}"
+      },
+      "unnamed": {
+        "expense": "Expense",
+        "income": "Income",
+        "transfer": "Transfer",
+        "payment": "Payment"
+      },
+      "sheet": {
+        "nextDates": "Next dates",
+        "noneLeft": "No dates left.",
+        "skipHint": "Tap a date to skip it that time.",
+        "skipped": "Skipped that time: {date}",
+        "undo": "Undo",
+        "skip": "Skip {date}",
+        "unskip": "Count {date} again",
+        "pause": "Pause",
+        "pausedNote": "Nothing is written down or asked until you resume it, and paused days are not made up.",
+        "edit": "Edit",
+        "end": "End",
+        "ended": "You ended {name}. What was already recorded stays.",
+        "history": "What already happened",
+        "historyEmpty": "No date has come yet.",
+        "status": {
+          "recorded": "Recorded",
+          "skipped": "Skipped",
+          "pending": "To confirm"
+        },
+        "modes": {
+          "ask": "Asks you on the day",
+          "auto": "Written down on the day"
+        },
+        "account": "From {account}",
+        "to": "From {from} to {to}",
+        "parts": "Breakdown",
+        "noCategory": "No category",
+        "notSaved": "Not saved",
+        "loadFailed": "Couldn't load the dates"
+      },
+      "due": {
+        "waiting": "To confirm",
+        "late": "To confirm, was due {date}",
+        "notRecorded": "Could not be recorded on its own",
+        "notSaved": "Not saved",
+        "skipped": "Skipped this time: {name}",
+        "undo": "Undo",
+        "amount": "Amount of {name}",
+        "showParts": "See the items of {name}",
+        "partAmount": "Amount of {name}",
+        "partsInvalid": "Every item needs an amount above 0",
+        "noCategory": "No category",
+        "skip": "Skip",
+        "confirm": "Confirm",
+        "confirming": "Confirming",
+        "confirmed": "Recorded: {name}"
+      },
+      "origin": {
+        "repeats": "Repeats: {repeat}",
+        "ended": "From {name}, which has ended"
+      }
     }
   },
   "inbox": {
@@ -1339,7 +1508,7 @@
       "received": "Received",
       "noSubject": "(no subject)",
       "unavailable": "The text of this email is not available",
-      "unavailableBody": "Security notices are not kept because they can carry passwords, and older emails have no text.",
+      "unavailableBody": "Security notices are not kept because they can carry passwords, and older or very large emails have no text.",
       "error": "We couldn't open the email",
       "loading": "Opening the email"
     },
@@ -1359,7 +1528,7 @@
       "next": "Next receipt",
       "position": "{current} of {total}",
       "review": "Review and add",
-      "notExpense": "It wasn't a purchase",
+      "dismiss": "Don't add",
       "swipeRight": "Add →",
       "swipeLeft": "← Don't add"
     },
@@ -1426,10 +1595,14 @@
       "gmail_forwarding_confirmation": "It's Gmail's forwarding confirmation.",
       "transfer_destination_unknown": "The email doesn't say where the transfer went: tell us if it was one of your accounts or someone else.",
       "own_transfer_to_confirm": "This looks like your transfer from {sourceAccountName} on {date}: confirm it.",
+      "alike_movement": "You already have a transaction for this amount. Record it only if it is another one.",
+      "identical_notice": "The bank had already sent this same notice. Record it only if it is another transaction.",
       "forwarded_email": "You forwarded it: check the details before recording it.",
       "statement_received": "Your statement arrived: open it to review it.",
       "account_statement": "It's an account statement, not a transaction.",
+      "email_too_large": "It's too large for us to read. If it has your statement, download it and upload it in “Import statement”.",
       "paired_with_existing_movement": "Matched with a transaction that already existed.",
+      "repeat_of_deleted_movement": "Another notice of a transaction you deleted.",
       "unknown_sender": "We don't recognize the sender {domain}.",
       "unknown_template": "We don't recognize this email format yet.",
       "extraction_failed": "We recognized the email but couldn't read its details.",
@@ -1466,6 +1639,68 @@
       "swipeDismiss": "← Dismiss",
       "viewEmail": "View the email of the {bank} statement",
       "yourBank": "Your bank"
+    },
+    "scheduled": {
+      "label": "Scheduled · {date}",
+      "today": "Due today. Confirming it records it and moves your balance.",
+      "late": "Was due {date} and is still waiting.",
+      "notRecorded": "Could not be recorded on its own.",
+      "swipeRight": "Confirm",
+      "swipeLeft": "Skip",
+      "confirm": "Confirm",
+      "skip": "Skip this time",
+      "confirmed": "Recorded: {name}",
+      "skipped": "Skipped this time: {name}",
+      "undo": "Undo",
+      "notSaved": "Not saved"
+    },
+    "already": {
+      "label": "Bank notice",
+      "from": "Bank notice, {date}",
+      "notice": {
+        "purchase": "Purchase of {amount}",
+        "purchaseAt": "Purchase of {amount} at {merchant}",
+        "fee": "Fee of {amount}",
+        "payment": "Payment of {amount}",
+        "left": "{amount} went out",
+        "withdrawal": "Withdrawal of {amount}",
+        "cardPayment": "Card payment of {amount}",
+        "arrived": "{amount} came in",
+        "returned": "{amount} was returned to you"
+      },
+      "question": "You already have this movement. Is it the same?",
+      "questionSeveral": "You already have {count} for this amount. Is it one of them?",
+      "questionArrival": "We already recorded what reached {account}. Is it the same transfer?",
+      "yes": "Yes, it's the same",
+      "yesChosen": "It's the one I chose",
+      "yesArrival": "Yes, it's the same",
+      "no": "No, it's another",
+      "noneOfThem": "None, it's another",
+      "each": "Already recorded, {amount} each",
+      "byHand": "{date}, added by hand",
+      "transferTo": "Transfer to {account}",
+      "alsoByEmail": "Also came by email",
+      "joined": "Joined. Your balance didn't change.",
+      "joinedArrival": "Joined. {amount} left {account}.",
+      "joinedArrivalNoName": "Joined into a single transfer.",
+      "changed": "That movement changed. Nothing was joined.",
+      "again": "Search again",
+      "offline": "Offline: you can answer when you're back.",
+      "searching": "Checking if you already have it",
+      "see": "See it",
+      "saveAgain": "If it's another one, save it again."
+    },
+    "pair": {
+      "label": "Two bank notices",
+      "question": "Is it the same transfer?",
+      "left": "Left {account}",
+      "arrived": "Reached {account}",
+      "yes": "Yes, it's the same",
+      "no": "No, they are two",
+      "transferTo": "Transfer to {account}",
+      "twoEmails": "Came in two bank emails",
+      "recordedOnce": "Recorded only once.",
+      "offline": "Offline: you can answer when you're back."
     }
   },
   "movementForm": {
@@ -1473,7 +1708,6 @@
       "loading": "Loading...",
       "fromEmail": "Record from email",
       "new": "New transaction",
-      "detail": "Transaction details",
       "edit": "Edit transaction"
     },
     "loading": "Loading transaction",
@@ -1484,7 +1718,7 @@
     },
     "typeLabel": "Transaction type",
     "amount": "Amount",
-    "amountSplit": "Split amount",
+    "amountSplit": "Total of the items",
     "account": "Account",
     "sourceAccount": "From account",
     "chooseAccount": "Select account...",
@@ -1519,18 +1753,14 @@
     "create": "Add transaction",
     "savedFromEmail": "Transaction recorded from the email",
     "errors": {
-      "splitTotal": "The split doesn't add up to the total amount.",
       "splitCategories": "Every item in the split needs a category.",
+      "splitAmounts": "Every item in the split needs an amount above 0.",
       "rate": "Enter the exchange rate from the receipt."
     },
     "splitSection": {
       "title": "Receipt breakdown",
       "addItem": "Add item",
-      "splitTotal": "Split",
-      "target": "Target",
-      "balanced": "Balanced",
-      "missing": "{amount} left",
-      "over": "{amount} over",
+      "totalHint": "The total is the sum of the items.",
       "itemName": "Item name",
       "itemPlaceholder": "E.g. Milk, bread, coffee",
       "itemCategory": "Item category",
@@ -1538,32 +1768,73 @@
       "itemAmount": "Item amount",
       "removeItem": "Remove item"
     },
-    "detail": {
-      "noDescription": "Transaction without description",
-      "editTransfer": "Edit transfer",
-      "editMovement": "Edit transaction",
-      "origin": "From",
-      "destination": "To",
-      "thirdParty": "Third party",
-      "account": "Account",
-      "category": "Category",
+    "receipt": {
+      "edit": "Edit",
+      "parts": "Parts of the movement",
+      "noDescription": "Movement with no description",
       "unknownAccount": "Unknown account",
-      "destinationFallback": "Destination account",
-      "multipleCategories": "Several categories",
-      "items": "Item breakdown",
-      "breakdown": "Breakdown",
-      "subtransactionsCount": "{count, plural, one {# item} other {# items}}",
-      "total": "Total {amount}",
-      "transferOwnType": "Transfer between your accounts",
-      "transferThirdPartyType": "Transfer to third party",
-      "expenseSplitType": "Itemized purchase",
-      "incomeSplitType": "Itemized income",
-      "expenseType": "Expense",
-      "incomeType": "Income",
-      "noItems": "No items recorded",
-      "noItemsBody": "This transaction has no receipt breakdown.",
-      "item": "Item",
-      "noCategory": "No category"
+      "noCategory": "No category",
+      "unnamed": "Item",
+      "sent": "What you sent",
+      "tax": "DGII tax",
+      "arrivedAt": "{amount} arrived, rate {rate}",
+      "arrived": "{amount} arrived",
+      "fromEmail": "Came in a bank email",
+      "fromStatement": "Came from a statement",
+      "email": "Receipt",
+      "offline": "Offline: you can only view it",
+      "failed": "We could not load the rest.",
+      "loading": "Loading the rest of the movement",
+      "loadFailed": "We could not load this movement.",
+      "taxAt": "DGII tax ({rate})"
+    },
+    "repeat": {
+      "label": "Repeats",
+      "options": {
+        "none": "No",
+        "daily": "Daily",
+        "weekly": "Weekly",
+        "semimonthly": "Semimonthly",
+        "monthly": "Monthly"
+      },
+      "weekdays": "Days",
+      "weekday": "Day of the week",
+      "monthDay": "Day of the month",
+      "nextDates": "Next dates",
+      "today": "today",
+      "loadingDates": "Working out the dates",
+      "datesFailed": "The dates could not be worked out.",
+      "noDates": "With those dates it never repeats.",
+      "dueMode": "On the day",
+      "dueModes": {
+        "ask": "Ask me",
+        "auto": "Record it"
+      },
+      "dueModeHint": {
+        "ask": "That day I ask you before recording it.",
+        "auto": "It is recorded on its own that day, if the balance covers it."
+      },
+      "ends": "Ends",
+      "endsPlaceholder": "No end date",
+      "startsOn": "First date",
+      "notes": {
+        "shorterMonth": "If the month is shorter, its last day.",
+        "semimonthly": "The 15th and the last day of each month.",
+        "pastStart": "Dates already gone are not recorded: it starts on the next one."
+      },
+      "problems": {
+        "weekdays": "Choose at least one day",
+        "monthDay": "Choose a day of the month from 1 to 31",
+        "endsBeforeStart": "The end date is before the first one"
+      },
+      "save": "Save and repeat",
+      "saved": "Movement scheduled",
+      "savedToday": "Scheduled, and today's is already recorded",
+      "notSaved": "Not saved",
+      "retry": "Try again",
+      "datesRetry": "Try again",
+      "editTitle": "Edit scheduled movement",
+      "updated": "Scheduled movement updated"
     }
   },
   "statements": {
@@ -1904,11 +2175,7 @@
       "improvement": "Improvement",
       "problem": "Something's wrong"
     },
-    "kindBand": {
-      "idea": "CARD · IDEA",
-      "improvement": "CARD · IMPROVEMENT",
-      "problem": "CARD · SOMETHING'S WRONG"
-    },
+    "band": "CARD",
     "kindLegend": "Card type",
     "stages": {
       "new": "Received",
@@ -1964,19 +2231,19 @@
     },
     "notes": {
       "title": "Notes on the back",
-      "yours": "YOUR CARD · {date}",
-      "you": "YOU · {date}",
-      "admin": "{name} · YBANK · {date}",
-      "adminNoName": "YBANK · {date}",
-      "ai": "AI DRAFT · {date}",
+      "you": "You",
+      "admin": "{name}, from YBank",
+      "adminNoName": "YBank",
+      "ai": "AI draft",
       "internal": "Internal",
       "replyLabel": "Your note",
-      "replyPlaceholder": "Write on the next line",
+      "replyPlaceholder": "Write your note",
       "send": "Send note",
       "sending": "Sending…",
       "hiddenHint": "The workshop's internal notes never show here.",
       "loadError": "We couldn't load the notes.",
-      "none": "No notes yet."
+      "none": "No notes yet. Write the first one.",
+      "retry": "Try again"
     },
     "workshop": {
       "title": "Workshop",

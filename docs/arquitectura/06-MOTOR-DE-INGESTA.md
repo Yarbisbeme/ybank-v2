@@ -95,6 +95,12 @@ Pruebas: `supabase/tests/ingestion_pipeline.test.sql` (58 comprobaciones).
 | `banks/index.ts` | `ingestion-core` | Registro de adaptadores. Hoy solo `gmail-forwarding`: el correo de confirmación de reenvío de Gmail queda `ignored` con motivo `gmail_forwarding_confirmation` (el código va en el asunto). |
 
 - La lógica vive en `supabase/functions/_shared/*.ts` (probada con Vitest); cada `index.ts` solo la conecta con Supabase. `ingestion-core` usa imports relativos con `.ts` para que Deno, Next y Vitest lean el mismo código (lo exige `purity.test.ts`).
+- **Correos de más de 5 MB** (`core/mime/oversized.ts`): ni rebotan ni se pierden. El Worker no carga el cuerpo: envía solo los encabezados, con la marca `x-ybank-oversized` encima y firmados como cualquier correo. El lector devuelve `needs_review` con motivo `email_too_large` y sin evento, así que nunca se registra un movimiento.
+  - **O1.** Dado un correo de 15 MB de un banco conocido, entonces queda un aviso en el Buzón con su asunto, y dice que el estado se puede subir en «Importar estado».
+  - **O2.** Dado un asunto que normalmente se ignora (una clave, una promoción), entonces también avisa: sin el cuerpo no se decide que no importaba.
+  - **O3.** Dado el mismo correo entregado dos veces, entonces hay un solo aviso (se conserva el `Message-ID`).
+  - **O4.** Dado un destinatario desconocido, entonces rebota, como siempre.
+  - **Orden:** primero la función (la CI, al fusionar) y después el Worker, que se despliega a mano. Al revés, el correo sale como formato desconocido.
 - **Secretos por entorno** (nunca en el repo): `INGEST_WEBHOOK_SECRET` (función `receive-email` + Worker) e `INGEST_CRON_SECRET` (función `process-emails` + Vault).
 - **Un solo dominio, un solo destino:** la regla *catch-all* de `ybankapp.com` apunta a un único Worker. Mientras la ingesta se prueba, apunta a **staging**; al pasar a producción, producción toma el dominio y staging pasa a un subdominio.
 
@@ -281,6 +287,18 @@ No todos los bancos avisan cuando **reciben** una transferencia (APAP sí, con l
   - **lo recibido no llega antes de lo enviado:** como mucho un día antes (aviso a las 23:59, correo del banco que envía después de medianoche); y **si el aviso de recibido dice quién envió, tiene que parecer el usuario** (`nickname_is_own`). Caso real 2026-12-01: un Toke de otra persona (D-1) se fundió con la transferencia propia del día D y Qik quedó 2,000 por debajo (`20261201360000_ingest_pairing_order_and_sender.sql`, pruebas P1-P4).
 - **Concurrencia:** los correos de un usuario se procesan de a uno (`pg_advisory_xact_lock`).
 - **Cómo se marca:** el correo emparejado queda `recorded` con `reason = 'paired_with_existing_movement'` y el `transaction_id` del movimiento existente.
+- **Varios avisos del mismo banco para una sola transferencia** (`20261216100000_ingest_repeated_notice.sql`, función `ingest_find_notice`, pruebas N1-N8). BHD manda hasta tres: dos con número de confirmación y «Pagos al Instante en Proceso», sin número. Caso real 2026-12-14: el tercero creó un segundo movimiento.
+
+  | Dado un aviso ya registrado, cuando llega otro | Entonces |
+  |---|---|
+  | con el mismo número, monto y moneda | es el mismo movimiento |
+  | de transferencia enviada, sin número en **uno** de los dos, con las mismas cuentas, monto, día y minuto | es el mismo movimiento, en cualquier orden |
+  | igual en todo, pero con **otro** número | son dos transferencias y se anotan las dos |
+  | sin hora, o sin número en ninguno de los dos | no hay prueba: no se unen (si son idénticos y sin número, se pregunta: §5.11) |
+  | de una compra igual | no se unen: pueden ser dos compras reales (misma salvedad, §5.11) |
+  | de un movimiento que la persona **borró** | no vuelve a crearse: `ignored`, motivo `repeat_of_deleted_movement` |
+
+  Un aviso que no dice la cuenta de origen no puede servir de puente entre dos cuentas: se miran todos los avisos del movimiento. `account_balance_check()` **no** detecta un duplicado, porque compara el saldo con los movimientos, no con la realidad.
 - **Fuera de alcance:** transferencias propias **entre monedas**. Hoy el destino no se reconoce si la moneda difiere, así que se registran como enviada a terceros.
 
 ### 5.4 Dígitos de tarjeta de débito (I4c, `20261130140000_account_digit_aliases.sql`) ✅
@@ -488,6 +506,76 @@ Notas:
 - Un correo de salida que **sí** dice el destino (dígitos o nombre del beneficiario) sigue las reglas de §5.3 y §5.6.
 - `resolve_inbound_email` aprende los dígitos de un aviso recibido en la cuenta **donde llegó el dinero** (el destino de una transferencia), no en la de origen.
 - La UI necesita el botón "Sí, es mi transferencia" para `own_transfer_to_confirm` (`rpc('confirm_own_transfer', { p_email_id })`); `reason_params`: `transactionId` u `outgoingEmailId`, `sourceAccountId`, `sourceAccountName`, `destinationAccountId`, `date` y, en W1, `linked: true` (el traspaso ya llega a esta cuenta: la tarjeta lo dice y confirmar no mueve saldos).
+
+### 5.10 El Buzón pregunta antes de anotar lo que ya existe (`20261216200000_inbox_already_recorded.sql`) ✅
+
+Confirmar un correo creaba siempre un movimiento. Si la persona ya lo había anotado a mano, o el aviso del otro banco ya había anotado la llegada, el mismo dinero quedaba dos veces. Aprobado por el dueño el 2026-12-15.
+
+**Parecido** = misma cuenta, misma dirección y moneda, **mismo monto** y fecha a 3 días o menos (hasta 7 entre la salida y la llegada de un traspaso), sin un aviso propio del mismo lado. Lo decide `inbox_matches(email, cuenta?)`. La base de datos solo ofrece; **nunca une sola**: la persona responde.
+
+| # | Dado | Cuando | Entonces |
+|---|---|---|---|
+| B1 | un movimiento anotado a mano y un aviso parecido | abre el aviso | ve su tarjeta con el recibo y «Ya tienes este movimiento. ¿Es el mismo?» |
+| B2 | B1 | «Sí» (`link_inbound_email`) | el aviso queda unido, hay un movimiento y ningún saldo cambia |
+| B3 | B2 | «Deshacer» (`unlink_inbound_email`) | el aviso vuelve como estaba, con su texto |
+| B4 | B1 | «No, es otro» | se anota aparte |
+| B5 | varios parecidos | abre el aviso | ninguno viene marcado |
+| B6 | la llegada ya anotada sola como ingreso | confirma que es la misma | el ingreso pasa a ser el traspaso y el origen baja una vez |
+| B7 | salida y llegada esperando | abre el Buzón | una sola pregunta; «Sí» crea un traspaso y cierra las dos; se deshace |
+| B8 | B7 | responde la salida por otro camino | la llegada se reconsidera (`inbox_reconsider`): se une, vuelve a preguntar o se anota |
+| B9 | lo anota a mano con el aviso esperando | confirma el aviso | se busca otra vez (`p_check_existing`) y falla con `ybank.already_recorded` |
+| B10 | el movimiento cambió o se borró | «Sí» | `ybank.link_changed`: no se une nada |
+| B11 | otro monto, otra cuenta o fecha lejana | abre el aviso | no pregunta |
+| B12 | dos traspasos iguales, uno ya con su aviso | llega el aviso del otro | solo se ofrece el que no tiene |
+
+- **Deshacer** usa `inbound_emails.link_undo`: por qué esperaba el correo, su texto y, si se cambió o creó el movimiento, cómo estaba. Si alguien lo tocó después, no se deshace nada. Se borra con la siguiente respuesta o, como mucho, una hora después (`ingestion_tick`).
+- **Contrato:** `p_check_existing` es `false` por defecto en `confirm_inbound_email` y `confirm_own_transfer`; un cliente viejo sigue igual.
+- **Con su propio aviso ya**, un movimiento no se ofrece, salvo que los dos avisos sean idénticos y sin número ni hora (§5.11).
+- **Los avisos que se anotan solos** siguen la misma búsqueda desde §5.12. Fuera queda el monto que no coincide por una comisión.
+
+### 5.11 Un aviso idéntico, sin número, se pregunta (`20261216300000_ingest_identical_notice.sql`) ✅
+
+> Desde `20261216400000` basta con que no traiga **número**: dos avisos idénticos con la misma hora también se preguntan (J11).
+
+Caso real 2026-12-16: Banco Popular mandó dos veces el mismo correo de depósito en sucursal, con hora y media de diferencia. No trae número ni hora, así que la regla de avisos repetidos (§5.3) no tenía qué comparar y el dinero se contó dos veces. Dos depósitos iguales el mismo día en la misma sucursal darían esos mismos correos, por eso tampoco se une solo. Aprobado por el dueño el 2026-12-16.
+
+**Idéntico** = todos los campos leídos iguales (banco, tipo, cuenta, monto, moneda, fecha, sucursal o comercio) y **sin número ni hora** (`ingest_is_identical_notice`). Se mira justo antes de **crear** un movimiento.
+
+| # | Dado un aviso ya registrado, sin número ni hora | Cuando | Entonces |
+|---|---|---|---|
+| I1 | unido a un movimiento a mano | llega otro idéntico | espera en el Buzón (`identical_notice`) y ofrece ese movimiento; nada se crea |
+| I2 | I1 | «Sí, es el mismo» / «Deshacer» | se une sin mover saldos / vuelve a esperar |
+| I3 | I1 | «No, es otro» | se anota aparte |
+| I4 | I3 | llega un tercero idéntico | ofrece los dos |
+| I5 | anotado solo, como ingreso | llega otro idéntico | espera y lo ofrece |
+| I6 | con dos movimientos iguales a mano | llega el segundo aviso | se une solo al que no tiene aviso, como antes |
+| I7 | cualquiera | cambia día, monto, sucursal, o trae número u hora | se anota, como antes |
+| I8 | cuyo movimiento se borró | llega otro idéntico | no vuelve a crearse solo: espera |
+| I9 | de una compra | llega otra idéntica | espera y ofrece la primera |
+| I10 | de otra persona | llega el suyo | se anota |
+
+### 5.12 Preguntar antes de anotar solo (`20261216400000_ingest_ask_before_recording.sql`) ✅
+
+Un aviso que la app entiende se anota sin pasar por el Buzón. Si la persona ya lo había escrito a mano, o la app lo había anotado por estar programado, quedaba dos veces. Y un pago de tarjeta avisado por los dos bancos lo anotaba cada uno. Aprobado por el dueño el 2026-12-16.
+
+La búsqueda es una sola (`ingest_lookalikes`): lo que hace esperar al aviso es lo mismo que ofrece el Buzón (`inbox_matches`).
+
+| # | Dado | Cuando llega el aviso | Entonces |
+|---|---|---|---|
+| J1 | una compra, cargo, factura, retiro, ingreso, reverso o envío a otra persona, a mano | del mismo monto y cuenta, a ≤ 3 días | espera en el Buzón (`alike_movement`) y ofrece ese movimiento; «Sí» lo une sin mover saldos |
+| J2 | J1 | «No, es otro» | se anota aparte |
+| J3 | todos los parecidos ya tienen su aviso | otro igual, a otra hora | se anota solo |
+| J4 | nada parecido (otro monto, cuenta, dirección o fecha) | cualquiera | se anota solo, como antes |
+| J5 | un traspaso entre cuentas propias del mismo monto | una compra, o un pago a otra cuenta | se anota solo: no es ese traspaso |
+| J6 | un traspaso entre cuentas propias a mano | el suyo | se une solo, como antes |
+| J7 | un pago de tarjeta a mano | de cualquiera de los dos bancos | se une solo |
+| J8 | un pago de tarjeta avisado por un banco | del otro, a ≤ 3 días | se une solo, en cualquier orden |
+| J9 | dos pagos reales iguales | los cuatro avisos | dos movimientos, cada aviso en el suyo |
+| J10 | un pago de tarjeta | otro monto, o más de 3 días | es otro pago |
+| J11 | un aviso sin número | otro idéntico, con la misma hora | se pregunta; con otra hora se anota |
+| J12 | un gasto programado que la app ya anotó | el suyo | se pregunta |
+
+- **Fuera de esto:** escribir a mano algo que el aviso ya anotó (lo debe avisar el formulario), confirmar una fecha programada cuyo aviso llegó antes, y montos que no coinciden por una comisión: no hay ningún caso real, y aceptar una diferencia inventada podría mezclar movimientos distintos.
 
 ## 6. IA: solo como asistente, nunca como fuente de verdad
 
