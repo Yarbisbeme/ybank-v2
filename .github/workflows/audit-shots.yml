@@ -1,0 +1,33 @@
+# Audit-only: copies the screenshots of one CI run into this branch so they can be read
+# without downloading a zip. Never merged.
+name: audit-shots
+on:
+  push:
+    branches: ['audit-shots/**']
+    paths: ['.github/workflows/audit-shots.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: audit-screens
+          run-id: 50127106856
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: audit-shots
+      - name: Commit the screenshots to this branch
+        env:
+          GIT_AUTHOR_NAME: Yarbisbeme
+          GIT_AUTHOR_EMAIL: 180717493+Yarbisbeme@users.noreply.github.com
+          GIT_COMMITTER_NAME: Yarbisbeme
+          GIT_COMMITTER_EMAIL: 180717493+Yarbisbeme@users.noreply.github.com
+        run: |
+          ls -R audit-shots | head -50
+          git add audit-shots
+          git commit -m "chore: add screenshots from CI run 50127106856 for the UI audit"
+          git push origin HEAD:${GITHUB_REF_NAME}
