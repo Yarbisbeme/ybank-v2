@@ -102,13 +102,54 @@ export function MonthLedgerPanel({ account, row, metrics, status, onRetry }: Mon
 
   if (view.kind === 'empty') {
     const last = metrics?.lastTransaction?.date;
+    if (!last) {
+      // Never used (audit C1): the month at zero, which is true, in quiet ink. The invitation to
+      // record a first movement lives once, in the list below, not twice on the same screen.
+      return (
+        <div className="flex flex-col" data-testid="month-ledger-zero">
+          <div className={LEAD}>
+            {head}
+            <span
+              data-testid="month-ledger-net"
+              data-direction="flat"
+              className="money-card tabular-nums whitespace-nowrap mt-1 text-ink-3"
+            >
+              {money(0)}
+            </span>
+            <p className="small text-ink-2">{t('ledger.flat')}</p>
+          </div>
+          <div className={cn(BLOCK, 'pb-0')}>
+            <div className="flex flex-col gap-0.5">
+              {(
+                [
+                  ['income', t('ledger.income')],
+                  ['expense', t('ledger.spend')],
+                ] as const
+              ).map(([lens, label]) => (
+                <div
+                  key={lens}
+                  data-testid={`month-ledger-row-${lens}`}
+                  className="grid min-h-8 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-1"
+                >
+                  <span className="small text-ink-2">{label}</span>
+                  <span
+                    data-testid={lens === 'income' ? 'month-ledger-income' : 'month-ledger-spend'}
+                    className="body-strong tabular-nums text-right whitespace-nowrap text-ink-3"
+                  >
+                    {money(0)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+    }
     return (
-      <div className={LEAD} data-testid="month-ledger-empty" data-last-date={last ?? undefined}>
+      <div className={LEAD} data-testid="month-ledger-empty" data-last-date={last}>
         {head}
         <p className="title text-ink mt-1">{t('ledger.emptyTitle')}</p>
-        <p className="small text-ink-2">
-          {last ? t('ledger.emptyBodyLast', { date: shortDate(last, locale) }) : t('ledger.emptyBody')}
-        </p>
+        <p className="small text-ink-2">{t('ledger.emptyBodyLast', { date: shortDate(last, locale) })}</p>
       </div>
     );
   }

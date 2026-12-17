@@ -34,7 +34,7 @@ async function nextCard(page: Page): Promise<string> {
     if (await next.isEnabled()) await next.click()
     else await stack(page).getByTestId('card-stack-previous').click()
   } else {
-    await stack(page).locator(`[data-testid="card-stack-dot"]:not([data-account-id="${before}"])`).first().click()
+    await stack(page).locator(`[data-testid="card-stack-dot"][data-in-window="true"]:not([data-account-id="${before}"])`).first().click()
   }
   await expect(stack(page)).not.toHaveAttribute('data-active-account', before ?? '')
   return (await stack(page).getAttribute('data-active-account'))!

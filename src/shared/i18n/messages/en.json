@@ -817,7 +817,6 @@
       "transfers": "Transfers between your accounts",
       "emptyTitle": "No movements yet",
       "emptyBodyLast": "The last one was on {date}. When you record income, an expense or a transfer, you will see how the month is going here.",
-      "emptyBody": "When you record income, an expense or a transfer, you will see how the month is going here.",
       "loadError": "We could not load your month.",
       "retry": "Retry",
       "lensOn": "{label}: {value}. Show only these movements below",
