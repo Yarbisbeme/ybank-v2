@@ -36,7 +36,15 @@ import {
 } from '@/components/organisms';
 import { AppearanceTabPanel } from './AppearanceTabPanel';
 import { SettingsHero } from './SettingsHero';
-import { SWIPE_EDGE_PX, startsInSidewaysControl, swipeTarget } from './swipe-tabs';
+import {
+  SWIPE_AXIS_RATIO,
+  SWIPE_EDGE_PX,
+  SWIPE_FOLLOW_SLOP_PX,
+  SWIPE_SETTLE_MS,
+  startsInSidewaysControl,
+  swipeFollow,
+  swipeTarget,
+} from './swipe-tabs';
 import { IdeasTabPanel } from './ideas/IdeasTabPanel';
 import { WorkshopTabPanel } from './ideas/WorkshopTabPanel';
 import { useIsIdeasAdmin, useMyIdeas, useWorkshopIdeas } from '@/hooks/useSuggestions';
@@ -151,7 +159,27 @@ export default function PreferencesSection() {
   // Phones: a sideways swipe over the sections moves to the next or previous one, in the order of
   // the tabs. Vertical scrolling, the tab rail and anything that scrolls or edits sideways keep
   // their own gestures, and so do touches at the screen's edges.
-  const swipeStart = useRef<{ x: number; y: number; at: number } | null>(null);
+  const sectionsRef = useRef<HTMLDivElement>(null);
+  const swipeStart = useRef<{ x: number; y: number; at: number; sideways: boolean } | null>(null);
+  // The section a swipe brought in, and from which side, so only that arrival slides.
+  const [swipeEnter, setSwipeEnter] = useState<{ tab: SettingsTabId; from: 'left' | 'right' } | null>(null);
+  const enterFrom = swipeEnter?.tab === activeTab ? swipeEnter.from : undefined;
+  const currentPanel = () => sectionsRef.current?.querySelector<HTMLElement>(':scope > [role="tabpanel"]') ?? null;
+  /** Puts the section where the finger has it, or back in place (animated) for null. */
+  const placePanel = (dx: number | null) => {
+    const panel = currentPanel();
+    if (!panel) return;
+    if (dx === null) {
+      panel.style.transition = `transform ${SWIPE_SETTLE_MS}ms var(--ease-standard)`;
+      panel.style.transform = '';
+      window.setTimeout(() => {
+        panel.style.transition = '';
+      }, SWIPE_SETTLE_MS);
+      return;
+    }
+    panel.style.transition = 'none';
+    panel.style.transform = `translateX(${dx}px)`;
+  };
   const handleSwipeStart = (event: React.TouchEvent<HTMLDivElement>) => {
     swipeStart.current = null;
     if (event.touches.length !== 1) return;
@@ -159,21 +187,49 @@ export default function PreferencesSection() {
     const touch = event.touches[0];
     if (touch.clientX < SWIPE_EDGE_PX || touch.clientX > window.innerWidth - SWIPE_EDGE_PX) return;
     if (startsInSidewaysControl(event.target, event.currentTarget)) return;
-    swipeStart.current = { x: touch.clientX, y: touch.clientY, at: event.timeStamp };
+    swipeStart.current = { x: touch.clientX, y: touch.clientY, at: event.timeStamp, sideways: false };
+  };
+  const handleSwipeMove = (event: React.TouchEvent<HTMLDivElement>) => {
+    const start = swipeStart.current;
+    if (!start || event.touches.length !== 1) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const touch = event.touches[0];
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (!start.sideways) {
+      // Not sideways yet: a clearly vertical move is a scroll, and the section stays put.
+      if (Math.abs(dx) < SWIPE_FOLLOW_SLOP_PX) return;
+      if (Math.abs(dx) < Math.abs(dy) * SWIPE_AXIS_RATIO) return;
+      start.sideways = true;
+    }
+    const index = visibleTabIds.indexOf(activeTab);
+    const hasNeighbour = dx < 0 ? index < visibleTabIds.length - 1 : index > 0;
+    placePanel(swipeFollow(dx, hasNeighbour));
   };
   const handleSwipeEnd = (event: React.TouchEvent<HTMLDivElement>) => {
     const start = swipeStart.current;
     swipeStart.current = null;
     if (!start || event.changedTouches.length !== 1) return;
     const touch = event.changedTouches[0];
-    const next = swipeTarget(
-      visibleTabIds,
-      activeTab,
-      touch.clientX - start.x,
-      touch.clientY - start.y,
-      event.timeStamp - start.at,
-    );
-    if (next) setActiveTab(next);
+    const dx = touch.clientX - start.x;
+    const next = swipeTarget(visibleTabIds, activeTab, dx, touch.clientY - start.y, event.timeStamp - start.at);
+    if (next) {
+      // The next section comes in from the side the finger went toward.
+      setSwipeEnter({ tab: next, from: dx < 0 ? 'right' : 'left' });
+      setActiveTab(next);
+    } else if (start.sideways) {
+      placePanel(null);
+    }
+  };
+  const handleSwipeCancel = () => {
+    const start = swipeStart.current;
+    swipeStart.current = null;
+    if (start?.sideways) placePanel(null);
+  };
+  const chooseTab = (tab: SettingsTabId) => {
+    // A tapped tab changes the section in place: only a swipe slides.
+    setSwipeEnter(null);
+    setActiveTab(tab);
   };
   const [isUploading, setIsUploading] = useState(false);
   const [draft, setDraft] = useState<ProfileDraftState>({});
@@ -392,11 +448,11 @@ export default function PreferencesSection() {
           and the page rests either on the card or on the tabs (scroll snap on the shell's main). */}
       <div
         data-testid="settings-sections"
+        ref={sectionsRef}
         onTouchStart={handleSwipeStart}
+        onTouchMove={handleSwipeMove}
         onTouchEnd={handleSwipeEnd}
-        onTouchCancel={() => {
-          swipeStart.current = null;
-        }}
+        onTouchCancel={handleSwipeCancel}
         className="flex flex-col max-md:snap-start max-md:min-h-[calc(100dvh-env(safe-area-inset-top))]"
       >
       <div className="mx-auto w-full max-w-6xl px-5 md:px-6 lg:px-10 pt-5 md:pt-6">
@@ -405,7 +461,7 @@ export default function PreferencesSection() {
           idPrefix="settings"
           options={settingsTabs}
           value={activeTab}
-          onChange={setActiveTab}
+          onChange={chooseTab}
           fullBleedMobile
         />
       </div>
@@ -415,6 +471,7 @@ export default function PreferencesSection() {
           id="settings-panel-currency"
           role="tabpanel"
           aria-labelledby="settings-currency"
+          data-enter={enterFrom}
           className="y2-tab-panel mx-auto w-full max-w-6xl px-5 md:px-6 lg:px-10 pt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start"
         >
           <div className="lg:col-span-7 rounded-panel border health-card-ink p-5 md:p-6 flex flex-col gap-5">
@@ -534,6 +591,7 @@ export default function PreferencesSection() {
           id="settings-panel-appearance"
           role="tabpanel"
           aria-labelledby="settings-appearance"
+          data-enter={enterFrom}
           className="y2-tab-panel w-full"
         >
           <AppearanceTabPanel
@@ -549,6 +607,7 @@ export default function PreferencesSection() {
           id="settings-panel-ideas"
           role="tabpanel"
           aria-labelledby="settings-ideas"
+          data-enter={enterFrom}
           className="y2-tab-panel w-full"
         >
           <IdeasTabPanel />
@@ -560,6 +619,7 @@ export default function PreferencesSection() {
           id="settings-panel-taller"
           role="tabpanel"
           aria-labelledby="settings-taller"
+          data-enter={enterFrom}
           className="y2-tab-panel w-full"
         >
           <WorkshopTabPanel />
@@ -571,6 +631,7 @@ export default function PreferencesSection() {
           id="settings-panel-profile"
           role="tabpanel"
           aria-labelledby="settings-profile"
+          data-enter={enterFrom}
           className="y2-tab-panel mx-auto w-full max-w-6xl px-5 md:px-6 lg:px-10 pt-6 flex flex-col gap-7"
         >
             <div className="flex flex-col gap-4">
@@ -617,37 +678,46 @@ export default function PreferencesSection() {
                 </Field>
               </div>
 
-              {isProfileDirty ? (
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                  <span className="small text-ink-2">
-                    {tp('profile.unsaved')}
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="ghost"
-                      disabled={isSaving}
-                      onClick={() =>
-                        setDraft((prev) => ({
-                          ...prev,
-                          fullName: undefined,
-                          phone: undefined,
-                          bio: undefined,
-                        }))
-                      }
-                    >
-                      {tp('profile.discard')}
-                    </Button>
-                    <Button
-                      variant="primary"
-                      loading={isSaving}
-                      loadingLabel={tp('goals.saving')}
-                      onClick={handleSaveProfile}
-                    >
-                      {tp('profile.save')}
-                    </Button>
-                  </div>
+              {/* Always holds its place: appearing on the first keystroke, it pushed the rest down. */}
+              <div
+                data-testid="profile-unsaved-row"
+                data-dirty={isProfileDirty || undefined}
+                aria-hidden={!isProfileDirty || undefined}
+                inert={!isProfileDirty}
+                className={cn(
+                  'flex flex-wrap items-center justify-between gap-3 pt-1',
+                  'transition-[opacity,visibility] duration-150 ease-[var(--ease-standard)] motion-reduce:transition-none',
+                  isProfileDirty ? 'visible opacity-100' : 'invisible opacity-0',
+                )}
+              >
+                <span className="small text-ink-2">
+                  {tp('profile.unsaved')}
+                </span>
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="ghost"
+                    disabled={isSaving}
+                    onClick={() =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        fullName: undefined,
+                        phone: undefined,
+                        bio: undefined,
+                      }))
+                    }
+                  >
+                    {tp('profile.discard')}
+                  </Button>
+                  <Button
+                    variant="primary"
+                    loading={isSaving}
+                    loadingLabel={tp('goals.saving')}
+                    onClick={handleSaveProfile}
+                  >
+                    {tp('profile.save')}
+                  </Button>
                 </div>
-              ) : null}
+              </div>
             </div>
 
             <div className="border-t border-line pt-5 flex flex-wrap items-center justify-between gap-3">

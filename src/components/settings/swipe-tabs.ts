@@ -46,3 +46,20 @@ export function startsInSidewaysControl(target: EventTarget | null, boundary: El
   }
   return false;
 }
+
+/** Sideways travel, in CSS px, before the section starts to follow the finger. */
+export const SWIPE_FOLLOW_SLOP_PX = 10;
+/** How long a section takes to go back to its place, or to come in after a swipe. */
+export const SWIPE_SETTLE_MS = 250;
+/** How far a section gives when there is nothing on that side, at most. */
+export const SWIPE_EDGE_GIVE_PX = 40;
+
+/**
+ * Where the section sits while the finger moves it `dx` px sideways. It follows the finger, but
+ * with nothing on that side it only gives a little, so the end of the row can be felt.
+ */
+export function swipeFollow(dx: number, hasNeighbour: boolean): number {
+  if (hasNeighbour) return dx;
+  const give = Math.min(Math.abs(dx) * 0.25, SWIPE_EDGE_GIVE_PX);
+  return dx < 0 ? -give : give;
+}

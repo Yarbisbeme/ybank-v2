@@ -172,7 +172,9 @@ function IdeaDeck({ ideas, position, onMove, ref }: IdeaDeckProps) {
         </span>
       </div>
 
+      {/* The deck has its own sideways swipe: Ajustes leaves it alone instead of changing section. */}
       <div
+        data-swipe-ignore
         className="relative w-full max-w-[320px] touch-pan-y"
         onPointerDown={(event) => {
           if (event.pointerType === 'mouse') return;

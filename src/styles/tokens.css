@@ -1322,6 +1322,22 @@
   }
 }
 
+/* Ajustes on phones: the section a swipe brought in comes from the side the finger went toward.
+ * A tapped tab changes the section in place, with no slide. */
+.y2-tab-panel[data-enter='right'] {
+  animation: y2-page-in-from-right 250ms var(--ease-standard) both;
+}
+
+.y2-tab-panel[data-enter='left'] {
+  animation: y2-page-in-from-left 250ms var(--ease-standard) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .y2-tab-panel[data-enter] {
+    animation: none;
+  }
+}
+
 /* The opposite of y2-row-collapse: a row that is added opens its space instead of pushing what is
  * below at once (a part added to a breakdown). */
 .y2-row-expand {
