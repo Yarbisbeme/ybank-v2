@@ -183,10 +183,6 @@ export function BankEmailsTabPanel() {
     }
   };
 
-  const passButtonClass = isReceiving
-    ? 'bg-white/12 text-white border-white/25 hover:bg-white/20 dark:bg-surface dark:text-ink dark:border-line-strong dark:hover:bg-surface-sunk'
-    : '';
-
   return (
     <div className="mx-auto w-full max-w-6xl px-5 md:px-6 lg:px-10 pt-6 flex flex-col gap-6">
       {/* Objeto A — Pase postal YBank */}
@@ -194,38 +190,36 @@ export function BankEmailsTabPanel() {
         data-testid="bank-email-pass"
         data-tour="bank-email-address"
         aria-labelledby="bank-emails-title"
+        // Receiving is a calm state, in the same blue as the rest; lime is kept for the achievement
+        // badge alone (audit, «Pulido» 10).
+        data-state={isReceiving ? 'receiving' : isGmailConfirmPending ? 'confirm' : 'setup'}
         className={cn(
           'rounded-panel border p-5 md:px-7 md:py-6 grid grid-cols-1 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.9fr)] lg:items-center gap-5 lg:gap-7',
-          isReceiving
-            ? 'ink-band dark:bg-surface-raised border-lime/40'
-            : isGmailConfirmPending
-              ? 'bg-pending/8 border-pending/35 dark:bg-pending/14 dark:border-pending/45'
-              : 'bg-action-wash border-action/25',
+          isGmailConfirmPending
+            ? 'bg-pending/8 border-pending/35 dark:bg-pending/14 dark:border-pending/45'
+            : 'bg-action-wash border-action/25',
         )}
       >
         <div className="flex flex-col">
           <div className="flex items-center gap-3">
             <span
               aria-hidden="true"
+              data-testid="bank-email-pass-mark"
               className={cn(
                 'flex h-9 w-9 shrink-0 items-center justify-center rounded-tile',
-                isReceiving
-                  ? 'bg-lime text-lime-ink'
-                  : isGmailConfirmPending
-                    ? 'bg-pending text-pending-ink'
-                    : 'bg-action text-action-ink',
+                isGmailConfirmPending ? 'bg-pending text-pending-ink' : 'bg-action text-action-ink',
               )}
             >
-              <YMark tone="current" size={20} />
+              {isReceiving ? <Check size={18} strokeWidth={2.4} /> : <YMark tone="current" size={20} />}
             </span>
             <div className="flex flex-col gap-0.5">
               <h2
                 id="bank-emails-title"
-                className={cn('label', isReceiving ? 'text-inherit' : 'text-ink')}
+                className="label text-ink"
               >
                 {t('title')}
               </h2>
-              <span className={cn('small', isReceiving ? 'ink-band-muted' : 'text-ink-2')}>
+              <span className="small text-ink-2">
                 {t('subtitle')}
               </span>
             </div>
@@ -248,10 +242,7 @@ export function BankEmailsTabPanel() {
                   data-testid="ingestion-address"
                   onClick={() => copy('address', email)}
                   aria-label={t('addressAria', { email })}
-                  className={cn(
-                    'border-0 bg-transparent p-0 text-left font-mono text-base md:text-xl leading-6 md:leading-7 font-semibold break-all cursor-pointer rounded-chip hover:underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
-                    isReceiving ? 'text-inherit' : 'text-ink',
-                  )}
+                  className="border-0 bg-transparent p-0 text-left font-mono text-base md:text-xl leading-6 md:leading-7 font-semibold break-all cursor-pointer rounded-chip hover:underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2 text-ink"
                 >
                   {email}
                 </button>
@@ -266,13 +257,7 @@ export function BankEmailsTabPanel() {
                     )
                   }
                   onClick={() => copy('address', email)}
-                  className={cn(
-                    passButtonClass,
-                    copiedKey === 'address' &&
-                      (isReceiving
-                        ? 'border-lime text-lime'
-                        : 'border-credit text-credit'),
-                  )}
+                  className={cn(copiedKey === 'address' && 'border-credit text-credit')}
                 >
                   {copiedKey === 'address' ? t('copied') : t('copy')}
                 </Button>
@@ -284,7 +269,7 @@ export function BankEmailsTabPanel() {
             ) : null}
           </div>
 
-          <p className={cn('small mt-2 max-w-prose', isReceiving ? 'ink-band-muted' : 'text-ink-2')}>
+          <p className="small mt-2 max-w-prose text-ink-2">
             {t('body')}
           </p>
         </div>
@@ -293,14 +278,11 @@ export function BankEmailsTabPanel() {
           aria-live="polite"
           data-testid="bank-email-status"
           data-state={arrivals.isError ? 'error' : (visibleStatus?.kind ?? 'loading')}
-          className={cn(
-            'flex flex-col items-start gap-2 pt-4 border-t lg:pt-0 lg:border-t-0 lg:border-l lg:pl-7',
-            isReceiving ? 'ink-band-border' : 'border-line',
-          )}
+          className="flex flex-col items-start gap-2 pt-4 border-t border-line lg:pt-0 lg:border-t-0 lg:border-l lg:pl-7"
         >
           {arrivals.isError ? (
             <div className="flex flex-col items-start gap-2">
-              <p className={cn('small', isReceiving ? 'ink-band-muted' : 'text-ink-2')}>
+              <p className="small text-ink-2">
                 {t('statusError')}
               </p>
               <Button variant="ghost" size="sm" data-testid="bank-email-status-retry" onClick={() => arrivals.refetch()}>
@@ -315,8 +297,8 @@ export function BankEmailsTabPanel() {
                 label={t('receivingBadge')}
                 icon={<Check size={12} strokeWidth={2.4} />}
               />
-              <p className="title-s text-inherit">{t('connectedHeading')}</p>
-              <p data-testid="bank-email-last-received" className="small ink-band-muted">
+              <p className="title-s text-ink">{t('connectedHeading')}</p>
+              <p data-testid="bank-email-last-received" className="small text-ink-2">
                 {t('receiving', { when: since(visibleStatus.lastReceivedAt) })}
               </p>
             </>

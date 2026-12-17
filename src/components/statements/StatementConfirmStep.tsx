@@ -234,7 +234,7 @@ export function StatementConfirmStep({
             className={cn(
               'w-full sm:w-auto',
               isReconciled
-                ? 'bg-white/12 text-[#f4f3ef] border-white/25 hover:bg-white/20 dark:bg-surface dark:text-ink dark:border-line-strong dark:hover:bg-surface-sunk'
+                ? 'bg-white/12 text-inherit border-white/25 hover:bg-white/20 dark:bg-surface dark:text-ink dark:border-line-strong dark:hover:bg-surface-sunk'
                 : '',
             )}
           >
@@ -251,7 +251,7 @@ export function StatementConfirmStep({
         }}
         className="lg:col-span-5 rounded-panel border border-line p-5 sm:p-6 flex flex-col items-center gap-4 transition-colors duration-250"
       >
-        <div className="w-full max-w-[296px]">
+        <div className="w-full max-w-74">
           <YCard
             name={account.name}
             balance={shownBalance}

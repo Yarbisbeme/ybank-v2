@@ -42,7 +42,6 @@
     },
     "month": {
       "title": "Your month, to the cent",
-      "example": "Example",
       "creditUsed": "Credit used"
     },
     "features": {
@@ -1309,6 +1308,7 @@
     "archiving": "Archiving…"
   },
   "common": {
+    "example": "Example",
     "retry": "Try again",
     "today": "Today",
     "yesterday": "Yesterday",

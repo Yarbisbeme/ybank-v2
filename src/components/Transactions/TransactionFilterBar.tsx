@@ -1,12 +1,13 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useAccounts, useCategories, useTags, useTransactionsList } from '@/hooks/useCatalogs';
 import { shortDate } from '@/shared/i18n/format';
 import type { Locale } from '@/shared/i18n/locales';
 import { useFilterStore } from '@/store/useFilterStore';
+import { useDraftSearch } from '@/hooks/useDraftSearch';
 import { useSelectionStore } from '@/store/useSelectionStore';
 import type { SearchSelectOption } from '@/components/molecules';
 import { FilterBar, type ActiveFilterChipItem } from '@/components/organisms';
@@ -40,6 +41,8 @@ export default function TransactionFilterBar({
     setFilter,
     clearFilters,
   } = useFilterStore();
+  const commitSearch = useCallback((value: string | null) => setFilter('search', value), [setFilter]);
+  const [searchDraft, setSearchDraft] = useDraftSearch(search ?? null, commitSearch);
   const { data: categoriesTree = [] } = useCategories();
   const { data: tags = [] } = useTags();
   const { data: accounts = [] } = useAccounts();
@@ -171,8 +174,8 @@ export default function TransactionFilterBar({
         setFilter('startDate', range.startDate);
         setFilter('endDate', range.endDate);
       }}
-      search={search ?? ''}
-      onSearchChange={(q) => setFilter('search', q.trim() ? q : null)}
+      search={searchDraft}
+      onSearchChange={setSearchDraft}
       onClearFilters={() => {
         clearFilters();
         // Preserve ?accountId scope when clearing date/type/search filters; clear tag/type URL params.

@@ -42,7 +42,6 @@
     },
     "month": {
       "title": "Tu mes, al centavo",
-      "example": "Ejemplo",
       "creditUsed": "Crédito usado"
     },
     "features": {
@@ -1309,6 +1308,7 @@
     "archiving": "Archivando…"
   },
   "common": {
+    "example": "Ejemplo",
     "retry": "Reintentar",
     "today": "Hoy",
     "yesterday": "Ayer",
