@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, forwardRef, useContext } from 'react';
+import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 
 export interface FieldProps {
@@ -9,6 +10,11 @@ export interface FieldProps {
   hint?: string;
   error?: string;
   required?: boolean;
+  /**
+   * Marks the few fields that can stay empty. Most YBank fields are required, so the label says
+   * "Opcional" on the exceptions instead of starring every other field (owner 2026-12-17).
+   */
+  optional?: boolean;
   children: React.ReactNode;
   className?: string;
 }
@@ -25,8 +31,8 @@ const FieldContext = createContext<FieldControlContext | null>(null);
 
 /**
  * What the enclosing Field tells the control whose id it labels: the visible label's id, the
- * message that describes it and whether it is required. The asterisk is decorative
- * (aria-hidden), so the control itself has to say it is required.
+ * message that describes it and whether it is required. The label shows no mark for required
+ * fields, so the control itself has to say it is required.
  */
 export function useFieldControl(controlId: string | undefined) {
   const field = useContext(FieldContext);
@@ -47,9 +53,11 @@ export function Field({
   hint,
   error,
   required = false,
+  optional = false,
   children,
   className,
 }: FieldProps) {
+  const t = useTranslations('common');
   const message = error ?? hint;
   const labelId = htmlFor ? `${htmlFor}-label` : undefined;
   const messageId = htmlFor && message ? `${htmlFor}-message` : undefined;
@@ -60,15 +68,20 @@ export function Field({
     <div className={cn('flex flex-col gap-1.5', className)}>
       <label id={labelId} htmlFor={htmlFor} className="label text-ink-2">
         {label}
-        {required ? (
-          <span className="text-debit ml-0.5" aria-hidden="true">
-            *
+        {optional ? (
+          <span className="ml-1.5 text-ink-3" data-testid={htmlFor ? `${htmlFor}-optional` : undefined}>
+            {t('optional')}
           </span>
         ) : null}
       </label>
       <FieldContext.Provider value={context}>{children}</FieldContext.Provider>
       {error ? (
-        <p id={messageId} role="alert" className="small text-debit">
+        <p
+          id={messageId}
+          role="alert"
+          className="small text-debit"
+          data-testid={htmlFor ? `${htmlFor}-error` : undefined}
+        >
           {error}
         </p>
       ) : hint ? (
