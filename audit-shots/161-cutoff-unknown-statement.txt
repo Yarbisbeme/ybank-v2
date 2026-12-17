@@ -1,0 +1,240 @@
+URL: http://localhost:3100/accounts?accountId=97a5f351-2616-4d59-8639-17eef259abf1
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Hola, Usuario
+Jueves, 17 de diciembre
+Buscar movimientos, tarjetas…
+⌘K
+UA
+Usuario Auditoría
+audit+ybank-v2-1797532451626@ybank.test
+Cuentas
+Tus tarjetas
+Importar
+Efectivo
+Efectivo
+DOP 2,000.00
+•••• 0000
+Ahorro
+Nómina
+DOP 25,956.90
+•••• 0000
+Ahorro
+Ahorro USD
+USD 250.00
+•••• 0000
+Ahorro
+Nómina pago QA
+DOP 29,559.20
+•••• 0000
+Efectivo
+Efectivo pago QA
+DOP 20,000.00
+•••• 0000
+Ahorro
+Pesos form QA
+DOP 42,998.00
+•••• 0000
+Ahorro
+Dolares form QA
+USD 1,102.62
+•••• 0000
+Efectivo
+Caja form QA
+DOP 20,000.00
+•••• 0000
+Ahorro
+Auditoria filtros QA
+DOP 98,902.00
+•••• 0000
+Ahorro
+Debito revision QA
+DOP 9,150.00
+•••• 7788
+Ahorro
+Digitos QA
+DOP 5,000.00
+•••• 1111
+Ahorro
+Otra digitos QA
+DOP 0.00
+•••• 9090
+Ahorro
+Ahorro USD moneda QA
+USD 100.00
+•••• 0000
+Ahorro
+Lafise QA propia
+DOP 16,798.60
+•••• 0000
+Ahorro
+APAP QA propia
+DOP 22,500.00
+•••• 0000
+Ahorro
+Scotia QA ach
+DOP 38,798.00
+•••• 0000
+Ahorro
+LAFISE QA ach
+DOP 20,200.00
+•••• 0000
+Ahorro
+Auditoria rango QA
+DOP 50,440.00
+•••• 0000
+Ahorro
+Auditoria offline QA
+DOP 735.00
+•••• 0000
+Crédito
+Salud QA
+Disponible ≈
+DOP 7,500.00
+•••• 0000
+Ahorro
+Archivada con mov QA
+DOP 100.00
+•••• 0000
+Ahorro
+Liquida uno QA
+DOP 0.00
+•••• 0000
+Crédito
+Panel vence QA
+Debes
+DOP 12,100.00
++ USD 140.00
+•••• 0000
+Crédito
+Panel sin días QA
+Disponible ≈
+DOP 29,500.00
+•••• 0000
+Crédito
+Panel sin límite QA
+Debes
+DOP 800.00
+•••• 0000
+Ahorro
+Panel ahorro QA
+DOP 5,000.00
+•••• 0000
+Corriente
+Libreta nómina QA
+DOP 42,850.00
+•••• 0000
+Ahorro
+Libreta ahorro QA
+DOP 137,300.00
+•••• 0000
+Ahorro
+Libreta quieta QA
+DOP 99,500.00
+•••• 0000
+Corriente
+Lente nómina QA
+DOP 42,850.00
+•••• 0000
+Ahorro
+Lente ahorro QA
+DOP 137,300.00
+•••• 0000
+Crédito
+Lente tarjeta QA
+Disponible ≈
+DOP 90,130.00
+•••• 0000
+Ahorro
+BHD QA viejo
+DOP 0.00
+•••• 7788
+Ahorro
+Banreservas QA
+DOP 0.00
+•••• 4321
+Ahorro
+Ahorro viejo QA
+DOP 0.00
+•••• 3131
+VISA
+Inversión
+Billetera QA
+DOP 0.00
+•••• 0000
+Crédito
+Paga form QA
+Debes
+DOP 0.00
++ USD 140.00
+•••• 0000
+Crédito
+Paga sin días QA
+Disponible ≈
+DOP 29,500.00
+•••• 0000
+Ahorro
+Origen paga QA
+DOP 37,976.00
+•••• 0000
+Efectivo
+Efectivo paga QA
+DOP 20,000.00
+•••• 0000
+Crédito
+Corte desconocido QA
+Debes
+DOP 12,000.00
++ USD 140.00
+•••• 0000
+Crédito
+Medio corte QA
+Debes
+DOP 8,000.00
++ USD 90.00
+•••• 0000
+Crédito
+Saldada QA
+Disponible ≈
+DOP 50,000.00
+•••• 0000
+Próximo pago
+Pagar
+Falta el corte del 14 dic
+La agregaste después de ese corte, así que no sabemos cuánto debías ese día. Anótalo una vez: desde el próximo corte lo calculamos solos.
+Anotar corte
+Importar estado
+Vence en 6 días, el 23 dic
+Uso del límite
+≈ 20%
+Debes ≈ DOP 20,493.80 de DOP 100,000.00 de límite
+Consumos de diciembre
+DOP 0.00
+USD 0.00
+14 cuentas archivadas
+Movimientos
+Esta cuenta aún no tiene movimientos
+Cuando anotes un ingreso, gasto o traspaso aparecerá aquí.
+Anotar movimiento
+Anotar corte
+Corte desconocido QA, corte del 14 de diciembre
+Cópialos de tu estado de cuenta.
+Corte en DOP
+Corte en USD
+Saldo al corte
+USD
+Sin este saldo no sabemos cuánto cortó.
+Pago mínimo
+USD
+Cancelar
+Guardar

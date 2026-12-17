@@ -1,0 +1,23 @@
+URL: http://localhost:3100/sign-up
+ERRORS:
+(none)
+
+TEXT:
+Bank
+Crea tu cuenta
+Empieza a organizar tus cuentas en DOP y USD en un minuto.
+Nombre completo
+Correo electrónico
+Contraseña
+Comenzar ahora
+o regístrate con
+Registrarse con Google
+¿Ya tienes cuenta? Inicia sesión
+Ejemplo
+Tu banco
+Ahorro
+Cuenta principal
+DOP 48,250.00
+•••• 4821
+Control claro desde el primer día
+Organiza tus cuentas, tarjetas y movimientos en DOP y USD desde un solo lugar.

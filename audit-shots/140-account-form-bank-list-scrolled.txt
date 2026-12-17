@@ -1,0 +1,200 @@
+URL: http://localhost:3100/accounts?accountId=4fe3fc05-b4f2-4ec6-ae02-e0e1bc447ed0
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Cuentas
+Tus tarjetas
+Importar
+Efectivo
+Efectivo
+DOP 2,000.00
+•••• 0000
+Ahorro
+Nómina
+DOP 25,956.90
+•••• 0000
+Ahorro
+Ahorro USD
+USD 250.00
+•••• 0000
+Ahorro
+Nómina pago QA
+DOP 29,559.20
+•••• 0000
+Efectivo
+Efectivo pago QA
+DOP 20,000.00
+•••• 0000
+Ahorro
+Pesos form QA
+DOP 42,998.00
+•••• 0000
+Ahorro
+Dolares form QA
+USD 1,102.62
+•••• 0000
+Efectivo
+Caja form QA
+DOP 20,000.00
+•••• 0000
+Ahorro
+Auditoria filtros QA
+DOP 98,902.00
+•••• 0000
+Ahorro
+Debito revision QA
+DOP 9,150.00
+•••• 7788
+Ahorro
+Digitos QA
+DOP 5,000.00
+•••• 1111
+Ahorro
+Otra digitos QA
+DOP 0.00
+•••• 9090
+Ahorro
+Ahorro USD moneda QA
+USD 100.00
+•••• 0000
+Ahorro
+Lafise QA propia
+DOP 16,798.60
+•••• 0000
+Ahorro
+APAP QA propia
+DOP 22,500.00
+•••• 0000
+Ahorro
+Scotia QA ach
+DOP 38,798.00
+•••• 0000
+Ahorro
+LAFISE QA ach
+DOP 20,200.00
+•••• 0000
+Ahorro
+Auditoria rango QA
+DOP 50,440.00
+•••• 0000
+Ahorro
+Auditoria offline QA
+DOP 735.00
+•••• 0000
+Crédito
+Salud QA
+Disponible ≈
+DOP 7,500.00
+•••• 0000
+Ahorro
+Archivada con mov QA
+DOP 100.00
+•••• 0000
+Ahorro
+Liquida uno QA
+DOP 0.00
+•••• 0000
+Crédito
+Panel vence QA
+Debes
+DOP 12,100.00
++ USD 140.00
+•••• 0000
+Crédito
+Panel sin días QA
+Disponible ≈
+DOP 29,500.00
+•••• 0000
+Crédito
+Panel sin límite QA
+Debes
+DOP 800.00
+•••• 0000
+Ahorro
+Panel ahorro QA
+DOP 5,000.00
+•••• 0000
+Corriente
+Libreta nómina QA
+DOP 42,850.00
+•••• 0000
+Ahorro
+Libreta ahorro QA
+DOP 137,300.00
+•••• 0000
+Ahorro
+Libreta quieta QA
+DOP 99,500.00
+•••• 0000
+Corriente
+Lente nómina QA
+DOP 42,850.00
+•••• 0000
+Ahorro
+Lente ahorro QA
+DOP 137,300.00
+•••• 0000
+Crédito
+Lente tarjeta QA
+Disponible ≈
+DOP 90,130.00
+•••• 0000
+Diciembre
++ DOP 2,000.00
+Tu saldo subió este mes.
+Ingresos
+DOP 0.00
+Gastos
+DOP 0.00
+Traspasos entre tus cuentas
++ DOP 2,000.00
+14 cuentas archivadas
+Movimientos
+Filtros
+Audit traspaso
+Desde Nómina — 17 dic
++ DOP 2,000.00
+Inicio
+Movimientos
+Ajustes
+Nueva cuenta
+Ahorro
+Nueva tarjeta
+DOP 0.00
+•••• 0000
+Mantén pulsada la tarjeta para ver cómo le da la luz
+Datos
+Base
+Color
+Forma
+Acabado
+Nombre de la tarjeta
+Tipo de cuenta
+Institución financiera
+Alcanza
+Asociación La Nacional
+Asociación Popular (APAP)
+Banco BHD
+Banco Lafise
+Banco Popular
+Banco Promerica
+Banco Santa Cruz
+Banesco
+Banreservas
+Efectivo / Cartera
+JMMB Bank
+Paypal
+Qik Banco Digital
+Scotiabank
+Moneda
+DOP
+USD
+Saldo inicial
+DOP
+Últimos 4 dígitos de la cuentaOpcional
+Agregar tarjeta de débito
+Incluir en el capital
+Suma su saldo al total de Inicio. Desactívalo para inversiones o dinero aparte.
+Crear cuenta

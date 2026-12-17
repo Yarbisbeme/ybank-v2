@@ -1,0 +1,30 @@
+URL: http://localhost:3100/accounts/import?accountId=7e3820c4-bea7-4b7e-8176-4f0457e9ec5c
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Cuentas
+Corte guardado
+Saldo actual en YBank
+DOP 750.00
+Se agregó 1 movimiento a Comp3QA Popular CSV
+Esta hoja no incluía saldo de cierre; solo agregamos los movimientos que faltaban.
+Periodo
+10 nov – 10 nov
+Ya en YBank
+0 movimientos
+Ir a mi cuenta
+Importar otro archivo
+Ahorro
+Comp3QA Popular CSV
+DOP 750.00
+•••• 6120
+Tu tarjeta ya refleja este saldo

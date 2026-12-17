@@ -1,0 +1,34 @@
+URL: http://localhost:3100/accounts/import?accountId=a04f6cb6-5c06-40fb-be06-12a6959ebabb
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Cuentas
+Cuenta Reciente Comp1 QA
+DOP
+Corte 18 nov – 17 dic
+•••• 1199
+Cambiar
+estado-covered.pdf
+Todo ya está en tu saldo inicial
+Los 2 movimientos de este estado son hasta el 17 dic, cuando abriste o ajustaste tu cuenta. No hace falta agregar ninguno.
+Cubierto por tu saldo inicial (2)
+Ocultar
+Ya incluido en el saldo con que abriste o ajustaste tu cuenta (hasta el 17 dic). Nunca se agrega dos veces.
+DEPOSITO ANTERIOR QA
++ DOP 500.00
+16 dic
+COMPRA ANTERIOR QA
+− DOP 200.00
+16 dic
+Nada que agregar
+Ya dentro del saldo inicial
+Elegir otro archivo

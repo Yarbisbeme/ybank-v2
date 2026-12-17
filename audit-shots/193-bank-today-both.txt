@@ -1,0 +1,39 @@
+URL: http://localhost:3100/accounts/import?accountId=789d13bb-2265-47b7-8b7a-611a07353ddf
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Cuentas
+Qik Banco Digital
+DOP
+No está en YBank
+•••• 7789
+Cambiar
+Ahorro
+Qik Banco Digital 7789
+•••• 7789
+nuevo.pdf
+Esta cuenta no está en YBank
+Es una cuenta de ahorro de Qik Banco Digital en pesos, terminada en 7789.
+Saldo del banco al 5 dic
+DOP 1,400.00
+Al corte del período (30 nov): DOP 1,300.25
+Empezó el 1 nov con DOP 800.00 y trae 5 movimientos.
+Nombre
+Tipo
+Ahorro
+Corriente
+Tarjeta
+¿Cuánto tienes hoy en el banco?
+DOP
+El estado lo trae así. Cámbialo si tu banco muestra otra cifra.
+Crear esta cuenta
+Es de una cuenta que ya tengo

@@ -1,0 +1,42 @@
+URL: http://localhost:3100/accounts/import?email=d4e5ba01-ea90-42c4-859c-3fcd6d16aa6a
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+1
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Cuentas
+Ahorro BHD Correo QA
+DOP
+Corte 1 nov – 30 nov
+•••• 4410
+Cambiar
+Este estado es de tu Ahorro BHD Correo QA, terminada en 4410.
+Estado de cuenta de Banco BHD.pdf
+Faltan 2 movimientos
+Con los 2 seleccionados, tu saldo quedará exacto en DOP 1,300.00.
+Cierre del banco
+DOP 1,300.00
+Quedará en YBank
+DOP 1,300.00
+Cuadra exacto
+Faltan en YBank (2)
+Quitar selección
+DEPOSITO DEMO
++ DOP 500.00
+5 nov
+Editar
+PAGO DEMO
+− DOP 200.00
+20 nov
+Editar
+2 por aplicar
+Cuadra con el banco
+Agregar 2 movimientos

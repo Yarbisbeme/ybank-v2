@@ -1,0 +1,151 @@
+URL: http://localhost:3100/accounts?accountId=777562ee-7cd5-4066-8664-8ed4a5c15dd3
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+1
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Hola, Usuario
+Jueves, 17 de diciembre
+Buscar movimientos, tarjetas…
+⌘K
+UA
+Usuario Auditoría
+audit+ybank-v2-1797532451626@ybank.test
+Cuentas
+Tus tarjetas
+Importar
+Ahorro
+Nómina
+DOP 25,956.90
+•••• 0000
+Efectivo
+Efectivo
+DOP 2,000.00
+•••• 0000
+Crédito
+Visa QA
+Disponible ≈
+DOP 135.00
+•••• 0000
+Crédito
+Bimoneda RD
+Debes
+DOP 3,393.30
++ USD 10.00
+•••• 0000
+Ahorro
+Ahorro USD
+USD 250.00
+•••• 0000
+Crédito
+Unificada RD
+Debes
+DOP 12,000.00
++ USD 140.00
+•••• 0000
+Crédito
+Sin límite QA
+Debes
+DOP 500.00
+•••• 0000
+Crédito
+Pago RD QA
+Disponible ≈
+DOP 100,000.00
+•••• 0000
+Ahorro
+Nómina pago QA
+DOP 29,559.20
+•••• 0000
+Efectivo
+Efectivo pago QA
+DOP 20,000.00
+•••• 0000
+Crédito
+Sin días QA
+Disponible ≈
+DOP 29,500.00
+•••• 0000
+Crédito
+Visa form QA
+Debes
+DOP 0.00
++ USD 70.00
+•••• 0000
+Ahorro
+Pesos form QA
+DOP 42,998.00
+•••• 0000
+Ahorro
+Dolares form QA
+USD 1,102.62
+•••• 0000
+Efectivo
+Caja form QA
+DOP 20,000.00
+•••• 0000
+Crédito
+Sola RD QA
+Debes
+DOP 1,000.00
++ USD 30.00
+•••• 0000
+Crédito
+Bimoneda nueva QA
+Debes
+DOP 13,933.00
++ USD 150.00
+•••• 0000
+Ahorro
+Auditoria filtros QA
+DOP 98,902.00
+•••• 0000
+Ahorro
+Debito revision QA
+DOP 9,150.00
+•••• 7788
+Ahorro
+Digitos QA
+DOP 5,000.00
+•••• 1111
+Ahorro
+Otra digitos QA
+DOP 0.00
+•••• 9090
+Diciembre
+Sin movimientos todavía
+Cuando anotes un ingreso, un gasto o un traspaso, aquí verás cómo va el mes.
+1 cuenta archivada
+Movimientos
+Esta cuenta aún no tiene movimientos
+Cuando anotes un ingreso, gasto o traspaso aparecerá aquí.
+Anotar movimiento
+Editar cuenta
+Ahorro
+Digitos QA
+DOP 5,000.00
+•••• 1111
+Débito
+Digitos QA
+•••• 4444
+Vence 03/28
+VISA
+Tarjeta de débito
+Lo que pagas con ella sale de Digitos QA. Su diseño se cambia en la cuenta.
+Últimos 4 dígitos
+VencimientoOpcional
+Red de la tarjeta
+VISA
+Mastercard
+Ninguna
+Descartar esta tarjeta
+Archivar
+Guardar cambios

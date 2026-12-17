@@ -1,0 +1,44 @@
+URL: http://localhost:3100/settings?tab=currency
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+VD
+Cambiar
+Vera Datos
+Cuentas
+5 activas
+Moneda
+USD
+Crédito
+Verdad RD
+Disponible ≈
+DOP 16,393.30
+•••• 0000
+Elegir cuenta principal
+Moneda
+Apariencia
+Perfil
+Ideas y mejoras
+Tienes en total
+≈
+USD 1,494.48
+Moneda principal
+DOP
+USD
+Se guarda al instante y unifica los totales de Inicio sin alterar los saldos individuales de tus cuentas.
+Desglose por moneda
+Pesos dominicanos
+DOP 30,000.00
+Dólares estadounidenses
+USD 1,000.00
+Tasa de referencia
+60.67 DOP / USD

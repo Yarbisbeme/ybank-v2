@@ -1,0 +1,42 @@
+URL: http://localhost:3100/settings
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+2
+UA
+Cambiar
+Usuario Auditoría
+Cuentas
+23 activas
+Moneda
+DOP
+Meta mensual
+DOP 15,000.00
+Ahorro
+Nómina
+DOP 25,956.90
+•••• 0000
+Elegir cuenta principal
+Moneda
+Apariencia
+Perfil
+Ideas y mejoras
+Tinta
+Material oscuro nocturno donde los acabados de tarjeta resaltan más.
+Hueso
+Tinta
+Automático
+Bank
+Inicio
+2
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Nueva cuenta
+U
+Usuario Auditoría
+audit+ybank-v2-1797532451626@ybank.test
+Código fuente · AGPL-3.0

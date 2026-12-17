@@ -1,0 +1,34 @@
+URL: http://localhost:3100/transactions?accountId=9510ad94-f687-4141-be17-fcf16016f2ed
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Movimientos
+Conectar correos
+Filtros (1)
+Todos
+Ingresos
+Gastos
+Traspasos
+17 dic de 2026 – 17 dic de 2026
+Cuenta: Auditoria offline QA
+Fechas: 17 dic – 17 dic
+Esta semana viene
+No cuenta en tus saldos
+Ver los 0 programados
+Sin conexión: buscando en los movimientos guardados en este dispositivo.
+Hoy
+Gasto sin red QA
+Movimiento — Auditoria offline QA
+− DOP 250.00
+Offline QA 0
+Movimiento — Auditoria offline QA
+− DOP 1.00

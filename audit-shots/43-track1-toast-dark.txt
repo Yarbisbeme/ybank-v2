@@ -1,0 +1,46 @@
+URL: http://localhost:3100/settings
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+UA
+Cambiar
+Usuario Auditoría
+Cuentas
+22 activas
+Moneda
+USD
+Meta mensual
+USD 15,000.00
+Ahorro
+Nómina
+DOP 25,956.90
+•••• 0000
+Elegir cuenta principal
+Moneda
+Apariencia
+Perfil
+Ideas y mejoras
+Tienes en total
+≈
+USD 8,097.38
+Moneda principal
+DOP
+USD
+Se guarda al instante y unifica los totales de Inicio sin alterar los saldos individuales de tus cuentas.
+Desglose por moneda
+Pesos dominicanos
+DOP 403,137.70
+Dólares estadounidenses
+USD 1,452.62
+Tasa de referencia
+60.67 DOP / USD
+Moneda principal cambiada a USD

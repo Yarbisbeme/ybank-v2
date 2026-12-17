@@ -1,0 +1,24 @@
+URL: http://localhost:3100/transactions/scheduled
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Movimientos
+Programados
+Hasta el jue, 31 dic, si todo se cumple
+Entran
+DOP 0.00
+Salen
+DOP 2,100.00
+Te preguntan el día que toca
+e2e transporte
+Todos los días · Próxima: vie, 18 dic
+− DOP 150.00

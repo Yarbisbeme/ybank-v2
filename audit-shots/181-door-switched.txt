@@ -1,0 +1,42 @@
+URL: http://localhost:3100/accounts/import?accountId=3f24a86c-fda2-4071-8eb5-f6be53ea7107
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Cuentas
+Puerta BHD QA
+DOP
+Corte 1 nov – 30 nov
+•••• 4108
+Cambiar
+Este estado es de tu Puerta BHD QA, terminada en 4108.
+estado-bhd.pdf
+Cambiar archivo
+Faltan 2 movimientos
+Con los 2 seleccionados, tu saldo quedará exacto en DOP 1,300.00.
+Cierre del banco
+DOP 1,300.00
+Quedará en YBank
+DOP 1,300.00
+Cuadra exacto
+Faltan en YBank (2)
+Quitar selección
+DEPOSITO DEMO
++ DOP 500.00
+5 nov
+Editar
+PAGO DEMO
+− DOP 200.00
+20 nov
+Editar
+2 por aplicar
+Cuadra con el banco
+Agregar 2 movimientos

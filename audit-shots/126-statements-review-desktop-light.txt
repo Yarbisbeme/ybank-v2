@@ -1,0 +1,54 @@
+URL: http://localhost:3100/accounts/import?accountId=caf88514-f768-451c-b2a5-8ffbc883399e
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Cuentas
+Nómina BHD QA
+DOP
+Corte 14 dic – 16 dic
+•••• 4821
+Cambiar
+movimientos_bhd.csv
+Cambiar archivo
+Faltan 2 movimientos
+Esta hoja no incluye saldo final; solo comparamos movimientos.
+Faltan en YBank (2)
+Quitar selección
+SUPERMERCADO NACIONAL LOPEZ DE VEGA
+− DOP 2,450.00
+15 dic
+Editar
+REEMBOLSO VIATICOS OFICINA
++ DOP 3,200.00
+16 dic
+Editar
+En YBank pero no en este archivo (1)
+Ocultar
+Los anotaste en YBank y no salen en este estado. YBank no los borra.
+Pago parqueo efectivo QA
+− DOP 150.00
+15 dic
+Ya en YBank (3)
+Ocultar
+TRASPASO A POPULAR
+− DOP 5,000.00
+14 dic
+IMP. DGII TRANSFERENCIA
+− DOP 10.00
+14 dic
+· Impuesto DGII incluido en transferencia
+ALMUERZO QA
+− DOP 650.00
+15 dic
+2 por aplicar
+movimientos_bhd.csv
+Agregar 2 movimientos

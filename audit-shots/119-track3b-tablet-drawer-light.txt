@@ -1,0 +1,51 @@
+URL: http://localhost:3100/settings
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+2
+UA
+Cambiar
+Usuario Auditoría
+Cuentas
+23 activas
+Moneda
+DOP
+Meta mensual
+DOP 15,000.00
+Ahorro
+Nómina
+DOP 25,956.90
+•••• 0000
+Elegir cuenta principal
+Moneda
+Apariencia
+Perfil
+Ideas y mejoras
+Tienes en total
+≈
+DOP 503,268.16
+Moneda principal
+DOP
+USD
+Se guarda al instante y unifica los totales de Inicio sin alterar los saldos individuales de tus cuentas.
+Desglose por moneda
+Pesos dominicanos
+DOP 415,137.70
+Dólares estadounidenses
+USD 1,452.62
+Tasa de referencia
+60.67 DOP / USD
+Bank
+Inicio
+2
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Nueva cuenta
+U
+Usuario Auditoría
+audit+ybank-v2-1797532451626@ybank.test
+Código fuente · AGPL-3.0

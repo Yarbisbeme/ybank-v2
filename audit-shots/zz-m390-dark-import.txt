@@ -1,0 +1,21 @@
+URL: http://localhost:3100/accounts/import
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Cuentas
+Crear Archivada QA
+DOP
+Estado de cuenta
+•••• 7774
+Cambiar
+PDF, Excel o CSV
+Sube el PDF del corte
+El archivo se lee en tu navegador y nunca se sube al servidor. Si tu PDF trae clave, te la pediremos aquí mismo sin guardarla.
+Elegir archivo
+Cortes anteriores
+Todavía no has importado cortes para Crear Archivada QA.
+Inicio
+Movimientos
+Ajustes

@@ -1,0 +1,36 @@
+URL: http://localhost:3100/settings
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+UA
+Cambiar
+Usuario Auditoría
+Cuentas
+22 activas
+Moneda
+DOP
+Meta mensual
+DOP 15,000.00
+Ahorro
+Nómina
+DOP 25,956.90
+•••• 0000
+Elegir cuenta principal
+Moneda
+Apariencia
+Perfil
+Ideas y mejoras
+Hueso
+Material claro cálido para usar de día con tus tarjetas teñidas.
+Hueso
+Tinta
+Automático

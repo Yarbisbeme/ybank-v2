@@ -1,0 +1,36 @@
+URL: http://localhost:3100/accounts/import?accountId=3f24a86c-fda2-4071-8eb5-f6be53ea7107
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Cuentas
+Banco BHD
+DOP
+No está en YBank
+•••• 9012
+Cambiar
+Ahorro
+Banco BHD 9012
+•••• 9012
+estado-otra.pdf
+Esta cuenta no está en YBank
+Es una cuenta de ahorro de Banco BHD en pesos, terminada en 9012.
+Su saldo al 30 nov
+DOP 1,300.00
+Empezó el 1 nov con DOP 1,000.00 y trae 2 movimientos.
+Nombre
+Tipo
+Ahorro
+Corriente
+Tarjeta
+¿Ya cambió? Escribe cuánto tienes hoy
+Crear esta cuenta
+Es de una cuenta que ya tengo

@@ -1,0 +1,123 @@
+URL: http://localhost:3100/accounts/import?accountId=2047a229-081b-4809-a48c-0c9958c6267c
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Cuentas
+Nómina Comp1 QA
+DOP
+Corte 17 nov – 16 dic
+•••• 4108
+Cambiar
+estado-nomina-comp1.pdf
+Cambiar archivo
+Faltan 4 movimientos
+Con los 4 seleccionados, tu saldo quedará exacto en DOP 38,375.60.
+Cierre del banco
+DOP 38,375.60
+Quedará en YBank
+DOP 38,375.60
+Cuadra exacto
+Transferencias por confirmar (3)
+TRANSF ENTRE CTAS QA
+− DOP 4,537.00
+13 dic
+Traspaso a Ahorro APAP Comp1 QA
+Cambiar
+DEB TRANSF / PAGO QA
+− DOP 2,143.00
+14 dic
+Traspaso a Ahorro APAP Comp1 QA
+Una cuenta mía
+Otra persona
+Un gasto
+Elige tu cuenta destino
+Ahorro APAP Comp1 QA
+DOP
+Efectivo
+DOP
+Nómina
+DOP
+Nómina pago QA
+DOP
+Efectivo pago QA
+DOP
+Pesos form QA
+DOP
+Caja form QA
+DOP
+Auditoria filtros QA
+DOP
+Debito revision QA
+DOP
+Digitos QA
+DOP
+Otra digitos QA
+DOP
+Lafise QA propia
+DOP
+APAP QA propia
+DOP
+Scotia QA ach
+DOP
+LAFISE QA ach
+DOP
+Auditoria rango QA
+DOP
+Auditoria offline QA
+DOP
+Archivada con mov QA
+DOP
+Liquida uno QA
+DOP
+Panel ahorro QA
+DOP
+Libreta nómina QA
+DOP
+Libreta ahorro QA
+DOP
+Libreta quieta QA
+DOP
+Lente nómina QA
+DOP
+Lente ahorro QA
+DOP
+Cuenta Reciente Comp1 QA
+DOP
+PAGO TARJETA DE CREDITO
+− DOP 3,700.00
+15 dic
+Pago a Tarjeta BHD Comp1 QA
+Una cuenta mía
+Mi tarjeta
+Otra persona
+Un gasto
+Elige la tarjeta
+Tarjeta BHD Comp1 QA
+•••• 9001
+Salud QA
+DOP
+Panel vence QA
+DOP
+Panel sin días QA
+DOP
+Panel sin límite QA
+DOP
+Lente tarjeta QA
+DOP
+Impuesto DGII incluido en el pago
+Faltan en YBank (1)
+Quitar selección
+SUPERMERCADO NACIONAL QA
+− DOP 1,237.00
+16 dic
+Editar
+Cubierto por tu saldo inicial (1)
+Ver
+4 por aplicar
+Cuadra con el banco
+Agregar 4 movimientos
+Inicio
+Movimientos
+Ajustes

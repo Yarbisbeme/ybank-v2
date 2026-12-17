@@ -1,0 +1,54 @@
+URL: http://localhost:3100/transactions/emails
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Movimientos
+Correos del banco
+Tu correo en YBank
+Dirección privada para tus bancos
+d1bda263e9d9@ybankapp.com
+Copiar
+Reenvía aquí los avisos de tus bancos desde Gmail, Outlook o cualquier correo y tus movimientos se anotan solos.
+Llegó la confirmación de Gmail
+Falta abrir el enlace para activar el reenvío en tu cuenta.
+Confirmar en Gmail
+Cómo conectar tu correo
+Arma el filtro con tus bancos y conéctalo una sola vez.
+Gmail
+Outlook
+Otro correo
+Bancos en tu filtro
+Todos (7)
+Solo mis bancos (1)
+Banco Popular
+APAP
+Banreservas
+BHD
+LAFISE
+Qik
+Scotiabank
+Texto para el campo “De” en Gmail
+Copiar filtro
+apap.com.do OR statements.apap.com.do OR banreservas.com OR banreservas.com.do OR bhd.com.do OR bhdleon.com.do OR lafise.com.do OR lafise.com OR notificaciones.lafise.com OR popularenlinea.com OR qik.do OR qik.com.do OR scotiabank.com OR scotiabank.com.do
+Pasos en Gmail
+Agrega tu dirección en Gmail
+Abre Configuración → Reenvío y POP/IMAP → Añadir una dirección de reenvío y pega tu dirección de arriba.
+2
+Confirma el enlace que envía Gmail
+Ya llegó la confirmación arriba. Ábrela con el botón “Confirmar en Gmail”.
+3
+Crea el filtro con tus bancos
+Crea un filtro en Gmail, pega en “De” el texto del filtro armado y elige “Reenviarlo a” tu dirección de YBank.
+4
+Solo correos nuevos
+No marques “Aplicar también a las conversaciones que coinciden” al guardar el filtro.
+¿Quieres probar en 10 segundos? Reenvía a mano un correo de tu banco a tu dirección de arriba.

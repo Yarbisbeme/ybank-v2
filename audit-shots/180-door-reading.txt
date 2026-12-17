@@ -1,0 +1,25 @@
+URL: http://localhost:3100/accounts/import?accountId=80e44918-1537-4eb6-b109-6350cd33fefd
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Cuentas
+Puerta BHD QA
+DOP
+Estado de cuenta
+•••• 4108
+Cambiar
+Ahorro
+Puerta BHD QA
+DOP 1,000.00
+•••• 4108
+estado-bhd.pdf
+Leyendo tu estado…

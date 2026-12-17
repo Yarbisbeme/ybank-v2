@@ -1,0 +1,161 @@
+URL: http://localhost:3100/dashboard
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Hola, Usuario
+Tienes en total
+Sin deudas
+Con deudas
+≈
+DOP 491,268.16
+Incluye USD 1,452.62 (Tasa 60.67)
+Crédito
+25% usado
+Óptimo
+Corte mañana
+Tus tarjetas
+Nueva
+Ver todas
+Ahorro
+Nómina
+DOP 25,956.90
+•••• 0000
+Efectivo
+Efectivo
+DOP 2,000.00
+•••• 0000
+Ahorro
+Ahorro USD
+USD 250.00
+•••• 0000
+Ahorro
+Nómina pago QA
+DOP 29,559.20
+•••• 0000
+Efectivo
+Efectivo pago QA
+DOP 20,000.00
+•••• 0000
+Ahorro
+Pesos form QA
+DOP 42,998.00
+•••• 0000
+Ahorro
+Dolares form QA
+USD 1,102.62
+•••• 0000
+Efectivo
+Caja form QA
+DOP 20,000.00
+•••• 0000
+Ahorro
+Auditoria filtros QA
+DOP 98,902.00
+•••• 0000
+Ahorro
+Debito revision QA
+DOP 9,150.00
+•••• 7788
+Ahorro
+Digitos QA
+DOP 5,000.00
+•••• 1111
+Ahorro
+Otra digitos QA
+DOP 0.00
+•••• 9090
+Ahorro
+Ahorro USD moneda QA
+USD 100.00
+•••• 0000
+Ahorro
+Lafise QA propia
+DOP 16,798.60
+•••• 0000
+Ahorro
+APAP QA propia
+DOP 22,500.00
+•••• 0000
+Ahorro
+Scotia QA ach
+DOP 38,798.00
+•••• 0000
+Ahorro
+LAFISE QA ach
+DOP 20,200.00
+•••• 0000
+Ahorro
+Auditoria rango QA
+DOP 50,440.00
+•••• 0000
+Ahorro
+Auditoria offline QA
+DOP 735.00
+•••• 0000
+Crédito
+Salud QA
+Disponible ≈
+DOP 7,500.00
+•••• 0000
+Ahorro
+Archivada con mov QA
+DOP 100.00
+•••• 0000
+Ahorro
+Liquida uno QA
+DOP 0.00
+•••• 0000
+Primeros pasos
+Lo que hace que YBank se llene solo. Se marcan cuando los haces; si ya lo hiciste, toca su círculo.
+2 de 4
+Ocultar
+Anota un movimiento
+Ya anotaste movimientos.
+Hecho
+Que tus movimientos se anoten solos
+Reenvía los correos de tu banco a tu dirección de YBank. Se hace una vez.
+Trae tus otras cuentas
+Sube el estado de cuenta en PDF: si la cuenta no está, se crea con su historial.
+Hazla tuya
+Tu tarjeta ya tiene tu color.
+Hecho
+Ahorro de diciembre
+Cambiar meta
+≈
+− DOP 597.50
+de DOP 15,000.00
+Este mes llevas más gastos que ingresos.
+En qué se fue diciembre
+Ver mes
+Gastaste
+≈
+DOP 2,754.40
+Gasto de diciembre por categoría
+Otros gastos
+	97%	≈ DOP 2,663.40
+Transporte
+	3%	≈ DOP 75.00
+Viajes
+	0%	≈ DOP 16.00
+Actividad reciente
+Ver todo
+Llega antes de borrar QA
+Movimiento — Archivada carrera QA — 17 dic
+− DOP 5.00
+Movimiento QA archivada
+Movimiento — Archivada con mov QA — 17 dic
++ DOP 100.00
+Gasto sin red QA
+Movimiento — Auditoria offline QA — 17 dic
+− DOP 250.00
+Offline QA 0
+Movimiento — Auditoria offline QA — 17 dic
+− DOP 1.00
+Rango QA hoy
+Movimiento — Auditoria rango QA — 17 dic
+− DOP 10.00
+Inicio
+Movimientos
+Ajustes

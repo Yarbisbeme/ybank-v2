@@ -1,0 +1,36 @@
+URL: http://localhost:3100/settings?tab=appearance
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+UA
+Cambiar
+Usuario Auditoría
+Cuentas
+52 activas
+Moneda
+DOP
+Meta mensual
+DOP 15,000.00
+Ahorro
+Crear Archivada QA
+DOP 500.00
+•••• 7774
+Elegir cuenta principal
+Moneda
+Apariencia
+Perfil
+Ideas y mejoras
+Hueso
+Material claro cálido para usar de día con tus tarjetas teñidas.
+Hueso
+Tinta
+Automático

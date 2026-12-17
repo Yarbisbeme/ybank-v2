@@ -1,0 +1,28 @@
+URL: http://localhost:3100/accounts/import?accountId=789d13bb-2265-47b7-8b7a-611a07353ddf
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Cuentas
+Corte conciliado
+Saldo actual en YBank
+DOP 1,400.00
+Creamos Qik QA con sus 5 movimientos
+Periodo
+1 nov – 30 nov
+Ir a mi cuenta
+Importar otro archivo
+Ahorro
+Qik QA
+DOP 1,400.00
+•••• 7789
+Tu tarjeta ya refleja este saldo
+Hazla tuya

@@ -1,0 +1,98 @@
+URL: http://localhost:3100/
+ERRORS:
+(none)
+
+TEXT:
+Bank
+Iniciar sesión
+Tu dinero, claro.
+Pesos y dólares en un solo lugar. Gratis y sin anuncios.
+Crear cuenta gratis
+Tu banco
+Ahorro
+Nómina
+DOP 48,250.00
+•••• 4821
+Tu banco
+Ahorro
+Ahorro en dólares
+USD 1,200.00
+•••• 0573
+Tu banco
+Crédito
+Crédito
+DOP 93,600.00
+•••• 9910
+VISA
+Ejemplo
+Usa las flechas o arrastra una tarjeta
+Tu mes, al centavo
+Ejemplo
+DOP 48,250.00
++ USD 1,200.00
+Crédito usado
+22%
+Supermercado
+Alimentación · 24 nov
+− DOP 3,420.00
+Quincena
+Salario · 22 nov
++ DOP 42,500.00
+Factura de luz
+Servicios · 20 nov
+− DOP 2,150.00
+Hazla tuya
+Color, base y acabado. Pruébalo.
+Plana
+Degradado
+Materia
+Mate
+Metálico
+Holográfico
+Tu banco
+Corriente
+Tu tarjeta
+DOP 18,500.00
+•••• 2025
+Lo que ya hace
+Pensado para cuentas, tarjetas e impuestos reales de República Dominicana, sin planillas manuales.
+Correo bancario
+Traspaso
+Transferencia a tercera persona
+− DOP 20,030.00
+Nómina
+•••• 4821
+Monto transferido
+DOP 20,000.00
+Impuesto DGII (0.15%)
+DOP 30.00
+Calculado al centavo
+2 ítems
+01
+Desde los correos de tu banco
+Reenvías los avisos de tu banco y llegan a tu buzón listos para revisar y anotar con un toque.
+02
+Impuesto DGII ya calculado
+Cada transferencia a terceros desglosa el 0.15 % automáticamente, sin sorpresas en el saldo.
+03
+Pesos y dólares sin mezclarlos
+Cuentas duales, tasas editables y tus saldos en DOP y USD separados al centavo.
+04
+Crédito sin sorpresas
+Fecha de corte, saldo al corte y lo que falta por pagar antes de que venza el mes.
+Sin la clave de tu banco. Sin letras pequeñas.
+Tu dinero sigue en tu banco; YBank solo te ayuda a verlo ordenado.
+No es un banco
+Solo organiza tus cuentas, tarjetas y movimientos.
+Sin clave bancaria
+Nunca se conecta con tu usuario ni te pide contraseñas.
+Tus datos, tuyos
+Sin anuncios, sin rastreo ni venta de información.
+Gratis y abierto
+Código abierto bajo AGPL-3.0 que puedes revisar hoy.
+Crear cuenta gratis
+© 2026 YBank
+Iniciar sesión
+Crear cuenta
+Código fuente · AGPL-3.0
+Pruebas

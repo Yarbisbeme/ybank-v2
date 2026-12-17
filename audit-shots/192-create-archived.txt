@@ -1,0 +1,28 @@
+URL: http://localhost:3100/accounts/import?accountId=3455b1f2-ab9d-4db2-9ef2-25d2a7c046f1
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Cuentas
+Crear Archivada QA
+DOP
+Archivada
+•••• 7774
+Cambiar
+Ahorro
+Crear Archivada QA
+DOP 500.00
+•••• 7774
+archived.pdf
+Esta cuenta está archivada
+Es tu Crear Archivada QA, terminada en 7774. Reactívala para importar este estado.
+Reactivar e importar
+Crear otra cuenta

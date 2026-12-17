@@ -1,0 +1,35 @@
+URL: http://localhost:3100/accounts/import?accountId=caf88514-f768-451c-b2a5-8ffbc883399e
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Cuentas
+Nómina BHD QA
+DOP
+Corte 14 dic – 16 dic
+•••• 4821
+Cambiar
+movimientos_bhd.csv
+Cambiar archivo
+Falta 1 movimiento
+Esta hoja no incluye saldo final; solo comparamos movimientos.
+Columnas aplicadas automáticamente por coincidencia previa.
+Ajustar columnas
+Este periodo (14 dic – 16 dic de 2026) ya se había importado. Los movimientos ya anotados no se duplicarán.
+Faltan en YBank (1)
+Quitar selección
+REEMBOLSO VIATICOS OFICINA
++ DOP 3,200.00
+16 dic
+Editar
+En YBank pero no en este archivo (1)
+Ver
+Ya en YBank (4)
+Ver
+1 por aplicar
+movimientos_bhd.csv
+Agregar 1 movimiento
+Inicio
+Movimientos
+Ajustes

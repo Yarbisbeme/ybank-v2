@@ -1,0 +1,41 @@
+URL: http://localhost:3100/accounts/import?accountId=13f8dd03-77cc-4acd-97fd-9fe22fab5dac
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Cuentas
+Comp2QA Nómina BHD
+DOP
+Corte 1 nov – 30 nov
+•••• 4821
+Cambiar
+estado-bhd-nov-2026.pdf
+Cambiar archivo
+Faltan 2 movimientos
+Al aplicar tu selección actual quedará una diferencia de DOP 9,000.00 frente al cierre del banco.
+Cierre del banco
+DOP 1,300.00
+Quedará en YBank
+DOP 10,300.00
+Diferencia DOP 9,000.00
+Faltan en YBank (2)
+Quitar selección
+DEPOSITO DEMO
++ DOP 500.00
+5 nov
+Editar
+PAGO DEMO
+− DOP 200.00
+20 nov
+Editar
+2 por aplicar
+Diferencia DOP 9,000.00
+Agregar 2 movimientos

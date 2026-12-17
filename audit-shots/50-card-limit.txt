@@ -1,0 +1,89 @@
+URL: http://localhost:3100/accounts?accountId=6e6a83e2-6f2b-4fd0-85f2-288f0e198d40
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Hola, Usuario
+Jueves, 17 de diciembre
+Buscar movimientos, tarjetas…
+⌘K
+UA
+Usuario Auditoría
+audit+ybank-v2-1797532451626@ybank.test
+Cuentas
+Tus tarjetas
+Importar
+Ahorro
+Nómina
+DOP 25,710.00
+•••• 0000
+Efectivo
+Efectivo
+DOP 2,000.00
+•••• 0000
+Crédito
+Visa QA
+Debes
+DOP 15.00
+•••• 0000
+Próximo pago
+¿Qué día corta esta tarjeta?
+Anota el día de corte y el de pago, y te decimos cuándo y cuánto pagar.
+Anotar días
+Límite
+Anotar límite
+Sin límite anotado: no podemos decir cuánto te queda.
+Consumos de diciembre
+DOP 0.00
+Movimientos
+Esta cuenta aún no tiene movimientos
+Cuando anotes un ingreso, gasto o traspaso aparecerá aquí.
+Anotar movimiento
+Editar cuenta
+Crédito
+Visa QA
+DOP 185.00
+•••• 0000
+Pasa el cursor para ver cómo le da la luz
+Datos
+Base
+Color
+Forma
+Acabado
+Nombre de la tarjeta
+Tipo de cuenta
+Institución financiera
+Moneda
+DOP
+USD
+Límite de crédito *
+DOP
+Saldo disponible
+DOP
+Deuda: DOP 15.00
+Tiene saldo en dólares
+Últimos 4 dígitosOpcional
+VencimientoOpcional
+Red de la tarjeta
+VISA
+Mastercard
+Ninguna
+Día de corte (1–31)
+Día límite de pago (1–31)
+El mismo cada mes. Con el corte, te avisamos cuándo pagar.
+Incluir en el capital
+Suma su saldo al total de Inicio. Desactívalo para inversiones o dinero aparte.
+Creada
+17/12/2026
+Actualizada
+17/12/2026
+Archivar
+Guardar cambios

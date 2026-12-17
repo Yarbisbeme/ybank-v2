@@ -1,0 +1,31 @@
+URL: http://localhost:3100/transactions
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Movimientos
+Conectar correos
+Filtros
+Todos
+Ingresos
+Gastos
+Traspasos
+Rango de fechas
+Esta semana viene
+No cuenta en tus saldos
+Ver los 0 programados
+Hoy
+Audit traspaso
+Nómina → Efectivo — 1 ítem
+DOP 2,000.00
+Audit ingreso
+Movimiento — Nómina
++ DOP 3,000.00

@@ -1,0 +1,30 @@
+URL: http://localhost:3100/accounts/import?accountId=c27451ef-7b0f-4c4d-9bc7-6f57639b3fd1
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Cuentas
+Movimientos guardados
+Saldo actual en YBank
+DOP 1,500.00
+Se agregó 1 movimiento a Comp3QA BHD Diff
+Queda una diferencia de DOP 200.00 frente al cierre del banco (DOP 1,300.00).
+Periodo
+1 nov – 30 nov
+Ya en YBank
+0 movimientos
+Ir a mi cuenta
+Importar otro archivo
+Ahorro
+Comp3QA BHD Diff
+DOP 1,500.00
+•••• 4822
+Tu tarjeta ya refleja este saldo

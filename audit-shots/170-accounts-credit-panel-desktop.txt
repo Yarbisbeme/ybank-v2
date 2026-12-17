@@ -1,0 +1,161 @@
+URL: http://localhost:3100/accounts?accountId=52f216d3-2f7a-486e-8328-7a4b43955270
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Hola, Usuario
+Jueves, 17 de diciembre
+Buscar movimientos, tarjetas…
+⌘K
+UA
+Usuario Auditoría
+audit+ybank-v2-1797532451626@ybank.test
+Cuentas
+Tus tarjetas
+Importar
+Efectivo
+Efectivo
+DOP 2,000.00
+•••• 0000
+Ahorro
+Nómina
+DOP 25,956.90
+•••• 0000
+Ahorro
+Ahorro USD
+USD 250.00
+•••• 0000
+Ahorro
+Nómina pago QA
+DOP 29,559.20
+•••• 0000
+Efectivo
+Efectivo pago QA
+DOP 20,000.00
+•••• 0000
+Ahorro
+Pesos form QA
+DOP 42,998.00
+•••• 0000
+Ahorro
+Dolares form QA
+USD 1,102.62
+•••• 0000
+Efectivo
+Caja form QA
+DOP 20,000.00
+•••• 0000
+Ahorro
+Auditoria filtros QA
+DOP 98,902.00
+•••• 0000
+Ahorro
+Debito revision QA
+DOP 9,150.00
+•••• 7788
+Ahorro
+Digitos QA
+DOP 5,000.00
+•••• 1111
+Ahorro
+Otra digitos QA
+DOP 0.00
+•••• 9090
+Ahorro
+Ahorro USD moneda QA
+USD 100.00
+•••• 0000
+Ahorro
+Lafise QA propia
+DOP 16,798.60
+•••• 0000
+Ahorro
+APAP QA propia
+DOP 22,500.00
+•••• 0000
+Ahorro
+Scotia QA ach
+DOP 38,798.00
+•••• 0000
+Ahorro
+LAFISE QA ach
+DOP 20,200.00
+•••• 0000
+Ahorro
+Auditoria rango QA
+DOP 50,440.00
+•••• 0000
+Ahorro
+Auditoria offline QA
+DOP 735.00
+•••• 0000
+Crédito
+Salud QA
+Disponible ≈
+DOP 7,500.00
+•••• 0000
+Ahorro
+Archivada con mov QA
+DOP 100.00
+•••• 0000
+Ahorro
+Liquida uno QA
+DOP 0.00
+•••• 0000
+Crédito
+Panel vence QA
+Debes
+DOP 12,100.00
++ USD 140.00
+•••• 0000
+Crédito
+Panel sin días QA
+Disponible ≈
+DOP 29,500.00
+•••• 0000
+Crédito
+Panel sin límite QA
+Debes
+DOP 800.00
+•••• 0000
+Ahorro
+Panel ahorro QA
+DOP 5,000.00
+•••• 0000
+Próximo pago
+Pagar
+DOP 12,000.00
+USD 140.00
+Vence en 6 días, el 23 dic
+Anotar corte
+DOP
+USD
+Mínimo
+Anotar
+Anotar
+Uso del límite
+≈ 21%
+Debes ≈ DOP 20,593.80 de DOP 100,000.00 de límite
+Consumos de diciembre
+DOP 100.00
+USD 0.00
+Categorizar 1 movimiento
+Revisar
+14 cuentas archivadas
+Movimientos
+Todos
+Ingresos
+Gastos
+Traspasos
+Filtros
+Sin categoría QA
+Movimiento — 17 dic
+− DOP 100.00

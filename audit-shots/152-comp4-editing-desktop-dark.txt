@@ -1,0 +1,59 @@
+URL: http://localhost:3100/accounts/import?accountId=d0f674f6-10c0-456b-9b21-721a491ab27c
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Cuentas
+Comp4QA Popular DOP
+DOP
+Estado de cuenta
+•••• 6120
+Cambiar
+6 movimientos listos
+Leídos de Estado_Popular_Nov2026.xlsx (14 dic – 16 dic)
+Movimientos
+Resumen
+Fecha
+DD/MM/YYYY
+Fecha Posteo
+Descripción
+Descripción
+Montos
+Débito / Crédito
+Ajustando fecha
+Listo
+Columna de fecha
+Formato de fecha
+DD/MM/YYYY
+YYYY-MM-DD
+MM/DD/YYYY
+Muestra de 5 de 6
+Mostrando columna «Fecha Posteo»
+16 dic
+SUPERMERCADO NACIONAL LOPEZ DE VEGA
+− DOP 2,450.00
+15 dic
+REEMBOLSO VIATICOS OFICINA
++ DOP 3,200.00
+14 dic
+TRASPASO A BHD
+− DOP 5,000.00
+14 dic
+IMP. DGII TRANSFERENCIA
+− DOP 7.50
+14 dic
+ALMUERZO EL CONUCO
+− DOP 650.00
+1 fila no se pudo leer y se omitirá
+Ver filas omitidas
+Elegir otro archivo
+Recordaremos estas columnas para archivos iguales.
+Comparar con YBank

@@ -1,0 +1,38 @@
+URL: http://localhost:3100/transactions?accountId=b0f95618-f63a-4cf7-be7a-73fea955907b
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Movimientos
+Conectar correos
+Filtros (1)
+Todos
+Ingresos
+Gastos
+Traspasos
+7 dic de 2026 – 13 dic de 2026
+Cuenta: Auditoria rango QA
+Fechas: 7 dic – 13 dic
+Esta semana viene
+No cuenta en tus saldos
+Ver los 0 programados
+13 dic
+Rango QA fin
+Movimiento — Auditoria rango QA
+− DOP 10.00
+10 dic
+Rango QA dentro
+Movimiento — Auditoria rango QA
+− DOP 10.00
+7 dic
+Rango QA inicio
+Movimiento — Auditoria rango QA
+− DOP 10.00

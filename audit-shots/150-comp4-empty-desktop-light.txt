@@ -1,0 +1,35 @@
+URL: http://localhost:3100/accounts/import?accountId=d0f674f6-10c0-456b-9b21-721a491ab27c
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Cuentas
+Comp4QA Popular DOP
+DOP
+Estado de cuenta
+•••• 6120
+Cambiar
+Sin movimientos legibles
+Estado_Popular_Nov2026.xlsx — revisa la asignación de columnas
+Movimientos
+Resumen
+Revisa qué columna tiene cada dato
+Una columna
+Débito y Crédito
+Columna de fecha
+Formato de fecha
+Columna de descripción
+Débito (salidas)
+Crédito (entradas)
+No pudimos leer movimientos con estas columnas
+Revisa la columna de fecha, el formato o los montos arriba para ver la muestra.
+Elegir otro archivo
+Comparar con YBank

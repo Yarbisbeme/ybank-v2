@@ -1,0 +1,45 @@
+URL: http://localhost:3100/settings?tab=profile
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+UA
+Cambiar
+Usuario Auditoría
+Cuentas
+52 activas
+Moneda
+DOP
+Meta mensual
+DOP 15,000.00
+Ahorro
+Crear Archivada QA
+DOP 500.00
+•••• 7774
+Elegir cuenta principal
+Moneda
+Apariencia
+Perfil
+Ideas
+Nombre completo
+TeléfonoOpcional
+BiografíaOpcional
+Idioma
+Español
+English
+Guía rápida
+Recorre las 4 pantallas clave de YBank en seis pasos.
+Ver guía rápida
+En otras pantallas
+Estas opciones ahora viven junto a lo que ajustan.
+Correos del banco
+En Movimientos, para que tus movimientos se anoten solos
+Importar cuentas
+En Cuentas, desde una hoja de cálculo
+YBank 2.0 es software libre (AGPL-3.0)
+Código fuente en GitHub
+Cerrar sesión
+Inicio
+Movimientos
+Ajustes

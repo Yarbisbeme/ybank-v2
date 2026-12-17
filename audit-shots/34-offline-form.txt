@@ -1,0 +1,94 @@
+URL: http://localhost:3100/transactions?accountId=9510ad94-f687-4141-be17-fcf16016f2ed
+ERRORS:
+console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED
+console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED
+console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED
+console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Movimientos
+Conectar correos
+Filtros
+Cuenta: Auditoria offline QA
+Esta semana viene
+No cuenta en tus saldos
+Ver los 0 programados
+Hoy
+Offline QA 0
+Movimiento — Auditoria offline QA
+− DOP 1.00
+Ayer
+Offline QA 1
+Movimiento — Auditoria offline QA
+− DOP 1.00
+15 dic
+Offline QA 2
+Movimiento — Auditoria offline QA
+− DOP 1.00
+14 dic
+Offline QA 3
+Movimiento — Auditoria offline QA
+− DOP 1.00
+13 dic
+Offline QA 4
+Movimiento — Auditoria offline QA
+− DOP 1.00
+12 dic
+Offline QA 5
+Movimiento — Auditoria offline QA
+− DOP 1.00
+11 dic
+Offline QA 6
+Movimiento — Auditoria offline QA
+− DOP 1.00
+10 dic
+Offline QA 7
+Movimiento — Auditoria offline QA
+− DOP 1.00
+9 dic
+Offline QA 8
+Movimiento — Auditoria offline QA
+− DOP 1.00
+8 dic
+Offline QA 9
+Movimiento — Auditoria offline QA
+− DOP 1.00
+Página 1 de 2 · 15 en total
+Anterior
+Siguiente
+Nuevo movimiento
+Gasto
+Ingreso
+Traspaso
+Monto
+DOP
+Cuenta
+Categoría
+Desglosar recibo
+Fecha
+17 dic de 2026
+EtiquetasOpcional
+DescripciónOpcional
+Se repite
+No
+Diario
+Semanal
+Quincena
+Mensual
+Próximas fechas
+El día que toca
+Preguntarme
+Anotar solo
+Ese día te pregunto antes de anotarlo.
+Termina
+Sin fecha final
+Sin conexión
+Puedes llenarlo; se podrá guardar cuando vuelva la conexión.

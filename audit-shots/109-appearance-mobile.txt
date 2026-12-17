@@ -1,0 +1,32 @@
+URL: http://localhost:3100/settings
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+UA
+Cambiar
+Usuario Auditoría
+Cuentas
+22 activas
+Moneda
+DOP
+Meta mensual
+DOP 15,000.00
+Ahorro
+Nómina
+DOP 25,956.90
+•••• 0000
+Elegir cuenta principal
+Moneda
+Apariencia
+Perfil
+Ideas
+Tinta
+Material oscuro nocturno donde los acabados de tarjeta resaltan más.
+Hueso
+Tinta
+Automático
+Inicio
+Movimientos
+Ajustes

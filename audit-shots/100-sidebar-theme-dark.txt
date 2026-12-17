@@ -1,0 +1,53 @@
+URL: http://localhost:3100/transactions
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Movimientos
+Conectar correos
+Filtros
+Esta semana viene
+No cuenta en tus saldos
+Ver los 0 programados
+Hoy
+Ajuste de saldo
+Movimiento — Visa QA
+− DOP 50.00
+Metric 2
+Movimiento — Nómina
+− DOP 10.00
+Metric 6
+Movimiento — Nómina
+− DOP 10.00
+Metric 9
+Movimiento — Nómina
+− DOP 10.00
+Metric 10
+Movimiento — Nómina
+− DOP 10.00
+Metric 4
+Movimiento — Nómina
+− DOP 10.00
+Metric 1
+Movimiento — Nómina
+− DOP 10.00
+Metric 3
+Movimiento — Nómina
+− DOP 10.00
+Metric 11
+Movimiento — Nómina
+− DOP 10.00
+Metric 5
+Movimiento — Nómina
+− DOP 10.00
+Página 1 de 2 · 16 en total
+Anterior
+Siguiente

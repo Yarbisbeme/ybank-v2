@@ -1,0 +1,110 @@
+URL: http://localhost:3100/accounts?accountId=68b3341d-f8b1-47e0-b444-763161e33a24
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Hola, Usuario
+Jueves, 17 de diciembre
+Buscar movimientos, tarjetas…
+⌘K
+UA
+Usuario Auditoría
+audit+ybank-v2-1797532451626@ybank.test
+Cuentas
+Tus tarjetas
+Importar
+Ahorro
+Nómina
+DOP 25,710.00
+•••• 0000
+Efectivo
+Efectivo
+DOP 2,000.00
+•••• 0000
+Crédito
+Visa QA
+Disponible ≈
+DOP 135.00
+•••• 0000
+Crédito
+Bimoneda RD
+Debes
+DOP 3,393.30
++ USD 10.00
+•••• 0000
+Ahorro
+Ahorro USD
+USD 250.00
+•••• 0000
+Crédito
+Unificada RD
+Debes
+DOP 12,000.00
++ USD 140.00
+•••• 0000
+Crédito
+Sin límite QA
+Debes
+DOP 500.00
+•••• 0000
+Crédito
+Pago RD QA
+Debes
+DOP 12,000.00
++ USD 140.00
+•••• 0000
+Ahorro
+Nómina pago QA
+DOP 50,000.00
+•••• 0000
+Efectivo
+Efectivo pago QA
+DOP 20,000.00
+•••• 0000
+Crédito
+Sin días QA
+Disponible ≈
+DOP 29,500.00
+•••• 0000
+Próximo pago
+Pagar
+DOP 12,000.00
+USD 140.00
+Vence en 6 días, el 23 dic
+Anotar corte
+DOP
+USD
+Mínimo
+600.00
+15.00
+Uso del límite
+≈ 20%
+Debes ≈ DOP 20,493.80 de DOP 100,000.00 de límite
+Consumos de diciembre
+DOP 0.00
+USD 0.00
+Movimientos
+Esta cuenta aún no tiene movimientos
+Cuando anotes un ingreso, gasto o traspaso aparecerá aquí.
+Anotar movimiento
+Pagar tarjeta
+Pago RD QA
+Saldo en DOP
+Saldo en USD
+Mínimo
+Al corte
+Todo
+DOP
+Desde
+DOP · Banco Popular
+Más la comisión DGII (0.20 %)
+Cancelar
+Pagar DOP 12,000.00

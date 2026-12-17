@@ -1,0 +1,61 @@
+URL: http://localhost:3100/transactions
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Movimientos
+Recibiendo correos
+Filtros
+Esta semana viene
+No cuenta en tus saldos
+Ver los 0 programados
+Hoy
+Recibo correo QA
+Movimiento — Recibo pesos QA
+− DOP 720.00
+Recibo tercero QA
+Desglosado — 2 ítems
+DOP 3,006.00
+Recibo cambio QA
+Recibo pesos QA → Recibo dólares QA — 1 ítem
+DOP 6,000.00
+Recibo traspaso QA
+Recibo pesos QA → Recibo ahorro QA — 1 ítem
+DOP 2,000.00
+Recibo ingreso QA
+Movimiento — Recibo pesos QA
++ DOP 6,500.00
+Recibo gasto QA
+Alimentación — Recibo pesos QA
+− DOP 350.00
+Ajuste de saldo
+Movimiento — Qik QA vieja
+− DOP 400.25
+Ajuste de saldo
+Movimiento — Qik QA
++ DOP 99.75
+Ajuste de saldo
+Movimiento — Banco BHD 7772
++ DOP 200.00
+Pago tarjeta Paga form QA
+Origen paga QA → Paga form QA — 2 ítems
+DOP 12,024.00
+Página 1 de 13 · 125 en total
+Anterior
+Siguiente
+17 dic de 2026
++ DOP 6,500.00
+Recibo ingreso QA
+Sin categoría
+Editar
+Ahorro
+Recibo pesos QA
+•••• 4821

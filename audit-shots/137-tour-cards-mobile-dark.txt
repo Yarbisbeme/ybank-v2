@@ -1,0 +1,62 @@
+URL: http://localhost:3100/dashboard
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Hola, Ana
+Tienes en total
+Sin deudas
+Con deudas
+− DOP 150.00
+2 cuentas
+Sin tarjetas de crédito activas
+Agregar tarjeta
+Tus tarjetas
+Nueva
+Ver todas
+Ahorro
+Nómina
+− DOP 150.00
+•••• 0000
+Efectivo
+Efectivo
+DOP 0.00
+•••• 0000
+Primeros pasos
+Lo que hace que YBank se llene solo. Se marcan cuando los haces; si ya lo hiciste, toca su círculo.
+1 de 4
+Ocultar
+Anota un movimiento
+Ya anotaste movimientos.
+Hecho
+Que tus movimientos se anoten solos
+Reenvía los correos de tu banco a tu dirección de YBank. Se hace una vez.
+Trae tus otras cuentas
+Sube el estado de cuenta en PDF: si la cuenta no está, se crea con su historial.
+Hazla tuya
+Elige el color y el acabado de tu tarjeta.
+Ahorro de diciembre
+Fija cuánto quieres apartar cada mes y aquí verás cuánto llevas.
+Fijar meta
+En qué se fue diciembre
+Ver mes
+Gastaste
+DOP 150.00
+Gasto de diciembre por categoría
+Otros gastos
+	100%	DOP 150.00
+Actividad reciente
+Ver todo
+Café
+Movimiento — Nómina — 17 dic
+− DOP 150.00
+Inicio
+Movimientos
+Ajustes
+Paso 2 de 3
+Saltar
+Tus tarjetas
+Desliza entre ellas: lo que ves abajo sigue a la tarjeta que tienes al frente.
+Anterior
+Siguiente

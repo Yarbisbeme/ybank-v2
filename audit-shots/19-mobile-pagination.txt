@@ -1,0 +1,58 @@
+URL: http://localhost:3100/transactions?accountId=abb817da-acd5-4078-a498-60d359f41092&search=Paginado%20QA
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Movimientos
+Correos
+Filtros
+Cuenta: Auditoria filtros QA
+Esta semana viene
+No cuenta en tus saldos
+Ver los 0 programados
+Ayer
+Paginado QA 01
+Viajes — Auditoria filtros QA
+− DOP 1.00
+15 dic
+Paginado QA 02
+Viajes — Auditoria filtros QA
+− DOP 1.00
+14 dic
+Paginado QA 03
+Viajes — Auditoria filtros QA
+− DOP 1.00
+13 dic
+Paginado QA 04
+Viajes — Auditoria filtros QA
+− DOP 1.00
+12 dic
+Paginado QA 05
+Viajes — Auditoria filtros QA
+− DOP 1.00
+11 dic
+Paginado QA 06
+Viajes — Auditoria filtros QA
+− DOP 1.00
+10 dic
+Paginado QA 07
+Viajes — Auditoria filtros QA
+− DOP 1.00
+9 dic
+Paginado QA 08
+Viajes — Auditoria filtros QA
+− DOP 1.00
+8 dic
+Paginado QA 09
+Viajes — Auditoria filtros QA
+− DOP 1.00
+7 dic
+Paginado QA 10
+Viajes — Auditoria filtros QA
+− DOP 1.00
+1 / 3
+Página 1 de 3 · 23 en total
+Inicio
+Movimientos
+Ajustes

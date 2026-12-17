@@ -1,0 +1,226 @@
+URL: http://localhost:3100/dashboard
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Hola, Usuario
+2
+Tienes en total
+Sin deudas
+Con deudas
+≈
+DOP 955,094.90
+Incluye USD 1,452.62 (Tasa 60.00)
+Crédito (5)
+14% usado
+Óptimo
+Corte mañana
+Tus tarjetas
+Nueva
+Ver todas
+Efectivo
+Efectivo
+DOP 2,000.00
+•••• 0000
+Ahorro
+Nómina
+DOP 25,956.90
+•••• 0000
+Ahorro
+Ahorro USD
+USD 250.00
+•••• 0000
+Ahorro
+Nómina pago QA
+DOP 29,559.20
+•••• 0000
+Efectivo
+Efectivo pago QA
+DOP 20,000.00
+•••• 0000
+Ahorro
+Pesos form QA
+DOP 42,998.00
+•••• 0000
+Ahorro
+Dolares form QA
+USD 1,102.62
+•••• 0000
+Efectivo
+Caja form QA
+DOP 20,000.00
+•••• 0000
+Ahorro
+Auditoria filtros QA
+DOP 98,902.00
+•••• 0000
+Ahorro
+Debito revision QA
+DOP 9,150.00
+•••• 7788
+Ahorro
+Digitos QA
+DOP 5,000.00
+•••• 1111
+Ahorro
+Otra digitos QA
+DOP 0.00
+•••• 9090
+Ahorro
+Ahorro USD moneda QA
+USD 100.00
+•••• 0000
+Ahorro
+Lafise QA propia
+DOP 16,798.60
+•••• 0000
+Ahorro
+APAP QA propia
+DOP 22,500.00
+•••• 0000
+Ahorro
+Scotia QA ach
+DOP 38,798.00
+•••• 0000
+Ahorro
+LAFISE QA ach
+DOP 20,200.00
+•••• 0000
+Ahorro
+Auditoria rango QA
+DOP 50,440.00
+•••• 0000
+Ahorro
+Auditoria offline QA
+DOP 735.00
+•••• 0000
+Crédito
+Salud QA
+Disponible ≈
+DOP 7,500.00
+•••• 0000
+Ahorro
+Archivada con mov QA
+DOP 100.00
+•••• 0000
+Ahorro
+Liquida uno QA
+DOP 0.00
+•••• 0000
+Crédito
+Panel vence QA
+Disponible ≈
+DOP 79,500.00
+•••• 0000
+Crédito
+Panel sin días QA
+Disponible ≈
+DOP 29,500.00
+•••• 0000
+Crédito
+Panel sin límite QA
+Debes
+DOP 800.00
+•••• 0000
+Ahorro
+Panel ahorro QA
+DOP 5,000.00
+•••• 0000
+Corriente
+Libreta nómina QA
+DOP 42,850.00
+•••• 0000
+Ahorro
+Libreta ahorro QA
+DOP 137,300.00
+•••• 0000
+Ahorro
+Libreta quieta QA
+DOP 99,500.00
+•••• 0000
+Corriente
+Lente nómina QA
+DOP 42,850.00
+•••• 0000
+Ahorro
+Lente ahorro QA
+DOP 137,300.00
+•••• 0000
+Crédito
+Lente tarjeta QA
+Disponible ≈
+DOP 90,130.00
+•••• 0000
+Por revisar (2)
+Aún no cuentan en tus cifras
+Abrir buzón
+Primeros pasos
+Lo que hace que YBank se llene solo. Se marcan cuando los haces; si ya lo hiciste, toca su círculo.
+3 de 4
+Ocultar
+Anota un movimiento
+Ya anotaste movimientos.
+Hecho
+Que tus movimientos se anoten solos
+Ya llegan los correos de tu banco.
+Hecho
+Trae tus otras cuentas
+Sube el estado de cuenta en PDF: si la cuenta no está, se crea con su historial.
+Hazla tuya
+Tu tarjeta ya tiene tu color.
+Hecho
+Ahorro de diciembre
+Cambiar meta
+≈
+DOP 37,132.50
+de DOP 15,000.00
+Meta cumplida
+Ya apartaste lo que te propusiste este mes.
+En qué se fue diciembre
+Ver mes
+Gastaste
+≈
+DOP 95,011.00
+Gasto de diciembre por categoría
+Otros gastos
+	100%	≈ DOP 94,920.00
+Transporte
+	0%	≈ DOP 75.00
+Viajes
+	0%	≈ DOP 16.00
+Actividad reciente
+Ver todo
+Lente QA expense 9870
+Movimiento — Lente tarjeta QA — 17 dic
+− DOP 9,870.00
+Lente QA expense 2700
+Movimiento — Lente ahorro QA — 17 dic
+− DOP 2,700.00
+Lente QA transfer 40000
+Lente nómina QA → Lente ahorro QA — 17 dic — 1 ítem
+DOP 40,000.00
+Lente QA expense 8450
+Movimiento — Lente nómina QA — 17 dic
+− DOP 8,450.00
+Lente QA expense 30000
+Movimiento — Lente nómina QA — 17 dic
+− DOP 30,000.00
+2
+Inicio
+Movimientos
+Ajustes
+Buzón
+Nada mueve tu saldo hasta que lo confirmes.
+Anotar →
+← No anotar
+17 dic
+Ver correo
+1 de 2
+− DOP 1,250.00
+Supermercado QA
+No encontramos una cuenta DOP terminada en 7788
+Reactivar BHD QA viejo y anotar
+Revisar y anotar
+No anotar
+Desliza a la derecha para anotar, a la izquierda para quitar · o usa los botones

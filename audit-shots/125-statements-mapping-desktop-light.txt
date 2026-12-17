@@ -1,0 +1,51 @@
+URL: http://localhost:3100/accounts/import?accountId=caf88514-f768-451c-b2a5-8ffbc883399e
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Cuentas
+Nómina BHD QA
+DOP
+Estado de cuenta
+•••• 4821
+Cambiar
+5 movimientos listos
+Leídos de movimientos_bhd.csv (14 dic – 16 dic)
+Ajustar columnas
+Fecha
+DD/MM/YYYY
+Fecha Posteo
+Descripción
+Descripción
+Montos
+Débito / Crédito
+Muestra de 5 de 5
+14 dic
+TRASPASO A POPULAR
+− DOP 5,000.00
+14 dic
+IMP. DGII TRANSFERENCIA
+− DOP 10.00
+15 dic
+ALMUERZO QA
+− DOP 650.00
+15 dic
+SUPERMERCADO NACIONAL LOPEZ DE VEGA
+− DOP 2,450.00
+16 dic
+REEMBOLSO VIATICOS OFICINA
++ DOP 3,200.00
+1 fila no se pudo leer y se omitirá
+Ocultar detalle
+Fila 10 — fecha "N/A" en "TOTAL DEL PERIODO" (fecha inválida)
+Elegir otro archivo
+Recordaremos estas columnas para archivos iguales.
+Comparar con YBank

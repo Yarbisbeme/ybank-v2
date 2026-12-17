@@ -1,0 +1,60 @@
+URL: http://localhost:3100/transactions
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Movimientos
+Correos
+Filtros
+Esta semana viene
+No cuenta en tus saldos
+Ver los 0 programados
+Hoy
+Supermercado Track2A QA
+Desglosado — Nómina — 2 ítems
+− DOP 1,000.00
+Pago Tercero Track2A QA
+Desglosado — 2 ítems
+DOP 20,040.00
+Llega antes de borrar QA
+Movimiento — Archivada carrera QA
+− DOP 5.00
+Movimiento QA archivada
+Movimiento — Archivada con mov QA
++ DOP 100.00
+Gasto sin red QA
+Movimiento — Auditoria offline QA
+− DOP 250.00
+Offline QA 0
+Movimiento — Auditoria offline QA
+− DOP 1.00
+Rango QA hoy
+Movimiento — Auditoria rango QA
+− DOP 10.00
+Desde el servidor 1797532699129
+Movimiento — Nómina
++ DOP 123.45
+Antes 1797532699129
+Movimiento — Nómina
++ DOP 123.45
+Split QA
+Desglosado — Auditoria filtros QA — 2 ítems
+− DOP 1,000.00
+1 / 9
+Página 1 de 9 · 85 en total
+Inicio
+Movimientos
+Ajustes
+Ahorro
+Nómina
+•••• 0000
+17 dic de 2026
+− DOP 1,000.00
+Supermercado Track2A QA
+Detergente
+DOP 400.00
+Frutas y vegetales
+DOP 600.00
+QuincenaQA
+Editar

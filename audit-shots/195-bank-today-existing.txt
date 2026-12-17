@@ -1,0 +1,61 @@
+URL: http://localhost:3100/accounts/import?accountId=789d13bb-2265-47b7-8b7a-611a07353ddf
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Cuentas
+Qik QA vieja
+DOP
+Corte 1 nov – 30 nov
+•••• 7790
+Cambiar
+vieja.pdf
+Cambiar archivo
+Faltan 5 movimientos
+Al aplicar tu selección actual quedará una diferencia de DOP 500.00 frente al cierre del banco.
+Cierre del banco
+DOP 1,300.25
+Quedará en YBank
+DOP 1,800.25
+Diferencia DOP 500.00
+El banco dice que hoy tienes DOP 1,400.00 (5 dic)
+Ajustar mi saldo al del banco (DOP 1,400.00)
+El ajuste cambia el saldo de hoy, pero no agrega los 5 movimientos que faltan del período.
+Transferencias por confirmar (1)
+Pago Tarjeta de Crédito Qik
+− DOP 200.00
+30 nov
+¿A dónde fue?
+Una cuenta mía
+Mi tarjeta
+Otra persona
+Un gasto
+Faltan en YBank (4)
+Quitar selección
+Interés pagado
++ DOP 0.25
+30 nov
+Editar
+Crédito a cuenta
++ DOP 500.00
+26 nov
+Editar
+Depósito Demo
++ DOP 300.00
+2 nov
+Editar
+Retiro Demo
+− DOP 100.00
+2 nov
+Editar
+5 por aplicar
+Diferencia DOP 500.00
+Agregar 5 movimientos

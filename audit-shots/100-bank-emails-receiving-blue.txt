@@ -1,0 +1,25 @@
+URL: http://localhost:3100/transactions/emails
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Movimientos
+Correos del banco
+Tu correo en YBank
+Dirección privada para tus bancos
+d1bda263e9d9@ybankapp.com
+Copiar
+Reenvía aquí los avisos de tus bancos desde Gmail, Outlook o cualquier correo y tus movimientos se anotan solos.
+Recibiendo correos
+Correos conectados
+Recibiendo correos. El último llegó hace menos de un minuto.
+Ya estás recibiendo correos. Puedes consultar o ajustar los pasos cuando agregues otro banco.
+Ver pasos de configuración

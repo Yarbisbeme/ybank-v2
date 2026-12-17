@@ -1,0 +1,24 @@
+URL: http://localhost:3100/sign-in
+ERRORS:
+(none)
+
+TEXT:
+Bank
+Bienvenido de nuevo
+Entra para revisar tus cuentas y movimientos.
+Correo electrónico
+Contraseña
+¿Olvidaste tu contraseña?
+Credenciales incorrectas
+Iniciar sesión
+o continúa con
+Continuar con Google
+¿No tienes cuenta? Crear cuenta
+Ejemplo
+Tu banco
+Ahorro
+Cuenta principal
+DOP 48,250.00
+•••• 4821
+Control claro desde el primer día
+Organiza tus cuentas, tarjetas y movimientos en DOP y USD desde un solo lugar.

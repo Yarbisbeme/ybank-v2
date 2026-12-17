@@ -1,0 +1,43 @@
+URL: http://localhost:3100/transactions/scheduled
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+1
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Movimientos
+Programados
+Hasta el jue, 31 dic, si todo se cumple
+Entran
+DOP 0.00
+Salen
+DOP 150.00
+Te preguntan el día que toca
+e2e transporte desglosado
+Todos los días · 2 ítems · Próxima: jue, 17 dic
+− DOP 150.00
+e2e transporte desglosado
+− DOP 150.00
+Todos los días. El día que toca te pregunta.
+Desde Crear Scotia QA
+Desglose
+e2e guagua
+Alimentación
+DOP 100.00
+e2e concho
+Compras
+DOP 50.00
+Próximas fechas
+Ya no le quedan fechas.
+Pausar
+Editar
+Terminar
+Lo que ya pasó
+Todavía no ha tocado ninguna fecha.

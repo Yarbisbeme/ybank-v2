@@ -1,0 +1,78 @@
+URL: http://localhost:3100/transactions
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Movimientos
+Correos
+Filtros
+Esta semana viene
+No cuenta en tus saldos
+Ver los 0 programados
+Hoy
+Llega antes de borrar QA
+Movimiento — Archivada carrera QA
+− DOP 5.00
+Movimiento QA archivada
+Movimiento — Archivada con mov QA
++ DOP 100.00
+Gasto sin red QA
+Movimiento — Auditoria offline QA
+− DOP 250.00
+Offline QA 0
+Movimiento — Auditoria offline QA
+− DOP 1.00
+Rango QA hoy
+Movimiento — Auditoria rango QA
+− DOP 10.00
+Desde el servidor 1797532699129
+Movimiento — Nómina
++ DOP 123.45
+Antes 1797532699129
+Movimiento — Nómina
++ DOP 123.45
+Split QA
+Desglosado — Auditoria filtros QA — 2 ítems
+− DOP 1,000.00
+Con etiqueta QA
+Transporte — Auditoria filtros QA
+− DOP 75.00
+Ajuste de saldo
+Movimiento — Bimoneda nueva QA USD
+− USD 50.00
+1 / 9
+Página 1 de 9 · 83 en total
+2
+Inicio
+Movimientos
+Ajustes
+Nuevo movimiento
+Gasto
+Ingreso
+Traspaso
+Monto
+DOP
+Cuenta
+Banco Popular
+Categoría
+Desglosar recibo
+Fecha
+17 dic de 2026
+EtiquetasOpcional
+Café
+DescripciónOpcional
+Se repite
+No
+Diario
+Semanal
+Quincena
+Mensual
+Próximas fechas
+El día que toca
+Preguntarme
+Anotar solo
+Ese día te pregunto antes de anotarlo.
+Termina
+Sin fecha final
+Anotar movimiento

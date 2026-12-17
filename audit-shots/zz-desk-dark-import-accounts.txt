@@ -1,0 +1,26 @@
+URL: http://localhost:3100/accounts/import-accounts
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Cuentas
+Importar cuentas
+Crea varias cuentas a la vez desde una hoja de cálculo. El saldo actual queda como saldo inicial, sin crear movimientos.
+1
+Descarga la plantilla
+Incluye la lista desplegable con los 14 bancos de YBank e instrucciones para Excel o Google Sheets.
+Descargar plantilla (.xlsx)
+2
+Sube tu hoja llena
+Archivos .xlsx de hasta 100 filas. Validaremos cada fila antes de crear cuentas.
+Elige tu archivo .xlsx
+o arrástralo hasta aquí
+Elegir archivo

@@ -1,0 +1,97 @@
+URL: http://localhost:3100/dashboard
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Hola, Usuario
+Jueves, 17 de diciembre
+Buscar movimientos, tarjetas…
+⌘K
+UA
+Usuario Auditoría
+audit+ybank-v2-1797532451626@ybank.test
+Tienes en total
+Sin deudas
+Con deudas
+DOP 26,500.00
+2 cuentas
+Cuentas de ahorro
+DOP 25,500.00
+Corriente y efectivo
+DOP 1,000.00
+Tus tarjetas
+Nueva
+Ahorro
+Nómina
+DOP 25,500.00
+•••• 0000
+Efectivo
+Efectivo
+DOP 1,000.00
+•••• 0000
+Primeros pasos
+Lo que hace que YBank se llene solo. Se marcan cuando los haces; si ya lo hiciste, toca su círculo.
+1 de 4
+Ocultar
+Anota un movimiento
+Ya anotaste movimientos.
+Hecho
+Que tus movimientos se anoten solos
+Reenvía los correos de tu banco a tu dirección de YBank. Se hace una vez.
+Empezar
+Trae tus otras cuentas
+Sube el estado de cuenta en PDF: si la cuenta no está, se crea con su historial.
+Muéstrame
+Hazla tuya
+Elige el color y el acabado de tu tarjeta.
+Muéstrame
+Ahorro de diciembre
+Fija cuánto quieres apartar cada mes y aquí verás cuánto llevas.
+Fijar meta
+Cómo va diciembre
+Ver mes
+Gastaste
+DOP 1,500.00
+Gasto de diciembre por categoría
+Supermercado
+	100%	DOP 1,500.00
+Crédito
+Cuando agregues una tarjeta de crédito verás aquí tu porcentaje de uso.
+Agregar tarjeta
+Actividad reciente
+Ver todo
+Audit traspaso
+Nómina → Efectivo — 17 dic — 1 ítem
+DOP 1,000.00
+Audit ingreso
+Movimiento — Nómina — 17 dic
++ DOP 3,000.00
+Audit gasto
+Supermercado — Nómina — 17 dic
+− DOP 1,500.00
+Bienvenido de nuevo
+Editar movimiento
+Gasto
+Ingreso
+Traspaso
+Monto
+DOP
+Cuenta
+Banco Popular
+Categoría
+Desglosar recibo
+Alimentación
+Fecha
+17 dic de 2026
+EtiquetasOpcional
+DescripciónOpcional
+Guardar cambios
+Eliminar movimiento

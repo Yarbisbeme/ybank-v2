@@ -1,0 +1,310 @@
+URL: http://localhost:3100/dashboard
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+2
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Hola, Usuario
+Jueves, 17 de diciembre
+Buscar movimientos, tarjetas…
+⌘K
+2
+UA
+Usuario Auditoría
+audit+ybank-v2-1797532451626@ybank.test
+Tienes en total
+Sin deudas
+Con deudas
+≈
+DOP 1,022,495.09
+Incluye USD 1,452.62 (Tasa 61.60)
+Cuentas de ahorro
+≈ DOP 873,795.09
+Corriente y efectivo
+DOP 148,700.00
+Tus tarjetas
+Nueva
+Corriente
+Puerta Scotia QA
+DOP 1,000.00
+•••• 5678
+Ahorro
+Ahorro BHD Correo QA
+DOP 1,000.00
+•••• 4410
+Ahorro
+Puerta BHD QA
+DOP 1,300.00
+•••• 4108
+Ahorro
+Crear Scotia QA
+DOP 500.00
+•••• 5679
+Ahorro
+Crear Archivada QA
+DOP 500.00
+•••• 7774
+Efectivo
+Efectivo
+DOP 2,000.00
+•••• 0000
+Ahorro
+Nómina
+DOP 25,956.90
+•••• 0000
+Ahorro
+Ahorro USD
+USD 250.00
+•••• 0000
+Ahorro
+Nómina pago QA
+DOP 29,559.20
+•••• 0000
+Efectivo
+Efectivo pago QA
+DOP 20,000.00
+•••• 0000
+Ahorro
+Pesos form QA
+DOP 42,998.00
+•••• 0000
+Ahorro
+Dolares form QA
+USD 1,102.62
+•••• 0000
+Efectivo
+Caja form QA
+DOP 20,000.00
+•••• 0000
+Ahorro
+Auditoria filtros QA
+DOP 98,902.00
+•••• 0000
+Ahorro
+Debito revision QA
+DOP 9,150.00
+•••• 7788
+Ahorro
+Digitos QA
+DOP 5,000.00
+•••• 1111
+Ahorro
+Otra digitos QA
+DOP 0.00
+•••• 9090
+Ahorro
+Ahorro USD moneda QA
+USD 100.00
+•••• 0000
+Ahorro
+Lafise QA propia
+DOP 16,798.60
+•••• 0000
+Ahorro
+APAP QA propia
+DOP 22,500.00
+•••• 0000
+Ahorro
+Scotia QA ach
+DOP 38,798.00
+•••• 0000
+Ahorro
+LAFISE QA ach
+DOP 20,200.00
+•••• 0000
+Ahorro
+Auditoria rango QA
+DOP 50,440.00
+•••• 0000
+Ahorro
+Auditoria offline QA
+DOP 735.00
+•••• 0000
+Crédito
+Salud QA
+Disponible ≈
+DOP 7,500.00
+•••• 0000
+Ahorro
+Archivada con mov QA
+DOP 100.00
+•••• 0000
+Ahorro
+Liquida uno QA
+DOP 0.00
+•••• 0000
+Crédito
+Panel vence QA
+Disponible ≈
+DOP 79,276.00
+•••• 0000
+Crédito
+Panel sin días QA
+Disponible ≈
+DOP 29,500.00
+•••• 0000
+Crédito
+Panel sin límite QA
+Debes
+DOP 800.00
+•••• 0000
+Ahorro
+Panel ahorro QA
+DOP 5,000.00
+•••• 0000
+Corriente
+Libreta nómina QA
+DOP 42,850.00
+•••• 0000
+Ahorro
+Libreta ahorro QA
+DOP 137,300.00
+•••• 0000
+Ahorro
+Libreta quieta QA
+DOP 99,500.00
+•••• 0000
+Corriente
+Lente nómina QA
+DOP 42,850.00
+•••• 0000
+Ahorro
+Lente ahorro QA
+DOP 137,300.00
+•••• 0000
+Crédito
+Lente tarjeta QA
+Disponible ≈
+DOP 90,130.00
+•••• 0000
+Ahorro
+BHD QA viejo
+DOP 0.00
+•••• 7788
+Ahorro
+Banreservas QA
+DOP 0.00
+•••• 4321
+Ahorro
+Ahorro viejo QA
+DOP 0.00
+•••• 3131
+VISA
+Inversión
+Billetera QA
+DOP 0.00
+•••• 0000
+Crédito
+Paga form QA
+Disponible ≈
+DOP 91,376.00
+•••• 0000
+Crédito
+Paga sin días QA
+Disponible ≈
+DOP 29,500.00
+•••• 0000
+Ahorro
+Origen paga QA
+DOP 37,976.00
+•••• 0000
+Efectivo
+Efectivo paga QA
+DOP 20,000.00
+•••• 0000
+Crédito
+Corte desconocido QA
+Disponible ≈
+DOP 79,376.00
+•••• 0000
+Crédito
+Medio corte QA
+Disponible ≈
+DOP 86,456.00
+•••• 0000
+Crédito
+Saldada QA
+Disponible ≈
+DOP 50,000.00
+•••• 0000
+Ahorro
+Ahorro de la casa
+DOP 1,300.00
+•••• 7771
+Ahorro
+Banco BHD 7772
+DOP 1,500.00
+•••• 7772
+Listo
+YBank ya se llena solo. Si quieres repasar, la guía está en Ajustes › Perfil.
+Cerrar
+Ahorro de diciembre
+Cambiar meta
+≈
+DOP 37,132.50
+de DOP 15,000.00
+Meta cumplida
+Ya apartaste lo que te propusiste este mes.
+Cómo va diciembre
+Ver mes
+Gastaste
+≈
+DOP 95,043.00
+Al 17 nov: ≈ DOP 0.00
+Ya pasaste todo noviembre (≈ DOP 89,357.00)
+Por categoría
+Gasto de diciembre por categoría
+Otros gastos
+	100%	≈ DOP 94,952.00
+Transporte
+	0%	≈ DOP 75.00
+Viajes
+	0%	≈ DOP 16.00
+Crédito
+Ver tarjetas
+12% usado
+Óptimo
+Salud QA
+Corte mañana
+Debes DOP 2,500.00
+Corte desconocido QA
+Corte en 28 días
+Debes DOP 12,000.00 · USD 140.00
+Medio corte QA
+Corte en 28 días
+Debes DOP 8,000.00 · USD 90.00
+Paga form QA
+Corte en 28 días
+Debes USD 140.00
+Panel sin límite QA
+Corte en 28 días
+Debes DOP 800.00
+Panel vence QA
+Corte en 28 días
+Debes DOP 12,100.00 · USD 140.00
+Saldada QA
+Corte en 28 días
+Sin deuda
+Lente tarjeta QA
+Sin día de corte
+Debes DOP 9,870.00
+Paga sin días QA
+Sin día de corte
+Debes DOP 500.00
+Panel sin días QA
+Sin día de corte
+Debes DOP 500.00
+Por revisar (2)
+Abrir buzón
+Aún no cuentan en tus cifras
+Estado de cuenta
+Correo del banco · 10 dic
+Estado de cue

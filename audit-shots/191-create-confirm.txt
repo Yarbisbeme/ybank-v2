@@ -1,0 +1,28 @@
+URL: http://localhost:3100/accounts/import?accountId=3455b1f2-ab9d-4db2-9ef2-25d2a7c046f1
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Cuentas
+Corte conciliado
+Saldo al cierre en YBank
+DOP 1,300.00
+Creamos Ahorro de la casa con sus 2 movimientos
+Periodo
+1 nov – 30 nov
+Ir a mi cuenta
+Importar otro archivo
+Ahorro
+Ahorro de la casa
+DOP 1,300.00
+•••• 7771
+Tu tarjeta ya refleja este saldo
+Hazla tuya

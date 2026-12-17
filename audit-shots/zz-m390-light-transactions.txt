@@ -1,0 +1,48 @@
+URL: http://localhost:3100/transactions
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Movimientos
+Correos
+Filtros
+Esta semana viene
+No cuenta en tus saldos
+Ver los 0 programados
+Hoy
+Ajuste de saldo
+Movimiento — Qik QA vieja
+− DOP 400.25
+Ajuste de saldo
+Movimiento — Qik QA
++ DOP 99.75
+Ajuste de saldo
+Movimiento — Banco BHD 7772
++ DOP 200.00
+Pago tarjeta Paga form QA
+Origen paga QA → Paga form QA — 2 ítems
+DOP 12,024.00
+Lente QA expense 9870
+Movimiento — Lente tarjeta QA
+− DOP 9,870.00
+Lente QA expense 2700
+Movimiento — Lente ahorro QA
+− DOP 2,700.00
+Lente QA transfer 40000
+Lente nómina QA → Lente ahorro QA — 1 ítem
+DOP 40,000.00
+Lente QA expense 8450
+Movimiento — Lente nómina QA
+− DOP 8,450.00
+Lente QA expense 30000
+Movimiento — Lente nómina QA
+− DOP 30,000.00
+Lente QA income 65000
+Movimiento — Lente nómina QA
++ DOP 65,000.00
+1 / 12
+Página 1 de 12 · 119 en total
+Inicio
+Movimientos
+Ajustes

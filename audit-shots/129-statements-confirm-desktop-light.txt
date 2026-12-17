@@ -1,0 +1,30 @@
+URL: http://localhost:3100/accounts/import?accountId=caf88514-f768-451c-b2a5-8ffbc883399e
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Cuentas
+Corte guardado
+Saldo actual en YBank
+DOP 41,740.00
+Se agregó 1 movimiento a Nómina BHD QA
+Esta hoja no incluía saldo de cierre; solo agregamos los movimientos que faltaban.
+Periodo
+14 dic – 16 dic
+Ya en YBank
+2 movimientos
+Ir a mi cuenta
+Importar otro archivo
+Ahorro
+Nómina BHD QA
+DOP 41,740.00
+•••• 4821
+Tu tarjeta ya refleja este saldo

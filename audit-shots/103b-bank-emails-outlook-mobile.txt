@@ -1,0 +1,41 @@
+URL: http://localhost:3100/transactions/emails
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Movimientos
+Correos del banco
+Tu correo en YBank
+Dirección privada para tus bancos
+d1bda263e9d9@ybankapp.com
+Copiar
+Reenvía aquí los avisos de tus bancos desde Gmail, Outlook o cualquier correo y tus movimientos se anotan solos.
+Esperando primer correo
+Aún no hemos recibido correos.
+Cómo conectar tu correo
+En Outlook las reglas quedan activas al guardar, sin confirmación.
+Gmail
+Outlook
+Otro correo
+Dominios para pegar en tu regla
+Toca uno para copiarlo
+popularenlinea.com
+Banco Popular
+Copiar
+Otros bancos que lee YBank (6)
+Pasos en Outlook
+1
+Abre Reglas en Outlook Web
+Ve a Configuración → Correo → Reglas → Agregar nueva regla (por ejemplo, llámala YBank).
+2
+Agrega los dominios y la acción
+En condición elige “La dirección del remitente incluye” y pega uno a uno los dominios tocando sus fichas (pulsa Enter tras cada uno). En acción elige “Reenviar a” tu dirección de arriba.
+3
+Guarda sin correos viejos
+Outlook activa la regla sin pedir confirmación. Guarda sin marcar “Ejecutar regla ahora” para que entren solo los nuevos.
+¿Quieres probar en 10 segundos? Reenvía a mano un correo de tu banco a tu dirección de arriba.
+En el teléfono, la app de Outlook no muestra reglas de reenvío: créalas en Outlook Web desde una computadora.
+Inicio
+Movimientos
+Ajustes

@@ -1,0 +1,19 @@
+URL: http://localhost:3100/reset-password
+ERRORS:
+(none)
+
+TEXT:
+Bank
+Nueva contraseña
+Usa al menos 6 caracteres, como al crear la cuenta.
+Contraseña nueva
+Guardar contraseña
+Volver a iniciar sesión
+Ejemplo
+Tu banco
+Ahorro
+Cuenta principal
+DOP 48,250.00
+•••• 4821
+Control claro desde el primer día
+Organiza tus cuentas, tarjetas y movimientos en DOP y USD desde un solo lugar.

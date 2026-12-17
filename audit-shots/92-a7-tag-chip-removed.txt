@@ -1,0 +1,33 @@
+URL: http://localhost:3100/transactions
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+1
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Movimientos
+Recibiendo correos
+Filtros (1)
+Todos
+Ingresos
+Gastos
+Traspasos
+Rango de fechas
+Tipo: Gastos
+Esta semana viene
+No cuenta en tus saldos
+Ver los 0 programados
+Hoy
+Gasolina diaria salidas QA
+Movimiento — Salidas QA
+− DOP 900.00
+Gasolina viaje salidas QA
+Movimiento — Salidas QA
+− DOP 1,800.00

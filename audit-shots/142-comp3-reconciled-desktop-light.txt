@@ -1,0 +1,29 @@
+URL: http://localhost:3100/accounts/import?accountId=1c31f828-a85a-4c0f-87d0-47bada406bdf
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Cuentas
+Corte conciliado
+Saldo al cierre en YBank
+DOP 1,300.00
+Se agregaron 2 movimientos a Comp3QA BHD Exact
+Periodo
+1 nov – 30 nov
+Ya en YBank
+0 movimientos
+Ir a mi cuenta
+Importar otro archivo
+Ahorro
+Comp3QA BHD Exact
+DOP 1,300.00
+•••• 4821
+Tu tarjeta ya refleja este saldo

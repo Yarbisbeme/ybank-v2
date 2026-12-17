@@ -1,0 +1,13 @@
+URL: http://localhost:3100/transactions/scheduled
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Movimientos
+Programados
+Aún no tienes programados
+Un programado repite un movimiento por ti, como el pasaje de cada día o lo que mandas cada mes. Se crea desde el +, eligiendo «Se repite».
+Inicio
+Movimientos
+Ajustes

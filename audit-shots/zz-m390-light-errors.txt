@@ -1,0 +1,1 @@
+step m390-light-account-detail: locator.waitFor: Test timeout of 600000ms exceeded.

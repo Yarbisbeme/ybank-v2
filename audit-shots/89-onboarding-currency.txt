@@ -1,0 +1,20 @@
+URL: http://localhost:3100/onboarding
+ERRORS:
+(none)
+
+TEXT:
+Bank
+Configura tu cuenta
+Solo tomará un minuto dejar YBank listo.
+Tu primera cuenta
+Elige tu banco principal y su saldo actual.
+Institución
+Nombre de la cuenta
+Moneda de la cuenta
+DOP
+USD
+Tu saldo total también se resumirá en esta moneda. Puedes cambiarla en Ajustes.
+Saldo inicialOpcional
+USD
+Entrar a YBank
+Cuenta creada

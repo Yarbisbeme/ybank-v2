@@ -1,0 +1,1 @@
+step m390-dark-account-detail: locator.waitFor: Test timeout of 600000ms exceeded.

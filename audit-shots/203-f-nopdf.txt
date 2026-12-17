@@ -1,0 +1,23 @@
+URL: http://localhost:3100/accounts/import?email=6356bb95-c744-4ed9-9d17-81e9b7c417fe
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+1
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Cuentas
+Banco BHD
+Llegó por correo el 10 dic
+Estado de cuenta
+Del correo del 10 dic
+Ese correo no trae el estado
+El banco no adjuntó el PDF a este correo. Quita el aviso; cuando lo tengas, súbelo desde Importar.
+Quitar del Buzón
+Volver al Buzón

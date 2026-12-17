@@ -1,0 +1,75 @@
+URL: http://localhost:3100/accounts?accountId=aed42497-624f-4b87-b458-0b2847de96eb
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Hola, Usuario
+Jueves, 17 de diciembre
+Buscar movimientos, tarjetas…
+⌘K
+UA
+Usuario Auditoría
+audit+ybank-v2-1797532451626@ybank.test
+Cuentas
+Tus tarjetas
+Importar
+Ahorro
+Nómina
+DOP 26,000.00
+•••• 0000
+Efectivo
+Efectivo
+DOP 2,000.00
+•••• 0000
+Diciembre
++ DOP 1,000.00
+Tu saldo subió este mes.
+Ingresos
++ DOP 3,000.00
+Gastos
+DOP 0.00
+Traspasos entre tus cuentas
+− DOP 2,000.00
+Categorizar 1 movimiento
+Revisar
+Movimientos
+Todos
+Ingresos
+Gastos
+Traspasos
+Filtros
+Audit traspaso
+Hacia Efectivo — 17 dic — 1 ítem
+− DOP 2,000.00
+Audit ingreso
+Movimiento — 17 dic
++ DOP 3,000.00
+Editar cuenta
+Ahorro
+Nómina
+DOP 26,000.00
+•••• 0000
+Ganado
+Datos
+Base
+Color
+Forma
+Acabado
+Se aplica sobre cualquier base y forma
+Mate
+Disponible
+Metálico
+Nuevo
+Ganado
+Holográfico
+Fija tu meta de ahorro en Inicio
+Archivar
+Guardar cambios

@@ -1,0 +1,181 @@
+URL: http://localhost:3100/accounts/import?accountId=8caeba3f-12b8-413e-aeef-a87f9da7b8a3
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Cuentas
+Comp2QA Cuenta Popular
+DOP
+Estado de cuenta
+•••• 6120
+Cambiar
+Cerrar
+Comp2QA Visa Santa Cruz
+Banco Santa Cruz
+•••• 4409
+DOP
+Comp2QA Cuenta Promerica
+Banco Promerica
+•••• 2317
+DOP
+Comp2QA Dólares Banesco
+Banesco
+•••• 8840
+USD
+Comp2QA Ahorro Banreservas
+Banreservas
+•••• 1184
+DOP
+Comp2QA Ahorros APAP
+Asociación Popular (APAP)
+•••• 3094
+DOP
+Comp2QA Cuenta Scotiabank
+Scotiabank
+•••• 7731
+DOP
+Comp2QA Tarjeta Qik
+Qik Banco Digital
+•••• 5518
+DOP
+Comp2QA Nómina BHD
+Banco BHD
+•••• 4821
+DOP
+Comp2QA Visa LAFISE
+Banco Lafise
+•••• 9102
+USD
+Comp2QA Cuenta Popular
+Banco Popular
+•••• 6120
+DOP
+Efectivo
+Efectivo / Cartera
+DOP
+Nómina
+Banco Popular
+DOP
+Ahorro USD
+Banco Popular
+USD
+Nómina pago QA
+Banco Popular
+DOP
+Efectivo pago QA
+DOP
+Pesos form QA
+Banco Popular
+DOP
+Dolares form QA
+Banco Popular
+USD
+Caja form QA
+DOP
+Auditoria filtros QA
+Banco Popular
+DOP
+Debito revision QA
+Banco Popular
+•••• 7788
+DOP
+Digitos QA
+Banco Popular
+•••• 1111
+DOP
+Otra digitos QA
+Banco Popular
+•••• 9090
+DOP
+Ahorro USD moneda QA
+Banco Popular
+USD
+Lafise QA propia
+Banco Lafise
+DOP
+APAP QA propia
+Asociación Popular (APAP)
+DOP
+Scotia QA ach
+Scotiabank
+DOP
+LAFISE QA ach
+Banco Lafise
+DOP
+Auditoria rango QA
+Banco Popular
+DOP
+Auditoria offline QA
+Banco Popular
+DOP
+Salud QA
+Banco Popular
+DOP
+Archivada con mov QA
+Banco Popular
+DOP
+Liquida uno QA
+Banco Popular
+DOP
+Panel vence QA
+Banco Popular
+DOP
+Panel vence US QA
+Banco Popular
+USD
+Panel sin días QA
+Banco Popular
+DOP
+Panel sin límite QA
+Banco Popular
+DOP
+Panel ahorro QA
+Banco Popular
+DOP
+Libreta nómina QA
+Banco Popular
+DOP
+Libreta ahorro QA
+Banco Popular
+DOP
+Libreta quieta QA
+Banco Popular
+DOP
+Lente nómina QA
+Banco Popular
+DOP
+Lente ahorro QA
+Banco Popular
+DOP
+Lente tarjeta QA
+Banco Popular
+DOP
+BHD QA viejo
+Banco BHD
+•••• 7788
+DOP
+Banreservas QA
+Banreservas
+•••• 4321
+DOP
+Ahorro viejo QA
+Banco Popular
+•••• 3131
+DOP
+Billetera QA
+DOP
+Excel o CSV
+Sube el archivo en Excel o CSV
+El archivo se lee en tu navegador y nunca se sube al servidor. Lectura directa de PDF disponible para APAP, BHD, LAFISE, Qik y Scotiabank.
+Elegir archivo
+o arrástralo aquí
+Cortes anteriores
+Todavía no has importado cortes para Comp2QA Cuenta Popular.

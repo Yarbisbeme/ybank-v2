@@ -1,0 +1,20 @@
+URL: http://localhost:3100/transactions?accountId=1e7a992d-0be9-44d8-822e-676eea421347
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Movimientos
+Correos
+Filtros
+Cuenta: Pulgar crédito QA
+Esta semana viene
+No cuenta en tus saldos
+Ver los 0 programados
+Esta cuenta aún no tiene movimientos
+Cuando anotes un ingreso, gasto o traspaso aparecerá aquí.
+Anotar movimiento
+2
+Inicio
+Movimientos
+Ajustes

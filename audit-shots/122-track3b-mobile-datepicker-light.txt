@@ -1,0 +1,101 @@
+URL: http://localhost:3100/transactions
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Movimientos
+Correos
+Filtros
+Todos
+Ingresos
+Gastos
+Traspasos
+Rango de fechas
+Hoy
+Ayer
+Este mes
+Mes pasado
+Diciembre de 2026
+L
+M
+M
+J
+V
+S
+D
+30
+1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+1
+2
+3
+Esta semana viene
+No cuenta en tus saldos
+Ver los 0 programados
+Hoy
+Llega antes de borrar QA
+Movimiento — Archivada carrera QA
+− DOP 5.00
+Movimiento QA archivada
+Movimiento — Archivada con mov QA
++ DOP 100.00
+Gasto sin red QA
+Movimiento — Auditoria offline QA
+− DOP 250.00
+Offline QA 0
+Movimiento — Auditoria offline QA
+− DOP 1.00
+Rango QA hoy
+Movimiento — Auditoria rango QA
+− DOP 10.00
+Desde el servidor 1797532699129
+Movimiento — Nómina
++ DOP 123.45
+Antes 1797532699129
+Movimiento — Nómina
++ DOP 123.45
+Split QA
+Desglosado — Auditoria filtros QA — 2 ítems
+− DOP 1,000.00
+Con etiqueta QA
+Transporte — Auditoria filtros QA
+− DOP 75.00
+Ajuste de saldo
+Movimiento — Bimoneda nueva QA USD
+− USD 50.00
+1 / 9
+Página 1 de 9 · 83 en total
+2
+Inicio
+Movimientos
+Ajustes

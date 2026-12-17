@@ -1,0 +1,55 @@
+URL: http://localhost:3100/accounts?accountId=6e6a83e2-6f2b-4fd0-85f2-288f0e198d40
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Hola, Usuario
+Jueves, 17 de diciembre
+Buscar movimientos, tarjetas…
+⌘K
+UA
+Usuario Auditoría
+audit+ybank-v2-1797532451626@ybank.test
+Cuentas
+Tus tarjetas
+Importar
+Ahorro
+Nómina
+DOP 25,710.00
+•••• 0000
+Efectivo
+Efectivo
+DOP 2,000.00
+•••• 0000
+Crédito
+Visa QA
+Disponible ≈
+DOP 135.00
+•••• 0000
+Próximo pago
+¿Qué día corta esta tarjeta?
+Anota el día de corte y el de pago, y te decimos cuándo y cuánto pagar.
+Anotar días
+Uso del límite
+33%
+Debes DOP 65.00 de DOP 200.00 de límite
+Consumos de diciembre
+DOP 0.00
+Movimientos
+Todos
+Ingresos
+Gastos
+Traspasos
+Filtros
+Ajuste de saldo
+Movimiento — 17 dic
+− DOP 50.00
+Cuenta guardada. La diferencia de saldo se anotó como "Ajuste de saldo".

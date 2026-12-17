@@ -1,0 +1,172 @@
+URL: http://localhost:3100/accounts?accountId=f57de54e-8ea0-403b-8a8c-79c8c09f83f9
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Hola, Usuario
+Jueves, 17 de diciembre
+Buscar movimientos, tarjetas…
+⌘K
+UA
+Usuario Auditoría
+audit+ybank-v2-1797532451626@ybank.test
+Cuentas
+Tus tarjetas
+Importar
+Ahorro
+Nómina
+DOP 25,710.00
+•••• 0000
+Efectivo
+Efectivo
+DOP 2,000.00
+•••• 0000
+Crédito
+Visa QA
+Disponible ≈
+DOP 135.00
+•••• 0000
+Crédito
+Bimoneda RD
+Debes
+DOP 3,393.30
++ USD 10.00
+•••• 0000
+Ahorro
+Ahorro USD
+USD 250.00
+•••• 0000
+Crédito
+Unificada RD
+Debes
+DOP 12,000.00
++ USD 140.00
+•••• 0000
+Crédito
+Sin límite QA
+Debes
+DOP 500.00
+•••• 0000
+Crédito
+Pago RD QA
+Disponible ≈
+DOP 100,000.00
+•••• 0000
+Ahorro
+Nómina pago QA
+DOP 29,559.20
+•••• 0000
+Efectivo
+Efectivo pago QA
+DOP 20,000.00
+•••• 0000
+Crédito
+Sin días QA
+Disponible ≈
+DOP 29,500.00
+•••• 0000
+Crédito
+Visa form QA
+Debes
+DOP 0.00
++ USD 70.00
+•••• 0000
+Ahorro
+Pesos form QA
+DOP 42,998.00
+•••• 0000
+Ahorro
+Dolares form QA
+USD 1,102.62
+•••• 0000
+Efectivo
+Caja form QA
+DOP 20,000.00
+•••• 0000
+Crédito
+Sola RD QA
+Disponible ≈
+DOP 49,000.00
+•••• 0000
+Crédito
+Sola US QA
+Disponible ≈
+USD 470.00
+•••• 0000
+Crédito
+Agregar RD QA
+Disponible ≈
+DOP 38,000.00
+•••• 0000
+Crédito
+Bimoneda nueva QA
+Debes
+DOP 13,933.00
++ USD 150.00
+•••• 0000
+Próximo pago
+¿Qué día corta esta tarjeta?
+Anota el día de corte y el de pago, y te decimos cuándo y cuánto pagar.
+Anotar días
+Uso del límite
+2%
+Debes DOP 1,000.00 de DOP 50,000.00 de límite
+Consumos de diciembre
+DOP 0.00
+Movimientos
+Esta cuenta aún no tiene movimientos
+Cuando anotes un ingreso, gasto o traspaso aparecerá aquí.
+Anotar movimiento
+Editar cuenta
+Crédito
+Sola RD QA
+DOP 49,000.00
+•••• 0000
+Pasa el cursor para ver cómo le da la luz
+Datos
+Base
+Color
+Forma
+Acabado
+Nombre de la tarjeta
+Tipo de cuenta
+Institución financiera
+Moneda
+DOP
+USD
+Límite de crédito *
+DOP
+Saldo disponible
+DOP
+Al unirla, lo que debes en pesos se calcula con su saldo.
+Tiene saldo en dólares
+Ya la tengo registrada
+Agregarla ahora
+Tu tarjeta en USD
+Banco Popular
+Se une a esta: su historial se conserva y usa el límite de esta tarjeta.
+Últimos 4 dígitosOpcional
+VencimientoOpcional
+Red de la tarjeta
+VISA
+Mastercard
+Ninguna
+Día de corte (1–31)
+Día límite de pago (1–31)
+El mismo cada mes. Con el corte, te avisamos cuándo pagar.
+Incluir en el capital
+Suma su saldo al total de Inicio. Desactívalo para inversiones o dinero aparte.
+Creada
+17/12/2026
+Actualizada
+17/12/2026
+Archivar
+Guardar cambios

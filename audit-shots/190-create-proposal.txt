@@ -1,0 +1,36 @@
+URL: http://localhost:3100/accounts/import?accountId=3455b1f2-ab9d-4db2-9ef2-25d2a7c046f1
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Cuentas
+Banco BHD
+DOP
+No está en YBank
+•••• 7771
+Cambiar
+Ahorro
+Ahorro de la casa
+•••• 7771
+create.pdf
+Esta cuenta no está en YBank
+Es una cuenta de ahorro de Banco BHD en pesos, terminada en 7771.
+Su saldo al 30 nov
+DOP 1,300.00
+Empezó el 1 nov con DOP 1,000.00 y trae 2 movimientos.
+Nombre
+Tipo
+Ahorro
+Corriente
+Tarjeta
+¿Ya cambió? Escribe cuánto tienes hoy
+Crear esta cuenta
+Es de una cuenta que ya tengo

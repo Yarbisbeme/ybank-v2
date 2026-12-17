@@ -1,0 +1,24 @@
+URL: http://localhost:3100/transactions?categoryId=9df8681a-1c50-4268-96ed-467f4422656a
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Movimientos
+Conectar correos
+Filtros (1)
+Categoría: Mascotas
+Esta semana viene
+No cuenta en tus saldos
+Ver los 0 programados
+Hoy
+Split QA ↳ Comida perro
+Mascotas — Auditoria filtros QA
+− DOP 600.00

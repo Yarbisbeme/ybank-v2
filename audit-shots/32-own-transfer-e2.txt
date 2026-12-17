@@ -1,0 +1,266 @@
+URL: http://localhost:3100/dashboard
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+2
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Hola, Usuario
+Jueves, 17 de diciembre
+Buscar movimientos, tarjetas…
+⌘K
+2
+UA
+Usuario Auditoría
+audit+ybank-v2-1797532451626@ybank.test
+Tienes en total
+Sin deudas
+Con deudas
+≈
+DOP 440,995.16
+Incluye USD 1,452.62 (Tasa 60.67)
+Cuentas de ahorro
+≈ DOP 398,995.16
+Corriente y efectivo
+DOP 42,000.00
+Tus tarjetas
+Nueva
+Ahorro
+Nómina
+DOP 25,956.90
+•••• 0000
+Efectivo
+Efectivo
+DOP 2,000.00
+•••• 0000
+Crédito
+Visa QA
+Disponible ≈
+DOP 135.00
+•••• 0000
+Crédito
+Bimoneda RD
+Disponible ≈
+DOP 16,000.00
+•••• 0000
+Ahorro
+Ahorro USD
+USD 250.00
+•••• 0000
+Crédito
+Unificada RD
+Disponible ≈
+DOP 79,506.20
+•••• 0000
+Crédito
+Sin límite QA
+Debes
+DOP 500.00
+•••• 0000
+Crédito
+Pago RD QA
+Disponible ≈
+DOP 100,000.00
+•••• 0000
+Ahorro
+Nómina pago QA
+DOP 29,559.20
+•••• 0000
+Efectivo
+Efectivo pago QA
+DOP 20,000.00
+•••• 0000
+Crédito
+Sin días QA
+Disponible ≈
+DOP 29,500.00
+•••• 0000
+Crédito
+Visa form QA
+Disponible ≈
+DOP 95,753.10
+•••• 0000
+Ahorro
+Pesos form QA
+DOP 42,998.00
+•••• 0000
+Ahorro
+Dolares form QA
+USD 1,102.62
+•••• 0000
+Efectivo
+Caja form QA
+DOP 20,000.00
+•••• 0000
+Crédito
+Sola RD QA
+Disponible ≈
+DOP 47,179.90
+•••• 0000
+Crédito
+Bimoneda nueva QA
+Disponible ≈
+DOP 76,966.50
+•••• 0000
+Ahorro
+Auditoria filtros QA
+DOP 98,902.00
+•••• 0000
+Ahorro
+Debito revision QA
+DOP 9,150.00
+•••• 7788
+Ahorro
+Digitos QA
+DOP 5,000.00
+•••• 1111
+Ahorro
+Otra digitos QA
+DOP 0.00
+•••• 9090
+Ahorro
+Ahorro USD moneda QA
+USD 100.00
+•••• 0000
+Crédito
+Tarjeta a favor QA
+Disponible ≈
+DOP 10,000.00
+A favor DOP 500.00
+•••• 0000
+Ahorro
+Lafise QA propia
+DOP 16,798.60
+•••• 0000
+Ahorro
+APAP QA propia
+DOP 22,500.00
+•••• 0000
+Ahorro
+Scotia QA ach
+DOP 50,000.00
+•••• 0000
+Ahorro
+LAFISE QA ach
+DOP 10,000.00
+•••• 0000
+Primeros pasos
+Lo que hace que YBank se llene solo. Se marcan cuando los haces; si ya lo hiciste, toca su círculo.
+3 de 4
+Ocultar
+Anota un movimiento
+Ya anotaste movimientos.
+Hecho
+Que tus movimientos se anoten solos
+Ya llegan los correos de tu banco.
+Hecho
+Trae tus otras cuentas
+Sube el estado de cuenta en PDF: si la cuenta no está, se crea con su historial.
+Empezar
+Hazla tuya
+Tu tarjeta ya tiene tu color.
+Hecho
+Ahorro de diciembre
+Cambiar meta
+≈
+DOP 134.50
+de DOP 15,000.00
+Te faltan DOP 14,865.50 para tu meta.
+Cómo va diciembre
+Ver mes
+Gastaste
+≈
+DOP 2,424.40
+Al 17 nov: ≈ DOP 0.00
+Ya pasaste todo noviembre (≈ DOP 857.00)
+Por categoría
+Gasto de diciembre por categoría
+Otros gastos
+	96%	≈ DOP 2,333.40
+Transporte
+	3%	≈ DOP 75.00
+Viajes
+	1%	≈ DOP 16.00
+Crédito
+Ver tarjetas
+11% usado
+Óptimo
+Pago RD QA
+Corte en 28 días
+Sin deuda
+Sin días QA
+Corte en 28 días
+Debes DOP 500.00
+Bimoneda nueva QA
+Sin día de corte
+Debes DOP 13,933.00 · USD 150.00
+Bimoneda RD
+Sin día de corte
+Debes DOP 3,393.30 · USD 10.00
+Sin límite QA
+Sin día de corte
+Debes DOP 500.00
+Sola RD QA
+Sin día de corte
+Debes DOP 1,000.00 · USD 30.00
+Tarjeta a favor QA
+Sin día de corte
+Sin deuda
+Unificada RD
+Sin día de corte
+Debes DOP 12,000.00 · USD 140.00
+Visa form QA
+Sin día de corte
+Debes USD 70.00
+Visa QA
+Sin día de corte
+Debes DOP 65.00
+Por revisar (2)
+Abrir buzón
+Aún no cuentan en tus cifras
+Transferencia recibida
++ DOP 2,000.00
+Correo de Banco Lafise · 1 dic
+Transferencia a terceros
+− DOP 2,000.00
+Correo de Scotiabank · 28 nov
+Actividad reciente
+Ver todo
+Desde el servidor 1797532699129
+Movimiento — Nómina — 17 dic
++ DOP 123.45
+Antes 1797532699129
+Movimiento — Nómina — 17 dic
++ DOP 123.45
+Split QA
+Desglosado — Auditoria filtros QA — 17 dic — 2 ítems
+− DOP 1,000.00
+Con etiqueta QA
+Transporte — Auditoria filtros QA — 17 dic
+− DOP 75.00
+Ajuste de saldo
+Movimiento — Bimoneda nueva QA USD — 17 dic
+− USD 50.00
+Buzón
+Ahorro
+Scotia QA ach
+•••• 0000
+Dos avisos del banco
+DOP 2,000.00
+¿Es la misma transferencia?
+Salió de Scotia QA ach
+28 nov
+Llegó a LAFISE QA ach
+1 dic
+Sí, es la misma
+No, son dos
+Ahorro
+LAFISE QA ach
+•••• 0000

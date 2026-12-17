@@ -1,0 +1,83 @@
+URL: http://localhost:3100/transactions
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Movimientos
+Conectar correos
+Filtros
+Esta semana viene
+No cuenta en tus saldos
+Ver los 0 programados
+Hoy
+Boton ocupado QA
+Movimiento
++ DOP 10.00
+Llega antes de borrar QA
+Movimiento — Archivada carrera QA
+− DOP 5.00
+Movimiento QA archivada
+Movimiento — Archivada con mov QA
++ DOP 100.00
+Gasto sin red QA
+Movimiento — Auditoria offline QA
+− DOP 250.00
+Offline QA 0
+Movimiento — Auditoria offline QA
+− DOP 1.00
+Rango QA hoy
+Movimiento — Auditoria rango QA
+− DOP 10.00
+Desde el servidor 1797532699129
+Movimiento — Nómina
++ DOP 123.45
+Antes 1797532699129
+Movimiento — Nómina
++ DOP 123.45
+Split QA
+Desglosado — Auditoria filtros QA — 2 ítems
+− DOP 1,000.00
+Con etiqueta QA
+Transporte — Auditoria filtros QA
+− DOP 75.00
+Ajuste de saldo
+Movimiento — Bimoneda nueva QA USD
+− USD 50.00
+Página 1 de 9 · 84 en total
+Anterior
+Siguiente
+Nuevo movimiento
+Gasto
+Ingreso
+Traspaso
+Monto
+DOP
+Cuenta
+Efectivo / Cartera
+Categoría
+Fecha
+17 dic de 2026
+EtiquetasOpcional
+DescripciónOpcional
+Se repite
+No
+Diario
+Semanal
+Quincena
+Mensual
+Próximas fechas
+El día que toca
+Preguntarme
+Anotar solo
+Se anota solo ese día, si alcanza el saldo.
+Termina
+Sin fecha final
+Guardando...

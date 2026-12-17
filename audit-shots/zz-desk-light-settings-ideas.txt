@@ -1,0 +1,42 @@
+URL: http://localhost:3100/settings?tab=ideas
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+UA
+Cambiar
+Usuario Auditoría
+Cuentas
+52 activas
+Moneda
+DOP
+Meta mensual
+DOP 15,000.00
+Ahorro
+Crear Archivada QA
+DOP 500.00
+•••• 7774
+Elegir cuenta principal
+Moneda
+Apariencia
+Perfil
+Ideas y mejoras
+Ideas y mejoras
+Escribe lo que le falta a YBank. Cada ficha la lee una persona y te responde al dorso.
+Tipo de ficha
+Idea
+Mejora
+Algo falla
+Tu idea en una frase
+Cuéntala con calma
+0 / 2000
+No escribas números de cuenta ni montos.
+Entregar ficha

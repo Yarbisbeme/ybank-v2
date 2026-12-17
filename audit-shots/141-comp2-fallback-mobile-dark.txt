@@ -1,0 +1,26 @@
+URL: http://localhost:3100/accounts/import?accountId=13f8dd03-77cc-4acd-97fd-9fe22fab5dac
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Cuentas
+Comp2QA Nómina BHD
+DOP
+Estado de cuenta
+•••• 4821
+Cambiar
+PDF, Excel o CSV
+Sube el PDF del corte
+El archivo se lee en tu navegador y nunca se sube al servidor. Si tu PDF trae clave, te la pediremos aquí mismo sin guardarla.
+Elegir archivo
+Cortes anteriores
+1 oct – 31 oct
+PDF
+28 añadidos
+1 sept – 30 sept
+Excel
+24 añadidos
+Inicio
+Movimientos
+Ajustes

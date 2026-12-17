@@ -1,0 +1,201 @@
+URL: http://localhost:3100/dashboard
+ERRORS:
+(none)
+
+TEXT:
+Saltar al contenido
+Bank
+Inicio
+Cuentas
+Movimientos
+Ajustes
+Anotar movimiento
+Cerrar sesión
+Hola, Usuario
+Jueves, 17 de diciembre
+Buscar movimientos, tarjetas…
+⌘K
+UA
+Usuario Auditoría
+audit+ybank-v2-1797532451626@ybank.test
+Tienes en total
+Sin deudas
+Con deudas
+≈
+DOP 223,106.70
+Incluye USD 1,250.00 (Tasa 60.67)
+Cuentas de ahorro
+≈ DOP 181,106.70
+Corriente y efectivo
+DOP 42,000.00
+Tus tarjetas
+Nueva
+Ahorro
+Nómina
+DOP 25,710.00
+•••• 0000
+Efectivo
+Efectivo
+DOP 2,000.00
+•••• 0000
+Crédito
+Visa QA
+Disponible ≈
+DOP 135.00
+•••• 0000
+Crédito
+Bimoneda RD
+Disponible ≈
+DOP 16,000.00
+•••• 0000
+Ahorro
+Ahorro USD
+USD 250.00
+•••• 0000
+Crédito
+Unificada RD
+Disponible ≈
+DOP 79,506.20
+•••• 0000
+Crédito
+Sin límite QA
+Debes
+DOP 500.00
+•••• 0000
+Crédito
+Pago RD QA
+Disponible ≈
+DOP 100,000.00
+•••• 0000
+Ahorro
+Nómina pago QA
+DOP 29,559.20
+•••• 0000
+Efectivo
+Efectivo pago QA
+DOP 20,000.00
+•••• 0000
+Crédito
+Sin días QA
+Disponible ≈
+DOP 29,500.00
+•••• 0000
+Crédito
+Visa form QA
+Disponible ≈
+DOP 94,753.10
+•••• 0000
+Ahorro
+Pesos form QA
+DOP 50,000.00
+•••• 0000
+Ahorro
+Dolares form QA
+USD 1,000.00
+•••• 0000
+Efectivo
+Caja form QA
+DOP 20,000.00
+•••• 0000
+Primeros pasos
+Lo que hace que YBank se llene solo. Se marcan cuando los haces; si ya lo hiciste, toca su círculo.
+2 de 4
+Ocultar
+Anota un movimiento
+Ya anotaste movimientos.
+Hecho
+Que tus movimientos se anoten solos
+Reenvía los correos de tu banco a tu dirección de YBank. Se hace una vez.
+Empezar
+Trae tus otras cuentas
+Sube el estado de cuenta en PDF: si la cuenta no está, se crea con su historial.
+Muéstrame
+Hazla tuya
+Tu tarjeta ya tiene tu color.
+Hecho
+Ahorro de diciembre
+Fija cuánto quieres apartar cada mes y aquí verás cuánto llevas.
+Fijar meta
+Cómo va diciembre
+Ver mes
+Gastaste
+≈
+DOP 1,333.40
+Gasto de diciembre por categoría
+Otros gastos
+	100%	≈ DOP 1,333.40
+Crédito
+Ver tarjetas
+9% usado
+Óptimo
+Pago RD QA
+Corte en 28 días
+Sin deuda
+Sin días QA
+Corte en 28 días
+Debes DOP 500.00
+Bimoneda RD
+Sin día de corte
+Debes DOP 3,393.30 · USD 10.00
+Sin límite QA
+Sin día de corte
+Debes DOP 500.00
+Unificada RD
+Sin día de corte
+Debes DOP 12,000.00 · USD 140.00
+Visa form QA
+Sin día de corte
+Debes DOP 1,000.00 · USD 70.00
+Visa QA
+Sin día de corte
+Debes DOP 65.00
+Actividad reciente
+Ver todo
+Gasto USD form QA
+Movimiento — Visa form US QA — 17 dic
+− USD 20.00
+Pago tarjeta Pago RD QA
+Nómina pago QA → Pago US QA — 17 dic — 2 ítems
+DOP 8,416.80
+Pago tarjeta Pago RD QA
+Nómina pago QA → Pago RD QA — 17 dic — 2 ítems
+DOP 12,024.00
+Ajuste de saldo
+Movimiento — Bimoneda RD — 17 dic
+− DOP 393.30
+Ajuste de saldo
+Movimiento — Visa QA — 17 dic
+− DOP 50.00
+Bienvenido de nuevo
+Nuevo movimiento
+Gasto
+Ingreso
+Traspaso
+Monto
+DOP
+Cuenta origen
+Banco Popular
+Cuenta destino
+Banco Popular
+Tasa (DOP por USD)
+La del comprobante del banco, si la tienes.
+Llega ≈ USD 102.62 a Dolares form QA
+Sin comisión DGII
+Fecha
+17 dic de 2026
+EtiquetasOpcional
+DescripciónOpcional
+Se repite
+No
+Diario
+Semanal
+Quincena
+Mensual
+Próximas fechas
+El día que toca
+Preguntarme
+Anotar solo
+Ese día te pregunto antes de anotarlo.
+Termina
+Sin fecha final
+Anotar movimiento
