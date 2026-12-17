@@ -58,6 +58,17 @@ export function auditUser(): { email: string; password: string } {
 export const UNLOCK_KEYS = ['metal', 'holo', 'free_color']
 
 /**
+ * Hides "Primeros pasos" on this page's device, as its "Ocultar" does. While the list guides,
+ * Inicio shows it as the only invitation and keeps the empty sections' buttons back (owner
+ * 2026-12-17), so a spec that checks those buttons hides it first. Call before signIn.
+ */
+export async function hideGettingStarted(page: Page, userId: string) {
+  await page.addInitScript((id) => {
+    window.localStorage.setItem(`ybank:getting-started:${id}`, JSON.stringify({ hidden: true, lastSeen: null }))
+  }, userId)
+}
+
+/**
  * Signs in the shared audit user. The logros notice is marked as already told, so a spec that
  * earns a finish along the way doesn't get a notice it never asked about; 98 opts out to test it.
  */

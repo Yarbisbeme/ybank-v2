@@ -27,6 +27,8 @@ export interface ClientTransactionTableProps {
   showFilterSummary?: boolean;
   /** Movimientos: the scheduled dates waiting for the person open today's group. */
   showDue?: boolean;
+  /** Inicio while "Primeros pasos" guides: an empty list says so without a button of its own. */
+  quietEmpty?: boolean;
 }
 
 /** Connects TransactionTable organism to React Query pagination, filters, and direct multi-selection. */
@@ -38,6 +40,7 @@ export default function ClientTransactionTable({
   showAccountName = false,
   showFilterSummary = false,
   showDue = false,
+  quietEmpty = false,
 }: ClientTransactionTableProps = {}) {
   const searchParams = useSearchParams();
   const openModal = useModalStore((state) => state.openModal);
@@ -264,10 +267,12 @@ export default function ClientTransactionTable({
     <Button variant="secondary" onClick={filters.clearFilters}>
       {t('empty.clearFilters')}
     </Button>
-  ) : (
+  ) : quietEmpty ? undefined : (
     <Button
       variant="primary"
+      className="y2-appear"
       onClick={() => openModal('transaction')}
+      data-testid="movements-empty-add"
     >
       {t('empty.add')}
     </Button>

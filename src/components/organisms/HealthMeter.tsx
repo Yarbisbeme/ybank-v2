@@ -286,6 +286,7 @@ export function HealthMeter({
       return (
         <section
           aria-label={t('title')}
+          data-testid="credit-no-cards-row"
           className={cn('py-4 border-t border-line flex items-center justify-between gap-3', className)}
         >
           <span className="small text-ink-2">{t('noCardsTitle')}</span>
@@ -293,7 +294,8 @@ export function HealthMeter({
             <button
               type="button"
               onClick={onAction}
-              className="caption font-semibold text-ink hover:underline whitespace-nowrap cursor-pointer inline-flex items-center gap-1"
+              data-testid="credit-add-card"
+              className="y2-appear caption font-semibold text-ink hover:underline whitespace-nowrap cursor-pointer inline-flex items-center gap-1"
             >
               <span>{actionLabel ?? t('addCard')}</span>
               <ArrowRight size={13} strokeWidth={2} aria-hidden="true" />

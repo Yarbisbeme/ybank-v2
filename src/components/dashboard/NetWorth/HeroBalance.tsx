@@ -151,6 +151,11 @@ export default function HeroBalance() {
   const numericRate = preferredRate?.rate;
   const hasNumericRate = typeof numericRate === 'number' && Number.isFinite(numericRate) && numericRate > 0;
   // First launch with dollars and no rate yet: a placeholder, not "Falta tasa" for a second.
+  // How many characters the large line holds, so on desktop it can size itself to its column.
+  const heroLength =
+    total.kind === 'separate'
+      ? formatMoney(total.totals[0]?.amount ?? 0, { currency: (total.totals[0]?.currency ?? currency) as CurrencyCode }).length
+      : groupAmount(total).length;
   const waiting = waitingForRate(total.kind === 'separate', hasNumericRate, rateUnavailable);
 
   return (
@@ -189,6 +194,8 @@ export default function HeroBalance() {
           data-total-kind={total.kind}
           data-total={total.kind === 'separate' ? undefined : total.total}
           data-currency={total.kind === 'separate' ? undefined : total.currency}
+          data-hero-fit
+          style={{ '--hero-len': heroLength } as React.CSSProperties}
           className="flex flex-col gap-1 mt-1"
         >
           {total.kind === 'separate' ? (
@@ -201,6 +208,7 @@ export default function HeroBalance() {
                   currency={t.currency as CurrencyCode}
                   size={i === 0 ? 'hero' : 'hero-sub'}
                   tone={t.amount < 0 ? 'debit' : 'default'}
+                  testId={i === 0 ? 'home-total-amount' : undefined}
                 />
               ))}
             </div>
@@ -214,6 +222,7 @@ export default function HeroBalance() {
                 currency={total.currency as CurrencyCode}
                 size="hero"
                 tone={total.total < 0 ? 'debit' : 'default'}
+                testId="home-total-amount"
               />
             </div>
           )}

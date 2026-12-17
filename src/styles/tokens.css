@@ -677,6 +677,16 @@
   }
 }
 
+/* An invitation that waited (Inicio, while "Primeros pasos" guides) fades in, never cuts in. */
+.y2-appear {
+  animation: y2-fade-in var(--duration-base) var(--ease-standard) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .y2-appear {
+    animation: none;
+  }
+}
+
 @keyframes y2-fade-in {
   from {
     opacity: 0;
@@ -750,13 +760,18 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Inicio on desktop: the total shares the tinted block with the cards. It stays on one line at
-   the money-l step (approved mockup v6) instead of breaking "DOP" from its figure. */
+/* Inicio on desktop: the total shares the tinted block with the cards. It sizes itself to its
+   column, from 40px down to 28px, so it never runs past the divider (owner 2026-12-17). The
+   0.62em per character is a little wider than Bricolage's figures, so a fit stays on one line.
+   Only a total that doesn't fit even at 28px breaks, and then at the space after "DOP", never
+   inside the figure. --hero-len comes from HeroBalance. */
 @media (min-width: 1024px) {
+  [data-home-wallet] [data-hero-fit] {
+    container-type: inline-size;
+  }
   [data-home-wallet] .money-hero {
-    font-size: 40px;
+    font-size: clamp(28px, calc(100cqi / (var(--hero-len, 16) * 0.62)), 40px);
     letter-spacing: -0.03em;
-    white-space: nowrap;
   }
   [data-home-wallet] .money-hero-sub {
     font-size: 28px;

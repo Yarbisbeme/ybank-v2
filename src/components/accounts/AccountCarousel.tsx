@@ -463,7 +463,7 @@ export default function AccountCarousel({
         className="flex flex-col lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-10 lg:overflow-hidden lg:rounded-panel lg:bg-(--wallet-wash) lg:px-8 lg:py-7 transition-colors duration-250"
       >
         {lead ? (
-          <div className="lg:flex lg:flex-col lg:justify-center lg:border-r lg:border-line-strong lg:pr-10">
+          <div data-testid="home-wallet-lead" className="lg:flex lg:flex-col lg:justify-center lg:border-r lg:border-line-strong lg:pr-10">
             {lead}
           </div>
         ) : null}
