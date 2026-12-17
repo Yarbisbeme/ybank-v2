@@ -17,7 +17,7 @@ import { isArrivalNotice } from '@/lib/inbox-matches';
 import { ingestionKeys } from '@/lib/ingestion-keys';
 import type { ReviewRow } from '@/lib/review-queue';
 import { useInboxStore } from '@/store/useInboxStore';
-import { Button, Expand, formatMoney, type CurrencyCode } from '@/components/atoms';
+import { Button, Expand, Skeleton, formatMoney, type CurrencyCode } from '@/components/atoms';
 import { useCreditCardCycle, useCreditCardSummaries, useTransferTaxRate } from '@/hooks/useMetrics';
 import { useYBankStore } from '@/store/useYBankStore';
 import { visibleCards } from '@/lib/credit-card';
@@ -376,10 +376,12 @@ export default function TransactionForm({
     !paying && crossCurrency && rate !== null && Number(amount) > 0 && selectedAccount && targetAccount
       ? arrivingAmount(Number(amount), rate, selectedAccount.currency, targetAccount.currency)
       : null;
-  const { data: taxRate, isSuccess: taxKnown } = useTransferTaxRate(
+  const { data: taxRate, isSuccess: taxKnown, isPending: taxPending } = useTransferTaxRate(
     isTransfer && sourceAccountId ? sourceAccountId : null,
     isTransfer && targetAccountId ? targetAccountId : null,
   );
+  // Both accounts chosen and the rule on its way: its line keeps its place so Fecha does not jump.
+  const taxLoading = isTransfer && Boolean(sourceAccountId && targetAccountId) && taxPending;
 
   // A dual card is listed once; its dollar side is chosen with DOP | USD.
   const accountOptions = visibleCards(accounts).map((acc) => ({
@@ -738,7 +740,7 @@ export default function TransactionForm({
             </Field>
           ) : null}
 
-          {isTransfer && (arriving !== null || leaves !== null || taxKnown) ? (
+          {isTransfer && (arriving !== null || leaves !== null || taxKnown || taxLoading) ? (
             <div className="md:col-span-2 flex flex-col gap-1 small text-ink-2" aria-live="polite">
               {arriving !== null && targetAccount ? (
                 <span data-testid="transfer-arrives">
@@ -761,6 +763,10 @@ export default function TransactionForm({
               {taxKnown ? (
                 <span data-testid="transfer-tax" data-rate={taxRate ? (taxRate * 100).toFixed(2) : '0'}>
                   {taxRate ? t('taxRate', { rate: (taxRate * 100).toFixed(2) }) : t('noTax')}
+                </span>
+              ) : taxLoading ? (
+                <span className="flex h-[18px] items-center" data-testid="transfer-tax-loading">
+                  <Skeleton variant="line" className="h-3 w-52" />
                 </span>
               ) : null}
             </div>

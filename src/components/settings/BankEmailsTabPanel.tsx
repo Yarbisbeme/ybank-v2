@@ -147,7 +147,10 @@ export function BankEmailsTabPanel() {
 
   const isReceiving = rawStatus?.kind === 'receiving';
   const isGmailConfirmPending = visibleStatus?.kind === 'gmail_confirmation';
-  const showWorkspace = !isReceiving || stepsExpandedWhenReceiving;
+  // Until the status is known, neither the steps nor their collapse bar: painting the steps and
+  // folding them away a moment later, once mail turns out to be arriving, made the page jump.
+  const statusKnown = Boolean(arrivals.data) || arrivals.isError;
+  const showWorkspace = statusKnown && (!isReceiving || stepsExpandedWhenReceiving);
   const steps = providerSteps(provider);
 
   const toggleBank = (id: string) => {

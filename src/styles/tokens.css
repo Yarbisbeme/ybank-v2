@@ -1225,6 +1225,119 @@
   }
 }
 
+/*
+ * Sheets rise from the bottom when the person opens one and sink when they close it, with the
+ * backdrop. From the tablet up, a centred sheet fades up a little and a side sheet comes in from
+ * the right. A hand-over between two sheets keeps the backdrop still (data-backdrop="still"), and
+ * a sheet let go after a drag sinks from where the finger left it (Sheet.tsx moves it itself).
+ */
+.y2-sheet[data-phase='entering'] > .y2-sheet-panel {
+  animation: y2-sheet-rise var(--duration-base) var(--ease-standard) both;
+}
+
+.y2-sheet[data-phase='leaving']:not([data-dragged]) > .y2-sheet-panel {
+  animation: y2-sheet-sink var(--duration-base) var(--ease-standard) both;
+}
+
+.y2-sheet[data-phase='entering']:not([data-backdrop='still']) > .y2-sheet-backdrop {
+  animation: y2-sheet-fade-in var(--duration-base) var(--ease-standard) both;
+}
+
+.y2-sheet[data-phase='leaving']:not([data-dragged]) > .y2-sheet-backdrop {
+  animation: y2-sheet-fade-out var(--duration-base) var(--ease-standard) both;
+}
+
+@media (width >= 48rem) {
+  .y2-sheet[data-phase='entering']:not([data-side='right']) > .y2-sheet-panel {
+    animation-name: y2-sheet-pop-in;
+  }
+
+  .y2-sheet[data-phase='leaving']:not([data-side='right']):not([data-dragged]) > .y2-sheet-panel {
+    animation-name: y2-sheet-pop-out;
+  }
+
+  .y2-sheet[data-phase='entering'][data-side='right'] > .y2-sheet-panel {
+    animation-name: y2-sheet-slide-in;
+  }
+
+  .y2-sheet[data-phase='leaving'][data-side='right']:not([data-dragged]) > .y2-sheet-panel {
+    animation-name: y2-sheet-slide-out;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .y2-sheet > .y2-sheet-panel,
+  .y2-sheet > .y2-sheet-backdrop {
+    animation: none !important;
+  }
+}
+
+@keyframes y2-sheet-rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes y2-sheet-sink {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes y2-sheet-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes y2-sheet-pop-out {
+  to {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes y2-sheet-slide-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes y2-sheet-slide-out {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes y2-sheet-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes y2-sheet-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Ajustes on phones: the section a swipe brought in comes from the side the finger went toward.
+ * A tapped tab changes the section in place, with no slide. */
+.y2-tab-panel[data-enter='right'] {
+  animation: y2-page-in-from-right 250ms var(--ease-standard) both;
+}
+
+.y2-tab-panel[data-enter='left'] {
+  animation: y2-page-in-from-left 250ms var(--ease-standard) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .y2-tab-panel[data-enter] {
+    animation: none;
+  }
+}
+
 /* The opposite of y2-row-collapse: a row that is added opens its space instead of pushing what is
  * below at once (a part added to a breakdown). */
 .y2-row-expand {

@@ -15,9 +15,20 @@ import { useInboxStore } from '@/store/useInboxStore';
 import { useRetryInboundEmail } from '@/hooks/useIngestion';
 import AccountFormWrapper from '@/components/accounts/AccountFormWrapper';
 import TransactionModalWrapper from '@/components/Transactions/TransactionModalWrapper';
-import { Sheet } from '@/components/organisms';
+import { useEffect, useState } from 'react';
+import { Sheet, SheetPresence } from '@/components/organisms';
+import { SHEET_MOTION_MS } from '@/components/organisms/sheet-motion';
 import { toast } from '@/components/atoms';
-import type { CurrencyCode, EditCreateAccount, Institution } from '@/types';
+import type { CurrencyCode, EditCreateAccount, Institution, ModalState } from '@/types';
+
+/** What the provider still draws: the open modal, or the one that is sinking away after closing. */
+interface ShownModal {
+  type: ModalState['type'];
+  payload: ModalState['payload'];
+  open: boolean;
+  /** Bumps on each fresh open, so a form opened again while the last one sinks starts clean. */
+  session: number;
+}
 
 /** A new account filled from a bank email: its bank, digits and currency. The balance is the person's. */
 function accountFromEmail(
@@ -51,12 +62,33 @@ export default function ModalProvider() {
   const { data: profile } = useProfile();
   const cardInFocus = useCardInFocusStore((s) => s.accountId);
 
-  if (!isOpen) {
+  // The store forgets the modal the moment it closes; the provider keeps drawing it a little
+  // longer so its sheet can sink away instead of vanishing.
+  const [shown, setShown] = useState<ShownModal | null>(null);
+  if (isOpen && (shown === null || !shown.open || shown.type !== type || shown.payload !== payload)) {
+    setShown({
+      type,
+      payload,
+      open: true,
+      session: shown?.open ? shown.session : (shown?.session ?? 0) + 1,
+    });
+  } else if (!isOpen && shown?.open) {
+    setShown({ ...shown, open: false });
+  }
+  useEffect(() => {
+    if (!shown || shown.open) return;
+    const timer = window.setTimeout(() => setShown(null), SHEET_MOTION_MS + 50);
+    return () => window.clearTimeout(timer);
+  }, [shown]);
+
+  if (!shown) {
     return null;
   }
 
-  const retryEmailId = type === 'account' ? payload?.retryEmailId ?? null : null;
-  const reviewEmailId = type === 'transaction' ? payload?.reviewEmailId ?? null : null;
+  const shownType = shown.type;
+  const shownPayload = shown.payload;
+  const retryEmailId = shownType === 'account' ? shownPayload?.retryEmailId ?? null : null;
+  const reviewEmailId = shownType === 'transaction' ? shownPayload?.reviewEmailId ?? null : null;
   // A receipt in the Buzón opened this form: saved or not, closing it goes back to the Buzón,
   // so the next receipt is one tap away instead of a trip back to the bell.
   const closeTransaction = () => {
@@ -74,24 +106,24 @@ export default function ModalProvider() {
   };
 
   return (
-    <>
-      {type === 'transaction' ? (
+    <SheetPresence open={isOpen}>
+      {shownType === 'transaction' ? (
         <TransactionModalWrapper
-          key={`${payload?.transactionId}-${payload?.forceEditMode}-${payload?.editSchedule?.id ?? ''}`}
-          transactionId={payload?.transactionId}
+          key={`${shown.session}-${shownPayload?.transactionId}-${shownPayload?.forceEditMode}-${shownPayload?.editSchedule?.id ?? ''}`}
+          transactionId={shownPayload?.transactionId}
           defaultAccountId={defaultSourceAccountId({
-            requested: payload?.accountId,
+            requested: shownPayload?.accountId,
             inFocus: cardInFocus,
             primary: profile?.primary_account_id,
             accounts,
-            transactionId: payload?.transactionId,
-            hasInitialData: Boolean(payload?.initialData),
-            reviewEmailId: payload?.reviewEmailId,
+            transactionId: shownPayload?.transactionId,
+            hasInitialData: Boolean(shownPayload?.initialData),
+            reviewEmailId: shownPayload?.reviewEmailId,
           })}
-          initialData={payload?.initialData}
-          forceEditMode={payload?.forceEditMode}
-          reviewEmailId={payload?.reviewEmailId}
-          editSchedule={payload?.editSchedule ?? null}
+          initialData={shownPayload?.initialData}
+          forceEditMode={shownPayload?.forceEditMode}
+          reviewEmailId={shownPayload?.reviewEmailId}
+          editSchedule={shownPayload?.editSchedule ?? null}
           accounts={accounts}
           tags={tags}
           categoriesTree={categoriesTree}
@@ -100,25 +132,25 @@ export default function ModalProvider() {
       ) : null}
 
       <Sheet
-        open={type === 'account'}
+        open={shownType === 'account'}
         onClose={closeModal}
-        title={payload?.accountId ? t('titleEdit') : t('titleNew')}
+        title={shownPayload?.accountId ? t('titleEdit') : t('titleNew')}
         size="lg"
       >
-        {type === 'account' ? (
+        {shownType === 'account' ? (
           <AccountFormWrapper
             institutions={institutions}
             onSuccess={onAccountSaved}
             initialData={
-              payload?.accountId
-                ? accounts.find((acc) => acc.id === payload.accountId)
-                : payload?.accountPrefill
-                  ? accountFromEmail(payload.accountPrefill, institutions)
+              shownPayload?.accountId
+                ? accounts.find((acc) => acc.id === shownPayload.accountId)
+                : shownPayload?.accountPrefill
+                  ? accountFromEmail(shownPayload.accountPrefill, institutions)
                   : undefined
             }
           />
         ) : null}
       </Sheet>
-    </>
+    </SheetPresence>
   );
 }

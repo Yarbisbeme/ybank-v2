@@ -23,6 +23,8 @@ async function openNew(page: Page) {
   await page.getByTestId('accounts-new').click()
   const form = page.getByRole('dialog')
   await expect(form.locator('#acc-name')).toBeVisible()
+  // The sheet rises in; rows measured mid-rise land a pixel apart.
+  await expect(page.getByTestId('sheet-panel')).toHaveAttribute('data-motion', 'open')
   return form
 }
 

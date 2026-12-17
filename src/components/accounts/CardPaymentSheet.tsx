@@ -2,9 +2,9 @@
 
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Button, formatMoney, type CurrencyCode } from '@/components/atoms';
+import { Button, Skeleton, formatMoney, type CurrencyCode } from '@/components/atoms';
 import { AmountInput, Field, SearchSelect, Segmented, TextInput } from '@/components/molecules';
-import { Sheet } from '@/components/organisms';
+import { Sheet, SheetPresence, useSheetLinger } from '@/components/organisms';
 import { useAccounts, useProfile, useSaveTransaction } from '@/hooks/useCatalogs';
 import { useTransferTaxRate } from '@/hooks/useMetrics';
 import { useYBankStore } from '@/store/useYBankStore';
@@ -42,9 +42,14 @@ export interface CardPaymentSheetProps {
  * for a different currency the server derives what leaves at the rate shown here.
  */
 export function CardPaymentSheet(props: CardPaymentSheetProps) {
-  // Remounted on every open so each payment starts from the defaults.
-  if (!props.open) return null;
-  return <CardPaymentSheetBody {...props} />;
+  // Remounted on every open so each payment starts from the defaults; kept while it sinks away.
+  const { present, session } = useSheetLinger(props.open);
+  if (!present) return null;
+  return (
+    <SheetPresence open={props.open}>
+      <CardPaymentSheetBody key={session} {...props} />
+    </SheetPresence>
+  );
 }
 
 function CardPaymentSheetBody({ onClose, card, cycle, summary, currencies, onNoteStatement }: CardPaymentSheetProps) {
@@ -81,7 +86,9 @@ function CardPaymentSheetBody({ onClose, card, cycle, summary, currencies, onNot
   const [rateText, setRateText] = useState(() => (appRate ? String(appRate) : ''));
   const rate = Number(rateText) > 0 ? Number(rateText) : null;
 
-  const { data: taxRate, isSuccess: taxKnown } = useTransferTaxRate(source?.id ?? null, sideAccountId);
+  const { data: taxRate, isSuccess: taxKnown, isPending: taxPending } = useTransferTaxRate(source?.id ?? null, sideAccountId);
+  // The rule on its way keeps its line, so the buttons below do not jump when it arrives.
+  const taxLoading = Boolean(source) && taxPending;
   const [error, setError] = useState<string | null>(null);
 
   const amount = Number(amountText) > 0 ? Number(amountText) : null;
@@ -220,6 +227,10 @@ function CardPaymentSheetBody({ onClose, card, cycle, summary, currencies, onNot
           {taxKnown ? (
             <span data-testid="transfer-tax" data-rate={taxRate ? (taxRate * 100).toFixed(2) : '0'}>
               {taxRate ? t('taxRate', { rate: (taxRate * 100).toFixed(2) }) : t('noTax')}
+            </span>
+          ) : taxLoading ? (
+            <span className="flex h-[18px] items-center" data-testid="transfer-tax-loading">
+              <Skeleton variant="line" className="h-3 w-52" />
             </span>
           ) : null}
         </div>

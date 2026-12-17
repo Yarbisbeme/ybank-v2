@@ -47,6 +47,8 @@ export { NAV_ITEMS, isRouteActive, type NavItem } from './nav-items';
 export {
   ConfirmDialog,
   Sheet,
+  SheetPresence,
+  useSheetLinger,
   type ConfirmDialogProps,
   type SheetProps,
   type SheetSide,
