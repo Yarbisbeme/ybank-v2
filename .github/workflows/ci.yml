@@ -53,10 +53,12 @@ jobs:
         run: npm run build
 
   # End-to-end flows against a throwaway local Supabase (migrations + seed, no real data).
+  # 35 min: a green run takes 18 to 24 min (Dec 2026) and grows with each new spec, so at 25 a
+  # healthy run was one slow step away from being cancelled. Cutting the run time is a separate change.
   # Not a required check yet: make it required in branch protection once it has been green for a while.
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
 
