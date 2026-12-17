@@ -133,10 +133,9 @@ test.describe('Track 2B: Portada y Acceso', () => {
 
     await snap(page, '45-signin-desktop-light', errors)
 
-    // Mobile 390px keeps card showcase visible
+    // At 390 px the sample card no longer follows the form (audit P2, 101-front-door).
     await page.setViewportSize({ width: 390, height: 844 })
-    await expect(page.getByText('Cuenta principal')).toBeVisible()
-    await expect(page.getByTestId('sample-tag')).toHaveCount(1)
+    await expect(page.getByTestId('auth-aside')).toBeHidden()
     await snap(page, '45-signin-mobile-light', errors)
 
     // Dark desktop
@@ -179,7 +178,7 @@ test.describe('Track 2B: Portada y Acceso', () => {
     const darkErrors = watch(darkPage)
     await darkPage.goto('/sign-up')
     await expect(darkPage.locator('html')).toHaveClass(/\bdark\b/)
-    await expect(darkPage.getByText('Cuenta principal')).toBeVisible()
+    await expect(darkPage.getByTestId('auth-aside')).toBeHidden()
     await snap(darkPage, '45-signup-mobile-dark', darkErrors)
     expect(darkErrors).toEqual([])
     await darkContext.close()

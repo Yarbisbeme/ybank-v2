@@ -284,6 +284,7 @@ export function CardStack({
                 acc.type,
               )}
               active={false}
+              tucked={!isActive}
               tilt={isActive}
               inspectable={isActive}
               isFavorite={favoriteAccountId === acc.id}

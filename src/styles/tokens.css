@@ -944,6 +944,16 @@
   overflow: hidden;
 }
 
+/* The neighbours are cut at the sides, but the front card's shadow reaches past the bottom of the
+   stage: cut there too, it ended in a straight edge that read as a plate under the card (audit P3).
+   clip, unlike hidden, lets one axis stay visible without making the stage a scroll container. */
+@supports (overflow: clip) {
+  .y2-stack .stage {
+    overflow-x: clip;
+    overflow-y: visible;
+  }
+}
+
 .y2-stack .stage.dragging {
   cursor: grabbing;
 }
