@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { AchievementBadge, Button, Money, Skeleton, formatMoney } from '@/components/atoms';
 import { AmountInput, Field } from '@/components/molecules';
 import { useUpdateProfile } from '@/hooks/useCatalogs';
+import { useGettingStartedGuiding } from '@/hooks/useGettingStarted';
 import { useMonthSavings } from '@/hooks/useMetrics';
 import { metricsKeys } from '@/lib/metrics-keys';
 import { goalPresets, savingsView } from '@/lib/savings';
@@ -21,6 +22,7 @@ import { useYBankStore } from '@/store/useYBankStore';
  */
 export default function SavingsGoal() {
   const t = useTranslations('home.savings');
+  const guiding = useGettingStartedGuiding();
   const tp = useTranslations('prefs');
   const th = useTranslations('home');
   const locale = useLocale();
@@ -182,9 +184,18 @@ export default function SavingsGoal() {
       ) : view.kind === 'no_goal' ? (
         <div className="flex flex-col items-start gap-2.5">
           <p className="body text-ink-2">{t('noGoalBody')}</p>
-          <Button variant="secondary" size="sm" onClick={startEditing} data-testid="savings-goal-set">
-            {t('set')}
-          </Button>
+          {/* While "Primeros pasos" guides, it is Inicio's only invitation. */}
+          {guiding ? null : (
+            <Button
+              variant="secondary"
+              size="sm"
+              className="y2-appear"
+              onClick={startEditing}
+              data-testid="savings-goal-set"
+            >
+              {t('set')}
+            </Button>
+          )}
         </div>
       ) : view.kind === 'no_rate' ? (
         <p className="small text-ink-2">

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { auditUser, signIn, sql } from './helpers'
+import { auditUser, hideGettingStarted, signIn, sql } from './helpers'
 
 // Audit (doc 07, pending "Preferencias"): what the Ajustes screen promises is saved. Asserts the
 // expected behaviour and checks the profile row in the DB. Requires 01 (audit user).
@@ -60,6 +60,8 @@ test.describe('Ajustes: lo que la pantalla promete se guarda', () => {
   }
 
   test('meta mensual: se guarda desde Inicio', async ({ page }) => {
+    // "Fijar meta" waits while "Primeros pasos" guides (103); this spec is about the goal itself.
+    await hideGettingStarted(page, userId)
     await signIn(page)
     await openGoalEditor(page)
     await page.locator('#savings-goal-input').fill('15000')
@@ -69,6 +71,7 @@ test.describe('Ajustes: lo que la pantalla promete se guarda', () => {
   })
 
   test('meta inválida: se rechaza con un mensaje y no se guarda', async ({ page }) => {
+    await hideGettingStarted(page, userId)
     await signIn(page)
     const before = profile('monthly_savings_goal')
     await openGoalEditor(page)

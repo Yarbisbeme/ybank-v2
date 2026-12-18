@@ -7,6 +7,7 @@ import { useModalStore } from '@/store/useModalStore';
 import { useYBankStore } from '@/store/useYBankStore';
 import { HealthMeter } from '@/components/organisms';
 import { useCreditHealth } from '@/hooks/useMetrics';
+import { useGettingStartedGuiding } from '@/hooks/useGettingStarted';
 import { visibleCards } from '@/lib/credit-card';
 
 /**
@@ -24,6 +25,7 @@ export default function CreditHealthBento() {
   } = useAccounts();
   const openModal = useModalStore((state) => state.openModal);
   const t = useTranslations('health');
+  const guiding = useGettingStartedGuiding();
 
   const activeCreditCards = useMemo(
     () => visibleCards(accounts.filter((a) => a.type === 'credit_card' && a.is_active)),
@@ -57,7 +59,7 @@ export default function CreditHealthBento() {
       hasCards={hasCards}
       actionHref={hasCards ? '/accounts' : undefined}
       actionLabel={hasCards ? t('improve') : t('addCard')}
-      onAction={!hasCards ? () => openModal('account') : undefined}
+      onAction={!hasCards && !guiding ? () => openModal('account') : undefined}
       onRetry={() => {
         void refetchAccounts();
         void refetchHealth();

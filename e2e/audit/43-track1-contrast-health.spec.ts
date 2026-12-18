@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { auditUser, signIn, snap, sql, watch } from './helpers'
+import { auditUser, hideGettingStarted, signIn, snap, sql, watch } from './helpers'
 
 // Track 1 (2026-12-02): AA contrast (dark toast, badges, buttons, switches), honest HealthMeter
 // without invented "100 / 100", YCard sentence case without duplicated bank type, and no presence
@@ -39,6 +39,8 @@ test.describe.serial('Track 1: contraste AA, toast oscuro y HealthMeter honesto'
 
   test('sin tarjetas de crédito no inventa "100 / 100" ni barra llena', async ({ page }) => {
     const errors = watch(page)
+    // With "Primeros pasos" guiding, the add-card button waits (103 checks that); here it is hidden.
+    await hideGettingStarted(page, userId)
     await signIn(page)
 
     // Desktop: the credit column of Inicio (phones keep the quiet row).
@@ -47,7 +49,7 @@ test.describe.serial('Track 1: contraste AA, toast oscuro y HealthMeter honesto'
     await expect(section.getByTestId('credit-no-cards')).toBeVisible()
     await expect(section.getByText('/ 100')).toHaveCount(0)
     await expect(section.getByRole('meter')).toHaveCount(0)
-    await expect(section.getByRole('button', { name: /Agregar tarjeta/i })).toBeVisible()
+    await expect(section.getByTestId('credit-add-card')).toBeVisible()
     expect(errors).toEqual([])
   })
 

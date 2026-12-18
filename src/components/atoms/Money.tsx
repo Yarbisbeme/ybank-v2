@@ -12,6 +12,7 @@ export interface MoneyProps {
   sign?: MoneySignMode;
   as?: 'span' | 'p' | 'div';
   className?: string;
+  testId?: string;
 }
 
 const SIZE_CLASSES: Record<MoneySize, string> = {
@@ -43,11 +44,13 @@ export function Money({
   sign = 'none',
   as: Component = 'span',
   className,
+  testId,
 }: MoneyProps) {
   const formatted = formatMoney(value, { currency, sign });
 
   return (
     <Component
+      data-testid={testId}
       className={cn(
         'tabular-nums',
         SIZE_CLASSES[size],
