@@ -18,7 +18,11 @@ test.describe.serial('Correos del banco al día sin recargar', () => {
 
   test('la confirmación de Gmail llega con la pestaña abierta: aparece "Confirmar en Gmail"', async ({ page }) => {
     await signIn(page)
+    // The page's first reading of the version is only a baseline. If it answered after the insert
+    // below, the email would already be in it and nothing would ever look new: wait for it first.
+    const baseline = page.waitForResponse((r) => r.url().includes('/rpc/my_data_version') && r.ok())
     await page.goto('/transactions/emails')
+    await baseline
     await expect(page.getByTestId('bank-email-pass')).toBeVisible()
     await expect(page.getByTestId('gmail-confirm-link')).toHaveCount(0)
 
