@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test'
+import { E2E_PARTS, SETUP_SPEC } from './e2e/parts'
 
 /**
  * E2E tests run against a LOCAL Supabase stack (`npx supabase start`), never production.
@@ -7,6 +8,7 @@ import { defineConfig, devices } from '@playwright/test'
  *   E2E_SKIP_BUILD=1 npm run e2e     reuses the last build (no code changes since)
  *   E2E_EVIDENCE=1 npm run e2e       also saves screenshots + page text to e2e/.audit
  *   E2E_PORT=3200 npm run e2e        another port, e.g. while another agent's run uses 3100
+ *   E2E_PART=2 npm run e2e           one of the three parts CI runs at once (e2e/parts.ts)
  *
  * No `supabase db reset` is needed between runs: every run signs up a fresh user and
  * global-setup deletes the users left by the previous run.
@@ -17,6 +19,10 @@ import { defineConfig, devices } from '@playwright/test'
 const LOCAL_SUPABASE_URL = process.env.E2E_SUPABASE_URL ?? 'http://127.0.0.1:54321'
 const LOCAL_PUBLISHABLE_KEY = process.env.E2E_SUPABASE_PUBLISHABLE_KEY ?? 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH'
 
+const part = process.env.E2E_PART
+if (part && !E2E_PARTS[part]) throw new Error(`E2E_PART must be one of ${Object.keys(E2E_PARTS).join(', ')}`)
+const desktop = { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } }
+
 const externalBaseUrl = process.env.E2E_BASE_URL
 const port = Number(process.env.E2E_PORT) || 3100
 // The public test report (docs/reporte-de-pruebas.md): results only in CI or with ALLURE=1.
@@ -26,7 +32,7 @@ export default defineConfig({
   testDir: './e2e',
   outputDir: './e2e/.results',
   globalSetup: './e2e/global-setup.ts',
-  // Specs share one user created by 01 and run in file order.
+  // Specs share one user, signed up by 01 (the "setup" project, run first), and run in file order.
   fullyParallel: false,
   workers: 1,
   timeout: 60_000,
@@ -40,7 +46,15 @@ export default defineConfig({
     timezoneId: 'America/Santo_Domingo',
   },
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
+    // A dependency runs even when a file filter or a part leaves it out, so any subset has its user.
+    { name: 'setup', testMatch: SETUP_SPEC, use: desktop },
+    {
+      name: 'desktop',
+      testIgnore: SETUP_SPEC,
+      ...(part ? { testMatch: E2E_PARTS[part] } : {}),
+      dependencies: ['setup'],
+      use: desktop,
+    },
   ],
   webServer: externalBaseUrl
     ? undefined
