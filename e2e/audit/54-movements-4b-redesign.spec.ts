@@ -71,7 +71,7 @@ function setup() {
   const expenseCatId = sql(`select id from categories where (user_id is null or user_id = '${userId}') and type = 'expense' limit 1`)
   const incomeCatId = sql(`select id from categories where (user_id is null or user_id = '${userId}') and type = 'income' limit 1`)
 
-  for (let i = 1; i <= 12; i++) {
+  for (let i = 1; i <= 22; i++) {
     const pid = sql(`insert into transactions (user_id, account_id, category_id, type, amount, description, date)
       values ('${userId}', '${pagedAccountId}', ${expenseCatId ? `'${expenseCatId}'` : 'null'}, 'expense', ${100 + i}, '${PAGED_PREFIX} ${i}', '${daysAgoIso(3 + (i % 3))}')
       returning id`).split('\n')[0]
@@ -222,8 +222,8 @@ test.describe.serial('Bloque 4B: Movimientos (/transactions) y Buzón', () => {
     // Pagination arrows stay anchored at the bottom even on short page 2 (2 rows on 844px height).
     await page.goto(`/transactions?accountId=${pagedAccountId}`)
     await page.getByRole('button', { name: 'Página siguiente' }).click()
-    await expect(page.getByTestId('pagination-compact')).toHaveAttribute('data-page', '2')
-    await expect(page.getByTestId('pagination-compact')).toHaveAttribute('data-pages', '2')
+    await expect(page.getByTestId('pagination-status')).toHaveAttribute('data-page', '2')
+    await expect(page.getByTestId('pagination-status')).toHaveAttribute('data-pages', '2')
     const prevPageBox = await page.getByRole('button', { name: 'Página anterior' }).boundingBox()
     expect(prevPageBox?.y).toBeGreaterThan(600)
 

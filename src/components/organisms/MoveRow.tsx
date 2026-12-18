@@ -61,20 +61,24 @@ export function MoveRow({
     onSelect?.();
   };
 
-  const { subtitle, accountSuffix, itemCount } = presentation;
+  const { subtitle, accountSuffix, itemCount, title } = presentation;
+  const titleText =
+    title.key === 'description' ? title.text : title.key === 'category' ? title.name : t('row.untitled');
   const kind =
-    subtitle.key === 'category'
-      ? subtitle.name
-      : subtitle.key === 'from'
+    subtitle.key === 'plain'
+      ? null
+      : subtitle.key === 'category'
         ? subtitle.name
-          ? t('row.from', { name: subtitle.name })
-          : t('row.fromUnknown')
-        : subtitle.key === 'to'
-          ? t('row.to', { name: subtitle.name ?? '' })
-          : subtitle.key === 'between'
-            ? t('row.between', { from: subtitle.from, to: subtitle.to })
-            : t(`row.${subtitle.key}`);
-  const lead = accountSuffix ? `${kind} — ${accountSuffix}` : kind;
+        : subtitle.key === 'from'
+          ? subtitle.name
+            ? t('row.from', { name: subtitle.name })
+            : t('row.fromUnknown')
+          : subtitle.key === 'to'
+            ? t('row.to', { name: subtitle.name ?? '' })
+            : subtitle.key === 'between'
+              ? t('row.between', { from: subtitle.from, to: subtitle.to })
+              : t(`row.${subtitle.key}`);
+  const lead = [kind, accountSuffix].filter(Boolean).join(' — ');
   const items = itemCount > 0 ? t('items', { count: itemCount }) : null;
   // Grouped by day the date is in the header; bare avoids middle-dot separators on Inicio.
   const subtitleText = hideDateInSubtitle
@@ -88,10 +92,14 @@ export function MoveRow({
   const rowContent = (
     <>
       <div className="min-w-0">
-        <p data-testid="move-row-title" className="body-strong text-ink truncate">
-          {transaction.description || t('row.movement')}
+        {/* On a phone the amount and the breakdown arrow leave little room: two lines before the
+            name is cut, so a transfer reads whole (audit MV2). */}
+        <p data-testid="move-row-title" className="body-strong text-ink max-md:line-clamp-2 max-md:break-words md:truncate">
+          {titleText}
         </p>
-        <p data-testid="move-row-subtitle" className="small text-ink-2 truncate">
+        {/* A move named by its category may have nothing left for this line; it keeps its height
+            so every row of the list stays the same size. */}
+        <p data-testid="move-row-subtitle" className="small text-ink-2 truncate min-h-[1lh]">
           {transaction.origin === 'scheduled' ? (
             <Repeat
               data-testid="move-row-repeat"
@@ -121,6 +129,7 @@ export function MoveRow({
         data-testid="move-row"
         data-transaction-id={transaction.id}
         data-amount={presentation.displayAmount}
+        data-title={title.key}
         data-subtitle={subtitle.key}
         data-sign={presentation.sign}
         data-item-count={itemCount}
@@ -138,7 +147,7 @@ export function MoveRow({
             type="button"
             role="checkbox"
             aria-checked={selected}
-            aria-label={t('row.select', { name: transaction.description || t('row.selectFallback') })}
+            aria-label={t('row.select', { name: titleText })}
             onClick={onToggleSelect}
             className={cn(
               'group/check relative shrink-0 rounded-tile cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
