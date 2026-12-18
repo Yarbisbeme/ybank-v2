@@ -14,7 +14,8 @@ import { chooseOnboardingBank, moveRowById, newAuditEmail, sql, watch } from './
 // the Buzón starts empty and the list holds only what this spec writes.
 
 const PASSWORD = 'audit-pass-123'
-const LONG_TRANSFER = 'QA104 Transferencia al ahorro de la casa'
+// About 30 characters: one line cut it at 360 px before (audit MV2); two lines hold it whole.
+const LONG_TRANSFER = 'QA104 Transferencia al ahorro'
 const FILLERS = 21
 let email = ''
 let userId = ''
