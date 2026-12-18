@@ -53,12 +53,18 @@ jobs:
         run: npm run build
 
   # End-to-end flows against a throwaway local Supabase (migrations + seed, no real data).
-  # 35 min: a green run takes 18 to 24 min (Dec 2026) and grows with each new spec, so at 25 a
-  # healthy run was one slow step away from being cancelled. Cutting the run time is a separate change.
+  # Three parts at the same time, each on its own runner (e2e/parts.ts): one run took 18 to 24 min
+  # (Dec 2026), a part about a third of that plus its setup. 25 min leaves room for a slow part.
   # Not a required check yet: make it required in branch protection once it has been green for a while.
   e2e:
+    name: e2e (part ${{ matrix.part }} of 3)
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 25
+    strategy:
+      # Each part reports its own failures: one red part doesn't cancel the others.
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
 
@@ -82,14 +88,17 @@ jobs:
           done
           npx supabase start || { echo "retrying supabase start"; npx supabase stop --no-backup || true; npx supabase start; }
 
-      # Balances, taxes, cards and ingestion live in SQL: their tests run on every PR.
+      # Balances, taxes, cards and ingestion live in SQL: their tests run on every PR, once.
       - name: SQL tests
+        if: matrix.part == 1
         run: npm run test:sql
 
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
       - name: E2E
+        env:
+          E2E_PART: ${{ matrix.part }}
         run: |
           export E2E_SUPABASE_PUBLISHABLE_KEY="$(npx supabase status -o json | jq -r .PUBLISHABLE_KEY)"
           npm run e2e
@@ -98,7 +107,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.part }}
           path: |
             playwright-report/
             e2e/.results/
@@ -108,7 +117,7 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: allure-e2e
+          name: allure-e2e-${{ matrix.part }}
           path: allure-results/
           if-no-files-found: ignore
           retention-days: 7

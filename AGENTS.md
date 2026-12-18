@@ -95,7 +95,7 @@ npm run db:types     # regenera src/shared/supabase/database.types.ts desde el p
 ## 7. Tests
 
 - **Unitarios (Vitest):** junto al código (`*.test.ts`). Todo bug corregido lleva su test de regresión.
-- **E2E (Playwright):** `e2e/`, siempre contra **Supabase local** (`npx supabase start`), nunca contra producción. `npm run e2e` compila la app apuntando a Supabase local y la levanta en :3100 (`E2E_SKIP_BUILD=1` reusa el último build; `E2E_EVIDENCE=1` guarda capturas). Corre también en CI (job `e2e`).
+- **E2E (Playwright):** `e2e/`, siempre contra **Supabase local** (`npx supabase start`), nunca contra producción. `npm run e2e` compila la app apuntando a Supabase local y la levanta en :3100 (`E2E_SKIP_BUILD=1` reusa el último build; `E2E_EVIDENCE=1` guarda capturas). Corre también en CI (job `e2e`), en tres partes a la vez (`E2E_PART`, [`e2e/parts.ts`](e2e/parts.ts)): cada parte crea su propio usuario con la 01. Un spec nuevo que lee lo que dejó otro va en la misma parte.
   - **No hace falta `supabase db reset` entre corridas:** cada corrida crea su propio usuario `audit+…@ybank.test` y `e2e/global-setup.ts` borra los de corridas anteriores.
   - **Varios agentes a la vez:** comparten el Supabase local. Cada agente tiene sus propios usuarios de prueba (`audit+<carpeta-del-worktree>-…@ybank.test`, o `E2E_NAMESPACE`) y la limpieza solo borra los suyos. Si el puerto 3100 está ocupado por la corrida de otro agente, usa otro (`E2E_PORT=3200`); nunca mates su servidor. No hagas `db reset` mientras otro agente corre pruebas.
   - **Esperas:** nunca `waitForTimeout`. Espera al estado real (`expectBalance`, `expect.poll`, `toBeVisible`).
