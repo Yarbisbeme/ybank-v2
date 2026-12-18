@@ -14,8 +14,10 @@ import { chooseOnboardingBank, moveRowById, newAuditEmail, sql, watch } from './
 // the Buzón starts empty and the list holds only what this spec writes.
 
 const PASSWORD = 'audit-pass-123'
-// About 30 characters: one line cut it at 360 px before (audit MV2); two lines hold it whole.
-const LONG_TRANSFER = 'QA104 Transferencia al ahorro'
+// Shaped like the audit's transfer names (about 30 characters, short words): one line cut it at
+// 360 px before (MV2); two lines hold it whole. The title column there is about 150 px wide, so
+// no word of the fixture may be longer than one line.
+const LONG_TRANSFER = 'Transferencia al ahorro 104'
 const FILLERS = 21
 let email = ''
 let userId = ''
@@ -163,10 +165,12 @@ test.describe.serial('Movimientos y Buzón', () => {
         return {
           lines: Math.round(el.getBoundingClientRect().height / lineHeight),
           clipped: el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1,
+          // Reported on failure, so a cut title says how much room it had.
+          size: `${el.clientWidth}x${el.clientHeight}, content ${el.scrollWidth}x${el.scrollHeight}`,
         }
       })
-      expect(shape.lines, `two lines at ${width}`).toBe(2)
-      expect(shape.clipped, `nothing cut at ${width}`).toBe(false)
+      expect(shape.lines, `two lines at ${width} (${shape.size})`).toBe(2)
+      expect(shape.clipped, `nothing cut at ${width} (${shape.size})`).toBe(false)
 
       // 3 + 1 transfer + 21 older ones: two pages of 20.
       const status = page.getByTestId('pagination-status')
