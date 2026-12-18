@@ -8,7 +8,8 @@ import { auditUser, signIn, sql } from './helpers'
 let userId = ''
 let accountId = ''
 let originalGoal = ''
-let originalStyle = ''
+let originalFinish = ''
+let originalColor = ''
 
 const account = () => sql(`select concat_ws('|', card_finish, color) from accounts where id = '${accountId}'`)
 const setUnlocks = (json: string) => sql(`update profiles set card_unlocks = '${json}'::jsonb where id = '${userId}'`)
@@ -28,7 +29,10 @@ test.describe.serial('Paso 8: acabados que se ganan', () => {
     userId = sql(`select id from auth.users where email = '${email}'`)
     accountId = sql(`select id from accounts where user_id = '${userId}' and name = 'Nómina'`)
     originalGoal = sql(`select coalesce(monthly_savings_goal::text, 'null') from profiles where id = '${userId}'`)
-    originalStyle = sql(`select concat_ws('|', card_finish, color) from accounts where id = '${accountId}'`)
+    // As SQL literals, so a card with no color goes back to null (concat_ws would drop it and the
+    // restore would write the text 'undefined', which the color check refuses).
+    originalFinish = sql(`select coalesce(quote_literal(card_finish), 'null') from accounts where id = '${accountId}'`)
+    originalColor = sql(`select coalesce(quote_literal(color), 'null') from accounts where id = '${accountId}'`)
     // A goal no month reaches: Holográfico cannot be earned while this spec checks the lock.
     sql(`update profiles set monthly_savings_goal = 999999999 where id = '${userId}'`)
     sql(`update accounts set card_finish = 'matte' where id = '${accountId}'`)
@@ -36,8 +40,7 @@ test.describe.serial('Paso 8: acabados que se ganan', () => {
   })
 
   test.afterAll(() => {
-    const [finish, color] = originalStyle.split('|')
-    sql(`update accounts set card_finish = '${finish}', color = '${color}' where id = '${accountId}'`)
+    sql(`update accounts set card_finish = ${originalFinish}, color = ${originalColor} where id = '${accountId}'`)
     sql(`update profiles set monthly_savings_goal = ${originalGoal} where id = '${userId}'`)
     setUnlocks('{}')
   })
