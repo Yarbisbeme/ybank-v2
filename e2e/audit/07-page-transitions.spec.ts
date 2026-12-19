@@ -60,7 +60,7 @@ test.describe('Transición entre páginas', () => {
     // The page enters from the right, the side of the tab that was tapped.
     expect((await animations(page)).map((a) => a.name)).toContain('y2-page-in-from-right')
     // The tile is already on its way to Movimientos: it slides instead of jumping.
-    await expect(mark).toHaveAttribute('data-index', '1')
+    await expect(mark).toHaveAttribute('data-index', '2')
     expect(await mark.evaluate((el) => el.getAnimations().length)).toBeGreaterThan(0)
     // The + is part of the bar's layer, so the moving page never covers it. Its corners are
     // rounded (16px) and the page shows through them while it slides, so compare the button
@@ -97,20 +97,45 @@ test.describe('Transición entre páginas', () => {
     await settled(page)
   })
 
-  test('en móvil, Cuentas no tiene pestaña: se abre con "Ver todas" y deja Inicio marcado', async ({ page }) => {
+  test('en móvil, Cuentas tiene su pestaña y la barra la marca, también al llegar con "Ver todas"', async ({ page }) => {
     const errors = watch(page)
     await page.setViewportSize({ width: 390, height: 844 })
     await signInRecording(page)
     const nav = page.getByTestId('bottom-nav')
-    await expect(nav.getByRole('link')).toHaveCount(3)
-    await expect(nav.getByTestId('bottom-nav-accounts')).toHaveCount(0)
+    const mark = nav.getByTestId('bottom-nav-mark')
+    await expect(nav.getByRole('link')).toHaveCount(4)
+
+    await nav.getByTestId('bottom-nav-accounts').click()
+    await page.waitForURL(/\/accounts/)
+    await settled(page)
+    await expect(nav.getByTestId('bottom-nav-accounts')).toHaveAttribute('aria-current', 'page')
+    await expect(nav.getByTestId('bottom-nav-accounts')).toHaveAttribute('data-active', 'true')
+    await expect(nav.getByTestId('bottom-nav-home')).not.toHaveAttribute('data-active', 'true')
+    await expect(mark).toHaveAttribute('data-index', '1')
+
+    // The tile sits 6px inside the bar's 1px border on every side (7px from its outer edge), with
+    // corners 6px tighter than the bar's (16px - 6px = 10px), so the curves run parallel and the
+    // tile never seems to touch the edge.
+    const bar = nav.getByTestId('bottom-nav-bar')
+    const barBox = (await bar.boundingBox())!
+    const markBox = (await mark.boundingBox())!
+    expect(Math.round(markBox.y - barBox.y)).toBe(7)
+    expect(Math.round(barBox.y + barBox.height - (markBox.y + markBox.height))).toBe(7)
+    const radius = (el: Element) => parseFloat(getComputedStyle(el).borderTopLeftRadius)
+    expect((await bar.evaluate(radius)) - (await mark.evaluate(radius))).toBe(6)
+    // The first tab leaves the same gap to the bar's side.
+    await nav.getByTestId('bottom-nav-home').click()
+    await page.waitForURL(/\/dashboard/)
+    await settled(page)
+    const homeMark = (await mark.boundingBox())!
+    expect(Math.round(homeMark.x - barBox.x)).toBe(7)
 
     await page.getByTestId('home-see-all-cards').click()
     await page.waitForURL(/\/accounts/)
     await settled(page)
-    await expect(nav.getByTestId('bottom-nav-mark')).toHaveAttribute('data-index', '0')
-    await expect(nav.getByTestId('bottom-nav-home')).toHaveAttribute('data-active', 'true')
-    await snap(page, '07-accounts-from-see-all-mobile', errors)
+    await expect(mark).toHaveAttribute('data-index', '1')
+    await expect(nav.getByTestId('bottom-nav-accounts')).toHaveAttribute('data-active', 'true')
+    await snap(page, '07-accounts-tab-mobile', errors)
   })
 
   test('pasar de tarjeta en Cuentas no anima la página', async ({ page }) => {
