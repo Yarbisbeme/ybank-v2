@@ -146,7 +146,9 @@ test.describe('Inspeccionar una tarjeta en el móvil', () => {
     const before = await labelPosition(source)
 
     await liftAndRelease(page)
-    await expect(overlay(page).locator('button[aria-label*="favorita"]')).toHaveCount(1)
+    // Same star as the source: on Inicio's phone neither shows it (owner, 2026-12-19).
+    await expect(overlay(page).getByTestId('card-favorite')).toHaveCount(1)
+    await expect(overlay(page).getByTestId('card-favorite')).toBeHidden()
     // Measured flat, once the trip to the centre has ended.
     await expect(overlay(page)).toHaveAttribute('data-shown-tilt', '0.50,0.50')
     await expect.poll(() => labelPosition(overlayCard(page))).toBeCloseTo(before, 2)

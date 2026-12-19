@@ -34,6 +34,8 @@ export interface CardStackProps {
   onCardClick?: (account: Account) => void;
   favoriteAccountId?: string | null;
   onToggleFavorite?: (accountId: string) => void;
+  /** Phones leave the favourite star out (Inicio); see YCard's favoriteFromMd. */
+  favoriteFromMd?: boolean;
   onAddAccount?: () => void;
   cardWidth?: number;
   bare?: boolean;
@@ -71,6 +73,7 @@ export function CardStack({
   onCardClick,
   favoriteAccountId,
   onToggleFavorite,
+  favoriteFromMd = false,
   onAddAccount,
   cardWidth = 290,
   bare = false,
@@ -301,6 +304,7 @@ export function CardStack({
               onToggleFavorite={
                 isActive && onToggleFavorite ? () => onToggleFavorite(acc.id) : undefined
               }
+              favoriteFromMd={favoriteFromMd}
               onClick={
                 isActive && onCardClick
                   ? () => {
