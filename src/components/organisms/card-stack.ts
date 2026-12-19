@@ -41,7 +41,8 @@ export function calculateCardSlot(delta: number, width: number): CardStackFrame 
       : sign * (absDelta === 1 ? 0.34 : absDelta === 2 ? 0.56 : 0.66) * width;
   const scale =
     absDelta === 0 ? 1 : absDelta === 1 ? 0.84 : absDelta === 2 ? 0.7 : 0.6;
-  const rot = absDelta === 0 ? 0 : sign * (absDelta === 1 ? 4 : 7);
+  // Cards behind stand straight (owner, 2026-12-19): the tilt read as a toy pile, not a wallet.
+  const rot = 0;
 
   return {
     x,

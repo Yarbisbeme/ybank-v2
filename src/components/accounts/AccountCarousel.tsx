@@ -9,11 +9,10 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from '@teispace/next-themes';
 import { useTranslations } from 'next-intl';
-import { ArrowRight, CreditCard, Plus, Upload } from 'lucide-react';
+import { CreditCard, Plus, Upload } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SmoothHeight } from './SmoothHeight';
 import { AccountImportSheet } from './AccountImportSheet';
@@ -470,26 +469,18 @@ export default function AccountCarousel({
         {between}
         {/* Not a region of its own: the stack inside is the "Tus tarjetas" region. The tour's
             "Tus tarjetas" stop frames this block (accounts-stage, like the Cuentas section). */}
+        {/* Phones show the cards alone (owner, 2026-12-19): no "Tus tarjetas" title, no "Nueva"
+            and no favourite star on the card. Cuentas has its own tab now, and Nueva and the
+            favourite live there; tablet and desktop keep the title row. */}
         <div
           data-home-cards
           data-tour="accounts-stage"
           data-testid="home-cards"
-          className="-mx-5 md:-mx-6 lg:mx-0 bg-(--wallet-wash) lg:bg-transparent border-y border-line lg:border-0 px-5 md:px-6 lg:px-0 py-4 md:py-5 lg:py-0 flex flex-col gap-3 md:gap-4 transition-colors duration-250"
+          className="-mx-5 md:-mx-6 lg:mx-0 bg-(--wallet-wash) lg:bg-transparent border-y border-line lg:border-0 px-5 md:px-6 lg:px-0 py-4 md:py-5 lg:py-0 flex flex-col gap-3 md:gap-4 transition-colors duration-250 max-md:[&_[data-testid=card-favorite]]:hidden"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div data-testid="home-cards-header" className="hidden md:flex flex-wrap items-center justify-between gap-3">
             <h2 className="title text-ink">{title ?? t('yourCards')}</h2>
-            <div className="flex items-center gap-2">
-              {addButton}
-              {/* Phones have no Cuentas tab: this and the card itself lead there. */}
-              <Link
-                href="/accounts"
-                data-testid="home-see-all-cards"
-                className="md:hidden small text-ink-2 hover:text-ink transition-colors inline-flex min-h-11 items-center gap-1 whitespace-nowrap px-1"
-              >
-                <span>{t('seeAllCards')}</span>
-                <ArrowRight size={13} strokeWidth={2} aria-hidden="true" />
-              </Link>
-            </div>
+            <div className="flex items-center gap-2">{addButton}</div>
           </div>
           <div className="-mx-5 md:-mx-6 lg:mx-0 lg:-mr-8">
             <CardStack

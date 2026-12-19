@@ -61,7 +61,7 @@ export function cardStackStageHeight(cardWidth: number): number {
 /**
  * Authentic YBank 2.0 CardStack wallet carousel:
  * The active card sits at 100% in front.
- * Neighbor cards tuck in behind with 84% scale, 4deg rotation, and shade overlay.
+ * Neighbor cards tuck in behind, straight, with 84% scale and a shade overlay.
  * Drag/swipe horizontally or use chevron buttons / arrow keys to switch cards.
  */
 export function CardStack({
@@ -316,6 +316,7 @@ export function CardStack({
           return (
             <div
               key={acc.id}
+              data-testid="card-stack-slot"
               data-card-index={k}
               data-card-account={acc.id}
               data-draining={draining?.accountId === acc.id || undefined}

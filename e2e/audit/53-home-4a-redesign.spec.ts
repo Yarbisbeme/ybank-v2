@@ -140,6 +140,21 @@ test.describe.serial('Bloque 4A: Rediseño de Inicio (/dashboard)', () => {
     await expect(cardsRegion.getByRole('button', { name: 'Tarjeta siguiente' })).toHaveCount(0)
     await expect(cardsRegion.getByText(/Límite DOP/)).toHaveCount(0)
     await expect(cardsRegion.getByText(/Debes/)).toHaveCount(0)
+    // The cards alone (owner, 2026-12-19): no title row with "Nueva" or "Ver todas" (Cuentas has
+    // its own tab), no favourite star, and the cards behind the front one stand straight.
+    const homeCards = page.getByTestId('home-cards')
+    await expect(homeCards.getByTestId('home-cards-header')).toBeHidden()
+    await expect(homeCards.getByTestId('card-favorite').locator('visible=true')).toHaveCount(0)
+    const tilts = await homeCards.getByTestId('card-stack-slot').evaluateAll((slots) =>
+      slots.map((el) => {
+        const transform = getComputedStyle(el).transform
+        if (transform === 'none') return 0
+        const m = new DOMMatrix(transform)
+        return Math.round((Math.atan2(m.b, m.a) * 180) / Math.PI)
+      }),
+    )
+    expect(tilts.length).toBeGreaterThan(0)
+    expect(tilts.every((deg) => deg === 0)).toBe(true)
 
     // No TransactionFilterBar cloned on Home; max 5 rows in Actividad reciente.
     await expect(page.getByPlaceholder(/Buscar descripción/i)).toHaveCount(0)

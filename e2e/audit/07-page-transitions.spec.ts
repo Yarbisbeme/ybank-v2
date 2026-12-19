@@ -97,7 +97,7 @@ test.describe('Transición entre páginas', () => {
     await settled(page)
   })
 
-  test('en móvil, Cuentas tiene su pestaña y la barra la marca, también al llegar con "Ver todas"', async ({ page }) => {
+  test('en móvil, Cuentas tiene su pestaña y la barra la marca', async ({ page }) => {
     const errors = watch(page)
     await page.setViewportSize({ width: 390, height: 844 })
     await signInRecording(page)
@@ -129,12 +129,6 @@ test.describe('Transición entre páginas', () => {
     await settled(page)
     const homeMark = (await mark.boundingBox())!
     expect(Math.round(homeMark.x - barBox.x)).toBe(7)
-
-    await page.getByTestId('home-see-all-cards').click()
-    await page.waitForURL(/\/accounts/)
-    await settled(page)
-    await expect(mark).toHaveAttribute('data-index', '1')
-    await expect(nav.getByTestId('bottom-nav-accounts')).toHaveAttribute('data-active', 'true')
     await snap(page, '07-accounts-tab-mobile', errors)
   })
 

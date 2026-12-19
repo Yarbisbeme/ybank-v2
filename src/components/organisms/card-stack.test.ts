@@ -26,12 +26,12 @@ describe('computeCardFrame', () => {
     });
     expect(prev.x).toBeLessThan(0);
     expect(prev.scale).toBeCloseTo(0.84);
-    expect(prev.rot).toBe(-4);
+    expect(prev.rot).toBe(0);
     expect(prev.dim).toBeCloseTo(0.28);
 
     expect(next.x).toBeGreaterThan(0);
     expect(next.scale).toBeCloseTo(0.84);
-    expect(next.rot).toBe(4);
+    expect(next.rot).toBe(0);
     expect(next.dim).toBeCloseTo(0.28);
   });
 

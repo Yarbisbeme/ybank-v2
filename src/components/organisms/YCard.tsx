@@ -322,6 +322,7 @@ export function YCard(props: YCardProps) {
 
             {onToggleFavorite ? (
               <IconButton
+                data-testid="card-favorite"
                 size="sm"
                 variant="ghost"
                 aria-label={
