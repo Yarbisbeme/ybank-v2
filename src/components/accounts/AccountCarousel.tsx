@@ -476,7 +476,7 @@ export default function AccountCarousel({
           data-home-cards
           data-tour="accounts-stage"
           data-testid="home-cards"
-          className="-mx-5 md:-mx-6 lg:mx-0 bg-(--wallet-wash) lg:bg-transparent border-y border-line lg:border-0 px-5 md:px-6 lg:px-0 py-4 md:py-5 lg:py-0 flex flex-col gap-3 md:gap-4 transition-colors duration-250 max-md:[&_[data-testid=card-favorite]]:hidden"
+          className="-mx-5 md:-mx-6 lg:mx-0 bg-(--wallet-wash) lg:bg-transparent border-y border-line lg:border-0 px-5 md:px-6 lg:px-0 py-4 md:py-5 lg:py-0 flex flex-col gap-3 md:gap-4 transition-colors duration-250"
         >
           <div data-testid="home-cards-header" className="hidden md:flex flex-wrap items-center justify-between gap-3">
             <h2 className="title text-ink">{title ?? t('yourCards')}</h2>
@@ -487,6 +487,7 @@ export default function AccountCarousel({
               {...sharedStackProps}
               cardWidth={isLarge ? 280 : 290}
               sharedAccountId={sharedId}
+              favoriteFromMd
             />
           </div>
         </div>

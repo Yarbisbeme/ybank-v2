@@ -57,6 +57,12 @@ export interface YCardProps {
   active?: boolean;
   isFavorite?: boolean;
   onToggleFavorite?: () => void;
+  /**
+   * Phones leave the star out (Inicio, owner 2026-12-19: there the cards go alone and the
+   * favourite lives in Cuentas). A prop, not a style from outside, so the lifted copy, which
+   * spreads these props, leaves it out too and nothing shifts.
+   */
+  favoriteFromMd?: boolean;
   onClick?: () => void;
   className?: string;
   /**
@@ -136,6 +142,7 @@ export function YCard(props: YCardProps) {
     active = false,
     isFavorite = false,
     onToggleFavorite,
+    favoriteFromMd = false,
     onClick,
     className,
     inspectable = false,
@@ -337,6 +344,7 @@ export function YCard(props: YCardProps) {
                 }}
                 className={cn(
                   'relative z-20 pointer-events-auto h-7 w-7',
+                  favoriteFromMd && 'max-md:hidden',
                   textTone === 'light' ? 'hover:bg-white/15' : 'hover:bg-black/15',
                   inkClass,
                 )}

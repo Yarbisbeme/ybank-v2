@@ -127,8 +127,9 @@ test.describe('Transición entre páginas', () => {
     await nav.getByTestId('bottom-nav-home').click()
     await page.waitForURL(/\/dashboard/)
     await settled(page)
-    const homeMark = (await mark.boundingBox())!
-    expect(Math.round(homeMark.x - barBox.x)).toBe(7)
+    // The mark slides to the first tab (a 200ms transition): read it once it has arrived.
+    await expect(mark).toHaveAttribute('data-index', '0')
+    await expect.poll(async () => Math.round((await mark.boundingBox())!.x - barBox.x)).toBe(7)
     await snap(page, '07-accounts-tab-mobile', errors)
   })
 
