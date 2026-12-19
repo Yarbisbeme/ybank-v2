@@ -4,7 +4,7 @@
  * keys here; hand-written keys drifted apart and broke hydration before.
  */
 
-export const TRANSACTIONS_PAGE_SIZE = 10
+export const TRANSACTIONS_PAGE_SIZE = 20
 
 export interface TransactionListKeyParams {
   accountId?: string | null

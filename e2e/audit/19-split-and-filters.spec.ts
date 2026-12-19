@@ -124,7 +124,7 @@ test.describe.serial('Desglose de recibo, filtros y paginación', () => {
     await expect(rows(page)).toHaveCount(0)
   })
 
-  test('paginación: 10 por página, sin repetir ni perder movimientos', async ({ page }) => {
+  test('paginación: 20 por página, sin repetir ni perder movimientos', async ({ page }) => {
     await signIn(page)
     await page.goto(`/transactions?accountId=${accountId}&search=${encodeURIComponent(PAGED)}`)
     const seen = new Set<string>()
@@ -137,12 +137,9 @@ test.describe.serial('Desglose de recibo, filtros y paginación', () => {
     }
     await expect(pageStatus(page)).toHaveAttribute('data-page', '1')
     await collect()
-    expect(await rows(page).count()).toBe(10)
+    expect(await rows(page).count()).toBe(20)
     await page.getByRole('button', { name: 'Siguiente' }).click()
     await expect(pageStatus(page)).toHaveAttribute('data-page', '2')
-    await collect()
-    await page.getByRole('button', { name: 'Siguiente' }).click()
-    await expect(pageStatus(page)).toHaveAttribute('data-page', '3')
     await collect()
     expect(seen.size, 'every seeded movement shown exactly once').toBe(PAGED_COUNT)
   })
@@ -153,15 +150,14 @@ test.describe.serial('Desglose de recibo, filtros y paginación', () => {
     sql(`update transactions set category_id = '${cat}' where account_id = '${accountId}' and description like '${PAGED}%'`)
     await signIn(page)
     await page.goto(`/transactions?accountId=${accountId}&categoryId=${cat}`)
-    await expect(rows(page)).toHaveCount(10)
+    await expect(rows(page)).toHaveCount(20)
     await expect(pageStatus(page)).toHaveAttribute('data-page', '1')
     await page.getByRole('button', { name: 'Siguiente' }).click()
-    await page.getByRole('button', { name: 'Siguiente' }).click()
-    await expect(pageStatus(page)).toHaveAttribute('data-page', '3')
+    await expect(pageStatus(page)).toHaveAttribute('data-page', '2')
     await expect(rows(page)).toHaveCount(PAGED_COUNT - 20)
   })
 
-  test('paginación en el teléfono: solo dos flechas, sin texto', async ({ page }) => {
+  test('paginación en el teléfono: dos flechas y la página con el total entre ellas', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await signIn(page)
     await page.goto(`/transactions?accountId=${accountId}&search=${encodeURIComponent(PAGED)}`)
@@ -169,14 +165,16 @@ test.describe.serial('Desglose de recibo, filtros y paginación', () => {
     const next = page.getByRole('button', { name: 'Página siguiente' })
     await expect(previous).toBeDisabled()
     await expect(next).toBeEnabled()
-    // No words on screen: the page status is only for screen readers, the labelled buttons are gone.
-    await expect(pageStatus(page)).toHaveAttribute('data-pages', '3')
-    await expect(pageStatus(page)).toHaveClass(/\bsr-only\b/)
+    // M7 (owner, 2026-12-18): the page and the total are on screen, between the arrows.
+    await expect(pageStatus(page)).toHaveAttribute('data-pages', '2')
+    await expect(pageStatus(page)).toBeVisible()
+    const status = await pageStatus(page).boundingBox()
     await expect(page.getByRole('button', { name: 'Siguiente', exact: true })).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Anterior', exact: true })).toHaveCount(0)
     // Left arrow on the left edge, right arrow on the right one.
     const [left, right] = [await previous.boundingBox(), await next.boundingBox()]
     expect(left && right && left.x < right.x).toBe(true)
+    expect(left && status && right && left.x + left.width <= status.x && status.x + status.width <= right.x).toBe(true)
     await page.getByRole('button', { name: 'Página siguiente' }).scrollIntoViewIfNeeded()
     await snap(page, '19-mobile-pagination', [])
 

@@ -39,7 +39,9 @@ export { MobileNavDrawer, type MobileNavDrawerProps } from './MobileNavDrawer';
 export { MoveRow, type MoveRowProps } from './MoveRow';
 export {
   resolveMovePresentation,
+  resolveMoveTitle,
   type MovePresentation,
+  type MoveTitle,
   type MoveRowData,
   type MoveSubItem,
 } from './move-row';
