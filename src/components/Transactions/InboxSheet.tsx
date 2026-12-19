@@ -977,7 +977,8 @@ export default function InboxSheet() {
       headerAside={
         questionUp && !viewEmail.emailId ? <InboxStepper index={deckPosition} total={deckTotal} onStep={stepDeck} /> : null
       }
-      description={questionUp ? undefined : visibleRows.length > 0 ? t('descPending') : t('descClear')}
+      // B1: an empty Buzón says it once, in its own empty state, not again in the header.
+      description={!questionUp && visibleRows.length > 0 ? t('descPending') : undefined}
       bodyClassName="flex flex-col gap-6 overflow-x-hidden bg-canvas px-5 py-5"
     >
       {viewEmail.emailId ? <InboundEmailView emailId={viewEmail.emailId} /> : null}
@@ -991,12 +992,9 @@ export default function InboxSheet() {
             animation={justCleared || savedOnReturn ? 'logro' : 'none'}
           />
           <AchievementBadge label={t('clearBadge')} />
-          <div className="flex flex-col gap-1">
-            <h3 className="title-s text-ink">{t('clearTitle')}</h3>
-            <p className="small text-ink-2 max-w-xs">
-              {t('clearBody')}
-            </p>
-          </div>
+          <p data-testid="inbox-clear-body" className="small text-ink-2 max-w-xs">
+            {t('clearBody')}
+          </p>
           <Button variant="secondary" size="sm" onClick={handleClose}>
             {t('done')}
           </Button>

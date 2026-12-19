@@ -513,7 +513,7 @@ export function Sheet({
                   </h2>
                 ) : null}
                 {description ? (
-                  <p id={descriptionId} className="small text-ink-2 mt-1">
+                  <p id={descriptionId} data-testid="sheet-description" className="small text-ink-2 mt-1">
                     {description}
                   </p>
                 ) : null}

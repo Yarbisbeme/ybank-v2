@@ -142,11 +142,11 @@ test.describe.serial('Movimientos: filtro por rango de fechas', () => {
     await expectOnly(page, ['today'])
   })
 
-  test('T8: un ingreso sin categoría se llama "Movimiento"', async ({ page }) => {
+  test('T8: un ingreso sin categoría dice «Sin categoría» como el recibo', async ({ page }) => {
     await signIn(page)
     await page.goto(`/transactions?accountId=${accountId}`)
     const income = row(page, INCOME)
     await expect(income).toBeVisible()
-    await expect(income).toHaveAttribute('data-subtitle', 'movement')
+    await expect(income).toHaveAttribute('data-subtitle', 'uncategorized')
   })
 })

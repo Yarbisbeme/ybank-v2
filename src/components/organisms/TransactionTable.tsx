@@ -336,6 +336,7 @@ export function TransactionTable({
           variant="surface"
           size="lg"
           aria-label={t('previousPage')}
+          data-testid="pagination-previous-arrow"
           disabled={page <= 1}
           onClick={() => onPageChange(page - 1)}
           className="md:hidden"
@@ -343,23 +344,14 @@ export function TransactionTable({
           <ChevronLeft size={18} strokeWidth={2} />
         </IconButton>
 
-        {bare && groupByDay ? (
-          <span
-            data-testid="pagination-compact"
-            data-page={page}
-            data-pages={totalPages}
-            className="md:hidden small text-ink-2 tabular-nums"
-          >
-            {page} / {totalPages}
-          </span>
-        ) : null}
-
         <span
           aria-live="polite"
           data-testid="pagination-status"
           data-page={page}
           data-pages={totalPages}
-          className="sr-only md:not-sr-only small text-ink-2 tabular-nums"
+          // M7: the phone shows the same page and total as the desk, between the arrows, so
+          // nobody has to page through to learn how many movements the filter found.
+          className="min-w-0 text-center md:text-left small text-ink-2 tabular-nums"
         >
           {typeof totalCount === 'number'
             ? t('pageTotal', { page, total: totalPages, count: totalCount })
@@ -370,6 +362,7 @@ export function TransactionTable({
           variant="surface"
           size="lg"
           aria-label={t('nextPage')}
+          data-testid="pagination-next-arrow"
           disabled={page >= totalPages}
           onClick={() => onPageChange(page + 1)}
           className="md:hidden"

@@ -10,6 +10,7 @@ import { shortDate } from '@/shared/i18n/format';
 import { DEFAULT_LOCALE, isLocale, type Locale } from '@/shared/i18n/locales';
 import { Button, Money, Skeleton, formatMoney } from '@/components/atoms';
 import { ScheduleOriginLine } from '@/components/Scheduled/ScheduleOriginLine';
+import { resolveMoveTitle } from '@/components/organisms/move-row';
 import { extractTransactionTagNames, receiptView, type MovementRow, type ReceiptPartLabel } from './movement-receipt';
 import {
   RECEIPT_COLUMN,
@@ -78,6 +79,8 @@ export default function MovementReceipt({
   // Until it is read whole, a transfer received is known by what arrived.
   const currency = ready ? view.currency : (movement.transfer_to_account?.currency ?? view.currency);
   const category = movement.category ?? categories.find((c) => c.id === movement.category_id);
+  // Named as its row in the list is (audit M8, MV1).
+  const title = resolveMoveTitle({ ...movement, category });
   const tagNames = extractTransactionTagNames(
     movement.tags as Parameters<typeof extractTransactionTagNames>[0],
     tags,
@@ -159,7 +162,7 @@ export default function MovementReceipt({
         <div className="flex flex-col gap-1.5">
           <ReceiptFigure amount={movement.amount} currency={currency} sign={view.sign} income={view.kind === 'income'} />
           <h3 data-testid="receipt-title" className="title-s text-ink break-words">
-            {movement.description || t('noDescription')}
+            {title.key === 'description' ? title.text : title.key === 'category' ? title.name : t('noDescription')}
           </h3>
         </div>
 
