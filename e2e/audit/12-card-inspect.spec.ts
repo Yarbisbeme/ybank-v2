@@ -68,6 +68,13 @@ async function liftAndRelease(page: Page) {
   return f
 }
 
+/** Phones open the card editor from Cuentas: Inicio shows the cards alone, without "Nueva". */
+async function openCardEditorOnMobile(page: Page) {
+  await page.getByTestId('bottom-nav-accounts').click()
+  await page.waitForURL(/\/accounts/)
+  await page.getByTestId('accounts-new').click()
+}
+
 test.describe('Inspeccionar una tarjeta en el móvil', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
@@ -220,7 +227,7 @@ test.describe('Inspeccionar una tarjeta en el móvil', () => {
 
   test('tocar la tarjeta nunca la deja inclinada', async ({ page }) => {
     await signInOnMobile(page)
-    await page.getByRole('button', { name: 'Diseñar nueva tarjeta' }).first().click()
+    await openCardEditorOnMobile(page)
     const preview = page.getByRole('dialog').locator('article').first()
     await expect(preview).toBeVisible()
     const box = (await preview.boundingBox())!
@@ -231,7 +238,7 @@ test.describe('Inspeccionar una tarjeta en el móvil', () => {
 
   test('la vista previa del editor también se puede inspeccionar', async ({ page }) => {
     await signInOnMobile(page)
-    await page.getByRole('button', { name: 'Diseñar nueva tarjeta' }).first().click()
+    await openCardEditorOnMobile(page)
     // Measured once the sheet has risen to its place, not while it is still moving.
     await expect(page.getByTestId('sheet-panel')).toHaveAttribute('data-motion', 'open')
     const preview = page.getByRole('dialog').locator('article').first()
