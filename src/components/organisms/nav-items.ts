@@ -38,14 +38,14 @@ export function isRouteActive(pathname: string, href: string): boolean {
 }
 
 /**
- * Phone bottom bar: three tabs. Cuentas has no tab of its own; it opens from the card stack or
- * from "Ver todas" on Inicio, so while it is open Inicio stays marked.
+ * Phone bottom bar: the same four sections as the sidebar, in the same order. Cuentas has its own
+ * tab (owner, 2026-12-19), so the bar always says where the person is; before, Cuentas opened only
+ * from the card stack or "Ver todas" and the bar kept Inicio marked there.
  */
-export const MOBILE_NAV_ITEMS: NavItem[] = NAV_ITEMS.filter((item) => item.href !== '/accounts');
+export const MOBILE_NAV_ITEMS: NavItem[] = NAV_ITEMS;
 
 /** Index of the bottom-bar tab that stands for this route, or -1 when none does. */
 export function mobileNavIndex(pathname: string): number {
-  if (isRouteActive(pathname, '/accounts')) return 0;
   return MOBILE_NAV_ITEMS.findIndex((item) => isRouteActive(pathname, item.href));
 }
 
