@@ -45,12 +45,13 @@ function clear() {
 /**
  * True when a tap a hair inside the 44 px target, but outside the drawn control, still lands on it.
  * The control is found by its id; the point is checked on every side the control is short of 44 px.
+ * The box is read in the same frame as the hit test: Inicio can still be placing its sections, and
+ * a box read a moment earlier points at where the control was (dev CI, 2026-12-18).
  */
 async function reachesBeyondItsEdge(control: Locator) {
   await control.scrollIntoViewIfNeeded()
-  const box = await control.boundingBox()
-  expect(box, 'the control is on screen').not.toBeNull()
-  return control.evaluate((el, b) => {
+  return control.evaluate((el) => {
+    const b = el.getBoundingClientRect()
     const target = 44
     const cx = b.x + b.width / 2
     const cy = b.y + b.height / 2
@@ -63,7 +64,12 @@ async function reachesBeyondItsEdge(control: Locator) {
       const hit = document.elementFromPoint(x, y)
       return hit !== null && (hit === el || el.contains(hit))
     })
-  }, box!)
+  })
+}
+
+/** Waits for the page to settle around the control, then checks it (no fixed wait). */
+async function expectReachesBeyondItsEdge(control: Locator, name: string) {
+  await expect.poll(() => reachesBeyondItsEdge(control), { message: name }).toBe(true)
 }
 
 test.describe.serial('Pulgar y Buzón', () => {
@@ -86,12 +92,12 @@ test.describe.serial('Pulgar y Buzón', () => {
     expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), 'the phone reads as a touch screen').toBe(true)
 
     await expect(page.getByTestId('dashboard-see-all')).toBeVisible()
-    expect(await reachesBeyondItsEdge(page.getByTestId('dashboard-see-all')), '«Ver todo»').toBe(true)
+    await expectReachesBeyondItsEdge(page.getByTestId('dashboard-see-all'), '«Ver todo»')
 
     await page.getByTestId('inbox-trigger').click()
     await expect(page.getByTestId('inbox-review')).toBeVisible()
     for (const id of ['inbox-review', 'inbox-dismiss', 'inbox-next']) {
-      expect(await reachesBeyondItsEdge(page.getByTestId(id)), id).toBe(true)
+      await expectReachesBeyondItsEdge(page.getByTestId(id), id)
     }
     await snap(page, '94-m1-inbox', errors)
 
@@ -99,7 +105,7 @@ test.describe.serial('Pulgar y Buzón', () => {
     await page.goto(`/transactions?accountId=${cardId}`)
     const chip = page.getByTestId('filter-chip-remove-account')
     await expect(chip).toBeVisible()
-    expect(await reachesBeyondItsEdge(chip), 'the account chip').toBe(true)
+    await expectReachesBeyondItsEdge(chip, 'the account chip')
     await snap(page, '94-m1-chip', errors)
     expect(errors).toEqual([])
   })
