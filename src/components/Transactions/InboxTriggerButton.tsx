@@ -6,7 +6,11 @@ import { IconButton } from '@/components/atoms';
 import { useReviewCount } from '@/hooks/useReviewCount';
 import { useInboxStore } from '@/store/useInboxStore';
 
-/** Global Buzón icon button showing a numeric pending badge when bank emails or scheduled dates await review. */
+/**
+ * Global Buzón icon button showing a numeric pending badge when bank emails or scheduled dates
+ * await review. On Inicio it is the only way in on phones (owner 2026-12-20): the row under the
+ * cards said the same thing twice.
+ */
 export function InboxTriggerButton() {
   const t = useTranslations();
   const count = useReviewCount();
@@ -20,6 +24,7 @@ export function InboxTriggerButton() {
         // The badge is aria-hidden: the count is spoken through the label instead.
         aria-label={t('header.inbox', { count })}
         data-testid="inbox-trigger"
+        data-count={count}
         onClick={openInbox}
       >
         <Inbox size={18} strokeWidth={2} />

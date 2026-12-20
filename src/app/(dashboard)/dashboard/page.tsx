@@ -11,7 +11,6 @@ import { GettingStarted } from '@/components/dashboard/GettingStarted';
 import MonthlyCategoryBreakdown from '@/components/dashboard/MonthlyCategoryBreakdown';
 import HeroBalance from '@/components/dashboard/NetWorth/HeroBalance';
 import PendingReviewPreview from '@/components/dashboard/PendingReviewPreview';
-import PendingReviewRow from '@/components/dashboard/PendingReviewRow';
 import SavingsGoal from '@/components/dashboard/SavingsGoal';
 import ClientTransactionTable from '@/components/Transactions/ClientTransactionTable';
 import { useGettingStartedGuiding } from '@/hooks/useGettingStarted';
@@ -51,9 +50,6 @@ export default function DashboardPage() {
           </div>
         }
       />
-
-      {/* Phones: what came from the bank and waits, in one row that opens the inbox. */}
-      <PendingReviewRow />
 
       <GettingStarted />
 
