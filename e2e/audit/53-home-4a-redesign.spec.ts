@@ -120,12 +120,23 @@ test.describe.serial('Bloque 4A: Rediseño de Inicio (/dashboard)', () => {
     // No DOP | USD toggle on Home.
     await expect(hero.getByRole('radiogroup', { name: 'Moneda de visualización' })).toHaveCount(0)
 
-    // Hero Sin deudas <-> Con deudas works.
+    // The ring by the total switches to what is left after debts and back (owner 2026-12-20).
+    // What you owe is only written once it is subtracted: Inicio opens on what you have.
     const totalLabel = hero.getByTestId('home-total-label')
+    const ring = hero.getByTestId('home-debt-ring')
     await expect(totalLabel).toHaveAttribute('data-mode', 'total')
-    await hero.getByRole('radio', { name: 'Con deudas' }).click()
+    await expect(ring).toHaveAttribute('aria-pressed', 'false')
+    await expect(hero.getByTestId('home-debts-subtracted')).toHaveCount(0)
+    const ringBox = (await ring.boundingBox())!
+    expect(ringBox.width).toBeGreaterThanOrEqual(44)
+    await ring.click()
     await expect(totalLabel).toHaveAttribute('data-mode', 'net')
-    await hero.getByRole('radio', { name: 'Sin deudas' }).click()
+    await expect(ring).toHaveAttribute('aria-pressed', 'true')
+    if (Number(await ring.getAttribute('data-share')) > 0) {
+      await expect(hero.getByTestId('home-debts-subtracted')).toBeVisible()
+    }
+    await ring.click()
+    await expect(totalLabel).toHaveAttribute('data-mode', 'total')
 
     // The hero says only what you have: no "fuera del capital" tag, no month row, no lime badge,
     // and the desktop counts stay off phones.
@@ -163,12 +174,13 @@ test.describe.serial('Bloque 4A: Rediseño de Inicio (/dashboard)', () => {
     await expect(activity).toBeVisible()
     expect(await activity.getByRole('button', { name: /DOP|USD/ }).count()).toBeLessThanOrEqual(5)
 
-    // Credit on phones: the quiet row (no ink slab), the total credit, between the total and the
-    // cards. The per-card rows of tablet and desktop are not here.
+    // Credit on phones: one line under the total (no ink slab, no bar of its own), between the
+    // total and the cards (owner 2026-12-20). The per-card rows of tablet and desktop are not here.
     const health = page.getByRole('region', { name: 'Salud financiera' })
     await expect(health).toBeVisible()
-    await expect(health).not.toHaveClass(/\bhealth-card-ink\b/)
-    await expect(health.getByRole('meter')).toBeVisible()
+    await expect(health).toHaveAttribute('data-testid', 'credit-line')
+    await expect(health.getByTestId('credit-usage')).toHaveAttribute('data-percent', /^\d+$/)
+    await expect(health.getByRole('meter')).toHaveCount(0)
     await expect(page.getByRole('list', { name: 'Crédito por tarjeta' })).toBeHidden()
     const [heroBox, healthBox, cardsBox] = await Promise.all([
       hero.boundingBox(),

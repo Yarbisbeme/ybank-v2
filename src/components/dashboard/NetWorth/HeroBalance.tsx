@@ -6,6 +6,7 @@ import type { Account } from '@/types';
 import { useAccounts } from '@/hooks/useCatalogs';
 import {
   combineTotals,
+  debtPart,
   netWorthEntries,
   partitionNetWorthAccounts,
   typeEntries,
@@ -21,7 +22,7 @@ import {
   formatMoney,
   type CurrencyCode,
 } from '@/components/atoms';
-import { Segmented } from '@/components/molecules';
+import { cn } from '@/lib/utils';
 
 /** One group's amount under the total: approximate when converted, each currency apart without a rate. */
 function groupAmount(total: CombinedTotal): string {
@@ -34,6 +35,88 @@ function groupAmount(total: CombinedTotal): string {
   return total.kind === 'combined' ? `≈ ${amount}` : amount;
 }
 
+/** The ring's share and the amount for the line under the total, formatted in its currency. */
+function debtShare(assets: CombinedTotal, net: CombinedTotal, hasCards: boolean) {
+  const { share, owed, currency } = debtPart(assets, net);
+  const amount = owed > 0 && currency ? formatMoney(owed, { currency: currency as CurrencyCode }) : null;
+  return { hasCards, share, amount };
+}
+
+const RING_R = 15;
+const RING_C = 2 * Math.PI * RING_R;
+
+/**
+ * The switch between what you have and what is left after debts (owner 2026-12-20): a ring by
+ * the total, white for what you have and debit-coloured for the share you owe. Pressed, the
+ * debt's arc lets go and the total becomes what is left. It replaces the «Sin deudas / Con
+ * deudas» control, so Inicio has one figure and no extra bar.
+ */
+function DebtRing({
+  share,
+  pressed,
+  label,
+  onToggle,
+}: {
+  share: number;
+  pressed: boolean;
+  label: string;
+  onToggle: () => void;
+}) {
+  const debt = RING_C * share;
+  const arcMotion =
+    'transition-[stroke-dasharray,stroke-dashoffset,opacity] duration-250 ease-standard motion-reduce:transition-none';
+  return (
+    <button
+      type="button"
+      data-testid="home-debt-ring"
+      data-share={share.toFixed(3)}
+      aria-pressed={pressed}
+      aria-label={label}
+      onClick={onToggle}
+      className="relative shrink-0 inline-flex h-11 w-11 items-center justify-center rounded-full cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+    >
+      <svg viewBox="0 0 40 40" className="h-10 w-10 -rotate-90" aria-hidden="true">
+        {/* What is left (or everything you have): starts where the debt ends. */}
+        <circle
+          cx="20"
+          cy="20"
+          r={RING_R}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="4"
+          className={cn('text-ink', arcMotion)}
+          strokeDasharray={pressed ? `${RING_C - debt} ${RING_C}` : `${RING_C} ${RING_C}`}
+          strokeDashoffset={pressed ? -debt : 0}
+        />
+        {/* What you owe: solid while counted, a dotted outline once subtracted. */}
+        <circle
+          cx="20"
+          cy="20"
+          r={RING_R}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="4"
+          className={cn('text-debit', arcMotion)}
+          strokeDasharray={`${debt} ${RING_C}`}
+          opacity={pressed || debt === 0 ? 0 : 1}
+        />
+        {pressed && debt > 0 ? (
+          <circle
+            cx="20"
+            cy="20"
+            r={RING_R}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeDasharray="2 3"
+            className="text-debit opacity-80"
+          />
+        ) : null}
+      </svg>
+    </button>
+  );
+}
+
 /** Protagonist balance panel: only what you have (the month's spending lives in "En qué se fue"). */
 export default function HeroBalance() {
   const { preferredRate, rateUnavailable, updateRateContext } = useYBankStore();
@@ -41,10 +124,6 @@ export default function HeroBalance() {
   const { currency } = useCurrencyPreference();
   const [includeCredit, setIncludeCredit] = useState(false);
   const tr = useTranslations('home');
-  const debtOptions: { value: 'without' | 'with'; label: string }[] = [
-    { value: 'without', label: tr('withoutDebts') },
-    { value: 'with', label: tr('withDebts') },
-  ];
 
   const {
     data: accounts = [],
@@ -83,11 +162,18 @@ export default function HeroBalance() {
   // Converted only with a real rate, never 1:1; debts subtract, money in favour does not.
   // "N cuentas" names what the total covers; accounts the person left out are not repeated here.
   // Under it on desktop, how much of it sits in each group (amounts, not account counts).
-  const { total, includedVisibleCount, savingsTotal, checkingCashTotal } = useMemo(() => {
+  const { total, debts, includedVisibleCount, savingsTotal, checkingCashTotal } = useMemo(() => {
     const visible = capitalAccounts.filter((a: Account) => !a.linked_card_id);
     const rate = preferredRate?.rate ?? null;
+    const assets = combineTotals(netWorthEntries(accounts, false), currency, rate);
+    const net = combineTotals(netWorthEntries(accounts, true), currency, rate);
     return {
-      total: combineTotals(netWorthEntries(accounts, includeCredit), currency, rate),
+      total: includeCredit ? net : assets,
+      debts: debtShare(
+        assets,
+        net,
+        accounts.some((a: Account) => a.type === 'credit_card' && a.is_active),
+      ),
       includedVisibleCount: visible.length,
       savingsTotal: combineTotals(typeEntries(accounts, ['savings']), currency, rate),
       checkingCashTotal: combineTotals(typeEntries(accounts, ['checking', 'cash']), currency, rate),
@@ -112,19 +198,9 @@ export default function HeroBalance() {
         aria-label={tr('balanceRegion')}
         className="py-2.5 pb-5 lg:py-0 flex flex-col gap-3"
       >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <span className="small md:body text-ink-2">
-            {includeCredit ? tr('net') : tr('total')}
-          </span>
-          <Segmented<'without' | 'with'>
-            aria-label={tr('includeDebts')}
-            size="sm"
-            tone="surface"
-            options={debtOptions}
-            value={includeCredit ? 'with' : 'without'}
-            onChange={(val) => setIncludeCredit(val === 'with')}
-          />
-        </div>
+        <span className="small md:body text-ink-2">
+          {includeCredit ? tr('net') : tr('total')}
+        </span>
         <div
           role="alert"
           className="rounded-panel border border-line bg-surface px-4 py-3 flex items-center justify-between gap-3 small text-debit"
@@ -164,24 +240,13 @@ export default function HeroBalance() {
       className="flex flex-col gap-3.5 lg:gap-6 py-2.5 pb-5 lg:py-0"
     >
       <div className="flex flex-col gap-1.5">
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <span
-            data-testid="home-total-label"
-            data-mode={includeCredit ? 'net' : 'total'}
-            className="small md:body text-ink-2"
-          >
-            {includeCredit ? tr('net') : tr('total')}
-          </span>
-
-          <Segmented<'without' | 'with'>
-            aria-label={tr('includeDebts')}
-            size="sm"
-            tone="surface"
-            options={debtOptions}
-            value={includeCredit ? 'with' : 'without'}
-            onChange={(val) => setIncludeCredit(val === 'with')}
-          />
-        </div>
+        <span
+          data-testid="home-total-label"
+          data-mode={includeCredit ? 'net' : 'total'}
+          className="small md:body text-ink-2"
+        >
+          {includeCredit ? tr('net') : tr('total')}
+        </span>
 
         {waiting ? (
           <div data-testid="home-total-skeleton" className="flex flex-col gap-2 mt-1">
@@ -194,10 +259,11 @@ export default function HeroBalance() {
           data-total-kind={total.kind}
           data-total={total.kind === 'separate' ? undefined : total.total}
           data-currency={total.kind === 'separate' ? undefined : total.currency}
-          data-hero-fit
-          style={{ '--hero-len': heroLength } as React.CSSProperties}
           className="flex flex-col gap-1 mt-1"
         >
+          <div className="flex items-center justify-between gap-3">
+          {/* Only the figure sizes itself to the column (desktop), so the ring never pushes it. */}
+          <div data-hero-fit style={{ '--hero-len': heroLength } as React.CSSProperties} className="min-w-0 flex-1">
           {total.kind === 'separate' ? (
             // No rate: each currency apart, never added 1:1.
             <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
@@ -213,21 +279,26 @@ export default function HeroBalance() {
               ))}
             </div>
           ) : (
-            <div className="flex items-baseline gap-2">
-              {total.kind === 'combined' ? (
-                <span aria-label={tr('approximate')} className="money-hero-sub text-ink-2">≈</span>
-              ) : null}
-              <Money
-                value={total.total}
-                currency={total.currency as CurrencyCode}
-                size="hero"
-                tone={total.total < 0 ? 'debit' : 'default'}
-                testId="home-total-amount"
-              />
-            </div>
+            <Money
+              value={total.total}
+              currency={total.currency as CurrencyCode}
+              size="hero"
+              tone={total.total < 0 ? 'debit' : 'default'}
+              testId="home-total-amount"
+            />
           )}
+          </div>
+          {debts.hasCards ? (
+            <DebtRing
+              share={debts.share}
+              pressed={includeCredit}
+              label={tr('subtractDebts')}
+              onToggle={() => setIncludeCredit((on) => !on)}
+            />
+          ) : null}
+          </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-col gap-0.5">
             <span
               data-testid="home-total-detail"
               data-kind={total.kind}
@@ -237,6 +308,10 @@ export default function HeroBalance() {
                   : 'small md:body text-ink-2 tabular-nums'
               }
             >
+              {/* «≈» lives here, small, not in front of the figure (owner 2026-12-20). */}
+              {total.kind === 'combined' ? (
+                <span aria-label={tr('approximate')}>≈ </span>
+              ) : null}
               {total.kind === 'combined'
                 ? hasNumericRate
                   ? tr('includes', {
@@ -248,6 +323,12 @@ export default function HeroBalance() {
                   ? tr('noRate')
                   : tr('accountsCount', { count: includedVisibleCount })}
             </span>
+            {/* What you owe shows only once the ring subtracts it: Inicio opens calm. */}
+            {includeCredit && debts.amount ? (
+              <span data-testid="home-debts-subtracted" className="small font-semibold text-debit tabular-nums">
+                {tr('debtsSubtracted', { amount: debts.amount })}
+              </span>
+            ) : null}
           </div>
         </div>
         )}
