@@ -1654,34 +1654,17 @@ html.y2-theme-transition::view-transition-new(root) {
     scroll-behavior: auto !important;
   }
 }
-/* Free color sliders (audit M13): the track shows the colors it picks; the thumb is a plain ring
-   that reads on any of them. */
-.color-slider {
-  appearance: none;
-  width: 100%;
-  height: 1.25rem;
-  border-radius: 999px;
-  cursor: pointer;
-  touch-action: pan-y;
+/* The free color picker grows from the swatch that was chosen (owner 2026-12-20). The start
+   shape comes from --grow-from, set on the element by CardColorField. Reduced motion is handled by
+   the global rule above. */
+@keyframes y2-color-grow {
+  from {
+    clip-path: var(--grow-from);
+  }
+  to {
+    clip-path: inset(0 round var(--radius-control));
+  }
 }
-.color-slider:focus-visible {
-  outline: 2px solid var(--action);
-  outline-offset: 3px;
-}
-.color-slider::-webkit-slider-thumb {
-  appearance: none;
-  width: 1.75rem;
-  height: 1.75rem;
-  border-radius: 999px;
-  background: transparent;
-  border: 3px solid #fff;
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35), 0 1px 3px rgb(0 0 0 / 0.3);
-}
-.color-slider::-moz-range-thumb {
-  width: 1.75rem;
-  height: 1.75rem;
-  border-radius: 999px;
-  background: transparent;
-  border: 3px solid #fff;
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35), 0 1px 3px rgb(0 0 0 / 0.3);
+.color-grow {
+  animation: y2-color-grow 200ms var(--ease-standard) backwards;
 }

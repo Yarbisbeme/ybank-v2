@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   canUseFreeColor,
-  hexFromHueTone,
-  hueToneFromHex,
+  FREE_SAT_MAX,
+  freeFieldBackground,
+  freePointFromHex,
+  hexFromFreePoint,
+  hexFromHsv,
   tryTargetAccount,
   unlockTab,
   unlocksToAnnounce,
@@ -93,35 +96,65 @@ describe('unlocksToAnnounce', () => {
   })
 })
 
-describe('free color sliders', () => {
-  it('makes a valid hex, lighter at tone 0 and darker at tone 100', () => {
-    const light = hexFromHueTone(200, 0)
-    const dark = hexFromHueTone(200, 100)
-    expect(light).toMatch(/^#[0-9a-f]{6}$/)
-    expect(dark).toMatch(/^#[0-9a-f]{6}$/)
-    const sum = (hex: string) => [1, 3, 5].reduce((n, i) => n + parseInt(hex.slice(i, i + 2), 16), 0)
-    expect(sum(light)).toBeGreaterThan(sum(dark))
+describe('free color field', () => {
+  const sum = (hex: string) => [1, 3, 5].reduce((n, i) => n + parseInt(hex.slice(i, i + 2), 16), 0)
+  const spread = (hex: string) => {
+    const rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+    return Math.max(...rgb) - Math.min(...rgb)
+  }
+
+  it('makes plain HSV colors', () => {
+    expect(hexFromHsv(0, 1, 1)).toBe('#ff0000')
+    expect(hexFromHsv(120, 1, 1)).toBe('#00ff00')
+    expect(hexFromHsv(240, 0, 1)).toBe('#ffffff')
+    expect(hexFromHsv(360, 1, 1)).toBe(hexFromHsv(0, 1, 1))
   })
 
-  it('wraps the hue and clamps the tone', () => {
-    expect(hexFromHueTone(360, 50)).toBe(hexFromHueTone(0, 50))
-    expect(hexFromHueTone(-60, 50)).toBe(hexFromHueTone(300, 50))
-    expect(hexFromHueTone(120, 150)).toBe(hexFromHueTone(120, 100))
+  it('is lighter at the top and more vivid to the right', () => {
+    const top = hexFromFreePoint({ hue: 200, x: 0.5, y: 0 })
+    const bottom = hexFromFreePoint({ hue: 200, x: 0.5, y: 1 })
+    expect(sum(top)).toBeGreaterThan(sum(bottom))
+    expect(spread(hexFromFreePoint({ hue: 200, x: 1, y: 0.3 }))).toBeGreaterThan(
+      spread(hexFromFreePoint({ hue: 200, x: 0.1, y: 0.3 })),
+    )
   })
 
-  it('reads back the hue and tone it made', () => {
-    for (const [hue, tone] of [[0, 50], [90, 20], [210, 70], [330, 90]]) {
-      const back = hueToneFromHex(hexFromHueTone(hue, tone))
+  it('never reaches neon, pure white or pure black', () => {
+    const vivid = hexFromFreePoint({ hue: 120, x: 1, y: 0 })
+    expect(vivid).not.toBe('#00ff00')
+    expect(hexFromFreePoint({ hue: 0, x: 0, y: 0 })).not.toBe('#ffffff')
+    expect(hexFromFreePoint({ hue: 0, x: 1, y: 1 })).not.toBe('#000000')
+    // Out of the field is clamped to its edge.
+    expect(hexFromFreePoint({ hue: 30, x: 2, y: -1 })).toBe(hexFromFreePoint({ hue: 30, x: 1, y: 0 }))
+  })
+
+  it('reads back the point it made', () => {
+    for (const [hue, x, y] of [[10, 0.9, 0.2], [95, 0.5, 0.5], [210, 0.75, 0.7], [330, 0.3, 0.9]]) {
+      const back = freePointFromHex(hexFromFreePoint({ hue, x, y }))
       expect(Math.abs(back.hue - hue)).toBeLessThanOrEqual(2)
-      expect(Math.abs(back.tone - tone)).toBeLessThanOrEqual(2)
+      expect(Math.abs(back.x - x)).toBeLessThanOrEqual(0.02)
+      expect(Math.abs(back.y - y)).toBeLessThanOrEqual(0.02)
     }
   })
 
-  it('starts mid-way for something that is not a color', () => {
-    expect(hueToneFromHex('rojo')).toEqual({ hue: 0, tone: 50 })
+  it('places a palette color inside the field, even when it is more vivid', () => {
+    const ultramar = freePointFromHex('#1f4bff')
+    expect(ultramar.x).toBeLessThanOrEqual(1)
+    expect(ultramar.y).toBeGreaterThanOrEqual(0)
+    expect(Math.abs(ultramar.hue - 229)).toBeLessThanOrEqual(2)
+  })
+
+  it('opens somewhere sensible for something that is not a color', () => {
     // A new card may have no color yet: the editor must still open.
-    expect(hueToneFromHex(null)).toEqual({ hue: 0, tone: 50 })
-    expect(hueToneFromHex(undefined)).toEqual({ hue: 0, tone: 50 })
+    for (const value of ['rojo', null, undefined]) {
+      const point = freePointFromHex(value)
+      expect(point.x).toBeGreaterThan(0)
+      expect(point.y).toBeGreaterThan(0)
+    }
+  })
+
+  it('paints the field with the most vivid color it reaches', () => {
+    expect(freeFieldBackground(0)).toContain(hexFromHsv(0, FREE_SAT_MAX, 1))
   })
 })
 

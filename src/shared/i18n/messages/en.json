@@ -1295,14 +1295,14 @@
       "cardFailed": "The account was saved, but the card was not: {message}"
     },
     "freeColor": {
-      "title": "Free color",
-      "label": "Hex color",
-      "apply": "Use color",
-      "invalid": "Type a color like #2b6f6a",
-      "locked": "Record 20 transactions by email and clear To review ({done} of {total})",
-      "hue": "Hue",
-      "tone": "Light or dark",
-      "writeCode": "Type the code"
+      "locked": "Free opens once you record 20 transactions by email and clear To review ({done} of {total})"
+    },
+    "colorMode": {
+      "swatches": "Swatches",
+      "free": "Free",
+      "field": "Vividness and lightness",
+      "fieldValue": "{vivid}% vivid, {dark}% dark",
+      "hue": "Hue"
     },
     "archive": "Archive",
     "archiving": "Archiving…"

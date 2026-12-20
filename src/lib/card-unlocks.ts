@@ -143,35 +143,49 @@ export function unlockTab(key: CardUnlockKey): 'acabado' | 'color' {
   return key === 'free_color' ? 'color' : 'acabado'
 }
 
-// The free color is chosen with two sliders (owner 2026-12-17): the hue around the wheel and how
-// light or dark it is. Saturation stays fixed so every pick reads as a card color, not a neon.
-const FREE_SATURATION = 0.6
-const LIGHTEST = 0.85
-const DARKEST = 0.15
+// The free color is chosen like in an image editor (owner 2026-12-20): a field for how vivid
+// (across) and how light (down) it is, and a hue strip beside it. The field stops short of the
+// extremes so every pick still reads as a card color: never a neon, never pure white or black.
+export const FREE_SAT_MAX = 0.8
+export const FREE_VALUE_MAX = 0.95
+export const FREE_VALUE_MIN = 0.18
 
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))
 
-/** Hue 0–360 and tone 0 (lightest) to 100 (darkest) → "#rrggbb". */
-export function hexFromHueTone(hue: number, tone: number): string {
-  const h = ((hue % 360) + 360) % 360
-  const l = LIGHTEST - (clamp(tone, 0, 100) / 100) * (LIGHTEST - DARKEST)
-  const c = (1 - Math.abs(2 * l - 1)) * FREE_SATURATION
-  const x = c * (1 - Math.abs(((h / 60) % 2) - 1))
-  const m = l - c / 2
-  const [r, g, b] =
-    h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x]
-  const byte = (v: number) => Math.round((v + m) * 255).toString(16).padStart(2, '0')
-  return `#${byte(r)}${byte(g)}${byte(b)}`
+/** A point of the free color: hue 0–360, x 0 (grey) to 1 (vivid), y 0 (light) to 1 (dark). */
+export interface FreeColorPoint {
+  hue: number
+  x: number
+  y: number
 }
 
-/** "#rrggbb" → the closest hue and tone, so the sliders start where the card's color is. */
-export function hueToneFromHex(hex: string | null | undefined): { hue: number; tone: number } {
+const byte = (v: number) => Math.round(clamp(v, 0, 1) * 255).toString(16).padStart(2, '0')
+
+/** Plain HSV (s and v 0–1) → "#rrggbb". */
+export function hexFromHsv(hue: number, s: number, v: number): string {
+  const h = ((hue % 360) + 360) % 360
+  const c = v * s
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1))
+  const m = v - c
+  const [r, g, b] =
+    h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x]
+  return `#${byte(r + m)}${byte(g + m)}${byte(b + m)}`
+}
+
+/** A point of the free-color field → "#rrggbb". */
+export function hexFromFreePoint({ hue, x, y }: FreeColorPoint): string {
+  const s = clamp(x, 0, 1) * FREE_SAT_MAX
+  const v = FREE_VALUE_MAX - clamp(y, 0, 1) * (FREE_VALUE_MAX - FREE_VALUE_MIN)
+  return hexFromHsv(hue, s, v)
+}
+
+/** "#rrggbb" → its closest point in the field, so the picker opens on the card's color. */
+export function freePointFromHex(hex: string | null | undefined): FreeColorPoint {
   const value = hex ? normalizeFreeHex(hex) : null
-  if (!value) return { hue: 0, tone: 50 }
+  if (!value) return { hue: 0, x: 0.75, y: 0.4 }
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(value.slice(i, i + 2), 16) / 255)
   const max = Math.max(r, g, b)
   const min = Math.min(r, g, b)
-  const l = (max + min) / 2
   const d = max - min
   let hue = 0
   if (d > 0) {
@@ -179,6 +193,24 @@ export function hueToneFromHex(hex: string | null | undefined): { hue: number; t
     else if (max === g) hue = 60 * ((b - r) / d + 2)
     else hue = 60 * ((r - g) / d + 4)
   }
-  const tone = ((LIGHTEST - clamp(l, DARKEST, LIGHTEST)) / (LIGHTEST - DARKEST)) * 100
-  return { hue: Math.round((hue + 360) % 360), tone: Math.round(tone) }
+  const s = max === 0 ? 0 : d / max
+  return {
+    hue: Math.round((hue + 360) % 360),
+    x: clamp(s / FREE_SAT_MAX, 0, 1),
+    y: clamp((FREE_VALUE_MAX - max) / (FREE_VALUE_MAX - FREE_VALUE_MIN), 0, 1),
+  }
+}
+
+/**
+ * The field's paint for a hue: white to the most vivid color across, then the dark that the
+ * lowest row reaches laid over it. Both layers are linear in HSV, so what the eye sees under the
+ * finger is the color that is saved.
+ */
+export function freeFieldBackground(hue: number): string {
+  const top = (1 - FREE_VALUE_MAX).toFixed(3)
+  const bottom = (1 - FREE_VALUE_MIN).toFixed(3)
+  return [
+    `linear-gradient(to bottom, rgb(0 0 0 / ${top}), rgb(0 0 0 / ${bottom}))`,
+    `linear-gradient(to right, #ffffff, ${hexFromHsv(hue, FREE_SAT_MAX, 1)})`,
+  ].join(', ')
 }

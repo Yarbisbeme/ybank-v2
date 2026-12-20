@@ -7,7 +7,7 @@ import { auditUser, signIn, sql } from './helpers'
 //   Escenario: toco «Probar» → se abre el editor de la tarjeta directo en Acabado, con «Nuevo»
 //   Escenario: ya lo vi → no vuelve a salir en este dispositivo
 //   Escenario: gano dos a la vez → un solo aviso que nombra los dos
-//   Escenario: gano el color libre → «Probar» abre Color; los deslizadores cambian la tarjeta en
+//   Escenario: gano el color libre → «Probar» abre Color en Libre; el selector cambia la tarjeta en
 //              vivo y su texto sigue legible
 //   (Sin tarjetas el aviso no tiene «Probar»: lo cubre card-unlocks.test.ts, tryTargetAccount.)
 //
@@ -79,30 +79,28 @@ test.describe.serial('Los logros se anuncian una vez, con «Probar»', () => {
     await expect(editor(page).getByTestId('editor-tab-acabado')).toHaveAttribute('aria-selected', 'true')
   })
 
-  test('color libre: «Probar» abre Color y los deslizadores cambian la tarjeta con texto legible', async ({ page }) => {
+  test('color libre: «Probar» abre Color en Libre y el selector cambia la tarjeta con texto legible', async ({ page }) => {
     setUnlocks({ free_color: new Date().toISOString() })
     await signIn(page, { announceUnlocks: true })
     await expect(notice(page)).toContainText('el color libre')
 
     await tryIt(page)
     await expect(editor(page).getByTestId('editor-tab-color')).toHaveAttribute('aria-selected', 'true')
+    // «Probar» opens the free picker itself, not the swatches.
+    await expect(editor(page).getByTestId('main-color')).toHaveAttribute('data-mode', 'free')
     const preview = editor(page).getByTestId('account-form-preview')
     const before = await preview.getAttribute('data-color')
 
-    await editor(page).getByTestId('free-color-hue').fill('200')
-    await editor(page).getByTestId('free-color-tone').fill('0')
+    // The lightest corner takes the dark ink and the darkest row the light ink, so the text always reads.
+    const field = editor(page).getByTestId('main-color-field')
+    await field.click({ position: { x: 1, y: 1 } })
     await expect(preview).not.toHaveAttribute('data-color', before ?? '')
-    // The lightest tone takes the dark ink and the darkest the light ink, so the text always reads.
     await expect(preview).toHaveAttribute('data-text-tone', 'dark')
-    await editor(page).getByTestId('free-color-tone').fill('100')
+    const box = await field.boundingBox()
+    await field.click({ position: { x: (box?.width ?? 2) - 1, y: (box?.height ?? 2) - 1 } })
     await expect(preview).toHaveAttribute('data-text-tone', 'light')
 
-    // The code is still there, as a small link that opens the field.
-    const toggle = editor(page).getByTestId('free-color-hex-toggle')
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    await toggle.click()
-    await expect(toggle).toHaveAttribute('aria-expanded', 'true')
-    await expect(editor(page).locator('#free-color-input')).toBeVisible()
-    await expect(editor(page).locator('#free-color-input')).toHaveValue(/^#[0-9a-f]{6}$/)
+    // No code field anywhere: the hex is gone from the app.
+    await expect(editor(page).locator('#free-color-input')).toHaveCount(0)
   })
 })
