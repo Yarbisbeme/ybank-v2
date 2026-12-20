@@ -76,6 +76,8 @@ function normalizeNumbers(row: AccountMonthMetricsRow): AccountMonthMetricsRow {
     month_inflow: Number(row.month_inflow) || 0,
     month_outflow: Number(row.month_outflow) || 0,
     prev_month_spend: Number(row.prev_month_spend) || 0,
+    // Absent until the migration that adds it is applied: no figure, never a made-up 0.
+    prev_same_day_spend: row.prev_same_day_spend == null ? null : Number(row.prev_same_day_spend) || 0,
     uncategorized_count: Number(row.uncategorized_count) || 0,
   };
 }

@@ -1032,6 +1032,7 @@ export type Database = {
           month_spend: number
           month_start: string
           prev_month_spend: number
+          prev_same_day_spend: number
           uncategorized_count: number
         }[]
       }

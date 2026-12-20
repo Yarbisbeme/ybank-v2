@@ -151,9 +151,10 @@ test.describe.serial('Cuentas: libreta viva (componente 2b)', () => {
     expect(await titleTop()).toBeGreaterThan(720 - 120)
     await transfer.click()
     await expect(transfer).toHaveAttribute('aria-pressed', 'true')
-    for (const kind of ['income', 'expense', 'transfer']) {
-      const h = await panel(page).getByTestId(`month-ledger-row-${kind}`).evaluate((el) => Math.round(el.getBoundingClientRect().height))
-      expect(h).toBe(32)
+    // Phones show income and spending as the month's figures above; transfers keep a 32 px row.
+    expect(await transfer.evaluate((el) => Math.round(el.getBoundingClientRect().height))).toBe(32)
+    for (const id of ['month-ledger-out', 'month-ledger-in']) {
+      await expect(panel(page).getByTestId(id)).toBeVisible()
     }
     await expect(movements(page).getByTestId('accounts-movements-title')).toBeVisible()
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)

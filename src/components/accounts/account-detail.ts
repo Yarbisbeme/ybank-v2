@@ -17,6 +17,8 @@ export interface AccountMonthMetricsRow {
   month_inflow: number;
   month_outflow: number;
   prev_month_spend: number;
+  /** Last month up to today's day; absent until migration 20261220100000 is applied. */
+  prev_same_day_spend?: number | null;
   uncategorized_count: number;
   first_uncategorized_id: string | null;
   last_description: string | null;
