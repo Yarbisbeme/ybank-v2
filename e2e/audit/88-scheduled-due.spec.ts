@@ -8,7 +8,7 @@ import { auditUser, signIn, snap, sql, watch } from './helpers'
 //   Escenario: confirmo → la fila se queda donde estaba, ya anotada, y «Deshacer» la devuelve
 //   Escenario: salto → la fila se cierra y «Deshacer» la trae de vuelta
 //   Escenario: Por revisar muestra primero los programados, como recibos
-//   Escenario: Inicio cuenta los programados en «Por revisar»
+//   Escenario: Inicio cuenta los programados en el botón del buzón
 //   Escenario: el detalle de un movimiento programado dice «Viene de …» y lleva a su regla
 //   Movimiento: al cargar, nada se anima; una fila que se va se cierra, nunca desaparece de golpe
 //
@@ -193,19 +193,19 @@ test.describe('escritorio', () => {
 test.describe('teléfono', () => {
   test.use({ viewport: { width: 390, height: 844 } })
 
-  test('Inicio cuenta los programados en Por revisar', async ({ page }) => {
+  test('Inicio cuenta los programados en el buzón', async ({ page }) => {
     const errors = watch(page)
-    // With nothing to review there is no row, so the first two dates are there before looking.
+    // The header's inbox button counts them (Inicio has no review row since 2026-12-20).
     makeDue('e2e transporte')
     await signIn(page)
-    const row = page.getByTestId('home-review-row')
-    await expect(row).toBeVisible()
-    await expect.poll(async () => Number(await row.getAttribute('data-count'))).toBeGreaterThanOrEqual(2)
-    const before = Number(await row.getAttribute('data-count'))
+    const inbox = page.getByTestId('inbox-trigger')
+    await expect(inbox).toBeVisible()
+    await expect.poll(async () => Number(await inbox.getAttribute('data-count'))).toBeGreaterThanOrEqual(2)
+    const before = Number(await inbox.getAttribute('data-count'))
 
     makeDue('e2e almuerzo')
     await page.reload()
-    await expect(page.getByTestId('home-review-row')).toHaveAttribute('data-count', String(before + 2))
+    await expect(page.getByTestId('inbox-trigger')).toHaveAttribute('data-count', String(before + 2))
     expect(errors).toEqual([])
   })
 })

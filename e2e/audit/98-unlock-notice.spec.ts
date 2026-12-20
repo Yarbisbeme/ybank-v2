@@ -92,12 +92,14 @@ test.describe.serial('Los logros se anuncian una vez, con «Probar»', () => {
     const before = await preview.getAttribute('data-color')
 
     // The lightest corner takes the dark ink and the darkest row the light ink, so the text always reads.
+    // Clicks stay 4 px inside: the field's corners are rounded, and the very corner pixel is
+    // outside it (the click would land on the picker around it).
     const field = editor(page).getByTestId('main-color-field')
-    await field.click({ position: { x: 1, y: 1 } })
+    await field.click({ position: { x: 4, y: 4 } })
     await expect(preview).not.toHaveAttribute('data-color', before ?? '')
     await expect(preview).toHaveAttribute('data-text-tone', 'dark')
     const box = await field.boundingBox()
-    await field.click({ position: { x: (box?.width ?? 2) - 1, y: (box?.height ?? 2) - 1 } })
+    await field.click({ position: { x: (box?.width ?? 8) - 4, y: (box?.height ?? 8) - 4 } })
     await expect(preview).toHaveAttribute('data-text-tone', 'light')
 
     // No code field anywhere: the hex is gone from the app.
