@@ -24,6 +24,7 @@
 
   --color-lime: var(--lime);
   --color-lime-ink: var(--lime-ink);
+  --color-card-alert: var(--card-alert);
 
   --color-credit: var(--credit);
   --color-debit: var(--debit);
