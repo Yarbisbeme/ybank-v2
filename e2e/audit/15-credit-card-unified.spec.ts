@@ -7,12 +7,13 @@ import { auditUser, signIn, sql } from './helpers'
 const PRIMARY = 'Unificada RD'
 const SECONDARY = 'Unificada US'
 const NO_LIMIT = 'Sin límite QA'
+const OVER = 'Pasada QA'
 
 function setup() {
   const { email } = auditUser()
   const userId = sql(`select id from auth.users where email = '${email}'`)
   const bank = `(select id from institutions where name = 'Banco Popular')`
-  sql(`delete from accounts where user_id = '${userId}' and name in ('${PRIMARY}', '${SECONDARY}', '${NO_LIMIT}')`)
+  sql(`delete from accounts where user_id = '${userId}' and name in ('${PRIMARY}', '${SECONDARY}', '${NO_LIMIT}', '${OVER}')`)
   const dop = sql(`insert into accounts (user_id, institution_id, name, type, currency, credit_limit, initial_balance, current_balance)
     values ('${userId}', ${bank}, '${PRIMARY}', 'credit_card', 'DOP', 100000, -12000, -12000) returning id`).split('\n')[0]
   const usd = sql(`insert into accounts (user_id, institution_id, name, type, currency, credit_limit, initial_balance, current_balance)
@@ -38,6 +39,11 @@ test.describe.serial('Una tarjeta bimoneda es una sola tarjeta', () => {
 
   test.beforeAll(() => {
     ids = setup()
+  })
+
+  // The over-limit card would raise every later spec's credit use: it leaves with this spec.
+  test.afterAll(() => {
+    sql(`delete from accounts where user_id = '${ids.userId}' and name = '${OVER}'`)
   })
 
   test('el Inicio la muestra una sola vez, con su parte en US$ dentro', async ({ page }) => {
@@ -86,5 +92,22 @@ test.describe.serial('Una tarjeta bimoneda es una sola tarjeta', () => {
     await signIn(page)
     const card = await frontOnInicio(page, NO_LIMIT)
     await expect(card.getByTestId('card-face-lead')).toHaveAttribute('data-kind', 'debt')
+  })
+
+  test('pasada del límite: lo dice con palabras y la cifra va sin signo', async ({ page }) => {
+    // Limit 10,000 and 12,000 owed: 2,000 past the limit (owner 2026-12-20).
+    // Created first, so it leads the stack and its dot is inside the window however many cards
+    // the audit user has (cards are ordered by creation).
+    const id = sql(`insert into accounts (user_id, institution_id, name, type, currency, credit_limit, initial_balance, current_balance, created_at)
+      values ('${ids.userId}', ${ids.bank}, '${OVER}', 'credit_card', 'DOP', 10000, -12000, -12000, '2000-01-01') returning id`).split('\n')[0]
+    await signIn(page)
+    await page.locator(`[data-testid="card-stack-dot"][data-account-id="${id}"]`).filter({ visible: true }).first().click()
+    const card = face(page, OVER)
+    const lead = card.getByTestId('card-face-lead')
+    await expect(lead).toHaveAttribute('data-kind', 'available')
+    await expect(lead).toHaveAttribute('data-over-limit', 'true')
+    await expect(card.getByTestId('card-face-label')).toBeVisible()
+    await expect(lead).toContainText('DOP 2,000.00')
+    await expect(lead).not.toContainText(/[−-]\s?DOP/)
   })
 })

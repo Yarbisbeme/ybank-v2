@@ -720,6 +720,8 @@
     "favoriteAdd": "Mark {name} as favorite",
     "favoriteRemove": "Remove {name} from favorites",
     "available": "Available ≈",
+    "overLimit": "Over the limit by",
+    "overLimitApprox": "Over the limit by ≈",
     "owe": "You owe",
     "debit": "Debit",
     "expires": "Expires {date}",

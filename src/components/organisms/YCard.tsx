@@ -415,9 +415,18 @@ const SECONDARY_CURRENCY: CurrencyCode = 'USD';
  * spend?"). Money in favour shows on its own line; redundant "Debes" is omitted
  * when an available limit figure leads the face.
  */
-function CreditFaceAmounts({ face, mutedInkClass }: { face: CreditFace; mutedInkClass: string }) {
+function CreditFaceAmounts({
+  face,
+  mutedInkClass,
+}: {
+  face: CreditFace;
+  mutedInkClass: string;
+}) {
   const t = useTranslations('cards');
   const currency = face.currency as CurrencyCode;
+  // Past the limit, a negative «Disponible» made you think: the face says it in words, on an amber
+  // tag that reads on any card colour, and shows the amount without a sign (owner 2026-12-20).
+  const overLimit = face.kind === 'available' && face.available < 0;
   const favors = [
     face.favorPrimary > 0 ? formatMoney(face.favorPrimary, { currency }) : null,
     face.favorSecondary > 0 ? formatMoney(face.favorSecondary, { currency: SECONDARY_CURRENCY }) : null,
@@ -425,7 +434,9 @@ function CreditFaceAmounts({ face, mutedInkClass }: { face: CreditFace; mutedInk
 
   const lead =
     face.kind === 'available'
-      ? { label: t('available'), value: face.available, currency }
+      ? overLimit
+        ? { label: face.hasSecondary ? t('overLimitApprox') : t('overLimit'), value: Math.abs(face.available), currency }
+        : { label: t('available'), value: face.available, currency }
       : { label: t('owe'), value: face.debtPrimary, currency };
   const detail =
     face.kind === 'debt' && face.hasSecondary && face.debtSecondary > 0
@@ -433,8 +444,23 @@ function CreditFaceAmounts({ face, mutedInkClass }: { face: CreditFace; mutedInk
       : null;
 
   return (
-    <div className="flex flex-col gap-0.5 min-w-0" data-testid="card-face-lead" data-kind={face.kind}>
-      <span className={cn('nav', mutedInkClass)}>{lead.label}</span>
+    <div
+      className="flex flex-col gap-0.5 min-w-0"
+      data-testid="card-face-lead"
+      data-kind={face.kind}
+      data-over-limit={overLimit || undefined}
+    >
+      <span
+        data-testid="card-face-label"
+        className={cn(
+          'nav',
+          overLimit
+            ? 'self-start rounded-chip bg-card-alert px-1.5 font-semibold text-lime-ink'
+            : mutedInkClass,
+        )}
+      >
+        {lead.label}
+      </span>
       <Money value={lead.value} currency={lead.currency} size="card" className="text-inherit block truncate" />
       {detail ? <span className={cn('nav truncate', mutedInkClass)}>{detail}</span> : null}
       {favors.length > 0 ? (
