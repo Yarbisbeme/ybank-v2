@@ -14,7 +14,7 @@ Las skills viven en `.agents/skills/`, la fuente común de todos los agentes. **
 
 ## 1. Qué es YBank
 
-App de finanzas personales **sin fines de lucro** (el dueño y sus amigos), pública como proyecto de portfolio. Registra cuentas y transacciones en DOP/USD; la entrada principal será la ingesta automática de correos bancarios (en diseño, doc 06).
+App de finanzas personales **sin fines de lucro** (el dueño y sus amigos), pública como proyecto de portfolio. Registra cuentas y transacciones en DOP/USD; la entrada principal es la ingesta automática de correos bancarios (doc 06).
 
 - **Stack:** Next.js 16 (App Router), React 19, TypeScript, Supabase (Postgres + Auth + RLS + Storage), TanStack Query (persistido en IndexedDB), Zustand, Zod 4, Tailwind 4, Vitest, Playwright.
 - **Costo de infraestructura: $0.** No agregues servicios pagos (doc 05).
@@ -83,7 +83,7 @@ npm run db:types     # regenera src/shared/supabase/database.types.ts desde el p
 | Producción | `YbankTest` | `cizbokgdcvvapncempdu` |
 | Staging | `ybank-staging` | `xmnpqgcrinwuydamrshu` |
 
-- **Edge Functions (`process-emails`, `receive-email`):** las despliega la CI (`deploy-functions.yml`) al fusionar en `dev` (staging) o en `main` (producción), cuando cambia `supabase/functions/` o `src/features/ingestion/core/` (los lectores de bancos van dentro). Necesita el secreto `SUPABASE_ACCESS_TOKEN` del repo. Si un release cambia lo que la función espera de la BD, aplica la migración en ese entorno **antes** de fusionar.
+- **Edge Functions (`process-emails`, `receive-email`, `statement-attachment`):** las despliega la CI (`deploy-functions.yml`) al fusionar en `dev` (staging) o en `main` (producción), cuando cambia `supabase/functions/` o `src/features/ingestion/core/` (los lectores de bancos van dentro). Necesita el secreto `SUPABASE_ACCESS_TOKEN` del repo. Si un release cambia lo que la función espera de la BD, aplica la migración en ese entorno **antes** de fusionar.
 - **El esquema vive en `supabase/migrations/`.** Todo cambio de BD es una migración nueva; nunca SQL pegado en el dashboard, nunca editar una migración ya aplicada.
 - **Orden:** local → staging (`npx supabase db push --remote=xmnpqgcrinwuydamrshu`) → producción en el release.
 - **Un PR con migración lleva sus pasos para la sesión de backend** (dueño, 2026-12-15): qué aplicar, el `migration list` previo, el `db push`, las consultas de solo lectura que lo comprueban y la medición antes y después. Ese PR no se fusiona hasta que la migración está en staging: la app de `dev` usa la BD de staging.
