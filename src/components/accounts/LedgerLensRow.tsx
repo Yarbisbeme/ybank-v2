@@ -19,6 +19,8 @@ export interface LedgerLensRowProps {
   /** The figure itself (it can animate a change). */
   children: React.ReactNode;
   testId: string;
+  /** Extra classes for the row (e.g. shown only from tablet up). */
+  className?: string;
 }
 
 /**
@@ -27,7 +29,7 @@ export interface LedgerLensRowProps {
  * label does not wrap (a narrow panel shows the short form) and the background lives in the
  * panel's 10 px gutter, so it breathes around the text instead of being cut flush to it.
  */
-export function LedgerLensRow({ lens, label, shortLabel, valueText, extra, children, testId }: LedgerLensRowProps) {
+export function LedgerLensRow({ lens, label, shortLabel, valueText, extra, children, testId, className }: LedgerLensRowProps) {
   const t = useTranslations('accounts.ledger');
   const { lens: active, toggleLens } = useLedgerLens();
   const pressed = active === lens;
@@ -47,6 +49,7 @@ export function LedgerLensRow({ lens, label, shortLabel, valueText, extra, child
         'group -mx-2.5 grid min-h-8 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 rounded-control px-2.5 py-1 text-left',
         'cursor-pointer transition-colors duration-150 hover:bg-ink/4 aria-pressed:bg-ink/7',
         'focus-visible:outline-2 focus-visible:outline-action focus-visible:-outline-offset-2',
+        className,
       )}
     >
       <span className="flex min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap small text-ink-2 group-aria-pressed:text-ink">
