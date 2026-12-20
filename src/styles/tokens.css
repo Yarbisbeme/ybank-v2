@@ -29,6 +29,10 @@
   --lime: #c6f432;
   --lime-ink: #0e0e10;
 
+  /* A card's alert tag (over the limit), with --lime-ink text: the same amber in both themes,
+     because the card keeps its own colour whatever the app's theme. */
+  --card-alert: #ffd27a;
+
   /* Semantic Financial States */
   --credit: #067647;
   --debit: #b42318;
