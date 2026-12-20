@@ -67,6 +67,8 @@ export interface TransactionTableProps {
   totalCount?: number;
   onPageChange?: (page: number) => void;
   bare?: boolean;
+  /** Phones: rows parted by space, with no lines (Inicio, 2026-12-20). */
+  airyOnPhones?: boolean;
   className?: string;
   /**
    * Identifies the query the shown rows answer (filters + page). A new key means
@@ -107,6 +109,7 @@ export function TransactionTable({
   totalCount,
   onPageChange,
   bare = false,
+  airyOnPhones = false,
   className,
   listKey,
   isStale = false,
@@ -273,6 +276,7 @@ export function TransactionTable({
               showAccountName={showAccountName}
               hideDateInSubtitle={groupByDay}
               bare={bare}
+              airyOnPhones={airyOnPhones}
             />
           </div>
         </div>
@@ -308,6 +312,7 @@ export function TransactionTable({
           showAccountName={showAccountName}
           hideDateInSubtitle={groupByDay}
           bare={bare}
+          airyOnPhones={airyOnPhones}
           onToggleSelect={
             onToggleSelect ? () => onToggleSelect(tx) : undefined
           }
@@ -475,7 +480,7 @@ export function TransactionTable({
     <div
       className={cn(
         bare
-          ? 'border-t border-line'
+          ? cn('border-t border-line', airyOnPhones && 'max-md:border-t-0')
           : 'rounded-panel border border-line bg-surface overflow-hidden',
         className,
       )}

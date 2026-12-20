@@ -81,7 +81,7 @@ export default function SavingsGoal() {
       <div
         data-testid="savings-goal"
         data-state="loading"
-        className="py-5 border-b border-line md:border-b-0 md:py-0 flex flex-col gap-3"
+        className="py-5 md:py-0 flex flex-col gap-3"
       >
         <Skeleton variant="line" className="h-5 w-40" label={t('loading')} />
         <Skeleton variant="line" className="h-7 w-32" />
@@ -96,7 +96,7 @@ export default function SavingsGoal() {
         data-testid="savings-goal"
         data-state="error"
         aria-labelledby={headingId}
-        className="scroll-mt-6 py-5 border-b border-line md:border-b-0 md:py-0 flex flex-col gap-2.5"
+        className="scroll-mt-6 py-5 md:py-0 flex flex-col gap-2.5"
       >
         <h2 id={headingId} className="title text-ink">
           {t('title', { month })}
@@ -121,7 +121,7 @@ export default function SavingsGoal() {
       data-testid="savings-goal"
       data-state={view.kind === 'progress' ? (view.met ? 'met' : 'progress') : view.kind}
       aria-labelledby={headingId}
-      className="scroll-mt-6 py-5 border-b border-line md:border-b-0 md:py-0 flex flex-col gap-3"
+      className="scroll-mt-6 py-5 md:py-0 flex flex-col gap-3"
     >
       <div className="flex items-baseline justify-between gap-3">
         <h2 id={headingId} className="title text-ink">

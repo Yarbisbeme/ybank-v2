@@ -19,8 +19,8 @@ async function expectInsideViewport(page: Page, testId: string) {
 }
 
 /**
- * Every dot in the window sits whole inside the strip, keeps its size and the front dot is the long
- * one: the window shows real dots, not squeezed ones.
+ * Every dot in the window sits whole inside the strip, keeps its size and the front dot is the
+ * pill: the window shows real dots, not squeezed ones.
  */
 async function expectDotsInsideStrip(page: Page, dotTestId: 'card-stack-seg' | 'card-stack-dot') {
   const stack = visibleStack(page)
@@ -35,7 +35,7 @@ async function expectDotsInsideStrip(page: Page, dotTestId: 'card-stack-seg' | '
       expect(box.x).toBeGreaterThanOrEqual(strip.x - 1)
       expect(box.x + box.width).toBeLessThanOrEqual(strip.x + strip.width + 1)
       const isActive = (await dot.getAttribute('data-account-id')) === active
-      expect(box.width).toBeGreaterThanOrEqual(isActive ? 24 : 8)
+      expect(box.width).toBeGreaterThanOrEqual(isActive ? 20 : 6)
     }
   }).toPass()
 }

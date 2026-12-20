@@ -19,6 +19,8 @@ export interface MoveRowProps {
   showAccountName?: boolean;
   hideDateInSubtitle?: boolean;
   bare?: boolean;
+  /** Phones: no line under the row; the space between rows parts them (Inicio, 2026-12-20). */
+  airyOnPhones?: boolean;
   onToggleSelect?: () => void;
   onSelect?: () => void;
   onEdit?: () => void;
@@ -36,6 +38,7 @@ export function MoveRow({
   showAccountName = false,
   hideDateInSubtitle = false,
   bare = false,
+  airyOnPhones = false,
   onToggleSelect,
   onSelect,
   onEdit,
@@ -137,6 +140,7 @@ export function MoveRow({
         className={cn(
           'border-b border-line transition-colors duration-150',
           !bare && 'last:border-b-0',
+          airyOnPhones && 'max-md:border-b-0',
           selected && 'bg-action-wash',
           className,
         )}

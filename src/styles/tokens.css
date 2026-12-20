@@ -1052,15 +1052,15 @@
 .y2-stack .segs {
   /* One dot's slot (its width plus the gap) and the width of the front dot; the windowed strip
      uses them to size itself and to slide its track. */
-  --seg-slot: 12px;
-  --seg-on: 24px;
+  --seg-slot: 10px;
+  --seg-on: 20px;
   display: flex;
   align-items: center;
 }
 
 .y2-stack .segs.tabs {
-  --seg-slot: 16px;
-  --seg-on: 28px;
+  --seg-slot: 14px;
+  --seg-on: 24px;
 }
 
 /* Past seven accounts the strip shows seven dots and clips the rest (audit C2, I4); the margin
@@ -1106,10 +1106,12 @@
   background: transparent;
 }
 
+/* Dots, not dashes (owner approved the Inicio mockup on 2026-12-20): fewer lines on the page.
+   The front one is a short pill so it still reads as "you are here". */
 .y2-stack .segs span:not(.seg) {
-  width: 8px;
-  height: 3px;
-  border-radius: 1px;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
   background: var(--line-strong);
   transform: scale(var(--dot-scale, 1));
   transition:
@@ -1119,7 +1121,7 @@
 }
 
 .y2-stack .segs span.on {
-  width: 24px;
+  width: 20px;
   background: var(--ink);
 }
 

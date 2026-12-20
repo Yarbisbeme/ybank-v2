@@ -55,11 +55,8 @@ export default function DashboardPage() {
 
       <div className="max-md:contents md:grid md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:gap-8 lg:gap-10">
         <div className="max-md:contents flex flex-col md:gap-8">
-          {/* Phones: last, under recent activity, with the line above it and none below. */}
-          <div
-            data-testid="home-savings-slot"
-            className="max-md:order-last max-md:border-t max-md:border-line max-md:[&>section]:border-b-0"
-          >
+          {/* Phones: last, under recent activity, parted from it by space alone. */}
+          <div data-testid="home-savings-slot" className="max-md:order-last">
             <SavingsGoal />
           </div>
           <MonthlyCategoryBreakdown />
@@ -85,7 +82,7 @@ export default function DashboardPage() {
             <ArrowRight size={13} strokeWidth={2} aria-hidden="true" />
           </Link>
         </div>
-        <ClientTransactionTable fixedLimit={5} bare showAccountName quietEmpty={guiding} />
+        <ClientTransactionTable fixedLimit={5} bare airyOnPhones showAccountName quietEmpty={guiding} />
       </section>
     </div>
   );
