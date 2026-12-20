@@ -317,26 +317,21 @@ test.describe.serial('Bloque 4A: Inicio en tableta y escritorio', () => {
     expect(errors).toEqual([])
   })
 
-  test('teléfono: una fila corta de Por revisar abre el buzón', async ({ page }) => {
+  test('teléfono: Por revisar vive solo en el botón del buzón, no en una fila', async ({ page }) => {
     const errors = watch(page)
     await page.setViewportSize({ width: 390, height: 844 })
     await signIn(page)
 
-    const row = page.getByTestId('home-review-row')
-    await expect(row).toBeVisible()
-    await expect(row).toContainText('Por revisar (4)')
-    await expect(row).toContainText('Aún no cuentan en tus cifras')
-    // The full list stays on tablet and desktop.
-    await expect(page.getByRole('region', { name: 'Por revisar (4)' })).toBeHidden()
-    // Under the cards, before the month.
-    const cards = page.getByRole('region', { name: 'Tus tarjetas' })
-    const monthRegion = page.getByTestId('home-month')
-    const [cardsBox, rowBox, monthBox] = await Promise.all([cards.boundingBox(), row.boundingBox(), monthRegion.boundingBox()])
-    expect(cardsBox!.y + cardsBox!.height).toBeLessThanOrEqual(rowBox!.y + 1)
-    expect(rowBox!.y).toBeLessThan(monthBox!.y)
-    expect(rowBox!.height).toBeGreaterThanOrEqual(44)
+    // The header's inbox button carries the count; Inicio no longer repeats it under the cards
+    // (owner 2026-12-20).
+    const inbox = page.getByTestId('inbox-trigger')
+    await expect(inbox).toBeVisible()
+    await expect(inbox).toHaveAttribute('data-count', '4')
+    await expect(page.getByTestId('home-review-row')).toHaveCount(0)
+    // The full list stays on tablet and desktop only.
+    await expect(page.getByTestId('review-note')).toBeHidden()
 
-    await row.click()
+    await inbox.click()
     await expect(page.getByRole('dialog', { name: 'Buzón' })).toBeVisible()
     expect(await overflowX(page)).toBeLessThanOrEqual(0)
     expect(errors).toEqual([])

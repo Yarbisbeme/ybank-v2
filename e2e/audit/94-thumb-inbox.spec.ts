@@ -49,8 +49,11 @@ function clear() {
  * a box read a moment earlier points at where the control was (dev CI, 2026-12-18).
  */
 async function reachesBeyondItsEdge(control: Locator) {
-  await control.scrollIntoViewIfNeeded()
   return control.evaluate((el) => {
+    // To the middle of the screen: «if needed» leaves a control that is already on screen where it
+    // is, and on the phone that can be under the floating tab bar (Inicio without its review row,
+    // 2026-12-20), where the hit test finds the bar instead.
+    el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' })
     const b = el.getBoundingClientRect()
     const target = 44
     const cx = b.x + b.width / 2
