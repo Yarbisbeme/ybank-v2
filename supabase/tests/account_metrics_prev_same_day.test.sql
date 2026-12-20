@@ -20,8 +20,9 @@ INSERT INTO public.accounts (id, user_id, name, type, currency, initial_balance,
 
 -- Last month: 100 on its 1st (always before "this day last month") and 50 on its last day (only
 -- counted when today's day reaches it). This month: 30 today. Plus what must never count.
-INSERT INTO public.transactions (user_id, account_id, transfer_to_account_id, type, amount, description, date)
-SELECT '00000000-0000-0000-0000-0000000000e1', a, t, ty, amt, d, dt
+INSERT INTO public.transactions (user_id, account_id, transfer_to_account_id, type, amount, target_amount, description, date)
+SELECT '00000000-0000-0000-0000-0000000000e1', a, t, ty::public.transaction_type, amt,
+       CASE WHEN ty = 'transfer' THEN amt END, d, dt
 FROM (VALUES
   ('e1000000-0000-0000-0000-000000000001'::uuid, NULL::uuid, 'expense', 100, 'primero del mes pasado',
      (date_trunc('month', public.today_rd()) - interval '1 month')::date),
