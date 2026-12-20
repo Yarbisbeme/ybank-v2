@@ -79,7 +79,7 @@ test.describe.serial('Paso 8: acabados que se ganan', () => {
 
   // Two tests, so each one starts with an empty browser: the app keeps the unlocks it read for a
   // minute (also across reloads), and a color earned meanwhile would not show in the same one.
-  test('el color libre sin ganar: no hay campo, solo cómo ganarlo', async ({ page }) => {
+  test('el color libre sin ganar: Libre con candado y cómo ganarlo', async ({ page }) => {
     // With no movement from an email the achievement cannot be met, whatever the other specs left.
     test.skip(
       Number(sql(`select count(*) from transactions where user_id = '${userId}' and origin in ('email_auto', 'email_reviewed')`)) >= 20,
@@ -90,20 +90,62 @@ test.describe.serial('Paso 8: acabados que se ganan', () => {
     const editor = await openFinishes(page)
     await editor.getByTestId('editor-tab-color').click()
     await expect(editor.getByTestId('free-color-locked')).toBeVisible()
-    await expect(editor.locator('#free-color-input')).toHaveCount(0)
+    await expect(editor.getByTestId('main-color-mode-free')).toBeDisabled()
+    await expect(editor.getByTestId('main-color')).toHaveAttribute('data-mode', 'swatches')
+    await expect(editor.getByTestId('main-color-picker')).toHaveCount(0)
   })
 
-  test('el color libre ganado se guarda tal cual', async ({ page }) => {
+  test('el color libre ganado: el selector ocupa el sitio de las muestras y se guarda', async ({ page }) => {
     setUnlocks(JSON.stringify({ free_color: new Date().toISOString() }))
     await signIn(page)
     const editor = await openFinishes(page)
     await editor.getByTestId('editor-tab-color').click()
-    // The code is the small way in now; the sliders come first (audit M13).
-    await editor.getByTestId('free-color-hex-toggle').click()
-    await editor.locator('#free-color-input').fill('#2B6F6A')
-    await editor.getByTestId('free-color-apply').click()
-    await editor.getByRole('button', { name: /guardar cambios/i }).click()
+    const main = editor.getByTestId('main-color')
+    // A card saved with a free color opens in Libre: start from the swatches.
+    await main.getByTestId('main-color-mode-swatches').click()
+    await main.getByTestId('main-color-swatch-vino').click()
+    const swatchesBox = await main.getByTestId('main-color-swatches').boundingBox()
+
+    await main.getByTestId('main-color-mode-free').click()
+    await expect(main).toHaveAttribute('data-mode', 'free')
+    const picker = main.getByTestId('main-color-picker')
+    await expect(picker).toBeVisible()
+    // Same place and height as the swatches: the sheet does not move (owner 2026-12-20).
+    const pickerBox = await picker.boundingBox()
+    expect(Math.abs((pickerBox?.height ?? 0) - (swatchesBox?.height ?? 0))).toBeLessThanOrEqual(1)
+    expect(Math.abs((pickerBox?.y ?? 0) - (swatchesBox?.y ?? 0))).toBeLessThanOrEqual(1)
+    // The hex code is gone from the app.
+    await expect(editor.locator('#free-color-input')).toHaveCount(0)
+
+    // It opens on the color the card had, then moves with the keyboard.
+    const preview = editor.getByTestId('account-form-preview')
+    await expect(preview).toHaveAttribute('data-color', '#7a1f2b')
+    await main.getByTestId('main-color-hue').focus()
+    await page.keyboard.press('Shift+ArrowDown')
+    await page.keyboard.press('Shift+ArrowDown')
+    await expect(preview).not.toHaveAttribute('data-color', '#7a1f2b')
+    const picked = await preview.getAttribute('data-color')
+    expect(picked).toMatch(/^#[0-9a-f]{6}$/)
+
+    await editor.getByTestId('account-form-submit').click()
     await expect(editor).toBeHidden()
-    await expect.poll(() => account().split('|')[1]).toBe('#2b6f6a')
+    await expect.poll(() => account().split('|')[1]).toBe(picked)
+  })
+
+  test('en degradado cada color tiene su propio Libre', async ({ page }) => {
+    setUnlocks(JSON.stringify({ free_color: new Date().toISOString() }))
+    await signIn(page)
+    const editor = await openFinishes(page)
+    await editor.getByTestId('editor-tab-base').click()
+    await editor.getByTestId('base-option-degradado').click()
+    await editor.getByTestId('editor-tab-color').click()
+    const second = editor.getByTestId('second-color')
+    await expect(second).toBeVisible()
+    const mainMode = await editor.getByTestId('main-color').getAttribute('data-mode')
+    await second.getByTestId('second-color-mode-free').click()
+    await expect(second).toHaveAttribute('data-mode', 'free')
+    await expect(second.getByTestId('second-color-picker')).toBeVisible()
+    // The main color keeps its own choice.
+    await expect(editor.getByTestId('main-color')).toHaveAttribute('data-mode', mainMode ?? '')
   })
 })

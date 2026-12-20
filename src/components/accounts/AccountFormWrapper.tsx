@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Archive, Check, Plus, Trash2 } from 'lucide-react';
+import { Archive, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import type {
   AccountType,
@@ -18,7 +18,7 @@ import { useYBankStore } from '@/store/useYBankStore';
 import { useCardContinuityStore } from '@/store/useCardContinuityStore';
 import { useRefreshAccounts } from '@/hooks/useArchivedAccounts';
 import { archiveAccount, reactivateAccount } from '@/lib/actions/accounts';
-import { AchievementBadge, Button, Switch, TOUCH_AREA, formatMoney, toast as notice } from '@/components/atoms';
+import { AchievementBadge, Button, Switch, formatMoney, toast as notice } from '@/components/atoms';
 import { useCardUnlocks } from '@/hooks/useCardUnlocks';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import {
@@ -27,10 +27,7 @@ import {
   isFinishEarned,
   latestEarnedAt,
   newlyEarned,
-  normalizeFreeHex,
   type CardUnlockKey,
-  hexFromHueTone,
-  hueToneFromHex,
 } from '@/lib/card-unlocks';
 import { availableCredit, cardDebt, previewCreditFace } from '@/lib/credit-card';
 import { estimatedPrimaryDebt, linkableDollarCards } from '@/lib/dual-card-form';
@@ -69,6 +66,7 @@ import {
 } from '@/components/organisms';
 import AccountDetailsPanel, { CreditDaysFields } from './AccountDetailsPanel';
 import { AccountCardStack } from './AccountCardStack';
+import { CardColorField, isPaletteColor } from './CardColorField';
 import { useTypeChangeMotion } from './useTypeChangeMotion';
 
 type EditorTab = 'datos' | 'base' | 'color' | 'forma' | 'acabado';
@@ -126,11 +124,6 @@ const EXPIRY = /^(0[1-9]|1[0-2])\/\d{2}$/;
 /** How long «Deshacer» lasts after archiving: as long as after reactivating (Cuentas archivadas). */
 const ARCHIVE_UNDO_MS = 4000;
 
-/** The hue slider's track: the wheel at the free color's middle tone. */
-const HUE_TRACK = `linear-gradient(to right, ${[0, 60, 120, 180, 240, 300, 359]
-  .map((hue) => hexFromHueTone(hue, 50))
-  .join(', ')})`;
-
 /** The discreet text action of the form (same look as "Desglosar recibo"). */
 const TEXT_ACTION =
   'inline-flex items-center gap-1.5 self-start h-8 px-2 -mx-2 rounded-control small text-ink-2 hover:text-ink hover:bg-surface-sunk transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2';
@@ -175,8 +168,6 @@ export default function AccountFormWrapper({
   // Read once, so "Nuevo" stays during this visit after it is marked as seen.
   const [unlocksSeenAt] = useState<string | null>(readUnlocksSeen);
   const freshUnlocks = useMemo(() => newlyEarned(unlocks, unlocksSeenAt), [unlocks, unlocksSeenAt]);
-  const [freeHexInput, setFreeHexInput] = useState('');
-  const [showFreeHex, setShowFreeHex] = useState(false);
   const [network, setNetwork] = useState<CardNetwork>(initialStyle.network);
 
   const [accountData, setAccountData] = useState<EditCreateAccount>(() => {
@@ -217,7 +208,6 @@ export default function AccountFormWrapper({
   });
   // The free color starts where the card's color is, so a nudge of a slider is a small change.
   // It reads accountData, so it must be declared after it.
-  const [freeHueTone, setFreeHueTone] = useState(() => hueToneFromHex(accountData.color));
 
   const fields = accountFormFields(accountData.type);
   const motion = useTypeChangeMotion(accountData.type);
@@ -338,20 +328,12 @@ export default function AccountFormWrapper({
       <AchievementBadge label={t('finishes.new')} data-testid={`unlock-new-${key}`} />
     ) : null;
 
-  const pickFreeColor = (hue: number, tone: number) => {
-    setFreeHueTone({ hue, tone });
-    const hex = hexFromHueTone(hue, tone);
-    setFreeHexInput(hex);
-    handlePatch({ color: hex, custom_text_theme: getCardTextTone(hex) });
-  };
-
-  const applyFreeHex = () => {
-    const hex = normalizeFreeHex(freeHexInput);
-    if (!hex) {
-      toast.error(t('freeColor.invalid'), { testId: 'free-color-invalid' });
-      return;
-    }
-    handlePatch({ color: hex, custom_text_theme: getCardTextTone(hex) });
+  const colorFieldLabels = {
+    swatches: t('colorMode.swatches'),
+    free: t('colorMode.free'),
+    field: t('colorMode.field'),
+    fieldValue: (vivid: number, dark: number) => t('colorMode.fieldValue', { vivid, dark }),
+    hue: t('colorMode.hue'),
   };
 
   // A new card follows its type's pattern until the person picks one themselves.
@@ -1197,6 +1179,7 @@ export default function AccountFormWrapper({
                             <button
                               key={opt}
                               type="button"
+                              data-testid={`base-option-${opt}`}
                               aria-pressed={selected}
                               onClick={() => setCardBase(opt)}
                               className={cn(
@@ -1231,193 +1214,41 @@ export default function AccountFormWrapper({
                   ) : null}
 
                   {activeTab === 'color' ? (
-                    <div className="flex flex-col gap-4">
-                      <div className="flex flex-col gap-2">
-                        <span className="label text-ink-2">{t('mainColor')}</span>
-                        <div className="grid grid-cols-6 gap-2.5">
-                          {Object.entries(CARD_PALETTE).map(([key, hex]) => {
-                            const isSelected =
-                              accountData.color.toLowerCase() === hex.toLowerCase();
-                            const isDarkInk = getCardTextTone(hex) === 'dark';
-
-                            return (
-                              <button
-                                key={key}
-                                type="button"
-                                aria-label={t('colorAria', { name: t(`colors.${key as CardColorKey}`) })}
-                                aria-pressed={isSelected}
-                                style={{ backgroundColor: hex }}
-                                onClick={() =>
-                                  handlePatch({
-                                    color: hex,
-                                    custom_text_theme: getCardTextTone(hex),
-                                  })
-                                }
-                                className={cn(
-                                  'aspect-square flex items-center justify-center rounded-control transition-transform duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
-                                  isSelected
-                                    ? 'border-2 border-ink scale-105'
-                                    : 'border border-line-strong',
-                                )}
-                              >
-                                {isSelected ? (
-                                  <Check
-                                    size={16}
-                                    strokeWidth={2.5}
-                                    className={isDarkInk ? 'text-lime-ink' : 'text-white'}
-                                  />
-                                ) : null}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-
-                      {/* Free color, earned with achievements (plan step 8). */}
-                      <div className="flex flex-col gap-2" data-testid="free-color">
-                        <span className="flex items-center gap-2">
-                          <span className="label text-ink-2">{t('freeColor.title')}</span>
-                          {newBadge('free_color')}
-                        </span>
-                        {canUseFreeColor(unlocks) ? (
-                          <div className="flex flex-col gap-3">
-                            <label htmlFor="free-color-hue" className="flex flex-col gap-1.5">
-                              <span className="small text-ink-2">{t('freeColor.hue')}</span>
-                              <input
-                                id="free-color-hue"
-                                data-testid="free-color-hue"
-                                type="range"
-                                min={0}
-                                max={359}
-                                step={1}
-                                value={freeHueTone.hue}
-                                aria-valuetext={hexFromHueTone(freeHueTone.hue, freeHueTone.tone)}
-                                onChange={(event) => pickFreeColor(Number(event.target.value), freeHueTone.tone)}
-                                className="color-slider"
-                                style={{ background: HUE_TRACK }}
-                              />
-                            </label>
-                            <label htmlFor="free-color-tone" className="flex flex-col gap-1.5">
-                              <span className="small text-ink-2">{t('freeColor.tone')}</span>
-                              <input
-                                id="free-color-tone"
-                                data-testid="free-color-tone"
-                                type="range"
-                                min={0}
-                                max={100}
-                                step={1}
-                                value={freeHueTone.tone}
-                                aria-valuetext={hexFromHueTone(freeHueTone.hue, freeHueTone.tone)}
-                                onChange={(event) => pickFreeColor(freeHueTone.hue, Number(event.target.value))}
-                                className="color-slider"
-                                style={{
-                                  background: `linear-gradient(to right, ${hexFromHueTone(freeHueTone.hue, 0)}, ${hexFromHueTone(freeHueTone.hue, 50)}, ${hexFromHueTone(freeHueTone.hue, 100)})`,
-                                }}
-                              />
-                            </label>
-                            <button
-                              type="button"
-                              data-testid="free-color-hex-toggle"
-                              aria-expanded={showFreeHex}
-                              aria-controls="free-color-hex"
-                              onClick={() => setShowFreeHex((shown) => !shown)}
-                              className={cn(
-                                'relative self-start small text-ink-2 underline underline-offset-4 rounded-control px-1 -mx-1 py-1 hover:text-ink focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
-                                TOUCH_AREA,
-                              )}
-                            >
-                              {t('freeColor.writeCode')}
-                            </button>
-                            {/* Opens by growing, not by appearing (motion rule). */}
-                            <div
-                              id="free-color-hex"
-                              inert={!showFreeHex}
-                              className={cn(
-                                'grid transition-[grid-template-rows] duration-250 ease-standard motion-reduce:transition-none',
-                                showFreeHex ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
-                              )}
-                            >
-                              <div className="min-h-0 overflow-hidden -m-1 p-1">
-                                <div className="flex items-end gap-2.5">
-                                  <Field label={t('freeColor.label')} htmlFor="free-color-input" className="flex-1">
-                                    <TextInput
-                                      id="free-color-input"
-                                      value={freeHexInput}
-                                      placeholder="#2b6f6a"
-                                      autoComplete="off"
-                                      spellCheck={false}
-                                      maxLength={7}
-                                      onChange={(event) => setFreeHexInput(event.target.value)}
-                                      onKeyDown={(event) => {
-                                        if (event.key === 'Enter') {
-                                          event.preventDefault();
-                                          applyFreeHex();
-                                        }
-                                      }}
-                                      className="font-mono"
-                                    />
-                                  </Field>
-                                  <span
-                                    aria-hidden="true"
-                                    className="h-10 w-10 shrink-0 rounded-control border border-line-strong"
-                                    style={{ backgroundColor: normalizeFreeHex(freeHexInput) ?? accountData.color }}
-                                  />
-                                  <Button variant="secondary" onClick={applyFreeHex} data-testid="free-color-apply">
-                                    {t('freeColor.apply')}
-                                  </Button>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        ) : (
+                    <div className="flex flex-col gap-5">
+                      {/* Each color: the swatches or, once earned, the free picker (owner 2026-12-20). */}
+                      <CardColorField
+                        testId="main-color"
+                        label={t('mainColor')}
+                        badge={newBadge('free_color')}
+                        value={accountData.color}
+                        onChange={(hex) => handlePatch({ color: hex, custom_text_theme: getCardTextTone(hex) })}
+                        canUseFree={canUseFreeColor(unlocks)}
+                        initialMode={initialTab === 'color' || !isPaletteColor(accountData.color) ? 'free' : 'swatches'}
+                        swatchAria={(key) => t('colorAria', { name: t(`colors.${key as CardColorKey}`) })}
+                        labels={colorFieldLabels}
+                        lockedHint={
                           <p className="small text-ink-2" data-testid="free-color-locked">
                             {t('freeColor.locked', {
                               done: unlocks?.progress.email_movements ?? 0,
                               total: unlocks?.progress.email_movements_needed ?? 20,
                             })}
                           </p>
-                        )}
-                      </div>
-
-                          {cardBase === 'degradado' ? (
-                            <div className="flex flex-col gap-2">
-                              <span className="label text-ink-2">{t('secondColor')}</span>
-                              <div className="grid grid-cols-6 gap-2.5">
-                                {Object.entries(CARD_PALETTE).map(([key, hex]) => {
-                                  const isSelected =
-                                    secondaryColor.toLowerCase() === hex.toLowerCase();
-                                  const isDarkInk = getCardTextTone(hex) === 'dark';
-
-                                  return (
-                                    <button
-                                      key={`sec-${key}`}
-                                      type="button"
-                                      aria-label={t('secondColorAria', { name: t(`colors.${key as CardColorKey}`) })}
-                                      aria-pressed={isSelected}
-                                      style={{ backgroundColor: hex }}
-                                      onClick={() => setSecondaryColor(hex)}
-                                      className={cn(
-                                        'aspect-square flex items-center justify-center rounded-control transition-transform duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
-                                        isSelected
-                                          ? 'border-2 border-ink scale-105'
-                                          : 'border border-line-strong',
-                                      )}
-                                    >
-                                      {isSelected ? (
-                                        <Check
-                                          size={16}
-                                          strokeWidth={2.5}
-                                          className={isDarkInk ? 'text-lime-ink' : 'text-white'}
-                                        />
-                                      ) : null}
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          ) : null}
-                        </div>
-      ) : null}
+                        }
+                      />
+                      {cardBase === 'degradado' ? (
+                        <CardColorField
+                          testId="second-color"
+                          label={t('secondColor')}
+                          value={secondaryColor}
+                          onChange={setSecondaryColor}
+                          canUseFree={canUseFreeColor(unlocks)}
+                          initialMode={isPaletteColor(secondaryColor) ? 'swatches' : 'free'}
+                          swatchAria={(key) => t('secondColorAria', { name: t(`colors.${key as CardColorKey}`) })}
+                          labels={colorFieldLabels}
+                        />
+                      ) : null}
+                    </div>
+                  ) : null}
 
                         {activeTab === 'forma' ? (
         <div className="flex flex-col gap-4">
@@ -1570,6 +1401,7 @@ export default function AccountFormWrapper({
 
                     <Button
                       type="submit"
+                      data-testid="account-form-submit"
                       variant="primary"
                       size="lg"
                       loading={isSubmitting}
