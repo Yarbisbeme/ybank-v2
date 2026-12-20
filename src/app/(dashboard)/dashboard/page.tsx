@@ -26,6 +26,10 @@ import { useGettingStartedGuiding } from '@/hooks/useGettingStarted';
  *    under the cards when bank emails are waiting.
  * 2. How I'm doing: the month's savings against the goal and its spending (left) and what asks for attention (right: credit, then to review).
  * 3. What happened: recent activity.
+ * Phones read in another order (owner approved the mockup on 2026-12-19): the cards, the month,
+ * recent activity, and the savings goal last. The two columns let their children into the page's
+ * column there (display: contents) and the goal goes to the end with order, so tablet and desktop
+ * keep their layout as is.
  */
 export default function DashboardPage() {
   const t = useTranslations('home');
@@ -53,9 +57,15 @@ export default function DashboardPage() {
 
       <GettingStarted />
 
-      <div className="md:grid md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:gap-8 lg:gap-10">
-        <div className="flex flex-col md:gap-8">
-          <SavingsGoal />
+      <div className="max-md:contents md:grid md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:gap-8 lg:gap-10">
+        <div className="max-md:contents flex flex-col md:gap-8">
+          {/* Phones: last, under recent activity, with the line above it and none below. */}
+          <div
+            data-testid="home-savings-slot"
+            className="max-md:order-last max-md:border-t max-md:border-line max-md:[&>section]:border-b-0"
+          >
+            <SavingsGoal />
+          </div>
           <MonthlyCategoryBreakdown />
         </div>
         <div className="hidden md:flex md:flex-col md:gap-8 md:border-l md:border-line md:pl-8 lg:pl-10">

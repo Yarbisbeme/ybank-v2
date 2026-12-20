@@ -330,7 +330,7 @@ test.describe.serial('Bloque 4A: Inicio en tableta y escritorio', () => {
     await expect(page.getByRole('region', { name: 'Por revisar (4)' })).toBeHidden()
     // Under the cards, before the month.
     const cards = page.getByRole('region', { name: 'Tus tarjetas' })
-    const monthRegion = page.getByRole('region', { name: `En qué se fue ${month()}` })
+    const monthRegion = page.getByTestId('home-month')
     const [cardsBox, rowBox, monthBox] = await Promise.all([cards.boundingBox(), row.boundingBox(), monthRegion.boundingBox()])
     expect(cardsBox!.y + cardsBox!.height).toBeLessThanOrEqual(rowBox!.y + 1)
     expect(rowBox!.y).toBeLessThan(monthBox!.y)

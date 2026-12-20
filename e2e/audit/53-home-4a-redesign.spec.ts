@@ -5,7 +5,8 @@ import { auditUser, signIn, sql, watch } from './helpers'
 
 // Block 4A: Home (/dashboard) on phones — zero currency toggle on Home,
 // pure YCard carousel without arrows or footer summary, quiet mobile credit row,
-// credit above the cards, categories before recent activity, and calm 5-row activity list.
+// credit above the cards, the month before recent activity, the savings goal last, and a calm
+// 5-row activity list.
 // Tablet and desktop: 55.
 // Requires 01.
 
@@ -177,18 +178,37 @@ test.describe.serial('Bloque 4A: Rediseño de Inicio (/dashboard)', () => {
     expect(heroBox!.y).toBeLessThan(healthBox!.y)
     expect(healthBox!.y).toBeLessThan(cardsBox!.y)
 
-    // The month lives in its own block: one figure and a same-day comparison in words.
-    const month = new Intl.DateTimeFormat('es-DO', { month: 'long', timeZone: 'America/Santo_Domingo' }).format(new Date())
-    const breakdown = page.getByRole('region', { name: `En qué se fue ${month}` })
-    await expect(breakdown).toBeVisible()
-    await expect(breakdown.getByTestId('month-spent')).toBeVisible()
-    await expect(breakdown.getByTestId('month-saving')).toHaveAttribute('data-percent', /^\d+$/)
-    // The pace bar is for tablet and desktop.
-    await expect(breakdown.getByRole('img')).toBeHidden()
+    // The month (owner approved the mockup, 2026-12-19): what went out and what came in, the pace
+    // bar with last month's mark, and one line on last month at this date. Where it went is in
+    // Movimientos: no category bar or table on phones.
+    const monthBlock = page.getByTestId('home-month')
+    await expect(monthBlock).toBeVisible()
+    await expect(monthBlock.getByTestId('home-month-out')).toBeVisible()
+    await expect(monthBlock.getByTestId('home-month-in')).toBeVisible()
+    expect(Number(await monthBlock.getByTestId('home-month-in').getAttribute('data-value'))).toBeGreaterThanOrEqual(0)
+    const phonePace = monthBlock.getByTestId('home-month-pace')
+    await expect(phonePace).toBeVisible()
+    // The seed spent less this month than last month by the same day: the fill stops before the mark.
+    expect(Number(await phonePace.getAttribute('data-pace-fill'))).toBeLessThan(
+      Number(await phonePace.getAttribute('data-pace-mark')),
+    )
+    await expect(monthBlock.getByTestId('home-month-pace-at')).toHaveAttribute('data-passed', 'false')
+    // The tablet and desktop parts stay off phones.
+    await expect(monthBlock.getByTestId('month-spent')).toBeHidden()
+    await expect(monthBlock.getByTestId('month-pace')).toBeHidden()
+    await expect(monthBlock.getByRole('table')).toBeHidden()
 
-    // En qué se fue <mes> appears BEFORE Actividad reciente on mobile.
-    const [catBox, actBox] = await Promise.all([breakdown.boundingBox(), activity.boundingBox()])
-    expect(catBox!.y).toBeLessThan(actBox!.y)
+    // Phone order: the cards, the month, recent activity, and the savings goal last.
+    const savings = page.getByTestId('home-savings-slot')
+    const [cardsEnd, monthBox, actBox, savingsBox] = await Promise.all([
+      page.getByTestId('home-cards').boundingBox(),
+      monthBlock.boundingBox(),
+      activity.boundingBox(),
+      savings.boundingBox(),
+    ])
+    expect(cardsEnd!.y + cardsEnd!.height).toBeLessThanOrEqual(monthBox!.y + 1)
+    expect(monthBox!.y + monthBox!.height).toBeLessThanOrEqual(actBox!.y + 1)
+    expect(actBox!.y + actBox!.height).toBeLessThanOrEqual(savingsBox!.y + 1)
 
     const mobileOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -238,17 +258,22 @@ test.describe.serial('Bloque 4A: Rediseño de Inicio (/dashboard)', () => {
     expect(errors).toEqual([])
   })
 
-  test('cuando este mes va por encima del mes pasado al mismo día, no hay frase de ahorro', async ({ page }) => {
+  test('cuando este mes va por encima del mes pasado al mismo día, la barra pasa la marca', async ({ page }) => {
     const errors = watch(page)
     // Last month by the same day now adds up to almost nothing: this month is ahead.
     sql(`update transactions set amount = 1 where user_id = '${userId}' and description = '${LAST_MONTH_TX}'`)
     try {
       await page.setViewportSize({ width: 390, height: 844 })
       await signIn(page)
-      const month = new Intl.DateTimeFormat('es-DO', { month: 'long', timeZone: 'America/Santo_Domingo' }).format(new Date())
-      const breakdown = page.getByRole('region', { name: `En qué se fue ${month}` })
-      await expect(breakdown.getByTestId('month-spent')).toBeVisible()
-      await expect(breakdown.getByTestId('month-saving')).toHaveCount(0)
+      const monthBlock = page.getByTestId('home-month')
+      await expect(monthBlock.getByTestId('home-month-out')).toBeVisible()
+      const phonePace = monthBlock.getByTestId('home-month-pace')
+      await expect(phonePace).toBeVisible()
+      expect(Number(await phonePace.getAttribute('data-pace-fill'))).toBeGreaterThanOrEqual(
+        Number(await phonePace.getAttribute('data-pace-mark')),
+      )
+      // No saving in words when there is none (that line is for tablet and desktop).
+      await expect(monthBlock.getByTestId('month-saving')).toHaveCount(0)
       expect(errors).toEqual([])
     } finally {
       // Back to the seeded amount for any later run of the first test.
