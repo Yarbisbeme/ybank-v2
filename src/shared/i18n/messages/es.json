@@ -1295,14 +1295,14 @@
       "cardFailed": "La cuenta se guardó, pero la tarjeta no: {message}"
     },
     "freeColor": {
-      "title": "Color libre",
-      "label": "Color en hexadecimal",
-      "apply": "Usar color",
-      "invalid": "Escribe un color como #2b6f6a",
-      "locked": "Anota 20 movimientos por correo y deja Por revisar en cero ({done} de {total})",
-      "hue": "Color",
-      "tone": "Claro u oscuro",
-      "writeCode": "Escribir el código"
+      "locked": "Libre se abre al anotar 20 movimientos por correo con Por revisar en cero ({done} de {total})"
+    },
+    "colorMode": {
+      "swatches": "Muestras",
+      "free": "Libre",
+      "field": "Intensidad y claridad",
+      "fieldValue": "{vivid} % intenso, {dark} % oscuro",
+      "hue": "Tono"
     },
     "archive": "Archivar",
     "archiving": "Archivando…"
