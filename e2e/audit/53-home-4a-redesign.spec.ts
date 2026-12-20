@@ -186,6 +186,16 @@ test.describe.serial('Bloque 4A: Rediseño de Inicio (/dashboard)', () => {
     await expect(monthBlock.getByTestId('home-month-out')).toBeVisible()
     await expect(monthBlock.getByTestId('home-month-in')).toBeVisible()
     expect(Number(await monthBlock.getByTestId('home-month-in').getAttribute('data-value'))).toBeGreaterThanOrEqual(0)
+    // Each amount stays on one line ("DOP" never above the figure) and inside the screen.
+    for (const id of ['home-month-out', 'home-month-in']) {
+      const fig = await monthBlock.getByTestId(id).evaluate((el) => {
+        const amount = el.querySelector('.money-l:last-child') as HTMLElement
+        const box = amount.getBoundingClientRect()
+        return { lines: Math.round(box.height / parseFloat(getComputedStyle(amount).lineHeight)), right: box.right }
+      })
+      expect(fig.lines, id).toBe(1)
+      expect(fig.right, id).toBeLessThanOrEqual(390)
+    }
     const phonePace = monthBlock.getByTestId('home-month-pace')
     await expect(phonePace).toBeVisible()
     // The seed spent less this month than last month by the same day: the fill stops before the mark.
