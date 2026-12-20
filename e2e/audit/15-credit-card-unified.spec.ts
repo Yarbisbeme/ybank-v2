@@ -96,10 +96,13 @@ test.describe.serial('Una tarjeta bimoneda es una sola tarjeta', () => {
 
   test('pasada del límite: lo dice con palabras y la cifra va sin signo', async ({ page }) => {
     // Limit 10,000 and 12,000 owed: 2,000 past the limit (owner 2026-12-20).
-    sql(`insert into accounts (user_id, institution_id, name, type, currency, credit_limit, initial_balance, current_balance)
-      values ('${ids.userId}', ${ids.bank}, '${OVER}', 'credit_card', 'DOP', 10000, -12000, -12000)`)
+    // Created first, so it leads the stack and its dot is inside the window however many cards
+    // the audit user has (cards are ordered by creation).
+    const id = sql(`insert into accounts (user_id, institution_id, name, type, currency, credit_limit, initial_balance, current_balance, created_at)
+      values ('${ids.userId}', ${ids.bank}, '${OVER}', 'credit_card', 'DOP', 10000, -12000, -12000, '2000-01-01') returning id`).split('\n')[0]
     await signIn(page)
-    const card = await frontOnInicio(page, OVER)
+    await page.locator(`[data-testid="card-stack-dot"][data-account-id="${id}"]`).filter({ visible: true }).first().click()
+    const card = face(page, OVER)
     const lead = card.getByTestId('card-face-lead')
     await expect(lead).toHaveAttribute('data-kind', 'available')
     await expect(lead).toHaveAttribute('data-over-limit', 'true')
