@@ -805,6 +805,14 @@
     font-size: 22px;
     letter-spacing: -0.02em;
   }
+  /* The month's "Salió" and "Entró" (owner, 2026-12-20: at 32px "DOP" broke onto its own line
+     and six figures ran past the screen). Two steps below the total, each amount on one line;
+     when both don't fit side by side, "Entró" goes under "Salió" instead of off the screen. */
+  [data-month-figure] .money-l {
+    font-size: 20px;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
 }
 
 .amount-hero-input {

@@ -127,8 +127,9 @@ export default function MonthlyCategoryBreakdown() {
   const incomeApprox = savingsRow?.converted === true ? '≈ ' : '';
   const phoneBlock = (
     <div className="md:hidden flex flex-col gap-3.5">
-      <div className="grid grid-cols-2 gap-4">
-        <div data-testid="home-month-out" className="flex flex-col gap-1 min-w-0">
+      {/* Side by side while both fit; "Entró" goes under "Salió" otherwise, never off the screen. */}
+      <div data-testid="home-month-figures" className="flex flex-wrap gap-x-8 gap-y-3">
+        <div data-testid="home-month-out" data-month-figure className="grow basis-[calc(50%-1rem)] flex flex-col gap-1">
           <span className="small text-ink-2">{t('monthOut')}</span>
           <span className="flex items-baseline gap-1 text-ink">
             {approx ? (
@@ -143,7 +144,7 @@ export default function MonthlyCategoryBreakdown() {
             <Skeleton variant="line" className="w-28" />
           </div>
         ) : income !== null ? (
-          <div data-testid="home-month-in" data-value={income} className="flex flex-col gap-1 min-w-0">
+          <div data-testid="home-month-in" data-month-figure data-value={income} className="grow basis-[calc(50%-1rem)] flex flex-col gap-1">
             <span className="small text-ink-2">{t('monthIn')}</span>
             <span className="flex items-baseline gap-1 text-ink">
               {incomeApprox ? (
