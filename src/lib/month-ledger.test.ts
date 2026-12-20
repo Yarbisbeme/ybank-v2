@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { monthLedgerView, type MonthLedgerRow } from './month-ledger'
+import { monthLedgerPace, monthLedgerView, type MonthLedgerRow } from './month-ledger'
 
 // Cuentas, component 2 ("libreta del mes"): how much the balance went up or down this month,
 // with income, spending and transfers between your own accounts apart. The figures come from
@@ -68,5 +68,30 @@ describe('monthLedgerView', () => {
   it('works in cents, so floating point never shows a stray 0.01', () => {
     const view = monthLedgerView(row({ month_income: 0.1, month_inflow: 0.3, month_spend: 0.2, month_outflow: 0.2 }))
     expect(view).toMatchObject({ net: 0.1, transfers: 0.2 })
+  })
+})
+
+describe('monthLedgerPace', () => {
+  it('fill is this month, mark is last month at this date, both against the whole of last month', () => {
+    expect(monthLedgerPace(row({ month_spend: 400, prev_month_spend: 1000, prev_same_day_spend: 650 }))).toEqual({
+      fillPct: 40,
+      markPct: 65,
+      passedWholeMonth: false,
+      previousAtDate: 650,
+      previousFull: 1000,
+    })
+  })
+
+  it('past the whole of last month: the fill stops at the end and says so', () => {
+    const pace = monthLedgerPace(row({ month_spend: 1200, prev_month_spend: 1000, prev_same_day_spend: 900 }))
+    expect(pace?.fillPct).toBe(100)
+    expect(pace?.passedWholeMonth).toBe(true)
+  })
+
+  it('no bar without last month, and none before the database gives "this date last month"', () => {
+    expect(monthLedgerPace(row({ month_spend: 400, prev_month_spend: 0, prev_same_day_spend: 0 }))).toBeNull()
+    expect(monthLedgerPace(row({ month_spend: 400, prev_month_spend: 1000 }))).toBeNull()
+    expect(monthLedgerPace(row({ month_spend: 400, prev_month_spend: 1000, prev_same_day_spend: null }))).toBeNull()
+    expect(monthLedgerPace(null)).toBeNull()
   })
 })

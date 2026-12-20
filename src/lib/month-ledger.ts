@@ -8,6 +8,8 @@ export type MonthLedgerRow = {
   month_inflow: number
   month_outflow: number
   prev_month_spend: number
+  /** Last month up to today's day; null or absent when the database doesn't give it yet. */
+  prev_same_day_spend?: number | null
 }
 
 export type MonthLedgerView =
@@ -26,6 +28,30 @@ export type MonthLedgerView =
     }
 
 const cents = (value: number | null | undefined) => Math.round(Number(value ?? 0) * 100)
+
+const oneDecimal = (value: number) => Math.round(value * 10) / 10
+
+/**
+ * The month's bar on the phone (owner approved the Cuentas mockup on 2026-12-19), as on Inicio:
+ * the bar is the whole of last month, the fill this month's spending so far, the mark last month
+ * at this date. Null when there is nothing to measure against: no spending last month, or no
+ * "this date last month" figure from the database yet.
+ */
+export function monthLedgerPace(row: MonthLedgerRow | null | undefined) {
+  if (!row || row.prev_same_day_spend == null) return null
+  const full = cents(row.prev_month_spend)
+  if (full <= 0) return null
+  const spend = cents(row.month_spend)
+  const atDate = cents(row.prev_same_day_spend)
+  const pct = (value: number) => oneDecimal(Math.min(100, Math.max(0, (value / full) * 100)))
+  return {
+    fillPct: pct(spend),
+    markPct: pct(atDate),
+    passedWholeMonth: spend > full,
+    previousAtDate: atDate / 100,
+    previousFull: full / 100,
+  }
+}
 
 export function monthLedgerView(row: MonthLedgerRow | null | undefined): MonthLedgerView {
   if (!row) return { kind: 'empty' }

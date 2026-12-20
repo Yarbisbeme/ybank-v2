@@ -91,6 +91,45 @@ test.describe.serial('Cuentas: libreta del mes (componente 2)', () => {
     await snap(page, '181-accounts-ledger-up', errors)
   })
 
+  test('teléfono: el mes como en Inicio, con Salió y Entró que filtran y la barra con la marca', async ({ page }) => {
+    // Owner approved the Cuentas mockup on 2026-12-19. Tablet and desktop keep the ledger above.
+    const errors = watch(page)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await signIn(page)
+    await open(page, ids.checking)
+    const phone = panel(page).getByTestId('month-ledger-phone')
+    await expect(phone).toBeVisible()
+    const out = phone.getByTestId('month-ledger-out')
+    await expect(out).toHaveAttribute('data-value', '38450')
+    await expect(phone.getByTestId('month-ledger-in')).toHaveAttribute('data-value', '65000')
+    // The bar against all of last month (43,700): this month's 38,450 fills 88 %.
+    const pace = phone.getByTestId('month-ledger-pace')
+    await expect(pace).toHaveAttribute('data-pace-fill', '88')
+    expect(Number(await pace.getAttribute('data-pace-mark'))).toBeLessThanOrEqual(100)
+    await expect(phone.getByTestId('month-ledger-pace-at')).toHaveAttribute('data-passed', 'false')
+    // Each amount on one line, inside the screen.
+    for (const id of ['month-ledger-out', 'month-ledger-in']) {
+      const fig = await phone.getByTestId(id).evaluate((el) => {
+        const amount = el.querySelector('.money-l') as HTMLElement
+        const box = amount.getBoundingClientRect()
+        return { lines: Math.round(box.height / parseFloat(getComputedStyle(amount).lineHeight)), right: box.right }
+      })
+      expect(fig.lines, id).toBe(1)
+      expect(fig.right, id).toBeLessThanOrEqual(390)
+    }
+    // The desktop ledger stays off the phone; transfers keep their own row.
+    await expect(panel(page).getByTestId('month-ledger-net')).toBeHidden()
+    await expect(panel(page).getByTestId('month-ledger-row-income')).toBeHidden()
+    await expect(panel(page).getByTestId('month-ledger-row-expense')).toBeHidden()
+    await expect(panel(page).getByTestId('month-ledger-row-transfer')).toBeVisible()
+    // "Salió" is a door to its movements, like the row it replaces.
+    await out.click()
+    await expect(out).toHaveAttribute('aria-pressed', 'true')
+    await out.click()
+    await expect(out).toHaveAttribute('aria-pressed', 'false')
+    await snap(page, '188-accounts-month-phone', errors)
+  })
+
   test('tema oscuro: el resultado que sube usa el credit oscuro', async ({ page }) => {
     const errors = watch(page)
     const { email } = auditUser()
@@ -98,7 +137,8 @@ test.describe.serial('Cuentas: libreta del mes (componente 2)', () => {
     const theme = sql(`select coalesce(theme_preference, '') from profiles where ${where}`)
     sql(`update profiles set theme_preference = 'dark' where ${where}`)
     try {
-      await page.setViewportSize({ width: 390, height: 844 })
+      // The balance's result is the tablet and desktop ledger; phones show the month as on Inicio.
+      await page.setViewportSize({ width: 1024, height: 844 })
       await signIn(page)
       await open(page, ids.savings)
       const net = panel(page).getByTestId('month-ledger-net')

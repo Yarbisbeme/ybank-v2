@@ -1,12 +1,15 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
+import { revealMovements, useLedgerLens } from '@/hooks/useLedgerLens';
+import type { LedgerLens } from '@/lib/ledger-lens';
 import { monthName, shortDate } from '@/shared/i18n/format';
 import type { Locale } from '@/shared/i18n/locales';
 import {
   AchievementBadge,
   Button,
   ChangedValue,
+  Money,
   Skeleton,
   formatMoney,
   type CurrencyCode,
@@ -14,7 +17,8 @@ import {
 import { useModalStore } from '@/store/useModalStore';
 import { cn } from '@/lib/utils';
 import { TOUCH_AREA } from '@/components/atoms';
-import { monthLedgerView, type MonthLedgerRow } from '@/lib/month-ledger';
+import { monthLedgerPace, monthLedgerView, type MonthLedgerRow } from '@/lib/month-ledger';
+import { dashboardWindow } from '@/lib/spending';
 import type { Account } from '@/types';
 import type { AccountDetailMetrics } from './account-detail';
 import { LedgerLensRow } from './LedgerLensRow';
@@ -26,6 +30,51 @@ const LINK_CLASSES = `${TOUCH_AREA} relative small text-ink-2 underline underlin
 const LEAD = 'flex flex-col gap-1.5 pb-4';
 const BLOCK = 'flex flex-col gap-1.5 border-t border-line pt-3 pb-3.5';
 const FIGURE = 'body-strong tabular-nums text-right whitespace-nowrap text-ink';
+
+/**
+ * Phones: "Salió" or "Entró" as a figure that is also the door to its movements, like a ledger
+ * row (component 2b): tapping it filters Movimientos to that kind this month.
+ */
+function LensFigure({
+  lens,
+  label,
+  value,
+  currency,
+  testId,
+}: {
+  lens: LedgerLens;
+  label: string;
+  value: number;
+  currency: CurrencyCode;
+  testId: string;
+}) {
+  const t = useTranslations('accounts.ledger');
+  const { lens: active, toggleLens } = useLedgerLens();
+  const pressed = active === lens;
+  return (
+    <button
+      type="button"
+      data-testid={testId}
+      data-lens={lens}
+      data-value={value}
+      data-month-figure
+      aria-pressed={pressed}
+      aria-label={t(pressed ? 'lensOff' : 'lensOn', { label, value: formatMoney(value, { currency }) })}
+      onClick={() => {
+        toggleLens(lens);
+        if (!pressed) revealMovements();
+      }}
+      className={cn(
+        'grow basis-[calc(50%-1rem)] -mx-2.5 flex flex-col items-start gap-1 rounded-control px-2.5 py-1.5 text-left',
+        'cursor-pointer transition-colors duration-150 hover:bg-ink/4 aria-pressed:bg-ink/7',
+        'focus-visible:outline-2 focus-visible:outline-action focus-visible:-outline-offset-2',
+      )}
+    >
+      <span className="small text-ink-2">{label}</span>
+      <Money value={value} currency={currency} size="l" />
+    </button>
+  );
+}
 
 export interface MonthLedgerPanelProps {
   account: Account;
@@ -44,6 +93,7 @@ export interface MonthLedgerPanelProps {
  */
 export function MonthLedgerPanel({ account, row, metrics, status, onRetry }: MonthLedgerPanelProps) {
   const t = useTranslations('accounts');
+  const th = useTranslations('home');
   const locale = useLocale() as Locale;
   const openModal = useModalStore((s) => s.openModal);
   const currency = account.currency as CurrencyCode;
@@ -174,29 +224,85 @@ export function MonthLedgerPanel({ account, row, metrics, status, onRetry }: Mon
       </div>
     ) : null;
 
+  // Phones (owner approved the Cuentas mockup on 2026-12-19): the month as on Inicio. What went
+  // out and what came in, each a door to its movements; the bar against the whole of last month
+  // with its mark at this date; one line under it. Transfers keep their own row below, since a
+  // transfer between your accounts is neither. Tablet and desktop keep the ledger as it was.
+  const pace = monthLedgerPace(row);
+  const phoneMonth = (
+    <div data-testid="month-ledger-phone" className="md:hidden flex flex-col gap-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="title text-ink">{monthLabel}</h3>
+        {outsideCapital}
+      </div>
+      <div className="flex flex-wrap gap-x-8 gap-y-2">
+        <LensFigure lens="expense" label={th('monthOut')} value={view.spend} currency={currency} testId="month-ledger-out" />
+        <LensFigure lens="income" label={th('monthIn')} value={view.income} currency={currency} testId="month-ledger-in" />
+      </div>
+      {pace ? (
+        <div className="flex flex-col gap-2">
+          <div
+            role="img"
+            data-testid="month-ledger-pace"
+            aria-label={th('paceLabel', {
+              month: monthLabel,
+              current: money(view.spend),
+              date: shortDate(dashboardWindow().prevSameDay, locale),
+              previous: money(pace.previousAtDate),
+              prevMonth: prevMonth,
+              full: money(pace.previousFull),
+            })}
+            data-pace-fill={pace.fillPct}
+            data-pace-mark={pace.markPct}
+            className="relative h-2 w-full rounded-chip bg-line-strong"
+          >
+            <div className="h-full rounded-chip bg-ink" style={{ width: `${pace.fillPct}%` }} />
+            <span
+              aria-hidden="true"
+              className="absolute -top-1 -bottom-1 w-0.5 -translate-x-1/2 rounded-chip bg-ink-2"
+              style={{ left: `${pace.markPct}%` }}
+            />
+          </div>
+          <p
+            data-testid="month-ledger-pace-at"
+            data-passed={pace.passedWholeMonth ? 'true' : 'false'}
+            className="caption text-ink-2 tabular-nums"
+          >
+            {pace.passedWholeMonth
+              ? th('pacePassed', { month: prevMonth, amount: money(pace.previousFull) })
+              : th('paceSoFar', { month: prevMonth, amount: money(pace.previousAtDate) })}
+          </p>
+        </div>
+      ) : null}
+    </div>
+  );
+
   return (
     <>
-      <div className={LEAD} data-testid="month-ledger">
-        {head}
+      <div className={cn(LEAD, 'max-md:pb-3.5')} data-testid="month-ledger">
+        <div className="max-md:hidden">{head}</div>
         <span
           data-testid="month-ledger-net"
           data-direction={view.direction}
           className={cn(
-            'money-card tabular-nums whitespace-nowrap mt-1',
+            'money-card tabular-nums whitespace-nowrap mt-1 max-md:hidden',
             view.direction === 'up' ? 'text-credit' : 'text-ink',
           )}
         >
           <ChangedValue value={view.net}>{signed(view.net)}</ChangedValue>
         </span>
-        <p className="small text-ink-2">{t(`ledger.${view.direction}`)}</p>
+        <p className="small text-ink-2 max-md:hidden">{t(`ledger.${view.direction}`)}</p>
+        {phoneMonth}
       </div>
 
-      <div className={cn(BLOCK, !categorize && 'pb-0')}>
+      {/* Phones show income and spending above, so this block holds only transfers there. */}
+      <div className={cn(BLOCK, !categorize && 'pb-0', view.transfers === null && 'max-md:hidden')}>
         {/* Each row is a door to its movements (component 2b). @container: a narrow panel shows
             short labels instead of cutting them or making a row taller. */}
         <div className="@container flex flex-col gap-0.5">
           <LedgerLensRow
             lens="income"
+            className="max-md:hidden"
             testId="month-ledger-row-income"
             label={t('ledger.income')}
             valueText={signed(view.income)}
@@ -208,6 +314,7 @@ export function MonthLedgerPanel({ account, row, metrics, status, onRetry }: Mon
 
           <LedgerLensRow
             lens="expense"
+            className="max-md:hidden"
             testId="month-ledger-row-expense"
             label={t('ledger.spend')}
             valueText={signed(-view.spend)}
