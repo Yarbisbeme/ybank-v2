@@ -212,6 +212,8 @@ describe('paceBar', () => {
     expect(paceBar({ current: 6590, previous: 7663, previousFull: 26450 })).toEqual({
       fillPct: 24.9,
       markPct: 29,
+      overPct: 0,
+      over: 0,
       passedWholeMonth: false,
     })
   })
@@ -222,15 +224,24 @@ describe('paceBar', () => {
     expect(bar?.passedWholeMonth).toBe(false)
   })
 
-  it('past the whole of last month: full bar and says so', () => {
+  it('past the whole of last month: the bar becomes this month and its end is what went past', () => {
     expect(paceBar({ current: 30000, previous: 7663, previousFull: 26450 })).toMatchObject({
       fillPct: 100,
+      // 26,450 of 30,000 is 88.2%: the last 11.8% went past last month.
+      overPct: 11.8,
+      over: 3550,
+      // Last month at the same day, now measured against this month.
+      markPct: 25.5,
       passedWholeMonth: true,
     })
   })
 
   it('exactly the whole of last month is not past it', () => {
-    expect(paceBar({ current: 26450, previous: 7663, previousFull: 26450 })?.passedWholeMonth).toBe(false)
+    expect(paceBar({ current: 26450, previous: 7663, previousFull: 26450 })).toMatchObject({
+      passedWholeMonth: false,
+      overPct: 0,
+      over: 0,
+    })
   })
 
   it('nothing spent this month: empty bar, the mark stays', () => {
