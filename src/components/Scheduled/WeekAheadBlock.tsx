@@ -37,7 +37,7 @@ export function WeekAheadBlock() {
     <Link
       href="/transactions/scheduled"
       data-testid="upcoming-see-all"
-      className="small text-ink-2 hover:text-ink underline-offset-4 hover:underline rounded-chip focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+      className="small shrink-0 whitespace-nowrap text-ink-2 hover:text-ink underline-offset-4 hover:underline rounded-chip focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
     >
       {t('weekAhead.seeAll', { count: rules.length })}
     </Link>
@@ -60,14 +60,15 @@ export function WeekAheadBlock() {
         aria-labelledby="upcoming-title"
         className="flex flex-col gap-2 pb-1"
       >
-        <div className="flex items-baseline justify-between gap-3">
-          <div className="flex flex-col">
-            <h2 id="upcoming-title" className="label text-ink">
+        {/* The title and its link share one line; the note goes under both, so neither wraps on a phone. */}
+        <div className="flex flex-col">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 id="upcoming-title" data-testid="upcoming-title" className="label min-w-0 text-ink">
               {t('weekAhead.title')}
             </h2>
-            <span className="small text-ink-2">{t('weekAhead.notCounted')}</span>
+            {seeAll}
           </div>
-          {seeAll}
+          <span className="small text-ink-2">{t('weekAhead.notCounted')}</span>
         </div>
         <ul className="flex flex-col gap-1.5">
           {shown.map((row) => (
@@ -98,7 +99,7 @@ function UpcomingLine({ row, today }: { row: UpcomingRow; today: string }) {
         style={account?.color ? { borderColor: resolveCardHex(account.color) } : undefined}
       />
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="body truncate text-ink-2">
+        <span data-testid="upcoming-name" className="body line-clamp-2 break-words text-ink-2">
           {text.name({ description: row.description ?? '', category_id: row.category_id, type: row.type })}
         </span>
         <span data-testid="upcoming-when" className="small flex items-center gap-1 text-ink-2">
