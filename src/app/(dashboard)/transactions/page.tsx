@@ -12,11 +12,13 @@ import { MovementsMonth } from '@/components/Transactions/MovementsMonth';
 import TransactionFilterBar from '@/components/Transactions/TransactionFilterBar';
 import { ScheduledEntry } from '@/components/Scheduled/ScheduledEntry';
 import { WeekAheadBlock } from '@/components/Scheduled/WeekAheadBlock';
+import { useDayOutAside } from '@/components/Transactions/useDayOutAside';
 
 export default function TransactionsLedgerPage() {
   const t = useTranslations('movements');
   const searchParams = useSearchParams();
   const setFilters = useFilterStore((s) => s.setFilters);
+  const dayAside = useDayOutAside();
   useClearFiltersOnLeave();
 
   // A link can carry filters (a tag or category picked in the search). The address owns only the
@@ -48,6 +50,8 @@ export default function TransactionsLedgerPage() {
         <WeekAheadBlock />
         <ClientTransactionTable
           bare
+          airyOnPhones
+          dayAside={dayAside}
           groupByDay
           showAccountName
           showDue
