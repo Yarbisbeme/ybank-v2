@@ -4,7 +4,8 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useQueryClient } from '@tanstack/react-query';
+import { useIsFetching, useQueryClient } from '@tanstack/react-query';
+import { isFirstLoad } from '@/lib/first-load';
 import { transactionKeys } from '@/lib/transaction-keys';
 import { useTheme } from '@teispace/next-themes';
 import { useLocale, useTranslations } from 'next-intl';
@@ -68,6 +69,8 @@ export function DashboardShell({
   // The greeting names the home screen; on Cuentas the page carries its own h1.
   const Greeting = isHome ? 'h1' : 'p';
   const queryClient = useQueryClient();
+  // Blocks still waiting for their first answer (e2e waits on data-loading before it taps a row).
+  const firstLoads = useIsFetching({ predicate: isFirstLoad });
   const openModal = useModalStore((state) => state.openModal);
   const t = useTranslations();
   const locale = useLocale();
@@ -221,6 +224,7 @@ export function DashboardShell({
             <main
               id="main-content"
               tabIndex={-1}
+              data-loading={firstLoads > 0 ? 'true' : 'false'}
               className={
                 isSettings
                   ? // Phones: the page rests on the profile card or on the sections (PreferencesSection).
