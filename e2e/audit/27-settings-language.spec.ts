@@ -26,7 +26,7 @@ test.describe.serial('Ajustes y buscador en inglés', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
     await page.goto('/settings')
     await expect(page.getByRole('region', { name: 'Identity and main account' })).toBeVisible()
-    await expect(page.getByTestId('settings-currency-total')).toBeVisible()
+    await expect(page.getByTestId('settings-currency-choice')).toBeVisible()
 
     await page.getByRole('tab', { name: 'Appearance' }).click()
     const themeGroup = page.getByRole('radiogroup', { name: 'App theme' })
