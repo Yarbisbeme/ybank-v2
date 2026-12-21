@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useCategories } from '@/hooks/useCatalogs';
 import { INTL_LOCALE } from '@/shared/i18n/catalogs';
 import type { Locale } from '@/shared/i18n/locales';
-import { ruleSummary, type ScheduleRule } from '@/lib/schedules';
+import { addDays, ruleSummary, type ScheduleRule } from '@/lib/schedules';
 
 const weekdayDate = (day: number) => new Date(Date.UTC(2026, 10, 29 + day));
 
@@ -26,6 +26,15 @@ export function useRuleText() {
   const date = (iso: string) => {
     const [y, m, d] = iso.split('-').map(Number);
     return dayMonth.format(new Date(Date.UTC(y, m - 1, d))).replace(/\./g, '');
+  };
+
+  const dayNumber = new Intl.DateTimeFormat(tag, { weekday: 'long', day: 'numeric', timeZone: 'UTC' });
+  /** A date of the coming week in words: «Mañana», else the weekday and its number («Martes 23»). */
+  const day = (iso: string, today: string) => {
+    if (iso === addDays(today, 1)) return t('weekAhead.tomorrow');
+    const [y, m, d] = iso.split('-').map(Number);
+    const words = dayNumber.format(new Date(Date.UTC(y, m - 1, d))).replace(/,/g, '');
+    return words.charAt(0).toLocaleUpperCase(tag) + words.slice(1);
   };
 
   const name = (rule: Pick<ScheduleRule, 'description' | 'category_id' | 'type'>) =>
@@ -50,5 +59,5 @@ export function useRuleText() {
   /** A part's category name, or null when it has none (it was deleted). */
   const category = (id: string | null) => (id ? (categories.get(id) ?? null) : null);
 
-  return { name, repeat, date, category };
+  return { name, repeat, date, day, category };
 }

@@ -4,7 +4,7 @@ import { auditUser, signIn, snap, sql, watch } from './helpers'
 // Movimientos «Esta semana viene», the Programados page and its sheet
 // (docs/propuestas/movimientos-programados.md §2; escenarios aprobados por el dueño 2026-12-15):
 //
-//   Escenario: con reglas, arriba de Hoy sale «Esta semana viene», punteado, y no cuenta en saldos
+//   Escenario: con reglas, arriba de Hoy sale «Esta semana viene», en gris y sin cajas, y no cuenta en saldos
 //   Escenario: «Ver los programados» abre la página con el resumen hasta fin de mes
 //   Escenario: salto una fecha → se tacha, dice «Saltada esa vez» y «Deshacer» la devuelve
 //   Escenario: pausar → la fila queda «En pausa» y deja de sumar; reanudar la devuelve
@@ -57,7 +57,6 @@ test('sin reglas, Movimientos se ve como siempre', async ({ page }) => {
   await signIn(page)
   await page.goto('/transactions')
   await expect(page.getByTestId('new-transaction')).toBeVisible()
-  await expect(page.getByTestId('scheduled-entry')).toHaveCount(0)
   // Reveal keeps its content mounted to animate a later opening: closed, it takes no height and is inert.
   const reveal = page.getByTestId('upcoming-reveal')
   await expect(reveal).toHaveAttribute('aria-hidden', 'true')
@@ -89,7 +88,11 @@ test('Esta semana viene, la página y la hoja', async ({ page }) => {
   await expect(rows).toHaveCount(3)
   await expect(rows.first()).toHaveAttribute('data-schedule-id', id)
   await expect(rows.first()).toHaveAttribute('data-date', addDays(todayDr(), 1))
-  await expect(page.getByTestId('scheduled-entry')).toBeVisible()
+  // In a low voice (Movimientos critique point 4): no box around the row, the card mark only outlined,
+  // and the first date in words.
+  await expect(rows.first()).toHaveCSS('border-top-width', '0px')
+  await expect(rows.first().getByTestId('upcoming-mark')).toHaveCSS('border-top-style', 'dashed')
+  await expect(rows.first().getByTestId('upcoming-when')).not.toBeEmpty()
   await snap(page, '87-week-ahead', errors)
 
   // «Ver los programados» opens the page.
