@@ -1,12 +1,11 @@
 import { expect, test } from '@playwright/test'
 import { auditUser, signIn, sql, watch } from './helpers'
 
-// Movimientos en el teléfono (owner approved the critique on 2026-12-21, point 3): days and rows
-// are parted by space, not lines, as on Inicio. Tablet and desktop keep their lines. Uses the
-// audit user from 01 and a movement of its own (each CI part has its own data). UI found by
-// data-testid.
+// Movimientos keeps its dividing lines on every screen (the owner kept them, 2026-12-21: on a phone
+// they give the list its finish). Inicio is the one that parts its rows with space. Uses the audit
+// user from 01 and a movement of its own (each CI part has its own data). UI found by data-testid.
 
-const DESC = 'Aire de Movimientos 105'
+const DESC = 'Líneas de Movimientos 105'
 let userId = ''
 
 test.beforeAll(() => {
@@ -22,7 +21,7 @@ test.afterAll(() => {
   sql(`delete from transactions where user_id = '${userId}' and description = '${DESC}'`)
 })
 
-test('en el teléfono los días y las filas se separan con aire, sin líneas', async ({ page }) => {
+test('en el teléfono los días y las filas conservan sus líneas', async ({ page }) => {
   const errors = watch(page)
   await page.setViewportSize({ width: 390, height: 844 })
   await signIn(page)
@@ -31,11 +30,8 @@ test('en el teléfono los días y las filas se separan con aire, sin líneas', a
   await expect(header).toBeVisible()
   const row = page.locator('main').getByTestId('move-row').first()
   await expect(row).toBeVisible()
-  const lines = await Promise.all([
-    header.evaluate((el) => getComputedStyle(el).borderBottomWidth),
-    row.evaluate((el) => getComputedStyle(el).borderBottomWidth),
-  ])
-  expect(lines).toEqual(['0px', '0px'])
+  expect(await header.evaluate((el) => getComputedStyle(el).borderBottomWidth)).toBe('1px')
+  expect(await row.evaluate((el) => getComputedStyle(el).borderBottomWidth)).toBe('1px')
   expect(errors).toEqual([])
 })
 

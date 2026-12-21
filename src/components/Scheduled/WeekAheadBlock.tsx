@@ -13,8 +13,9 @@ import { useRuleText } from './useRuleText';
 
 /**
  * «Esta semana viene» above the list in Movimientos: up to three quiet rows of what the rules will
- * do from tomorrow to a week out. They are not money yet, so no balance or total counts them: grey
- * text, the card's mark only outlined, no box (Movimientos critique point 4, 2026-12-21).
+ * do from tomorrow to a week out. They are not money yet, so no balance or total counts them: each
+ * sits in its dotted box (the owner kept it, 2026-12-21), with grey text and the card's mark only
+ * outlined (Movimientos critique point 4).
  * It is also the door to Programados: with rules but nothing this week, only «Ver los programados»
  * stays, so the header needs no button of its own.
  * The block opens its height when the dates arrive after the list was painted; on a screen that
@@ -68,7 +69,7 @@ export function WeekAheadBlock() {
           </div>
           {seeAll}
         </div>
-        <ul className="flex flex-col">
+        <ul className="flex flex-col gap-1.5">
           {shown.map((row) => (
             <UpcomingLine key={`${row.schedule_id}-${row.due_date}`} row={row} today={today} />
           ))}
@@ -88,7 +89,7 @@ function UpcomingLine({ row, today }: { row: UpcomingRow; today: string }) {
       data-schedule-id={row.schedule_id}
       data-date={row.due_date}
       data-motion="none"
-      className="flex min-h-12 items-center gap-3 py-1.5"
+      className="flex min-h-12 items-center gap-3 rounded-tile border border-dashed border-line-strong px-3 py-2"
     >
       <span
         aria-hidden
