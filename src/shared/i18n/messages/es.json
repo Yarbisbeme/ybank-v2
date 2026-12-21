@@ -809,7 +809,9 @@
       "limit": "Límite",
       "noteLimit": "Anotar límite",
       "noLimit": "Sin límite anotado: no podemos decir cuánto te queda.",
-      "favor": "A favor"
+      "favor": "A favor",
+      "overLimit": "Te pasaste",
+      "owedOverLimit": "Debes {approx}<strong>{used}</strong>; tu límite es {limit}"
     },
     "ledger": {
       "up": "Tu saldo subió este mes.",
@@ -838,7 +840,11 @@
         "expense": "Gastos",
         "transfer": "Traspasos",
         "cardExpense": "Consumos"
-      }
+      },
+      "transfersOut": "Pasaste a tus otras cuentas",
+      "transfersIn": "Recibiste de tus otras cuentas",
+      "transfersOutShort": "Pasaste",
+      "transfersInShort": "Recibiste"
     },
     "next": {
       "loading": "Cargando próximo pago",

@@ -809,7 +809,9 @@
       "limit": "Limit",
       "noteLimit": "Add limit",
       "noLimit": "No limit added: we can't tell how much you have left.",
-      "favor": "In your favor"
+      "favor": "In your favor",
+      "overLimit": "Over the limit",
+      "owedOverLimit": "You owe {approx}<strong>{used}</strong>; your limit is {limit}"
     },
     "ledger": {
       "up": "Your balance went up this month.",
@@ -838,7 +840,11 @@
         "expense": "Spending",
         "transfer": "Transfers",
         "cardExpense": "Purchases"
-      }
+      },
+      "transfersOut": "Sent to your other accounts",
+      "transfersIn": "Received from your other accounts",
+      "transfersOutShort": "Sent",
+      "transfersInShort": "Received"
     },
     "next": {
       "loading": "Loading next payment",
