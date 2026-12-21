@@ -10,6 +10,7 @@ import type { Account, CurrencyCode } from '@/types';
 import { cn } from '@/lib/utils';
 import { primaryCardIdOf, visibleCards } from '@/lib/credit-card';
 import { useCreditCardSummaries } from '@/hooks/useMetrics';
+import { MD_UP, useMediaQuery } from '@/hooks/useMediaQuery';
 import { useCardContinuityStore } from '@/store/useCardContinuityStore';
 import { Button, formatMoney } from '@/components/atoms';
 import { SharedCard } from '@/components/organisms/SharedCard';
@@ -58,6 +59,9 @@ export function SettingsHero({
   const isSettingsRoute = usePathname() === '/settings';
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
+  // Phones: the main account is a row with a small card (Ajustes critique point 2, 2026-12-21);
+  // the full card already lives on Inicio and Cuentas and here it pushed the tabs off the screen.
+  const isWide = useMediaQuery(MD_UP);
   const [canShareOut, setCanShareOut] = useState(false);
   const { resolvedTheme } = useTheme();
   const isHydrated = useSyncExternalStore(emptySubscribe, () => true, () => false);
@@ -191,11 +195,7 @@ export function SettingsHero({
                 </span>
               </div>
 
-              <div className="flex flex-col md:items-center">
-                <span className="label text-ink-2">{t('currency')}</span>
-                <span className="body-strong text-ink">{activeCurrency}</span>
-              </div>
-
+              {/* No «Moneda» here (Ajustes critique point 3): the Moneda tab right below says it. */}
               {monthlyGoal > 0 ? (
                 <div className="flex flex-col md:items-center">
                   <span className="label text-ink-2">{t('goal')}</span>
@@ -211,7 +211,12 @@ export function SettingsHero({
         <div className="md:w-84 md:shrink-0 flex flex-col items-center gap-2.5">
           {primaryAccount ? (
             <>
-              <div className="w-full max-w-84" data-testid="settings-hero-card" data-account-id={primaryAccount.id}>
+              <div className="flex w-full max-w-84 items-center gap-3.5 md:flex-col">
+              <div
+                className="w-28 shrink-0 md:w-full md:max-w-84"
+                data-testid="settings-hero-card"
+                data-account-id={primaryAccount.id}
+              >
                 <SharedCard
                   accountId={
                     isHydrated && isSettingsRoute && (isFavoritePrimary || canShareOut)
@@ -237,9 +242,26 @@ export function SettingsHero({
                     )}
                     creditFace={creditFaces.get(primaryAccount.id) ?? null}
                     isFavorite={isFavoritePrimary}
+                    size={isWide ? undefined : 'sm'}
                     onClick={() => onEditCard(primaryAccount.id)}
                   />
                 </SharedCard>
+              </div>
+              <div className="min-w-0 flex flex-col md:hidden" data-testid="settings-hero-primary">
+                <span className="label text-ink-2">{t('primary')}</span>
+                <span className="body-strong text-ink truncate">{primaryAccount.name}</span>
+                {cards.length > 1 ? (
+                  <button
+                    type="button"
+                    aria-expanded={isPickerOpen}
+                    data-testid="settings-primary-change"
+                    onClick={() => setIsPickerOpen((prev) => !prev)}
+                    className="relative w-fit small text-ink-2 underline underline-offset-2 decoration-line-strong hover:text-ink cursor-pointer rounded-chip focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2 after:absolute after:-inset-3 after:content-['']"
+                  >
+                    {t('changePrimary')}
+                  </button>
+                ) : null}
+              </div>
               </div>
 
               {cards.length > 1 ? (
@@ -259,6 +281,7 @@ export function SettingsHero({
                     }
                     aria-expanded={isPickerOpen}
                     data-testid="settings-primary-picker"
+                    className="max-md:hidden"
                     onClick={() => setIsPickerOpen((prev) => !prev)}
                   >
                     {t('choosePrimary')}
