@@ -23,7 +23,6 @@ export default function AccountsPage() {
       <h1 className="sr-only">{tNav('accounts')}</h1>
       <div className="flex flex-col gap-3">
         <AccountStageSelector initialAccountId={initialAccountId} />
-        <ArchivedAccounts />
       </div>
 
       <section aria-label={t('title')} data-testid="accounts-movements" className="flex flex-col gap-3">
@@ -31,6 +30,10 @@ export default function AccountsPage() {
 
         <ClientTransactionTable bare />
       </section>
+
+      {/* At the end, after the movements (Cuentas critique point 7, 2026-12-21): between the
+          summary and the movements it cut the page at the place you read most. */}
+      <ArchivedAccounts />
     </div>
   );
 }
