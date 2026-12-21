@@ -11,6 +11,7 @@ import { Button, IconButton, Skeleton, type CurrencyCode } from '@/components/at
 import { EmptyState } from '@/components/molecules';
 import { MoveRow } from './MoveRow';
 import type { MoveRowData } from './move-row';
+import { cardMarkStyle, type CardMarkAccount } from './card-mark';
 import {
   planListMotion,
   type ListMotionPlan,
@@ -69,6 +70,8 @@ export interface TransactionTableProps {
   bare?: boolean;
   /** Phones: rows parted by space, with no lines (Inicio, 2026-12-20). */
   airyOnPhones?: boolean;
+  /** The person's accounts: each row's card mark is painted like its card. */
+  accounts?: readonly CardMarkAccount[];
   className?: string;
   /**
    * Identifies the query the shown rows answer (filters + page). A new key means
@@ -110,6 +113,7 @@ export function TransactionTable({
   onPageChange,
   bare = false,
   airyOnPhones = false,
+  accounts = [],
   className,
   listKey,
   isStale = false,
@@ -271,6 +275,7 @@ export function TransactionTable({
           <div>
             <MoveRow
               transaction={row.tx}
+              cardMark={cardMarkStyle(row.tx.account_id, accounts)}
               activeAccountId={activeAccountId}
               currency={currency}
               showAccountName={showAccountName}
@@ -304,6 +309,7 @@ export function TransactionTable({
       >
         <MoveRow
           transaction={tx}
+          cardMark={cardMarkStyle(tx.account_id, accounts)}
           activeAccountId={activeAccountId}
           currency={currency}
           selectable={selectable}

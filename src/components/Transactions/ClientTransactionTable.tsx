@@ -312,6 +312,7 @@ export default function ClientTransactionTable({
       emptyAction={emptyAction}
       bare={bare}
       airyOnPhones={airyOnPhones}
+      accounts={accounts}
       listKey={shownListKey}
       isStale={isPlaceholderData}
       className={bare && groupByDay ? 'flex-1' : undefined}
@@ -387,6 +388,7 @@ export default function ClientTransactionTable({
           emptyAction={emptyAction}
           bare={bare}
           airyOnPhones={airyOnPhones}
+          accounts={accounts}
           listKey={shownListKey}
           isStale={isPlaceholderData}
         />
@@ -414,6 +416,7 @@ export default function ClientTransactionTable({
               emptyAction={emptyAction}
               bare={bare}
               airyOnPhones={airyOnPhones}
+              accounts={accounts}
               listKey={shownListKey}
               isStale={isPlaceholderData}
             />
