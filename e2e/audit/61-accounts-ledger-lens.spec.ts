@@ -13,6 +13,9 @@ const CARD = 'Lente tarjeta QA'
 const NAMES = [CHECKING, SAVINGS, CARD]
 const TODAY = 'public.today_rd()'
 const LAST_MONTH = `(date_trunc('month', public.today_rd()) - interval '10 days')::date`
+// The first of last month: always before "this date last month", so the phone's month bar shows
+// whatever today is (it hides when last month had spent nothing by this date).
+const LAST_MONTH_START = `(date_trunc('month', public.today_rd()) - interval '1 month')::date`
 
 let ids: Record<'checking' | 'savings' | 'card', string>
 
@@ -37,7 +40,8 @@ function setup() {
   move(checking, 'income', 65000, TODAY)
   move(checking, 'expense', 30000, TODAY)
   move(checking, 'expense', 8450, TODAY)
-  move(checking, 'expense', 43700, LAST_MONTH) // another month: never in the lens
+  move(checking, 'expense', 3700, LAST_MONTH_START) // another month: never in the lens
+  move(checking, 'expense', 40000, LAST_MONTH) // another month: never in the lens
   move(checking, 'transfer', 40000, TODAY, `'${savings}'`)
   move(savings, 'expense', 2700, TODAY)
   move(card, 'expense', 9870, TODAY)
@@ -142,13 +146,17 @@ test.describe.serial('Cuentas: libreta viva (componente 2b)', () => {
 
   test('móvil 320: textos cortos, filas de 32 px y sin desborde', async ({ page }) => {
     const errors = watch(page)
-    await page.setViewportSize({ width: 320, height: 720 })
+    // A phone short enough that the list starts under the bottom nav, which is what this test
+    // needs: with the archived accounts moved under the list (Cuentas critique point 7), the
+    // panel ends higher and a 720 px screen already shows the list's title.
+    const H = 680
+    await page.setViewportSize({ width: 320, height: H })
     await signIn(page)
     await open(page, ids.checking)
     const transfer = panel(page).getByTestId('month-ledger-row-transfer')
     // Before: the list's title is at the fold, under the bottom nav.
     const titleTop = () => movements(page).locator('h2').first().evaluate((el) => el.getBoundingClientRect().top)
-    expect(await titleTop()).toBeGreaterThan(720 - 120)
+    expect(await titleTop()).toBeGreaterThan(H - 120)
     await transfer.click()
     await expect(transfer).toHaveAttribute('aria-pressed', 'true')
     // Phones show income and spending as the month's figures above; transfers keep a 32 px row.
@@ -161,7 +169,7 @@ test.describe.serial('Cuentas: libreta viva (componente 2b)', () => {
     expect(overflow).toBe(0)
     // The list was below the fold: the tap brought its title on screen (the app scrolls in its shell).
     await expect(movements(page).getByTestId('accounts-movements-title')).toBeInViewport({ ratio: 1 })
-    await expect.poll(titleTop).toBeLessThan(720 - 120)
+    await expect.poll(titleTop).toBeLessThan(H - 120)
     await expect(movements(page).getByTestId('move-row').first()).toBeInViewport()
     await snap(page, '187-accounts-lens-narrow', errors)
   })
