@@ -1427,11 +1427,11 @@
       "short": "Emails"
     },
     "scheduled": {
-      "entry": "Scheduled",
       "weekAhead": {
         "title": "Coming this week",
-        "notCounted": "Not counted in your balances",
-        "seeAll": "{count, plural, one {See the scheduled one} other {See all # scheduled}}"
+        "notCounted": "Not counted in your balances yet",
+        "seeAll": "{count, plural, one {See the scheduled one} other {See all # scheduled}}",
+        "tomorrow": "Tomorrow"
       },
       "title": "Scheduled",
       "back": "Movements",
