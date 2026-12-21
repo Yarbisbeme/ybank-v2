@@ -19,17 +19,21 @@ export interface LedgerLensRowProps {
   /** The figure itself (it can animate a change). */
   children: React.ReactNode;
   testId: string;
+  /** Which way the row's money went, when it says so (transfers): exposed for tests. */
+  direction?: string;
   /** Extra classes for the row (e.g. shown only from tablet up). */
   className?: string;
 }
 
 /**
- * Cuentas, component 2b: a ledger row is a door to its movements. Tapping it filters Movimientos to
+ * Cuentas, component 2b: a ledger row is a door to its movements. Its arrow always shows (Cuentas
+ * critique point 3, 2026-12-21): hidden, it still took its room and left the figure short of the
+ * column's right edge, out of line with the rows above. Tapping it filters Movimientos to
  * that kind this month; the marked row looks like the card in focus. It never changes height: the
  * label does not wrap (a narrow panel shows the short form) and the background lives in the
  * panel's 10 px gutter, so it breathes around the text instead of being cut flush to it.
  */
-export function LedgerLensRow({ lens, label, shortLabel, valueText, extra, children, testId, className }: LedgerLensRowProps) {
+export function LedgerLensRow({ lens, label, shortLabel, valueText, extra, children, testId, direction, className }: LedgerLensRowProps) {
   const t = useTranslations('accounts.ledger');
   const { lens: active, toggleLens } = useLedgerLens();
   const pressed = active === lens;
@@ -39,6 +43,7 @@ export function LedgerLensRow({ lens, label, shortLabel, valueText, extra, child
       type="button"
       data-testid={testId}
       data-lens={lens}
+      data-direction={direction}
       aria-pressed={pressed}
       aria-label={t(pressed ? 'lensOff' : 'lensOn', { label, value: valueText })}
       onClick={() => {
@@ -69,7 +74,8 @@ export function LedgerLensRow({ lens, label, shortLabel, valueText, extra, child
           size={14}
           strokeWidth={2}
           aria-hidden
-          className="text-ink-2 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-aria-pressed:opacity-100 group-focus-visible:opacity-100"
+          data-testid="ledger-row-chevron"
+          className="text-ink-2 opacity-60 transition-opacity duration-150 group-hover:opacity-100 group-aria-pressed:opacity-100 group-focus-visible:opacity-100"
         />
       </span>
     </button>
