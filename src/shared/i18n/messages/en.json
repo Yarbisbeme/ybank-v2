@@ -758,7 +758,8 @@
       "statementHint": "The PDF, Excel or CSV your bank gave you",
       "sheet": "Several accounts from a spreadsheet",
       "sheetHint": "Create your accounts at once with the template"
-    }
+    },
+    "lastSpend": "Last spent {date}"
   },
   "accounts": {
     "archived": {

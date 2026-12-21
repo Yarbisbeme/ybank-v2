@@ -47,6 +47,8 @@ export interface CardStackProps {
   sharedAccountId?: string | null;
   /** Credit cards: what each face shows (credit_card_summary), by account id. */
   creditFaces?: Map<string, CreditFace>;
+  /** A line for the foot of a card with no number (cash), by account id. */
+  footnotes?: Map<string, string>;
   /** Show prev/next arrow buttons below the stack. Default true (used on /accounts). */
   showArrows?: boolean;
   /** The account just created: its card fills with its colour as it appears. */
@@ -80,6 +82,7 @@ export function CardStack({
   className,
   sharedAccountId = null,
   creditFaces,
+  footnotes,
   showArrows = true,
   born = null,
   draining = null,
@@ -290,6 +293,7 @@ export function CardStack({
               bankName={acc.institution?.name}
               bankLogoUrl={acc.institution?.logo_url}
               last4={acc.last_4_digits}
+              footnote={footnotes?.get(acc.id) ?? null}
               color={acc.color || acc.institution?.brand_color_primary}
               {...getAccountCardStyle(acc)}
               shape={mapDbPatternToCardShape(

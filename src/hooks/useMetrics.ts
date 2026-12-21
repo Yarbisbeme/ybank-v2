@@ -119,6 +119,39 @@ export function useCreditCardSummaries(cards: Account[]) {
 }
 
 /**
+ * The day of each cash account's latest expense (Cuentas critique point 5, 2026-12-21): a cash
+ * card has no number, so its foot says when you last spent from it. Balance adjustments are not
+ * spending. An account with no expense yet has no entry.
+ */
+export function useCashLastSpend(accounts: Account[]) {
+  const cash = accounts.filter((account) => account.type === 'cash');
+  const results = useQueries({
+    queries: cash.map((account) => ({
+      queryKey: metricsKeys.lastSpend(account.id),
+      queryFn: async (): Promise<string | null> => {
+        const { data, error } = await getSupabaseBrowserClient()
+          .from('transactions')
+          .select('date')
+          .eq('account_id', account.id)
+          .eq('type', 'expense')
+          .eq('is_balance_adjustment', false)
+          .order('date', { ascending: false })
+          .order('created_at', { ascending: false })
+          .limit(1);
+        if (error) throw new Error(dbErrorText(error));
+        return data?.[0]?.date?.slice(0, 10) ?? null;
+      },
+    })),
+  });
+  const dates = new Map<string, string>();
+  cash.forEach((account, index) => {
+    const date = results[index]?.data;
+    if (date) dates.set(account.id, date);
+  });
+  return dates;
+}
+
+/**
  * credit_card_cycle (Postgres) of one card: cutoff, due date, statement, what is left and the
  * minimum, per currency. Keyed by day because the due countdown changes daily.
  */

@@ -15,6 +15,8 @@ export const metricsKeys = {
   /** month_savings for the month that starts on monthStart, in the person's currency. */
   savings: (currency: string, monthStart: string) => ['metrics', 'savings', currency, monthStart] as const,
   savingsAll: ['metrics', 'savings'] as const,
+  /** Date of a cash account's latest expense, shown at the foot of its card. */
+  lastSpend: (accountId: string) => ['metrics', 'last-spend', accountId] as const,
   /** DGII rate that applies to a transfer between two accounts (NULL when exempt). */
   transferTax: (sourceId: string, destinationId: string, day: string) =>
     ['metrics', 'transfer-tax', sourceId, destinationId, day] as const,

@@ -11,12 +11,14 @@ const OVER = 'Tarjeta pasada 113'
 const MAIN = 'Cuenta principal 113'
 const OTHER = 'Cuenta destino 113'
 const SHUT = 'Cuenta cerrada 113'
-const NAMES = [OVER, MAIN, OTHER, SHUT]
+// A cash account called like its type: the top corner must not say it twice.
+const CASH = 'EFECTIVO'
+const NAMES = [OVER, MAIN, OTHER, SHUT, CASH]
 const SPEND = 'Gasto propio 113'
 const MOVE = 'Traspaso 113'
 
 let userId = ''
-let ids: Record<'over' | 'main' | 'other' | 'spend' | 'move', string>
+let ids: Record<'over' | 'main' | 'other' | 'spend' | 'move' | 'cash', string>
 
 const clear = () => {
   const names = NAMES.map((n) => `'${n}'`).join(', ')
@@ -28,6 +30,7 @@ const clear = () => {
 test.beforeAll(() => {
   const { email } = auditUser()
   userId = sql(`select id from auth.users where email = '${email}'`)
+  sql(`update profiles set language = 'es' where id = '${userId}'`)
   clear()
   const account = (name: string, fields: string, values: string) =>
     sql(`insert into accounts (user_id, name, type, currency, ${fields})
@@ -36,11 +39,16 @@ test.beforeAll(() => {
   const main = account(MAIN, 'initial_balance, current_balance, color', `'checking', 'DOP', 50000, 50000, '#2f5bea'`)
   const other = account(OTHER, 'initial_balance, current_balance, color', `'savings', 'DOP', 1000, 1000, '#2a9d8f'`)
   account(SHUT, 'initial_balance, current_balance, is_active', `'savings', 'DOP', 0, 0, false`)
+  const cash = account(CASH, 'initial_balance, current_balance, color', `'cash', 'DOP', 650, 650, '#d0683d'`)
+  // Its latest expense was three days ago; a later income is not spending.
+  sql(`insert into transactions (user_id, account_id, type, amount, description, date)
+    values ('${userId}', '${cash}', 'expense', 113, 'Efectivo gasto 113', public.today_rd() - 3),
+           ('${userId}', '${cash}', 'income', 113, 'Efectivo ingreso 113', public.today_rd())`)
   const spend = sql(`insert into transactions (user_id, account_id, type, amount, description, date)
     values ('${userId}', '${main}', 'expense', 113, '${SPEND}', public.today_rd()) returning id`).split('\n')[0]
   const move = sql(`insert into transactions (user_id, account_id, transfer_to_account_id, type, amount, description, date)
     values ('${userId}', '${main}', '${other}', 'transfer', 1130, '${MOVE}', public.today_rd()) returning id`).split('\n')[0]
-  ids = { over, main, other, spend, move }
+  ids = { over, main, other, spend, move, cash }
 })
 
 test.afterAll(() => {
@@ -111,4 +119,20 @@ test('las cuentas archivadas van al final, después de los movimientos', async (
   await expect(archived).toBeVisible()
   const [moves, link] = await Promise.all([movements.boundingBox(), archived.boundingBox()])
   expect(link!.y).toBeGreaterThanOrEqual(moves!.y + moves!.height)
+})
+
+test('el efectivo no inventa un número: abajo dice su último gasto', async ({ page }) => {
+  const errors = watch(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page)
+  await page.goto(`/accounts?accountId=${ids.cash}`)
+  const slot = page.locator(`[data-testid="card-stack-slot"][data-card-account="${ids.cash}"]`).filter({ visible: true }).first()
+  await expect(slot).toBeVisible()
+  await expect(slot.getByTestId('card-number')).toHaveCount(0)
+  // Named like its type, so the top corner stays empty instead of saying it twice.
+  await expect(slot.getByTestId('card-type')).toHaveCount(0)
+  // The day of the expense, not of the later income.
+  const day = sql(`select to_char(public.today_rd() - 3, 'FMDD')`)
+  await expect(slot.getByTestId('card-footnote')).toContainText(new RegExp(`^Último gasto, ${day} `))
+  await snap(page, '113-accounts-cash-card', errors)
 })
