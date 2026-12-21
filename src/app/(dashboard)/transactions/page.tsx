@@ -8,6 +8,7 @@ import { useClearFiltersOnLeave } from '@/hooks/useScreenFilters';
 import { filtersFromParams } from '@/lib/filter-params';
 import ClientTransactionTable from '@/components/Transactions/ClientTransactionTable';
 import { BankEmailsEntry } from '@/components/Transactions/BankEmailsEntry';
+import { MovementsMonth } from '@/components/Transactions/MovementsMonth';
 import TransactionFilterBar from '@/components/Transactions/TransactionFilterBar';
 import { ScheduledEntry } from '@/components/Scheduled/ScheduledEntry';
 import { WeekAheadBlock } from '@/components/Scheduled/WeekAheadBlock';
@@ -45,6 +46,7 @@ export default function TransactionsLedgerPage() {
         className="flex flex-1 flex-col gap-4"
       >
         <TransactionFilterBar variant="ledger" />
+        <MovementsMonth />
         <WeekAheadBlock />
         <ClientTransactionTable
           bare
