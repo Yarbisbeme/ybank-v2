@@ -50,6 +50,8 @@ test.describe.serial('Inicio dice cuándo terminó de llegar', () => {
     await answered
     await waitForScreen(page)
 
+    // Measured where the tap happens: the list is below the fold on desktop.
+    await row(page).scrollIntoViewIfNeeded()
     const before = (await row(page).boundingBox())!.y
     await row(page).click()
     await expect(page.getByTestId('transaction-detail')).toBeVisible()
