@@ -50,7 +50,6 @@ export default function TransactionsLedgerPage() {
         <WeekAheadBlock />
         <ClientTransactionTable
           bare
-          airyOnPhones
           dayAside={dayAside}
           groupByDay
           showAccountName
