@@ -281,4 +281,21 @@ test.describe.serial('Bloque 4B: Movimientos (/transactions) y Buzón', () => {
 
     expect(errors).toEqual([])
   })
+
+  test('cada fila lleva la seña de su tarjeta y una sola cosa debajo, sin rayas ni puntos', async ({ page }) => {
+    const errors = watch(page)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await signIn(page)
+    await page.goto('/transactions')
+    const expense = moveRow(page.locator('main'), EXPENSE_DESC).first()
+    await expect(expense).toBeVisible()
+    // The mark is painted like the card the movement came from.
+    await expect(expense.getByTestId('move-row-mark')).toHaveAttribute('data-painted', 'true')
+    // One fact under the title: the category. The card mark already says which card.
+    await expect(expense).toHaveAttribute('data-subtitle', 'category')
+    const subtitle = expense.getByTestId('move-row-subtitle')
+    await expect(subtitle).not.toContainText(SRC_ACCOUNT)
+    await expect(subtitle).not.toContainText(/[—·]/)
+    expect(errors).toEqual([])
+  })
 })
