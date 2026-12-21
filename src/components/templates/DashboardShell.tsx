@@ -303,6 +303,7 @@ export function DashboardShell({
                         size="md"
                         aria-label={t('header.searchLabel')}
                         onClick={() => setIsSearchOpen(true)}
+                        data-testid="header-search"
                         className="sm:hidden"
                       >
                 <Search size={18} strokeWidth={2} />

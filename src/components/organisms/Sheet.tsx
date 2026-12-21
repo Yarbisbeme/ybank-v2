@@ -13,6 +13,7 @@ import {
   sheetDragCloses,
   sheetDragOffset,
 } from './sheet-motion';
+import { useKeyboardRoom } from './sheet-keyboard';
 
 export type SheetSize = 'sm' | 'md' | 'lg';
 export type SheetSide = 'center' | 'right' | 'bottom';
@@ -34,6 +35,11 @@ export interface SheetProps {
   className?: string;
   /** The panel's own surface, e.g. tinted with the colour of the person's card. */
   panelStyle?: React.CSSProperties;
+  /**
+   * Phones: the sheet takes the screen's height (or all the room above the keyboard) whatever its
+   * content, for a search whose results come and go under the field.
+   */
+  fillOnPhones?: boolean;
 }
 
 const SIZE_CLASSES: Record<SheetSize, string> = {
@@ -170,6 +176,7 @@ export function Sheet({
   bodyClassName,
   className,
   panelStyle,
+  fillOnPhones = false,
 }: SheetProps) {
   const tc = useTranslations('common');
   const titleId = useId();
@@ -417,6 +424,10 @@ export function Sheet({
     placeForDrag(null, !prefersReducedMotion());
   };
 
+  // The keyboard lays over the page (Android Chrome, iOS Safari): the sheet rises above it and
+  // fits the room left, so the field you type in stays in view (owner's capture, 2026-12-21).
+  const keyboard = useKeyboardRoom(phase !== 'closed');
+
   if (phase === 'closed' || typeof document === 'undefined') {
     return null;
   }
@@ -453,6 +464,8 @@ export function Sheet({
       ref={containerRef}
       data-phase={phase}
       data-side={side}
+      data-keyboard={keyboard.inset > 0 ? 'true' : undefined}
+      style={keyboard.inset > 0 ? { paddingBottom: keyboard.inset } : undefined}
       aria-hidden={leaving || undefined}
       inert={leaving}
       className={cn(
@@ -478,11 +491,20 @@ export function Sheet({
         data-motion={phase}
         data-testid="sheet-panel"
         tabIndex={-1}
-        style={panelStyle}
+        style={
+          keyboard.room !== null
+            ? {
+                ...panelStyle,
+                maxHeight: keyboard.room - 16,
+                ...(fillOnPhones ? { height: keyboard.room - 16 } : {}),
+              }
+            : panelStyle
+        }
         className={cn(
           'y2-sheet-panel relative z-modal flex flex-col border border-line-strong bg-surface-raised text-ink shadow-overlay overflow-hidden focus:outline-none',
           panelClasses,
           side !== 'right' && SIZE_CLASSES[size],
+          fillOnPhones && 'max-md:h-[88dvh]',
           className,
         )}
       >
