@@ -13,7 +13,8 @@ import { Money, SampleTag, YMark } from '@/components/atoms';
 import { CARD_PALETTE, MoveRow } from '@/components/organisms';
 import { LandingCardDesigner } from './LandingCardDesigner';
 import { LandingHero } from './LandingHero';
-import { sampleMoves } from './landing-samples';
+import { sampleAccounts, sampleMoves } from './landing-samples';
+import { cardMarkStyle } from '@/components/organisms/card-mark';
 
 /** Core YBank capabilities paired with concrete examples verified in E2E. */
 const FEATURE_ITEMS = [
@@ -94,7 +95,12 @@ export function LandingTemplate() {
 
             <div data-testid="landing-sample-moves" className="flex flex-col">
               {sampleMoves((key) => t(`samples.${key}`)).map((move) => (
-                <MoveRow key={move.id} transaction={move} activeAccountId="sample-nomina" />
+                <MoveRow
+                  key={move.id}
+                  transaction={move}
+                  cardMark={cardMarkStyle(move.account_id, sampleAccounts((key) => t(`samples.${key}`)))}
+                  activeAccountId="sample-nomina"
+                />
               ))}
             </div>
           </div>

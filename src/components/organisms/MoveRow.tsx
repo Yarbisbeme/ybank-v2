@@ -1,16 +1,18 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { shortDate } from '@/shared/i18n/format';
 import type { Locale } from '@/shared/i18n/locales';
 import { Check, ChevronDown, Repeat } from 'lucide-react';
-import { cn, getCategoryIcon } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 import { IconButton, Money, type CurrencyCode } from '@/components/atoms';
 import { resolveMovePresentation, type MoveRowData } from './move-row';
 
 export interface MoveRowProps {
   transaction: MoveRowData;
+  /** How the movement's card is painted (cardMarkStyle); null draws a neutral mark. */
+  cardMark?: CSSProperties | null;
   activeAccountId?: string | null;
   currency?: CurrencyCode;
   selectable?: boolean;
@@ -30,6 +32,7 @@ export interface MoveRowProps {
 /** Accessible transaction row with tabular money formatting, in-place selection, and split items. */
 export function MoveRow({
   transaction,
+  cardMark = null,
   activeAccountId,
   currency,
   selectable = false,
@@ -81,14 +84,28 @@ export function MoveRow({
             : subtitle.key === 'between'
               ? t('row.between', { from: subtitle.from, to: subtitle.to })
               : t(`row.${subtitle.key}`);
-  const lead = [kind, accountSuffix].filter(Boolean).join(' — ');
+  // One fact (owner approved the Movimientos critique on 2026-12-21): what it was, or the account
+  // when it has no category. The card mark already says which card; no dashes or middle dots.
+  const lead =
+    subtitle.key === 'uncategorized' || subtitle.key === 'plain' ? (accountSuffix ?? kind) : kind;
   const items = itemCount > 0 ? t('items', { count: itemCount }) : null;
-  // Grouped by day the date is in the header; bare avoids middle-dot separators on Inicio.
-  const subtitleText = hideDateInSubtitle
-    ? [lead, items].filter(Boolean).join(' — ')
-    : [lead, shortDate(presentation.isoDate, locale), items]
-        .filter(Boolean)
-        .join(bare ? ' — ' : ' · ');
+  const subtitleText = (
+    subtitle.key === 'split' && items
+      ? [items, hideDateInSubtitle ? null : shortDate(presentation.isoDate, locale)]
+      : [lead, hideDateInSubtitle ? null : shortDate(presentation.isoDate, locale), items]
+  )
+    .filter(Boolean)
+    .join(', ');
+
+  // The card mark: a small swatch painted like the movement's card (rule 5 of the direction).
+  const mark = (
+    <span
+      data-testid="move-row-mark"
+      data-painted={cardMark ? 'true' : 'false'}
+      className="block h-[15px] w-[22px] shrink-0 rounded-[3px] bg-line-strong"
+      style={cardMark ?? undefined}
+    />
+  );
 
   const rowInteractive = Boolean(onSelect) || Boolean(selectionActive && onToggleSelect);
   const rowBody = 'flex flex-1 min-w-0 items-center justify-between gap-3 rounded-control py-0.5 text-left select-none';
@@ -161,14 +178,13 @@ export function MoveRow({
             <span
               aria-hidden="true"
               className={cn(
-                'absolute inset-0 flex items-center justify-center text-ink-2 transition-opacity duration-150',
-                !bare && 'rounded-tile bg-surface-sunk',
+                'absolute inset-0 flex items-center justify-center transition-opacity duration-150',
                 showCheckbox
                   ? 'opacity-0 pointer-events-none'
                   : '[@media(hover:hover)]:group-hover/check:opacity-0 group-focus-visible/check:opacity-0',
               )}
             >
-              {getCategoryIcon(transaction.category?.icon)}
+              {mark}
             </span>
 
             <span
@@ -193,18 +209,12 @@ export function MoveRow({
             </span>
           </button>
         ) : bare ? (
-          <span
-            aria-hidden="true"
-            className="flex h-5 w-5 shrink-0 items-center justify-center text-ink-2"
-          >
-            {getCategoryIcon(transaction.category?.icon)}
+          <span aria-hidden="true" className="flex h-5 w-[22px] shrink-0 items-center justify-center">
+            {mark}
           </span>
         ) : (
-          <span
-            aria-hidden="true"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-tile bg-surface-sunk text-ink-2"
-          >
-            {getCategoryIcon(transaction.category?.icon)}
+          <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center">
+            {mark}
           </span>
         )}
 
