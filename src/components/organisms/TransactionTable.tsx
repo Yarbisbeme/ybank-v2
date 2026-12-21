@@ -338,7 +338,7 @@ export function TransactionTable({
       <div
         className={cn(
           'flex items-center justify-between gap-3',
-          bare && groupByDay ? 'pt-4 border-t border-line' : 'px-4 py-3',
+          bare && groupByDay ? cn('pt-4 border-t border-line', airyOnPhones && 'max-md:border-t-0') : 'px-4 py-3',
           !groupByDay && 'border-t border-line',
         )}
       >
@@ -433,12 +433,18 @@ export function TransactionTable({
       return (
         <div className={cn('flex flex-1 flex-col gap-5', className)}>
           <div
-            className={cn('flex flex-1 flex-col gap-4', isStale && 'y2-list-stale')}
+            className={cn('flex flex-1 flex-col gap-4', airyOnPhones && 'max-md:gap-6', isStale && 'y2-list-stale')}
             aria-busy={isStale}
           >
             {groups.map((group) => (
               <section key={group.dateKey} aria-label={group.label} className="flex flex-col">
-                <h2 className="border-b border-line pb-2 small font-medium text-ink-2">
+                <h2
+                  data-testid="day-header"
+                  className={cn(
+                    'border-b border-line pb-2 small font-medium text-ink-2',
+                    airyOnPhones && 'max-md:border-b-0 max-md:pb-1',
+                  )}
+                >
                   {group.label}
                 </h2>
                 <div className="flex flex-col">
