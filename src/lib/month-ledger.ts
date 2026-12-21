@@ -2,6 +2,8 @@
 // this month. Income and spending are told apart from transfers between your own accounts,
 // so a transfer into savings never reads as income. Figures come from account_month_metrics.
 
+import { paceShape } from './spending'
+
 export type MonthLedgerRow = {
   month_income: number
   month_spend: number
@@ -29,8 +31,6 @@ export type MonthLedgerView =
 
 const cents = (value: number | null | undefined) => Math.round(Number(value ?? 0) * 100)
 
-const oneDecimal = (value: number) => Math.round(value * 10) / 10
-
 /**
  * The month's bar on the phone (owner approved the Cuentas mockup on 2026-12-19), as on Inicio:
  * the bar is the whole of last month, the fill this month's spending so far, the mark last month
@@ -43,11 +43,10 @@ export function monthLedgerPace(row: MonthLedgerRow | null | undefined) {
   if (full <= 0) return null
   const spend = cents(row.month_spend)
   const atDate = cents(row.prev_same_day_spend)
-  const pct = (value: number) => oneDecimal(Math.min(100, Math.max(0, (value / full) * 100)))
+  const shape = paceShape(spend, atDate, full)
   return {
-    fillPct: pct(spend),
-    markPct: pct(atDate),
-    passedWholeMonth: spend > full,
+    ...shape,
+    over: shape.over / 100,
     previousAtDate: atDate / 100,
     previousFull: full / 100,
   }

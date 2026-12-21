@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { combineTotals, netWorthEntries, partitionNetWorthAccounts, typeEntries } from './currency-totals'
+import { combineTotals, debtPart, netWorthEntries, type CombinedTotal, partitionNetWorthAccounts, typeEntries } from './currency-totals'
 
 // "Tienes en total" (Inicio) in the person's main currency. Converting needs a real rate (DOP per
 // USD): without one, currencies are never added 1:1, they are shown apart (owner's decision,
@@ -131,5 +131,31 @@ describe('typeEntries', () => {
       currency: 'DOP',
       total: 700,
     })
+  })
+})
+
+describe('debtPart', () => {
+  it('gives what is owed and its share of what you have', () => {
+    const assets = { kind: 'single', currency: 'DOP', total: 48250 } as const
+    const net = { kind: 'single', currency: 'DOP', total: 38850 } as const
+    expect(debtPart(assets, net)).toEqual({ share: 9400 / 48250, owed: 9400, currency: 'DOP' })
+  })
+
+  it('is empty without debts', () => {
+    const t = { kind: 'single', currency: 'DOP', total: 100 } as const
+    expect(debtPart(t, t)).toEqual({ share: 0, owed: 0, currency: 'DOP' })
+  })
+
+  it('is a full ring when you owe at least what you have', () => {
+    const assets = { kind: 'single', currency: 'DOP', total: 1000 } as const
+    const net = { kind: 'single', currency: 'DOP', total: -500 } as const
+    expect(debtPart(assets, net).share).toBe(1)
+    expect(debtPart({ kind: 'single', currency: 'DOP', total: 0 }, net).share).toBe(1)
+  })
+
+  it('draws nothing without a rate to put both in one figure', () => {
+    const separate: CombinedTotal = { kind: 'separate', totals: [{ currency: 'DOP', amount: 10 }, { currency: 'USD', amount: 1 }] }
+    const net = { kind: 'single', currency: 'DOP', total: 5 } as const
+    expect(debtPart(separate, net)).toEqual({ share: 0, owed: 0, currency: null })
   })
 })

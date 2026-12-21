@@ -16,7 +16,7 @@ function setup() {
   const bank = `(select id from institutions where name = 'Banco Popular')`
   sql(`insert into accounts (user_id, institution_id, name, type, currency, initial_balance, current_balance)
        values ('${userId}', ${bank}, '${USD_ACCOUNT}', 'savings', 'USD', 100, 100)`)
-  // A card with money in favour: "Con deudas" must not subtract it.
+  // A card with money in favour: subtracting debts must not subtract it.
   sql(`insert into accounts (user_id, institution_id, name, type, currency, credit_limit, initial_balance, current_balance)
        values ('${userId}', ${bank}, '${FAVOR_CARD}', 'credit_card', 'DOP', 10000, 500, 500)`)
   sql(`update profiles set currency_preference = 'DOP' where id = '${userId}'`)
@@ -68,12 +68,14 @@ test.describe.serial('Moneda principal y totales en varias monedas', () => {
     await snap(page, '101-main-currency-combined', errors)
   })
 
-  test('"Con deudas" no resta el saldo a favor de una tarjeta', async ({ page }) => {
+  test('restar deudas con el anillo no resta el saldo a favor de una tarjeta', async ({ page }) => {
     await signIn(page)
     // Compare like with like: both readings after the rate arrived (combined total).
     await expect(heroTotal(page)).toHaveAttribute('data-total-kind', 'combined')
     const without = await heroAmount(page)
-    await hero(page).getByRole('radio', { name: 'Con deudas' }).click()
+    // The ring by the total subtracts what you owe (owner 2026-12-20); it replaced «Con deudas».
+    await hero(page).getByTestId('home-debt-ring').click()
+    await expect(hero(page).getByTestId('home-debt-ring')).toHaveAttribute('aria-pressed', 'true')
     await expect(hero(page).getByTestId('home-total-label')).toHaveAttribute('data-mode', 'net')
     await expect(heroTotal(page)).toHaveAttribute('data-total-kind', 'combined')
     const debts = Number(sql(`select coalesce(sum(current_balance), 0) from accounts where user_id = '${userId}' and type = 'credit_card' and is_active and current_balance < 0 and currency = 'DOP'`))

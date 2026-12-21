@@ -19,6 +19,7 @@ import { cn } from '@/lib/utils';
 import { TOUCH_AREA } from '@/components/atoms';
 import { monthLedgerPace, monthLedgerView, type MonthLedgerRow } from '@/lib/month-ledger';
 import { dashboardWindow } from '@/lib/spending';
+import { PaceTrack } from '@/components/molecules/PaceTrack';
 import type { Account } from '@/types';
 import type { AccountDetailMetrics } from './account-detail';
 import { LedgerLensRow } from './LedgerLensRow';
@@ -241,10 +242,9 @@ export function MonthLedgerPanel({ account, row, metrics, status, onRetry }: Mon
       </div>
       {pace ? (
         <div className="flex flex-col gap-2">
-          <div
-            role="img"
-            data-testid="month-ledger-pace"
-            aria-label={th('paceLabel', {
+          <PaceTrack
+            testId="month-ledger-pace"
+            label={th('paceLabel', {
               month: monthLabel,
               current: money(view.spend),
               date: shortDate(dashboardWindow().prevSameDay, locale),
@@ -252,24 +252,25 @@ export function MonthLedgerPanel({ account, row, metrics, status, onRetry }: Mon
               prevMonth: prevMonth,
               full: money(pace.previousFull),
             })}
-            data-pace-fill={pace.fillPct}
-            data-pace-mark={pace.markPct}
-            className="relative h-2 w-full rounded-chip bg-line-strong"
-          >
-            <div className="h-full rounded-chip bg-ink" style={{ width: `${pace.fillPct}%` }} />
-            <span
-              aria-hidden="true"
-              className="absolute -top-1 -bottom-1 w-0.5 -translate-x-1/2 rounded-chip bg-ink-2"
-              style={{ left: `${pace.markPct}%` }}
-            />
-          </div>
+            fillPct={pace.fillPct}
+            markPct={pace.markPct}
+            overPct={pace.overPct}
+          />
           <p
             data-testid="month-ledger-pace-at"
             data-passed={pace.passedWholeMonth ? 'true' : 'false'}
             className="caption text-ink-2 tabular-nums"
           >
             {pace.passedWholeMonth
-              ? th('pacePassed', { month: prevMonth, amount: money(pace.previousFull) })
+              ? th.rich('pacePassed', {
+                  month: prevMonth,
+                  amount: money(pace.over),
+                  over: (chunks) => (
+                    <span data-testid="month-ledger-pace-over-amount" className="font-semibold text-pending">
+                      {chunks}
+                    </span>
+                  ),
+                })
               : th('paceSoFar', { month: prevMonth, amount: money(pace.previousAtDate) })}
           </p>
         </div>

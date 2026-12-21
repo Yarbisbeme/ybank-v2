@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { useDashboardSpending, useMonthSavings } from '@/hooks/useMetrics';
 import { categoryDistribution, monthSpendTotals, paceBar, type CategoryDistributionItem } from '@/lib/spending';
+import { PaceTrack } from '@/components/molecules/PaceTrack';
 import { INTL_LOCALE } from '@/shared/i18n/catalogs';
 import { useYBankStore } from '@/store/useYBankStore';
 import { waitingForRate } from '@/lib/currency-totals';
@@ -78,15 +79,12 @@ export default function MonthlyCategoryBreakdown() {
   );
   const money = (value: number) => approx + formatMoney(value, { currency });
 
-  // The bar is the whole of last month; the fill, this month so far; the mark, last month on
-  // the same day. It is drawn already filled: nothing grows when the page opens.
-  // Phones and desktop each draw their own (one is hidden), so each has its own test id.
+  // Phones and desktop each draw their own bar (one is hidden), so each has its own test id.
   const paceTrack = (testId: string) =>
     pace ? (
-      <div
-        role="img"
-        data-testid={testId}
-        aria-label={t('paceLabel', {
+      <PaceTrack
+        testId={testId}
+        label={t('paceLabel', {
           month: monthTitle,
           current: money(totals.current),
           date: prevSameDayLabel,
@@ -94,18 +92,22 @@ export default function MonthlyCategoryBreakdown() {
           prevMonth: prevMonthName,
           full: money(totals.previousFull),
         })}
-        data-pace-fill={pace.fillPct}
-        data-pace-mark={pace.markPct}
-        className="relative h-2 w-full rounded-chip bg-line-strong"
-      >
-        <div className="h-full rounded-chip bg-ink" style={{ width: `${pace.fillPct}%` }} />
-        <span
-          aria-hidden="true"
-          className="absolute -top-1 -bottom-1 w-0.5 -translate-x-1/2 rounded-chip bg-ink-2"
-          style={{ left: `${pace.markPct}%` }}
-        />
-      </div>
+        fillPct={pace.fillPct}
+        markPct={pace.markPct}
+        overPct={pace.overPct}
+      />
     ) : null;
+  // Past the whole of last month: by how much, in amber like the end of the bar.
+  const passedLine = () =>
+    t.rich('pacePassed', {
+      month: prevMonthName,
+      amount: money(pace?.over ?? 0),
+      over: (chunks) => (
+        <span data-testid="month-pace-over-amount" className="font-semibold text-pending">
+          {chunks}
+        </span>
+      ),
+    });
 
   const paceBlock = pace ? (
     <div className="hidden md:flex flex-col gap-2">
@@ -114,7 +116,7 @@ export default function MonthlyCategoryBreakdown() {
         <span data-testid="month-pace-at">{t('paceAt', { date: prevSameDayShort, amount: money(totals.previous) })}</span>
         <span data-testid="month-pace-full" data-passed={pace.passedWholeMonth ? 'true' : 'false'}>
           {pace.passedWholeMonth
-            ? t('pacePassed', { month: prevMonthName, amount: money(totals.previousFull) })
+            ? passedLine()
             : t('paceWhole', { month: prevMonthTitle, amount: money(totals.previousFull) })}
         </span>
       </p>
@@ -167,7 +169,7 @@ export default function MonthlyCategoryBreakdown() {
             className="caption text-ink-2 tabular-nums"
           >
             {pace.passedWholeMonth
-              ? t('pacePassed', { month: prevMonthName, amount: money(totals.previousFull) })
+              ? passedLine()
               : t('paceSoFar', { month: prevMonthName, amount: money(totals.previous) })}
           </p>
         </div>

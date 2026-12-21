@@ -600,13 +600,10 @@
     "errorBreakdown": "We couldn't load your category breakdown.",
     "retry": "Try again",
     "total": "Your total",
-    "net": "Net balance",
-    "includeDebts": "Include debts",
-    "withoutDebts": "Without debts",
-    "withDebts": "With debts",
+    "net": "Left after debts",
     "displayCurrency": "Display currency",
     "approximate": "approximate",
-    "includes": "Includes {amounts} (Rate {rate})",
+    "includes": "Includes {amounts} at {rate}",
     "includesNoRate": "Includes {amounts}",
     "noRate": "Missing rate to combine currencies",
     "accountsCount": "{count, plural, one {# account} other {# accounts}}",
@@ -630,7 +627,7 @@
     "monthOut": "Out",
     "monthIn": "In",
     "paceSoFar": "By this date in {month} you had spent {amount}",
-    "pacePassed": "You already passed all of {month} ({amount})",
+    "pacePassed": "You went past all of {month} by <over>{amount}</over>",
     "paceLabel": "{month} is at {current}. By {date} you were at {previous}; all of {prevMonth} was {full}",
     "reviewTitle": "To review ({count})",
     "reviewNote": "They do not count in your figures yet",
@@ -661,7 +658,9 @@
       "error": "We couldn't read your savings for this month.",
       "retry": "Try again"
     },
-    "reviewScheduled": "Scheduled · {when}"
+    "reviewScheduled": "Scheduled · {when}",
+    "subtractDebts": "Subtract what you owe",
+    "debtsSubtracted": "Already subtracted {amount}"
   },
   "health": {
     "title": "Financial health",
@@ -674,6 +673,7 @@
     "scopeMany": "Total credit across {count} cards",
     "scopeSingle": "On {name}",
     "cutoffDays": "{days, plural, =0 {Closes today} =1 {Closes tomorrow} other {Closes in # days}}",
+    "cutoffInline": "{days, plural, =0 {cutoff today} =1 {cutoff tomorrow} other {cutoff in # days}}",
     "loading": "Calculating financial health",
     "rateUnavailableTitle": "Exchange rate unavailable",
     "rateUnavailableBody": "We couldn't convert your cards. Try again when you're online.",

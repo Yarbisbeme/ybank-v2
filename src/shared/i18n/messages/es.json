@@ -600,13 +600,10 @@
     "errorBreakdown": "No pudimos cargar el desglose por categorías.",
     "retry": "Reintentar",
     "total": "Tienes en total",
-    "net": "Saldo neto",
-    "includeDebts": "Incluir deudas",
-    "withoutDebts": "Sin deudas",
-    "withDebts": "Con deudas",
+    "net": "Te queda después de deudas",
     "displayCurrency": "Moneda de visualización",
     "approximate": "aproximado",
-    "includes": "Incluye {amounts} (Tasa {rate})",
+    "includes": "Incluye {amounts} a {rate}",
     "includesNoRate": "Incluye {amounts}",
     "noRate": "Falta tasa para combinar monedas",
     "accountsCount": "{count, plural, one {# cuenta} other {# cuentas}}",
@@ -630,7 +627,7 @@
     "monthOut": "Salió",
     "monthIn": "Entró",
     "paceSoFar": "A esta fecha de {month} llevabas {amount}",
-    "pacePassed": "Ya pasaste todo {month} ({amount})",
+    "pacePassed": "Ya pasaste todo {month} por <over>{amount}</over>",
     "paceLabel": "{month} va en {current}. Al {date} ibas en {previous}; {prevMonth} completo fue {full}",
     "reviewTitle": "Por revisar ({count})",
     "reviewNote": "Aún no cuentan en tus cifras",
@@ -661,7 +658,9 @@
       "error": "No pudimos leer tu ahorro del mes.",
       "retry": "Reintentar"
     },
-    "reviewScheduled": "Programado · {when}"
+    "reviewScheduled": "Programado · {when}",
+    "subtractDebts": "Restar lo que debes",
+    "debtsSubtracted": "Ya restadas {amount}"
   },
   "health": {
     "title": "Salud financiera",
@@ -674,6 +673,7 @@
     "scopeMany": "Crédito total en {count} tarjetas",
     "scopeSingle": "En {name}",
     "cutoffDays": "{days, plural, =0 {Corte hoy} =1 {Corte mañana} other {Corte en # días}}",
+    "cutoffInline": "{days, plural, =0 {corte hoy} =1 {corte mañana} other {corte en # días}}",
     "loading": "Calculando salud financiera",
     "rateUnavailableTitle": "Tasa de cambio no disponible",
     "rateUnavailableBody": "No pudimos convertir tus tarjetas. Reintenta cuando tengas conexión.",

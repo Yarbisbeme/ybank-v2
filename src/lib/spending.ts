@@ -194,7 +194,8 @@ export function categoryDistribution(
     excluded: [...excluded],
     hasConverted,
   }
-}const oneDecimal = (n: number) => Math.round(n * 10) / 10
+}
+const oneDecimal = (n: number) => Math.round(n * 10) / 10
 
 /**
  * The pace bar of "Cómo va <mes>": its length is the whole of last month, `fillPct` is this month
@@ -204,10 +205,25 @@ export function categoryDistribution(
 export function paceBar(totals: { current: number; previous: number; previousFull: number }) {
   const { current, previous, previousFull } = totals
   if (!(previousFull > 0)) return null
+  return paceShape(current, previous, previousFull)
+}
+
+/**
+ * The bar is the whole of last month; the fill, this month so far; the mark, last month at the
+ * same day. Once this month passes the whole of last month the bar becomes this month instead:
+ * last month is the dark part, what went past it the amber end (`overPct`), and `over` is that
+ * amount. All in the same units as the figures given.
+ */
+export function paceShape(current: number, previous: number, previousFull: number) {
+  const pct = (value: number, whole: number) => oneDecimal(Math.min(100, Math.max(0, (value / whole) * 100)))
+  const passedWholeMonth = current > previousFull
+  const whole = passedWholeMonth ? current : previousFull
   return {
-    fillPct: oneDecimal(Math.min(100, Math.max(0, (current / previousFull) * 100))),
-    markPct: oneDecimal(Math.min(100, Math.max(0, (previous / previousFull) * 100))),
-    passedWholeMonth: current > previousFull,
+    fillPct: pct(current, whole),
+    markPct: pct(previous, whole),
+    overPct: passedWholeMonth ? oneDecimal(100 - pct(previousFull, whole)) : 0,
+    over: passedWholeMonth ? current - previousFull : 0,
+    passedWholeMonth,
   }
 }
 
