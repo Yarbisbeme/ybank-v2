@@ -95,4 +95,8 @@ describe('monthLedgerPace', () => {
     expect(monthLedgerPace(row({ month_spend: 400, prev_month_spend: 1000, prev_same_day_spend: null }))).toBeNull()
     expect(monthLedgerPace(null)).toBeNull()
   })
+
+  it('no bar when last month had spent nothing by this date: a mark at zero compares nothing', () => {
+    expect(monthLedgerPace(row({ month_spend: 400, prev_month_spend: 1000, prev_same_day_spend: 0 }))).toBeNull()
+  })
 })

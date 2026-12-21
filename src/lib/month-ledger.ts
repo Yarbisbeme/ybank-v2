@@ -43,6 +43,9 @@ export function monthLedgerPace(row: MonthLedgerRow | null | undefined) {
   if (full <= 0) return null
   const spend = cents(row.month_spend)
   const atDate = cents(row.prev_same_day_spend)
+  // Nothing spent by this date last month leaves the mark at 0 and the sentence reads
+  // "Last month by this date: DOP 0.00", a comparison that says nothing. No bar then.
+  if (atDate <= 0) return null
   const shape = paceShape(spend, atDate, full)
   return {
     ...shape,

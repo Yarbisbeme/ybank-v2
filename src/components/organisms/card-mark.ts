@@ -75,3 +75,31 @@ function markCard(accountId: string, accounts: readonly CardMarkAccount[]): Card
   const own = accounts.find((a) => a.id === accountId)
   return own?.linked_card_id ? (accounts.find((a) => a.id === own.linked_card_id) ?? own) : own
 }
+
+/** The fields of a movement a card mark reads. */
+export interface CardMarkMove {
+  account_id: string
+  transfer_to_account_id?: string | null
+}
+
+/**
+ * Which account a movement's mark names in a list of one account (Cuentas critique point 6,
+ * 2026-12-21). There every row is that account, so its own seña repeated on each row says
+ * nothing: the mark shows only where another account takes part, and wears that account's seña
+ * (a transfer to savings shows the savings card). The dollar side of a two-currency card counts
+ * as the same card. Without an account in focus every movement keeps its own mark.
+ */
+export function markAccountFor(
+  move: CardMarkMove,
+  activeAccountId: string | null | undefined,
+  accounts: readonly CardMarkAccount[],
+): string | null {
+  if (!activeAccountId) return move.account_id
+  const active = accounts.find((a) => a.id === activeAccountId)
+  const own = new Set<string>([activeAccountId])
+  if (active?.linked_card_id) own.add(active.linked_card_id)
+  for (const a of accounts) if (a.linked_card_id === activeAccountId) own.add(a.id)
+  if (!own.has(move.account_id)) return move.account_id
+  const other = move.transfer_to_account_id
+  return other && !own.has(other) ? other : null
+}

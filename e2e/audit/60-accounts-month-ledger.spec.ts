@@ -12,6 +12,8 @@ const QUIET = 'Libreta quieta QA'
 const NAMES = [CHECKING, SAVINGS, QUIET]
 const TODAY = 'public.today_rd()'
 const LAST_MONTH = `(date_trunc('month', public.today_rd()) - interval '10 days')::date`
+// The first of last month: always before "this date last month", so the pace bar has a mark.
+const LAST_MONTH_START = `(date_trunc('month', public.today_rd()) - interval '1 month')::date`
 
 let ids: Record<'checking' | 'savings' | 'quiet', string>
 
@@ -35,7 +37,8 @@ function setup() {
          values ('${userId}', '${acc}', ${to}, '${type}', ${amount}, 'Libreta QA ${type}', ${date})`)
   move(checking, 'income', 65000, TODAY)
   move(checking, 'expense', 38450, TODAY)
-  move(checking, 'expense', 43700, LAST_MONTH)
+  move(checking, 'expense', 3700, LAST_MONTH_START)
+  move(checking, 'expense', 40000, LAST_MONTH)
   move(checking, 'transfer', 40000, TODAY, `'${savings}'`)
   move(savings, 'expense', 2700, TODAY)
   move(quiet, 'expense', 500, LAST_MONTH)
@@ -66,7 +69,10 @@ test.describe.serial('Cuentas: libreta del mes (componente 2)', () => {
     await expect(net).not.toHaveClass(/text-credit/)
     await expect(panel(page).getByTestId('month-ledger-income')).toHaveText('+ DOP 65,000.00')
     await expect(panel(page).getByTestId('month-ledger-spend')).toHaveText('− DOP 38,450.00')
-    await expect(panel(page).getByTestId('month-ledger-transfers')).toHaveText('− DOP 40,000.00')
+    // Transfers say their way in words ("Pasaste a tus otras cuentas"), so the figure has no sign.
+    const transfers = panel(page).getByTestId('month-ledger-transfers')
+    await expect(transfers).toHaveText('DOP 40,000.00')
+    await expect(transfers).toHaveAttribute('data-direction', 'out')
     await expect(panel(page).getByTestId('month-ledger-spend-delta')).toHaveAttribute('data-percent', '12')
     // No repeated last movement, no chained "·" (audit 2026-12-07, block 4D).
     await expect(panel(page)).not.toContainText('Último movimiento')
@@ -87,7 +93,9 @@ test.describe.serial('Cuentas: libreta del mes (componente 2)', () => {
     await expect(net).toHaveClass(/text-credit/)
     await expect(net).toHaveAttribute('data-direction', 'up')
     await expect(panel(page).getByTestId('month-ledger-income')).toHaveText('DOP 0.00')
-    await expect(panel(page).getByTestId('month-ledger-transfers')).toHaveText('+ DOP 40,000.00')
+    const transfers = panel(page).getByTestId('month-ledger-transfers')
+    await expect(transfers).toHaveText('DOP 40,000.00')
+    await expect(transfers).toHaveAttribute('data-direction', 'in')
     await snap(page, '181-accounts-ledger-up', errors)
   })
 

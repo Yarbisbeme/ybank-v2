@@ -60,7 +60,7 @@ export function CreditCardPanel({ card, secondary, summary, metrics, secondarySp
   const favorLines = favor.map((f) => (
     <div key={f.currency} className="flex items-baseline justify-between gap-3">
       <span className="small text-ink-2">{t('summary.favor')}</span>
-      <span className="amount tabular-nums text-credit" data-testid={`credit-favor-${f.currency}`}>
+      <span className="small font-semibold tabular-nums text-credit" data-testid={`credit-favor-${f.currency}`}>
         {money(f.amount, f.currency)}
       </span>
     </div>
@@ -70,6 +70,42 @@ export function CreditCardPanel({ card, secondary, summary, metrics, secondarySp
     <div className={BLOCK}>
       <Skeleton variant="line" className="w-full" />
       <Skeleton variant="line" className="w-3/5" />
+    </div>
+  ) : metrics.isCreditCard && metrics.creditUsed > metrics.creditLimit ? (
+    // Over the limit (Cuentas critique point 2, 2026-12-21): said once, in amber like the card's
+    // own chip, never as a red «100%». The dark part of the bar is the limit, the amber end what
+    // went past it, the same reading as Inicio's month bar.
+    <div className={BLOCK} data-testid="credit-usage" data-over="true">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="small text-ink-2">{t('summary.limitUse')}</span>
+        <span className="small font-semibold text-pending" data-testid="credit-over-limit">
+          {t('summary.overLimit')}
+        </span>
+      </div>
+      <div
+        role="meter"
+        aria-label={t('summary.limitUse')}
+        aria-valuenow={100}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        data-testid="credit-over-meter"
+        className="flex h-1.5 w-full overflow-hidden rounded-chip y2-track"
+      >
+        <div
+          className="h-full bg-ink"
+          style={{ width: `${(metrics.creditLimit / metrics.creditUsed) * 100}%` }}
+        />
+        <div className="h-full flex-1 bg-pending" data-testid="credit-over-segment" />
+      </div>
+      <span className="small text-ink-2 tabular-nums" data-testid="credit-used-of">
+        {t.rich('summary.owedOverLimit', {
+          approx,
+          used: money(metrics.creditUsed, card.currency),
+          limit: money(metrics.creditLimit, card.currency),
+          strong: (chunks) => <strong className="font-semibold text-ink">{chunks}</strong>,
+        })}
+      </span>
+      {favorLines}
     </div>
   ) : metrics.isCreditCard ? (
     <div className={BLOCK} data-testid="credit-usage">
@@ -161,9 +197,9 @@ export function CreditCardPanel({ card, secondary, summary, metrics, secondarySp
         }
       >
         <span className="flex flex-col items-end">
-          <span className="amount tabular-nums text-ink whitespace-nowrap">{money(metrics.monthSpend, card.currency)}</span>
+          <span className="small font-semibold tabular-nums text-ink whitespace-nowrap">{money(metrics.monthSpend, card.currency)}</span>
           {secondary && secondarySpend !== null ? (
-            <span className="amount tabular-nums text-ink whitespace-nowrap">
+            <span className="small font-semibold tabular-nums text-ink whitespace-nowrap">
               {money(secondarySpend, secondary.currency)}
             </span>
           ) : null}

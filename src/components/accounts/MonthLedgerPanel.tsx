@@ -278,6 +278,8 @@ export function MonthLedgerPanel({ account, row, metrics, status, onRetry }: Mon
     </div>
   );
 
+  const transferWay = view.transfers === null || view.transfers === 0 ? 'both' : view.transfers < 0 ? 'out' : 'in';
+
   return (
     <>
       <div className={cn(LEAD, 'max-md:pb-3.5')} data-testid="month-ledger">
@@ -345,15 +347,18 @@ export function MonthLedgerPanel({ account, row, metrics, status, onRetry }: Mon
           </LedgerLensRow>
 
           {view.transfers !== null ? (
+            // The label says which way the money went (Cuentas critique point 3, 2026-12-21), so
+            // the figure needs no sign: a «−» beside «Entró» read as money that came in and left.
             <LedgerLensRow
               lens="transfer"
               testId="month-ledger-row-transfer"
-              label={t('ledger.transfers')}
-              shortLabel={t('ledger.transfersShort')}
-              valueText={signed(view.transfers)}
+              direction={transferWay}
+              label={t(transferWay === 'out' ? 'ledger.transfersOut' : transferWay === 'in' ? 'ledger.transfersIn' : 'ledger.transfers')}
+              shortLabel={t(transferWay === 'out' ? 'ledger.transfersOutShort' : transferWay === 'in' ? 'ledger.transfersInShort' : 'ledger.transfersShort')}
+              valueText={money(Math.abs(view.transfers))}
             >
-              <span data-testid="month-ledger-transfers" className={FIGURE}>
-                <ChangedValue value={view.transfers}>{signed(view.transfers)}</ChangedValue>
+              <span data-testid="month-ledger-transfers" data-direction={transferWay} className={FIGURE}>
+                <ChangedValue value={view.transfers}>{money(Math.abs(view.transfers))}</ChangedValue>
               </span>
             </LedgerLensRow>
           ) : null}
