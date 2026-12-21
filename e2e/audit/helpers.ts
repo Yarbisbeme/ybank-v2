@@ -100,7 +100,6 @@ export async function expectBalance(accountName: string, expected: number, messa
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
-/** Opens a movement's form the way a person does: its row opens the receipt, and «Editar» the form. */
 /**
  * Opens the "Importar" sheet on /accounts and waits for it to finish rising, so a
  * click on one of its choices lands where it is shown (audit M10).
@@ -122,8 +121,32 @@ export async function chooseOnboardingBank(page: Page, name: string) {
   await expect(page.locator('#institution')).toHaveAttribute('data-value', id)
 }
 
+/**
+ * Waits until the screen has every first answer it asked for. Inicio keeps growing after its rows
+ * show: the month, the cards and «Primeros pasos» arrive later and push the list down (about 300 px
+ * on desktop), so a tap in that moment lands on the edge of a row and opens nothing (03, CI
+ * 2026-12-16 to 21). The shell marks <main> with data-loading while any block still waits; a block
+ * that only asks once another answered starts in React's next effects, so it must still be "false"
+ * two frames later.
+ */
+export async function waitForScreen(page: Page) {
+  const main = page.locator('#main-content')
+  await expect(main).toHaveAttribute('data-loading', 'false')
+  await expect
+    .poll(() =>
+      main.evaluate(
+        (el) => new Promise<string | null>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve(el.getAttribute('data-loading'))))),
+      ),
+    )
+    .toBe('false')
+}
+
+/** Opens a movement's form the way a person does: its row opens the receipt, and «Editar» the form. */
 export async function openMovementForm(page: Page, row: Locator) {
+  await waitForScreen(page)
   await row.click()
+  await expect(page.getByTestId('transaction-detail')).toBeVisible()
   await page.getByTestId('receipt-edit').click()
   await expect(page.locator('#tx-form')).toBeVisible()
 }
