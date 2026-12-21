@@ -65,7 +65,8 @@ pg_cron (cada minuto) ──► Edge Function `process-emails`
 |---|---|---|
 | `ingestion_addresses` + `my_ingestion_address()` | usuario | Alias aleatorio de 12 caracteres por usuario (`<alias>@<dominio>`); así se sabe de quién es cada correo sin revelar nada de la persona. |
 | `inbound_emails` | — | Bandeja: una fila por correo, pase lo que pase. Única por `(user_id, dedupe_key)` (Message-ID, o `sha256:` del crudo si no tiene). El usuario solo la lee (RLS) y no ve la ruta del `.eml`. |
-| Bucket `inbound-emails` | service role | `.eml` crudo, privado, sin políticas. |
+| Bucket `inbound-emails` | service role | `.eml` crudo, privado, sin políticas. Se borra cuando el correo se resuelve. |
+| Retención (`purge_resolved_inbound_emails`, cron diario) | solo cron | A los 90 días de resuelto un correo se borra lo que vino de él (asunto, remitente, `event`, `trace`, parámetros, deshacer, enlace, texto) y se marca `purged_at`. Queda lo técnico, y la clave contra duplicados sigue impidiendo tomar dos veces el mismo correo (decisión del dueño 2026-12-21). |
 | `ingestion_receive()` | Edge Function | Alias → dueño; inserta y encola. Entrega repetida = misma fila, sin reencolar. Alias desconocido = sin fila. |
 | `ingestion_read_batch()` | Edge Function | Lote de pgmq con *visibility timeout*; más de N intentos → `failed` (dead letter). |
 | `ingest_bank_transaction()` | Edge Function | Guarda el `ParseResult`. Si es `parsed`, registra **con `save_transaction()` como el dueño** (mismas reglas de saldos, DGII y propiedad). Si no se puede registrar sin ambigüedad → `needs_review` con el motivo. Idempotente (bloqueo de fila) y confirma el mensaje de la cola en la misma transacción. |

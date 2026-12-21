@@ -274,6 +274,7 @@ export type Database = {
           last_error: string | null
           parser_version: string | null
           processed_at: string | null
+          purged_at: string | null
           reason: string | null
           received_at: string
           sent_at: string | null
@@ -298,6 +299,7 @@ export type Database = {
           last_error?: string | null
           parser_version?: string | null
           processed_at?: string | null
+          purged_at?: string | null
           reason?: string | null
           received_at?: string
           sent_at?: string | null
@@ -322,6 +324,7 @@ export type Database = {
           last_error?: string | null
           parser_version?: string | null
           processed_at?: string | null
+          purged_at?: string | null
           reason?: string | null
           received_at?: string
           sent_at?: string | null
@@ -1255,6 +1258,7 @@ export type Database = {
       }
       end_schedule: { Args: { p_ended: boolean; p_id: string }; Returns: undefined }
       pause_schedule: { Args: { p_id: string; p_paused: boolean }; Returns: undefined }
+      purge_resolved_inbound_emails: { Args: { p_keep?: unknown }; Returns: number }
       save_schedule: { Args: { p_rule: Json }; Returns: string }
       schedule_next_dates: {
         Args: { p_count?: number; p_rule: Json }
