@@ -274,7 +274,8 @@
       "ideasShort": "Ideas",
       "taller": "Taller",
       "unreadBadge": "{count, plural, one {# nota nueva} other {# notas nuevas}}",
-      "newBadge": "{count, plural, one {# ficha nueva} other {# fichas nuevas}}"
+      "newBadge": "{count, plural, one {# ficha nueva} other {# fichas nuevas}}",
+      "imports": "Importar"
     },
     "language": {
       "label": "Idioma",
@@ -306,10 +307,9 @@
       "profileError": "Error al guardar perfil: {message}"
     },
     "currency": {
-      "combined": "Tienes en total",
       "main": "Moneda principal",
       "choose": "Seleccionar moneda principal",
-      "note": "Se guarda al instante y unifica los totales de Inicio sin alterar los saldos individuales de tus cuentas.",
+      "note": "Se guarda al instante. Inicio y tus totales se muestran en esta moneda; el saldo de cada cuenta no cambia.",
       "breakdown": "Desglose por moneda",
       "dop": "Pesos dominicanos",
       "usd": "Dólares estadounidenses",
@@ -356,13 +356,14 @@
       "user": "Usuario",
       "accounts": "Cuentas",
       "active": "{count, plural, one {# activa} other {# activas}}",
-      "currency": "Moneda",
       "goal": "Meta mensual",
       "choosePrimary": "Elegir cuenta principal",
       "selectPrimary": "Seleccionar cuenta principal",
       "primaryHint": "Aparece primero en Inicio y define tu acento",
       "empty": "Agrega tu primera cuenta para personalizar el color de tu espacio.",
-      "design": "Diseñar tarjeta"
+      "design": "Diseñar tarjeta",
+      "primary": "Cuenta principal",
+      "changePrimary": "Cambiar"
     },
     "emails": {
       "title": "Tu correo en YBank",
@@ -566,6 +567,22 @@
         "too_many_rows": "El archivo supera las 100 cuentas permitidas por importación.",
         "generic": "No pudimos validar el archivo. Intenta de nuevo."
       }
+    },
+    "imports": {
+      "emailsTitle": "Correos del banco",
+      "emailsHint": "Tus movimientos llegan solos desde tu correo.",
+      "emailsReceiving": "Recibiendo",
+      "emailsLast": "El último llegó {when}",
+      "emailsConfirm": "Falta confirmar en Gmail",
+      "emailsWaiting": "Esperando el primer correo",
+      "emailsError": "No pude ver el estado de tus correos",
+      "emailsOpen": "Tu dirección y el filtro de Gmail",
+      "importTitle": "Importar",
+      "importHint": "Lo mismo que el botón «Importar» de Cuentas.",
+      "statement": "Estado de cuenta",
+      "statementHint": "El PDF, Excel o CSV que te dio tu banco",
+      "sheet": "Varias cuentas desde una hoja de cálculo",
+      "sheetHint": "Crea tus cuentas de una vez con la plantilla"
     }
   },
   "search": {

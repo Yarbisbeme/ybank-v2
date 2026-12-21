@@ -105,21 +105,24 @@ test.describe.serial('Verdad de los datos', () => {
     await context.close()
   })
 
-  test('A4: Ajustes muestra el mismo total que Inicio', async ({ page }) => {
+  test('A4: Ajustes no repite el total de Inicio, y su desglose deja fuera lo que el dueño apartó', async ({ page }) => {
+    // The total lives on Inicio (Ajustes critique point 1, 2026-12-21): Ajustes shows the choice
+    // of currency and what each currency holds, never a second «Tienes en total».
     const bank = `(select id from institutions where name = 'Banco Popular')`
-    // Left out of the total by its owner: neither screen counts it.
+    // Left out of the total by its owner: the breakdown does not count it either.
     sql(`insert into accounts (user_id, institution_id, name, type, currency, initial_balance, current_balance, include_in_net_worth)
          values ('${userId}', ${bank}, 'Fondo aparte', 'savings', 'DOP', 99000, 99000, false)`)
+    const expected = Number(
+      sql(`select coalesce(sum(current_balance), 0) from accounts where user_id = '${userId}' and is_active
+           and currency = 'DOP' and type <> 'credit_card' and include_in_net_worth is not false`),
+    )
     await signIn(page)
-    await expect(figure(page)).toHaveAttribute('data-total-kind', 'combined')
-    const home = await figure(page).getAttribute('data-total')
-    const homeCurrency = await figure(page).getAttribute('data-currency')
-
     await page.goto('/settings?tab=currency')
-    const total = page.getByTestId('settings-currency-total')
-    await expect(total).toHaveAttribute('data-kind', 'combined')
-    await expect(total).toHaveAttribute('data-total', home ?? '')
-    await expect(total).toHaveAttribute('data-currency', homeCurrency ?? '')
+    await expect(page.getByTestId('settings-currency-choice')).toBeVisible()
+    await expect(page.getByTestId('settings-currency-total')).toHaveCount(0)
+    await expect
+      .poll(async () => Number(await page.getByTestId('settings-breakdown-DOP').getAttribute('data-amount')))
+      .toBeCloseTo(expected, 2)
   })
 
   test('A5: la tarjeta bimoneda es una sola en Ajustes y muestra su disponible', async ({ page }) => {

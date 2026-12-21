@@ -274,7 +274,8 @@
       "ideasShort": "Ideas",
       "taller": "Workshop",
       "unreadBadge": "{count, plural, one {# new note} other {# new notes}}",
-      "newBadge": "{count, plural, one {# new card} other {# new cards}}"
+      "newBadge": "{count, plural, one {# new card} other {# new cards}}",
+      "imports": "Import"
     },
     "language": {
       "label": "Language",
@@ -306,10 +307,9 @@
       "profileError": "Couldn't save the profile: {message}"
     },
     "currency": {
-      "combined": "Your total",
       "main": "Main currency",
       "choose": "Choose main currency",
-      "note": "Saved instantly. It unifies Home's totals without changing your accounts' own balances.",
+      "note": "Saved instantly. Home and your totals show in this currency; each account keeps its own balance.",
       "breakdown": "By currency",
       "dop": "Dominican pesos",
       "usd": "US dollars",
@@ -356,13 +356,14 @@
       "user": "User",
       "accounts": "Accounts",
       "active": "{count, plural, one {# active} other {# active}}",
-      "currency": "Currency",
       "goal": "Monthly goal",
       "choosePrimary": "Choose main account",
       "selectPrimary": "Select main account",
       "primaryHint": "It comes first on Home and sets your accent",
       "empty": "Add your first account to color your space.",
-      "design": "Design card"
+      "design": "Design card",
+      "primary": "Main account",
+      "changePrimary": "Change"
     },
     "emails": {
       "title": "Your YBank inbox",
@@ -566,6 +567,22 @@
         "too_many_rows": "This file exceeds the 100-account limit per import.",
         "generic": "We couldn't validate the file. Try again."
       }
+    },
+    "imports": {
+      "emailsTitle": "Bank emails",
+      "emailsHint": "Your movements arrive on their own from your email.",
+      "emailsReceiving": "Receiving",
+      "emailsLast": "The last one arrived {when}",
+      "emailsConfirm": "Confirm in Gmail",
+      "emailsWaiting": "Waiting for the first email",
+      "emailsError": "I couldn't read your emails' status",
+      "emailsOpen": "Your address and the Gmail filter",
+      "importTitle": "Import",
+      "importHint": "The same as the Import button in Accounts.",
+      "statement": "Account statement",
+      "statementHint": "The PDF, Excel or CSV your bank gave you",
+      "sheet": "Several accounts from a spreadsheet",
+      "sheetHint": "Create your accounts at once with the template"
     }
   },
   "search": {
