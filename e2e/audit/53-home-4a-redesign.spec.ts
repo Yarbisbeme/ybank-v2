@@ -233,6 +233,20 @@ test.describe.serial('Bloque 4A: Rediseño de Inicio (/dashboard)', () => {
     expect(monthBox!.y + monthBox!.height).toBeLessThanOrEqual(actBox!.y + 1)
     expect(actBox!.y + actBox!.height).toBeLessThanOrEqual(savingsBox!.y + 1)
 
+    // Space parts the blocks, not lines: no line under the recent rows on phones.
+    const rowLine = await activity.getByTestId('move-row').first().evaluate((el) => getComputedStyle(el).borderBottomWidth)
+    expect(rowLine).toBe('0px')
+    // Scrolled to the end, the last block clears the floating bar with room to spare.
+    await page.locator('#main-content').evaluate((el) => {
+      el.scrollTo({ top: el.scrollHeight, behavior: 'instant' })
+      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' })
+    })
+    await expect(async () => {
+      const end = (await savings.boundingBox())!
+      const bar = (await page.getByTestId('bottom-nav-bar').boundingBox())!
+      expect(end.y + end.height).toBeLessThanOrEqual(bar.y - 24)
+    }).toPass()
+
     const mobileOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     )

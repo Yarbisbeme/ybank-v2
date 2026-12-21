@@ -22,6 +22,8 @@ export interface ClientTransactionTableProps {
   compactMobileLimit?: number;
   fixedLimit?: number;
   bare?: boolean;
+  /** Phones: rows parted by space, with no lines (Inicio, 2026-12-20). */
+  airyOnPhones?: boolean;
   groupByDay?: boolean;
   showAccountName?: boolean;
   showFilterSummary?: boolean;
@@ -36,6 +38,7 @@ export default function ClientTransactionTable({
   compactMobileLimit,
   fixedLimit,
   bare = false,
+  airyOnPhones = false,
   groupByDay = false,
   showAccountName = false,
   showFilterSummary = false,
@@ -308,6 +311,7 @@ export default function ClientTransactionTable({
       emptyDescription={emptyDescription}
       emptyAction={emptyAction}
       bare={bare}
+      airyOnPhones={airyOnPhones}
       listKey={shownListKey}
       isStale={isPlaceholderData}
       className={bare && groupByDay ? 'flex-1' : undefined}
@@ -382,6 +386,7 @@ export default function ClientTransactionTable({
           emptyDescription={emptyDescription}
           emptyAction={emptyAction}
           bare={bare}
+          airyOnPhones={airyOnPhones}
           listKey={shownListKey}
           isStale={isPlaceholderData}
         />
@@ -408,6 +413,7 @@ export default function ClientTransactionTable({
               emptyDescription={emptyDescription}
               emptyAction={emptyAction}
               bare={bare}
+              airyOnPhones={airyOnPhones}
               listKey={shownListKey}
               isStale={isPlaceholderData}
             />

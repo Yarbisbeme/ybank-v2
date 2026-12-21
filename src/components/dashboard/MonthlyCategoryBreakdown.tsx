@@ -182,7 +182,7 @@ export default function MonthlyCategoryBreakdown() {
 
   if (isLoading || rateWait) {
     return (
-      <div data-testid="home-month" className="py-5 border-b border-line md:border-b-0 md:py-0 flex flex-col gap-3.5">
+      <div data-testid="home-month" className="py-5 md:py-0 flex flex-col gap-3.5">
         <Skeleton variant="line" className="w-40" />
         <Skeleton variant="line" className="w-full h-2" />
         <Skeleton variant="tile" />
@@ -192,7 +192,7 @@ export default function MonthlyCategoryBreakdown() {
 
   if (isError) {
     return (
-      <section aria-labelledby={headingId} data-testid="home-month" className="py-5 border-b border-line md:border-b-0 md:py-0 flex flex-col gap-3">
+      <section aria-labelledby={headingId} data-testid="home-month" className="py-5 md:py-0 flex flex-col gap-3">
         {heading}
         <div
           role="alert"
@@ -211,7 +211,7 @@ export default function MonthlyCategoryBreakdown() {
     <section
       aria-labelledby={headingId}
       data-testid="home-month"
-      className="py-5 border-b border-line md:border-b-0 md:py-0 flex flex-col gap-3.5"
+      className="py-5 md:py-0 flex flex-col gap-3.5"
     >
       <div className="flex items-baseline justify-between gap-2">
         {heading}
