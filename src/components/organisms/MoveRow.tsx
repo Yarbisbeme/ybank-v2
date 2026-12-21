@@ -17,6 +17,8 @@ export interface MoveRowProps {
   cardMark?: CSSProperties | null;
   /** The card's pattern on the mark (cardMarkPattern); null leaves it plain. */
   cardPattern?: CardMarkPattern | null;
+  /** No mark on this row: in one account's list its own movements need none (critique point 6). */
+  markHidden?: boolean;
   activeAccountId?: string | null;
   currency?: CurrencyCode;
   selectable?: boolean;
@@ -38,6 +40,7 @@ export function MoveRow({
   transaction,
   cardMark = null,
   cardPattern = null,
+  markHidden = false,
   activeAccountId,
   currency,
   selectable = false,
@@ -103,7 +106,7 @@ export function MoveRow({
     .join(', ');
 
   // The card mark: a small swatch painted like the movement's card (rule 5 of the direction).
-  const mark = (
+  const mark = markHidden ? null : (
     <span
       data-testid="move-row-mark"
       data-painted={cardMark ? 'true' : 'false'}
@@ -215,7 +218,9 @@ export function MoveRow({
               </span>
             </span>
           </button>
-        ) : bare ? (
+        ) : markHidden ? null : bare ? (
+          // A hidden mark takes its slot with it, as the approved mockup draws: the row starts
+          // at its name, and only a row with another account steps in for its mark.
           <span aria-hidden="true" className="flex h-5 w-[22px] shrink-0 items-center justify-center">
             {mark}
           </span>

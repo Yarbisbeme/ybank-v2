@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cardMarkPattern, cardMarkStyle } from './card-mark'
+import { cardMarkPattern, cardMarkStyle, markAccountFor } from './card-mark'
 
 const flat = { id: 'a', color: '#3340c9', card_base: 'flat', card_finish: 'matte' }
 
@@ -54,5 +54,32 @@ describe('cardMarkPattern', () => {
 
   it('a mark without colour has no pattern', () => {
     expect(cardMarkPattern('x', [{ id: 'x', color: null, custom_pattern: 'dots' }])).toBeNull()
+  })
+})
+
+describe('markAccountFor', () => {
+  const checking = { id: 'c' }
+  const savings = { id: 's' }
+  const card = { id: 'k' }
+  const usd = { id: 'u', linked_card_id: 'k' }
+  const accounts = [checking, savings, card, usd]
+
+  it('every movement keeps its own mark when no account is in focus', () => {
+    expect(markAccountFor({ account_id: 'c' }, null, accounts)).toBe('c')
+  })
+
+  it('in one account, its own movements carry no mark', () => {
+    expect(markAccountFor({ account_id: 'c' }, 'c', accounts)).toBeNull()
+  })
+
+  it('a transfer shows the other account, whichever way it goes', () => {
+    expect(markAccountFor({ account_id: 'c', transfer_to_account_id: 's' }, 'c', accounts)).toBe('s')
+    expect(markAccountFor({ account_id: 's', transfer_to_account_id: 'c' }, 'c', accounts)).toBe('s')
+  })
+
+  it('the dollar side of a two-currency card is the same card', () => {
+    expect(markAccountFor({ account_id: 'u' }, 'k', accounts)).toBeNull()
+    expect(markAccountFor({ account_id: 'k' }, 'u', accounts)).toBeNull()
+    expect(markAccountFor({ account_id: 'c', transfer_to_account_id: 'u' }, 'k', accounts)).toBe('c')
   })
 })
