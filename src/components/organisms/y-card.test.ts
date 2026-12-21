@@ -18,6 +18,7 @@ import {
   mapDbPatternToCardShape,
   mixHex,
   resolveCardHeader,
+  cardNumberText,
   resolveCardHex,
   toDbCardStyle,
 } from './y-card';
@@ -276,6 +277,24 @@ describe('YCard contrast and color helpers', () => {
     expect(
       resolveCardHeader({ bankName: 'BHD', bankLogoUrl: '/banks/bhd.svg', typeLabel: 'Crédito' }),
     ).toEqual({ leftLabel: null, showRightType: true });
+  });
+
+  it('does not repeat a name that is already the type (a cash account called «Efectivo»)', () => {
+    expect(
+      resolveCardHeader({ bankName: null, bankLogoUrl: null, typeLabel: 'Efectivo', name: ' efectivo ' }),
+    ).toEqual({ leftLabel: null, showRightType: false });
+    expect(
+      resolveCardHeader({ bankName: null, bankLogoUrl: null, typeLabel: 'Efectivo', name: 'Billetera' }),
+    ).toEqual({ leftLabel: 'Efectivo', showRightType: false });
+  });
+});
+
+describe('cardNumberText', () => {
+  it('cash shows no invented number; a debit card keeps its dots; digits win', () => {
+    expect(cardNumberText({ last4: null, debitCard: false, accountType: 'cash' })).toBeNull();
+    expect(cardNumberText({ last4: null, debitCard: true, accountType: 'checking' })).toBe('•••• ····');
+    expect(cardNumberText({ last4: '4821', debitCard: false, accountType: 'cash' })).toBe('•••• 4821');
+    expect(cardNumberText({ last4: null, debitCard: false, accountType: 'savings' })).toBe('•••• 0000');
   });
 });
 

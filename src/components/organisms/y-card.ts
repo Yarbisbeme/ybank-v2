@@ -544,16 +544,20 @@ export interface CardHeaderResolution {
 
 /**
  * Resolves header labels without repeating the account type on both top corners
- * when a card has neither a bank logo nor a bank name.
+ * when a card has neither a bank logo nor a bank name. Nor does it repeat the name: a cash
+ * account called «Efectivo» read «Efectivo» twice, top corner and face (Cuentas critique
+ * point 5, 2026-12-21).
  */
 export function resolveCardHeader({
   bankName,
   bankLogoUrl,
   typeLabel,
+  name,
 }: {
   bankName?: string | null;
   bankLogoUrl?: string | null;
   typeLabel: string;
+  name?: string | null;
 }): CardHeaderResolution {
   if (bankLogoUrl) {
     return { leftLabel: null, showRightType: true };
@@ -562,5 +566,26 @@ export function resolveCardHeader({
   if (trimmedBank) {
     return { leftLabel: trimmedBank, showRightType: true };
   }
-  return { leftLabel: typeLabel, showRightType: false };
+  const sameAsName = (name ?? '').trim().toLocaleLowerCase() === typeLabel.trim().toLocaleLowerCase();
+  return { leftLabel: sameAsName ? null : typeLabel, showRightType: false };
+}
+
+/**
+ * The number line at the card's foot. A debit card without its digits keeps «•••• ····»; cash
+ * has no number, so it shows none rather than an invented «•••• 0000» (Cuentas critique
+ * point 5, 2026-12-21). Other accounts keep the placeholder their face was designed around.
+ */
+export function cardNumberText({
+  last4,
+  debitCard,
+  accountType,
+}: {
+  last4?: string | null;
+  debitCard: boolean;
+  accountType?: string | null;
+}): string | null {
+  if (last4) return `•••• ${last4}`;
+  if (debitCard) return '•••• ····';
+  if (accountType === 'cash') return null;
+  return '•••• 0000';
 }

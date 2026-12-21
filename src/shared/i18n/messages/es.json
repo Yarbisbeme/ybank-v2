@@ -758,7 +758,8 @@
       "statementHint": "El PDF, Excel o CSV que te dio el banco",
       "sheet": "Varias cuentas desde una hoja de cálculo",
       "sheetHint": "Crea tus cuentas de una vez con la plantilla"
-    }
+    },
+    "lastSpend": "Último gasto, {date}"
   },
   "accounts": {
     "archived": {

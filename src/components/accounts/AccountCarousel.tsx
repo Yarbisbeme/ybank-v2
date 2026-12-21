@@ -11,7 +11,9 @@ import {
 } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from '@teispace/next-themes';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import { shortDate } from '@/shared/i18n/format';
+import type { Locale } from '@/shared/i18n/locales';
 import { CreditCard, Plus, Upload } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SmoothHeight } from './SmoothHeight';
@@ -22,7 +24,7 @@ import {
   useProfile,
   useUpdateProfile,
 } from '@/hooks/useCatalogs';
-import { useAccountMonthMetrics, useCreditCardSummaries } from '@/hooks/useMetrics';
+import { useAccountMonthMetrics, useCashLastSpend, useCreditCardSummaries } from '@/hooks/useMetrics';
 import { visibleCards } from '@/lib/credit-card';
 import { useMediaQuery, LG_UP, MD_UP } from '@/hooks/useMediaQuery';
 import { useModalStore } from '@/store/useModalStore';
@@ -144,6 +146,7 @@ export default function AccountCarousel({
   const importFileInputRef = useRef<HTMLInputElement>(null);
   const [importOpen, setImportOpen] = useState(false);
   const t = useTranslations('cards');
+  const locale = useLocale() as Locale;
   const tAccounts = useTranslations('accounts');
   const openingAccountId = useCardContinuityStore((s) => s.openingAccountId);
   const markOpening = useCardContinuityStore((s) => s.markOpening);
@@ -217,6 +220,11 @@ export default function AccountCarousel({
     [accounts, primaryAccountId],
   );
   const { summaries, faces: creditFaces } = useCreditCardSummaries(sortedAccounts);
+  // Cash has no card number: its foot says when you last spent from it (critique point 5).
+  const lastSpend = useCashLastSpend(sortedAccounts);
+  const footnotes = new Map(
+    [...lastSpend].map(([id, date]) => [id, t('lastSpend', { date: shortDate(date, locale) })] as const),
+  );
 
   const arrivedId =
     born && sortedAccounts.some((acc) => acc.id === born.accountId) ? born.accountId : null;
@@ -421,6 +429,7 @@ export default function AccountCarousel({
     onToggleFavorite: handleToggleFavorite,
     onAddAccount: () => openModal('account'),
     creditFaces,
+    footnotes,
     showArrows,
     born,
     draining,

@@ -20,6 +20,7 @@ import {
   getCardSurfaceTone,
   getCardTextureStyle,
   resolveCardHeader,
+  cardNumberText,
   type CardBase,
   type CardFinish,
   type CardNetwork,
@@ -41,6 +42,8 @@ export interface YCardProps {
   bankName?: string | null;
   bankLogoUrl?: string | null;
   last4?: string | null;
+  /** A line at the card's foot where it has no number (cash): its latest expense. */
+  footnote?: string | null;
   network?: CardNetwork;
   base?: CardBase;
   color?: string | null;
@@ -130,6 +133,7 @@ export function YCard(props: YCardProps) {
     bankName,
     bankLogoUrl,
     last4,
+    footnote = null,
     network = '',
     base = 'materia',
     color,
@@ -168,7 +172,8 @@ export function YCard(props: YCardProps) {
   const tAccounts = useTranslations('accounts');
   const typeLabel = debitCard ? t('debit') : tAccounts(`types.${accountTypeKey(accountType)}`);
   const expiry = debitCard?.expiry ?? null;
-  const header = resolveCardHeader({ bankName, bankLogoUrl, typeLabel });
+  const header = resolveCardHeader({ bankName, bankLogoUrl, typeLabel, name });
+  const numberText = cardNumberText({ last4, debitCard: Boolean(debitCard), accountType });
   const face = cardFace(accountType, Number(balance), creditLimit);
 
   const inkClass = textTone === 'dark' ? 'text-lime-ink' : 'text-white';
@@ -381,9 +386,17 @@ export function YCard(props: YCardProps) {
 
         <div className={cn('relative z-10 flex items-end justify-between gap-3 pointer-events-none', isSmall && 'hidden', tuckedClass)}>
           <span className="flex items-baseline gap-2.5 min-w-0">
-            <span className={cn('card-number whitespace-nowrap', mutedInkClass)}>
-              {bankOnly ? null : `•••• ${last4 || (debitCard ? '····' : '0000')}`}
-            </span>
+            {bankOnly ? null : numberText ? (
+              <span className={cn('card-number whitespace-nowrap', mutedInkClass)} data-testid="card-number">
+                {numberText}
+              </span>
+            ) : footnote ? (
+              // Cash has no number: its foot says when you last spent from it, so the card keeps
+              // the three lines of a bank card (Cuentas critique point 5, approved 2026-12-21).
+              <span className={cn('small truncate', mutedInkClass)} data-testid="card-footnote">
+                {footnote}
+              </span>
+            ) : null}
             {expiry ? (
               <span className={cn('nav truncate', mutedInkClass)}>
                 {cardExpired(expiry) ? t('expired', { date: expiry }) : t('expires', { date: expiry })}
