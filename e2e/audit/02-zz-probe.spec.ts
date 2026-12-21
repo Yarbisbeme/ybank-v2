@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+
 import { auditUser, moveRow, signIn, sql } from './helpers'
 
 // TEMPORARY diagnostic (not to be merged): repeats what 03 does (edit an expense on one page, then
@@ -6,7 +7,7 @@ import { auditUser, moveRow, signIn, sql } from './helpers'
 
 test.setTimeout(600_000)
 
-async function tryOpen(page: Page, title: string, round: number) {
+async function tryOpen(page: Page, title: string, round: number, edit?: { id: string; amount: number }) {
   const events: string[] = []
   page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') events.push(`console.${m.type()}: ${m.text().slice(0, 300)}`) })
   page.on('pageerror', (e) => events.push(`pageerror: ${e.message.slice(0, 300)}`))
@@ -24,7 +25,9 @@ async function tryOpen(page: Page, title: string, round: number) {
         return `${t}${ghost}@${Math.round(b.top)}`
       }).join(',')
       const sheets = document.querySelectorAll('[data-testid="sheet-panel"]').length
-      const state = `${location.pathname} rows[${desc}] sheets=${sheets} scrollY=${Math.round(window.scrollY)} h=${document.documentElement.scrollHeight}`
+      const gs = document.querySelector('[data-testid="getting-started"]')?.getBoundingClientRect()
+      const gsText = gs ? `gs@${Math.round(gs.top)}h${Math.round(gs.height)}` : 'gs-none'
+      const state = `${location.pathname} rows[${desc}] ${gsText} sheets=${sheets} scrollY=${Math.round(window.scrollY)} h=${document.documentElement.scrollHeight}`
       if (state !== last) {
         w.__diag.push(`${Math.round(performance.now() - start)}ms ${state}`)
         last = state
@@ -32,10 +35,13 @@ async function tryOpen(page: Page, title: string, round: number) {
       if (performance.now() - start < 30_000) requestAnimationFrame(tick)
     }
     requestAnimationFrame(tick)
-    document.addEventListener('click', (e) => {
-      const el = e.target as HTMLElement
-      w.__diag.push(`${Math.round(performance.now() - start)}ms CLICK at ${e.clientX},${e.clientY} on <${el.tagName.toLowerCase()} testid=${el.closest('[data-testid]')?.getAttribute('data-testid')}> trusted=${e.isTrusted}`)
-    }, true)
+    for (const type of ['pointerdown', 'pointerup', 'click']) {
+      document.addEventListener(type, (e) => {
+        const el = e.target as HTMLElement
+        const me = e as MouseEvent
+        w.__diag.push(`${Math.round(performance.now() - start)}ms ${type} at ${me.clientX},${me.clientY} on <${el.tagName.toLowerCase()} testid=${el.closest('[data-testid]')?.getAttribute('data-testid')} title=${el.closest('[data-testid="move-row"]')?.querySelector('[data-testid="move-row-title"]')?.textContent ?? ''}>`)
+      }, true)
+    }
   })
   await signIn(page)
   const row = moveRow(page, title).first()
@@ -47,6 +53,12 @@ async function tryOpen(page: Page, title: string, round: number) {
     console.log(`DIAG round ${round} ${title}: NOT OPENED url=${page.url()} rowBox=${JSON.stringify(box)}\n  ${diag.join('\n  ')}\n  events:\n  ${events.join('\n  ')}`)
   } else {
     console.log(`DIAG round ${round} ${title}: opened${events.length ? ' events: ' + events.join(' | ') : ''}`)
+    if (edit) {
+      await page.getByTestId('receipt-edit').click()
+      await page.locator('#tx-amount').last().fill(String(edit.amount))
+      await page.locator('button[type="submit"][form="tx-form"]').click()
+      await expect.poll(() => Number(sql(`select amount from transactions where id = '${edit.id}'`)), { timeout: 15_000 }).toBe(edit.amount)
+    }
   }
   return opened
 }
@@ -58,15 +70,6 @@ const ids: Record<string, string> = {}
 
 function clear() {
   sql(`delete from transactions where user_id = '${userId}' and description like 'Sonda % QA'`)
-}
-
-async function editExpense(page: import('@playwright/test').Page, amount: number) {
-  await signIn(page)
-  await moveRow(page, 'Sonda gasto QA').first().click()
-  await page.getByTestId('receipt-edit').click()
-  await page.locator('#tx-amount').last().fill(String(amount))
-  await page.locator('button[type="submit"][form="tx-form"]').click()
-  await expect.poll(() => Number(sql(`select amount from transactions where id = '${ids.gasto}'`)), { timeout: 15_000 }).toBe(amount)
 }
 
 test.describe.serial('probe', () => {
@@ -86,7 +89,7 @@ test.describe.serial('probe', () => {
     const use = { locale: 'es-DO', timezoneId: 'America/Santo_Domingo', viewport: { width: 1440, height: 900 }, baseURL: test.info().project.use.baseURL }
     for (let round = 1; round <= 14; round++) {
       const a = await browser.newContext(use)
-      await editExpense(await a.newPage(), round % 2 ? 2000 : 1500)
+      results.push(`g${round}:${await tryOpen(await a.newPage(), 'Sonda gasto QA', round, { id: ids.gasto, amount: round % 2 ? 2000 : 1500 }) ? 'ok' : 'FAIL'}`)
       await a.close()
       const b = await browser.newContext(use)
       results.push(`r${round}:${await tryOpen(await b.newPage(), 'Sonda traspaso QA', round) ? 'ok' : 'FAIL'}`)
