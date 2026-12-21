@@ -1,9 +1,26 @@
 import { expect, test } from '@playwright/test'
-import { signIn, watch } from './helpers'
+import { auditUser, signIn, sql, watch } from './helpers'
 
 // Movimientos opens with the month (owner approved the critique on 2026-12-21, point 1): "Salió"
 // with what went out this month, the same figure as Inicio, and the line leaves while a filter is
-// on. Uses the audit user from 01/02. UI found by data-testid.
+// on. Uses the audit user from 01 and a movement of its own (each CI part has its own data). UI
+// found by data-testid.
+
+const DESC = 'Mes de Movimientos 106'
+let userId = ''
+
+test.beforeAll(() => {
+  const { email } = auditUser()
+  userId = sql(`select id from auth.users where email = '${email}'`)
+  sql(`delete from transactions where user_id = '${userId}' and description = '${DESC}'`)
+  const account = sql(`select id from accounts where user_id = '${userId}' and is_active order by created_at limit 1`)
+  sql(`insert into transactions (user_id, account_id, type, amount, description, date)
+    values ('${userId}', '${account}', 'expense', 106, '${DESC}', public.today_rd())`)
+})
+
+test.afterAll(() => {
+  sql(`delete from transactions where user_id = '${userId}' and description = '${DESC}'`)
+})
 
 test('Movimientos abre con el mes: Salió con lo mismo que Inicio', async ({ page }) => {
   const errors = watch(page)
