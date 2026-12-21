@@ -101,6 +101,23 @@ export function netWorthEntries(accounts: AccountLike[], includeDebts: boolean):
 }
 
 /**
+ * How much of what you have you owe (Inicio's debt ring): the owed amount and its share of the
+ * total without debts, 0 to 1. Only when both readings are one figure in one currency; without a
+ * rate there is no share to draw.
+ */
+export function debtPart(
+  assets: CombinedTotal,
+  net: CombinedTotal,
+): { share: number; owed: number; currency: string | null } {
+  if (assets.kind === 'separate' || net.kind === 'separate' || assets.currency !== net.currency) {
+    return { share: 0, owed: 0, currency: null }
+  }
+  const owed = Math.max(0, round2(assets.total - net.total))
+  const share = owed <= 0 ? 0 : assets.total <= 0 ? 1 : Math.min(1, owed / assets.total)
+  return { share, owed, currency: assets.currency }
+}
+
+/**
  * Balances of the counted accounts of some types: Inicio shows how much sits in savings and how
  * much in checking and cash under the total, not how many accounts there are.
  */

@@ -23,7 +23,7 @@ export interface HealthMeterProps {
   isRateUnavailable?: boolean;
   hasCards?: boolean;
   variant?: 'surface' | 'ink';
-  /** Use 'quiet' on Home mobile: a calm row on --canvas between the total and the cards (line above). */
+  /** Use 'quiet' on Home mobile: one line under the total, before the cards (no bar, no divider). */
   mobileVariant?: 'same' | 'quiet';
   cardCount?: number;
   actionHref?: string;
@@ -131,9 +131,8 @@ export function HealthMeter({
     const skelClass = isInk ? 'health-card-ink-skeleton' : undefined;
     if (useQuietMobile) {
       return (
-        <div className={cn('py-4 border-t border-line flex flex-col gap-2', className)}>
-          <Skeleton variant="line" className="w-48" label={t('loading')} />
-          <Skeleton variant="line" className="w-full h-1" />
+        <div className={cn('pb-4', className)}>
+          <Skeleton variant="line" className="w-56" label={t('loading')} />
         </div>
       );
     }
@@ -157,7 +156,7 @@ export function HealthMeter({
       return (
         <section
           aria-label={t('title')}
-          className={cn('py-4 border-t border-line flex items-center justify-between gap-3', className)}
+          className={cn('pb-4 flex items-center justify-between gap-3', className)}
         >
           <div className="flex items-baseline gap-2 flex-wrap small">
             <span className="font-semibold text-ink">{t('creditSingle')}</span>
@@ -221,7 +220,7 @@ export function HealthMeter({
       return (
         <section
           aria-label={t('title')}
-          className={cn('py-4 border-t border-line flex items-center justify-between gap-3', className)}
+          className={cn('pb-4 flex items-center justify-between gap-3', className)}
         >
           <div className="flex items-baseline gap-2 flex-wrap small">
             <span className="font-semibold text-ink">{t('partialTitle')}</span>
@@ -287,7 +286,7 @@ export function HealthMeter({
         <section
           aria-label={t('title')}
           data-testid="credit-no-cards-row"
-          className={cn('py-4 border-t border-line flex items-center justify-between gap-3', className)}
+          className={cn('pb-4 flex items-center justify-between gap-3', className)}
         >
           <span className="small text-ink-2">{t('noCardsTitle')}</span>
           {onAction ? (
@@ -348,7 +347,7 @@ export function HealthMeter({
       return (
         <section
           aria-label={t('title')}
-          className={cn('py-4 border-t border-line flex items-center justify-between gap-3', className)}
+          className={cn('pb-4 flex items-center justify-between gap-3', className)}
         >
           <div className="flex items-baseline gap-2 flex-wrap small">
             <span className="font-semibold text-ink">{creditTitleLabel}</span>
@@ -428,56 +427,40 @@ export function HealthMeter({
     nearestCutoffDays <= 5 &&
     totalUsed > 0;
 
-  const quietRightText =
-    typeof nearestCutoffDays === 'number'
-      ? t('cutoffDays', { days: nearestCutoffDays })
-      : t('seeCards');
 
   if (isInk) {
     if (useQuietMobile) {
-      return (
-        <section
-          aria-label={t('title')}
-          className={cn('py-4 border-t border-line flex flex-col gap-2', className)}
-        >
-          <div className="flex items-center justify-between gap-2.5 min-w-0">
-            <div className="flex items-baseline gap-2 flex-wrap small tabular-nums">
-              <span className="font-semibold text-ink">{creditTitleLabel}</span>
-              <span className="text-ink-2 font-medium" data-testid="credit-usage" data-percent={health.utilizationPercent}>
-                {health.utilizationPercent}% {t('usedSuffix')}
-              </span>
-              <span className={cn('caption font-semibold', STATUS_TEXT_INK[health.level])}>
-                {t(`badge.${health.badge}`)}
-              </span>
-            </div>
-
-            {actionHref ? (
-              <Link
-                href={actionHref}
-                className="caption font-medium text-ink-2 hover:text-ink whitespace-nowrap shrink-0 inline-flex items-center gap-1"
-              >
-                <span>{quietRightText}</span>
-                <ArrowRight size={13} strokeWidth={2} aria-hidden="true" />
-              </Link>
-            ) : null}
-          </div>
-
-          <div
-            role="meter"
-            aria-label={t('usedPercentLabel')}
-            aria-valuenow={health.clampedPercent}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            className="h-1 w-full overflow-hidden rounded-chip bg-surface-sunk"
+      // Phones: one line under the total, no bar or divider of its own (owner 2026-12-20).
+      // Only the percentage carries the status colour; the cutoff rides in the same sentence.
+      const sentence = (
+        <>
+          <span className="text-ink-2">{creditTitleLabel}: </span>
+          <span
+            className={cn('font-semibold', STATUS_TEXT_INK[health.level])}
+            data-testid="credit-usage"
+            data-percent={health.utilizationPercent}
+            data-level={health.level}
           >
-            <div
-              className={cn(
-                'h-full rounded-chip transition-all duration-250',
-                BAR_CLASSES[health.level],
-              )}
-              style={{ width: `${health.clampedPercent}%` }}
-            />
-          </div>
+            {health.utilizationPercent}% {t('usedSuffix')}
+          </span>
+          {typeof nearestCutoffDays === 'number' ? (
+            <span className="text-ink-2">, {t('cutoffInline', { days: nearestCutoffDays })}</span>
+          ) : null}
+          {actionHref ? <ArrowRight size={13} strokeWidth={2} aria-hidden="true" className="inline ml-1 text-ink-2" /> : null}
+        </>
+      );
+      return (
+        <section aria-label={t('title')} data-testid="credit-line" className={cn('pb-4', className)}>
+          {actionHref ? (
+            <Link
+              href={actionHref}
+              className="small tabular-nums hover:text-ink focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2 rounded-control"
+            >
+              {sentence}
+            </Link>
+          ) : (
+            <p className="small tabular-nums">{sentence}</p>
+          )}
         </section>
       );
     }
