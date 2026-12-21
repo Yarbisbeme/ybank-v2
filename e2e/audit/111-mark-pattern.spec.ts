@@ -5,8 +5,8 @@ import { auditUser, signIn, sql, watch } from './helpers'
 // patrón de la tarjeta»), redrawn for the mark's size. Uses the audit user from 01 and an account
 // and movement of its own (each CI part has its own data). UI found by data-testid only.
 
-const ACCOUNT = 'Seña con patrón 110'
-const DESC = 'Movimiento con patrón 110'
+const ACCOUNT = 'Seña con patrón 111'
+const DESC = 'Movimiento con patrón 111'
 let userId = ''
 let txId = ''
 
@@ -23,7 +23,7 @@ test.beforeAll(() => {
   const account = sql(`insert into accounts (user_id, name, type, currency, initial_balance, current_balance, color, custom_pattern)
     values ('${userId}', '${ACCOUNT}', 'cash', 'DOP', 1000, 1000, '#b8893e', 'dots') returning id`).split('\n')[0]
   txId = sql(`insert into transactions (user_id, account_id, type, amount, description, date)
-    values ('${userId}', '${account}', 'expense', 110, '${DESC}', public.today_rd()) returning id`).split('\n')[0]
+    values ('${userId}', '${account}', 'expense', 111, '${DESC}', public.today_rd()) returning id`).split('\n')[0]
 })
 
 test.afterAll(() => {
