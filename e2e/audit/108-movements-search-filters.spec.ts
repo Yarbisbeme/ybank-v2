@@ -1,9 +1,26 @@
 import { expect, test } from '@playwright/test'
-import { signIn, watch } from './helpers'
+import { auditUser, signIn, sql, watch } from './helpers'
 
 // Movimientos (owner approved the critique on 2026-12-21, point 6): on a phone «Filtros» sits
 // inside the search pill, as an icon that still opens the filters; tablet and desktop keep it
-// beside the field. Uses the audit user from 01. UI found by data-testid.
+// beside the field. Uses the audit user from 01 and a movement of its own (each CI part has its
+// own data). UI found by data-testid.
+
+const DESC = 'Búsqueda de Movimientos 108'
+let userId = ''
+
+test.beforeAll(() => {
+  const { email } = auditUser()
+  userId = sql(`select id from auth.users where email = '${email}'`)
+  sql(`delete from transactions where user_id = '${userId}' and description = '${DESC}'`)
+  const account = sql(`select id from accounts where user_id = '${userId}' and is_active order by created_at limit 1`)
+  sql(`insert into transactions (user_id, account_id, type, amount, description, date)
+    values ('${userId}', '${account}', 'expense', 108, '${DESC}', public.today_rd())`)
+})
+
+test.afterAll(() => {
+  sql(`delete from transactions where user_id = '${userId}' and description = '${DESC}'`)
+})
 
 test('en el teléfono, Filtros va dentro de la búsqueda y sigue abriendo los filtros', async ({ page }) => {
   const errors = watch(page)
