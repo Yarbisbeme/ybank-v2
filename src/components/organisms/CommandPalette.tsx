@@ -110,12 +110,16 @@ export function CommandPalette({
       size="lg"
       side="center"
       initialFocusRef={inputRef}
+      // Phones: as tall as the room above the keyboard, so the field never hides under it and
+      // results have room (owner's capture, 2026-12-21).
+      fillOnPhones
     >
       <div className="flex flex-col gap-4">
         <div className="flex items-center gap-2.5 rounded-control border border-line-strong bg-surface px-3 h-11 focus-within:border-action">
           <Search size={18} strokeWidth={2} className="text-ink-2 shrink-0" />
           <input
             ref={inputRef}
+            data-testid="search-input"
             type="text"
             role="combobox"
             aria-autocomplete="list"
