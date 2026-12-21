@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -29,6 +29,8 @@ export interface ClientTransactionTableProps {
   showFilterSummary?: boolean;
   /** Movimientos: the scheduled dates waiting for the person open today's group. */
   showDue?: boolean;
+  /** Grouped by day: what each day's header shows on its right (useDayOutAside). */
+  dayAside?: (dateKey: string) => ReactNode;
   /** Inicio while "Primeros pasos" guides: an empty list says so without a button of its own. */
   quietEmpty?: boolean;
 }
@@ -43,6 +45,7 @@ export default function ClientTransactionTable({
   showAccountName = false,
   showFilterSummary = false,
   showDue = false,
+  dayAside,
   quietEmpty = false,
 }: ClientTransactionTableProps = {}) {
   const searchParams = useSearchParams();
@@ -313,6 +316,7 @@ export default function ClientTransactionTable({
       bare={bare}
       airyOnPhones={airyOnPhones}
       accounts={accounts}
+      dayAside={dayAside}
       listKey={shownListKey}
       isStale={isPlaceholderData}
       className={bare && groupByDay ? 'flex-1' : undefined}
@@ -389,6 +393,7 @@ export default function ClientTransactionTable({
           bare={bare}
           airyOnPhones={airyOnPhones}
           accounts={accounts}
+          dayAside={dayAside}
           listKey={shownListKey}
           isStale={isPlaceholderData}
         />
@@ -417,6 +422,7 @@ export default function ClientTransactionTable({
               bare={bare}
               airyOnPhones={airyOnPhones}
               accounts={accounts}
+              dayAside={dayAside}
               listKey={shownListKey}
               isStale={isPlaceholderData}
             />
