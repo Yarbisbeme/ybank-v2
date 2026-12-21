@@ -23,8 +23,8 @@ import { useTranslations } from 'next-intl';
 import { LOCALES, type Locale } from '@/shared/i18n/locales';
 import { LICENSE_LABEL, SOURCE_CODE_URL } from '@/shared/config/app';
 import { cn } from '@/lib/utils';
-import { settingsCurrencySummary, waitingForRate } from '@/lib/currency-totals';
-import { Button, Money, Skeleton, TOUCH_AREA_Y, formatMoney } from '@/components/atoms';
+import { settingsCurrencySummary } from '@/lib/currency-totals';
+import { Button, Skeleton, TOUCH_AREA_Y, formatMoney } from '@/components/atoms';
 import {
   Field,
   Segmented,
@@ -48,11 +48,12 @@ import {
   swipeTarget,
 } from './swipe-tabs';
 import { IdeasTabPanel } from './ideas/IdeasTabPanel';
+import { ImportsTabPanel } from './ImportsTabPanel';
 import { WorkshopTabPanel } from './ideas/WorkshopTabPanel';
 import { useIsIdeasAdmin, useMyIdeas, useWorkshopIdeas } from '@/hooks/useSuggestions';
 import { unreadTotal } from '@/features/suggestions/core/ideas';
 
-type SettingsTabId = 'currency' | 'appearance' | 'profile' | 'ideas' | 'taller';
+type SettingsTabId = 'currency' | 'appearance' | 'profile' | 'imports' | 'ideas' | 'taller';
 
 /**
  * Tabs that moved out of Ajustes (plan step 7): each now lives where its result shows. Old links
@@ -84,7 +85,9 @@ interface ProfileDraftState {
   bio?: string;
 }
 
-const SETTINGS_TAB_IDS: SettingsTabId[] = ['currency', 'appearance', 'profile', 'ideas'];
+// «Importar» came back (Ajustes critique point 4, 2026-12-21) as a set of doors to the screens that
+// moved out (bank emails, statement and sheet imports); those screens stay where they are.
+const SETTINGS_TAB_IDS: SettingsTabId[] = ['currency', 'appearance', 'profile', 'imports', 'ideas'];
 /** Only the workshop's admin gets this tab; for anyone else "?tab=taller" opens Moneda. */
 const ADMIN_TAB_IDS: SettingsTabId[] = ['taller'];
 
@@ -107,12 +110,11 @@ export default function PreferencesSection() {
   const queryClient = useQueryClient();
   const { theme: activeNextTheme, setTheme } = useTheme();
   const openModal = useModalStore((state) => state.openModal);
-  const { preferredRate, rateUnavailable, updateRateContext } = useYBankStore();
+  const { preferredRate, updateRateContext } = useYBankStore();
   // One main currency for the whole app (same as Inicio's switch), saved in the profile.
   const { currency: activeCurrency, setCurrency: setCurrencyPreference } = useCurrencyPreference();
   const t = useTranslations('settings');
   const tp = useTranslations('prefs');
-  const th = useTranslations('home');
   const { locale, setLocale } = useLocalePreference();
   const { data: isIdeasAdmin = false } = useIsIdeasAdmin();
   const { data: myIdeas = [] } = useMyIdeas();
@@ -288,17 +290,11 @@ export default function PreferencesSection() {
     updateRateContext,
   ]);
 
-  // The same total as Inicio without debts, so the two screens never show different figures.
+  // What each currency holds, without debts (the breakdown under the choice).
   const currencySummary = useMemo(() => {
     const rate = preferredRate?.rate || null;
     return { ...settingsCurrencySummary(accounts, activeCurrency, rate), rate };
   }, [accounts, activeCurrency, preferredRate]);
-  const currencyTotal = currencySummary.total;
-  const waitingTotal = waitingForRate(
-    currencyTotal.kind === 'separate',
-    Boolean(currencySummary.rate),
-    rateUnavailable,
-  );
 
   const isProfileDirty =
     currentFullName !== baseFullName ||
@@ -476,88 +472,42 @@ export default function PreferencesSection() {
           data-enter={enterFrom}
           className="y2-tab-panel mx-auto w-full max-w-6xl px-5 md:px-6 lg:px-10 pt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start"
         >
-          <div className="lg:col-span-7 rounded-panel border health-card-ink p-5 md:p-6 flex flex-col gap-5">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="min-w-0">
-                <p className="small health-card-ink-muted">
-                  {tp('currency.combined')}
-                </p>
-                <div
-                  data-testid="settings-currency-total"
-                  data-kind={waitingTotal ? 'waiting' : currencyTotal.kind}
-                  data-total={currencyTotal.kind === 'separate' ? undefined : currencyTotal.total}
-                  data-currency={currencyTotal.kind === 'separate' ? undefined : currencyTotal.currency}
-                >
-                  {waitingTotal ? (
-                    <Skeleton variant="line" className="mt-2 h-8 w-48" />
-                  ) : currencyTotal.kind === 'separate' ? (
-                    <p className="title text-current mt-1 tabular-nums">
-                      {currencyTotal.totals
-                        .map((t) => formatMoney(t.amount, { currency: t.currency as CurrencyCode }))
-                        .join(' + ')}
-                    </p>
-                  ) : (
-                    <div className="mt-1 flex items-baseline gap-2">
-                      {currencyTotal.kind === 'combined' ? (
-                        <span aria-label={th('approximate')} className="title health-card-ink-muted">
-                          ≈
-                        </span>
-                      ) : null}
-                      <Money
-                        value={currencyTotal.total}
-                        currency={currencyTotal.currency as CurrencyCode}
-                        size="l"
-                        className="block text-current"
-                      />
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex flex-col items-start sm:items-end gap-1.5">
-                <span className="label health-card-ink-muted">
-                  {tp('currency.main')}
-                </span>
-                <div
-                  role="group"
-                  aria-label={tp('currency.choose')}
-                  className="inline-flex items-center gap-0.5 rounded-control health-card-ink-track p-0.5"
-                >
-                  {(['DOP', 'USD'] as CurrencyCode[]).map((curr) => {
-                    const isSelected = activeCurrency === curr;
-                    return (
-                      <button
-                        key={curr}
-                        type="button"
-                        data-testid={`preferences-currency-${curr}`}
-                        aria-pressed={isSelected}
-                        disabled={isSaving}
-                        onClick={() => {
-                          if (!isSelected) {
-                            handleCurrencyChange(curr);
-                          }
-                        }}
-                        className={cn(
-                          TOUCH_AREA_Y,
-                          'relative h-7 rounded-chip px-3 label transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
-                          isSelected
-                            ? 'bg-canvas text-ink font-semibold'
-                            : 'health-card-ink-muted hover:text-current',
-                        )}
-                      >
-                        {curr}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+          {/* The choice leads (Ajustes critique point 1, 2026-12-21). The total lives on Inicio:
+              repeated here under the same words, it showed another figure whenever Inicio counted
+              the debts. */}
+          <div className="lg:col-span-7 flex flex-col gap-3" data-testid="settings-currency-choice">
+            <h2 className="title-s text-ink">{tp('currency.main')}</h2>
+            <div
+              role="group"
+              aria-label={tp('currency.choose')}
+              className="inline-flex w-fit items-center gap-0.5 rounded-control bg-surface-sunk p-0.5"
+            >
+              {(['DOP', 'USD'] as CurrencyCode[]).map((curr) => {
+                const isSelected = activeCurrency === curr;
+                return (
+                  <button
+                    key={curr}
+                    type="button"
+                    data-testid={`preferences-currency-${curr}`}
+                    aria-pressed={isSelected}
+                    disabled={isSaving}
+                    onClick={() => {
+                      if (!isSelected) {
+                        handleCurrencyChange(curr);
+                      }
+                    }}
+                    className={cn(
+                      TOUCH_AREA_Y,
+                      'relative h-9 min-w-16 rounded-chip px-4 label transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
+                      isSelected ? 'bg-surface text-ink border border-line font-semibold' : 'border border-transparent text-ink-2 hover:text-ink',
+                    )}
+                  >
+                    {curr}
+                  </button>
+                );
+              })}
             </div>
-
-            <div aria-hidden="true" className="h-px w-full health-card-ink-track" />
-
-            <p className="small health-card-ink-muted">
-              {tp('currency.note')}
-            </p>
+            <p className="small text-ink-2 max-w-md">{tp('currency.note')}</p>
           </div>
 
           <div className="lg:col-span-5 flex flex-col gap-3">
@@ -565,13 +515,21 @@ export default function PreferencesSection() {
             <div className="flex flex-col divide-y divide-line border-t border-line">
               <div className="flex items-center justify-between gap-3 py-3 small">
                 <span className="text-ink-2">{tp('currency.dop')}</span>
-                <span className="font-semibold text-ink tabular-nums">
+                <span
+                  className="font-semibold text-ink tabular-nums"
+                  data-testid="settings-breakdown-DOP"
+                  data-amount={currencySummary.dopTotal}
+                >
                   {formatMoney(currencySummary.dopTotal, { currency: 'DOP' })}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-3 py-3 small">
                 <span className="text-ink-2">{tp('currency.usd')}</span>
-                <span className="font-semibold text-ink tabular-nums">
+                <span
+                  className="font-semibold text-ink tabular-nums"
+                  data-testid="settings-breakdown-USD"
+                  data-amount={currencySummary.usdTotal}
+                >
                   {formatMoney(currencySummary.usdTotal, { currency: 'USD' })}
                 </span>
               </div>
@@ -601,6 +559,18 @@ export default function PreferencesSection() {
             primaryCardColor={primaryCardColor}
             onChange={handleThemeChange}
           />
+        </div>
+      ) : null}
+
+      {activeTab === 'imports' ? (
+        <div
+          id="settings-panel-imports"
+          role="tabpanel"
+          aria-labelledby="settings-imports"
+          data-enter={enterFrom}
+          className="y2-tab-panel mx-auto w-full max-w-3xl px-5 md:px-6 lg:px-10 pt-6"
+        >
+          <ImportsTabPanel />
         </div>
       ) : null}
 
