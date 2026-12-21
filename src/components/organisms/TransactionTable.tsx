@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { shortDate } from '@/shared/i18n/format';
 import type { Locale } from '@/shared/i18n/locales';
@@ -69,6 +69,8 @@ export interface TransactionTableProps {
   bare?: boolean;
   /** Phones: rows parted by space, with no lines (Inicio, 2026-12-20). */
   airyOnPhones?: boolean;
+  /** Grouped by day: what each day's header shows on its right (Movimientos: what went out). */
+  dayAside?: (dateKey: string) => ReactNode;
   className?: string;
   /**
    * Identifies the query the shown rows answer (filters + page). A new key means
@@ -110,6 +112,7 @@ export function TransactionTable({
   onPageChange,
   bare = false,
   airyOnPhones = false,
+  dayAside,
   className,
   listKey,
   isStale = false,
@@ -435,11 +438,12 @@ export function TransactionTable({
                 <h2
                   data-testid="day-header"
                   className={cn(
-                    'border-b border-line pb-2 small font-medium text-ink-2',
+                    'flex items-baseline justify-between gap-3 border-b border-line pb-2 small font-medium text-ink-2',
                     airyOnPhones && 'max-md:border-b-0 max-md:pb-1',
                   )}
                 >
-                  {group.label}
+                  <span>{group.label}</span>
+                  {dayAside?.(group.dateKey)}
                 </h2>
                 <div className="flex flex-col">
                   {leadOf(group)}

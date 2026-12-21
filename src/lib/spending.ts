@@ -228,3 +228,28 @@ export function paceShape(current: number, previous: number, previousFull: numbe
 }
 
 
+
+/**
+ * What went out on each day, from the complete per-day figures (the list only holds one page, so
+ * a day split across two pages would add up short). A day is left out when part of it cannot be
+ * shown in the display currency (no rate): a partial figure would read as the whole day.
+ */
+export function dayOutTotals(rows: SpendingRow[], display: DisplayCurrency) {
+  const days = new Map<string, { total: number; converted: boolean; partial: boolean }>()
+  for (const r of rows) {
+    if (r.source !== 'expense') continue
+    const day = days.get(r.day) ?? { total: 0, converted: false, partial: false }
+    if (leftOut(r.currency, display)) day.partial = true
+    else {
+      const amount = toDisplay(r.total, r.currency, display)
+      day.total += amount
+      if (r.currency !== display.currency && amount > 0) day.converted = true
+    }
+    days.set(r.day, day)
+  }
+  const out = new Map<string, { total: number; converted: boolean }>()
+  for (const [day, value] of days) {
+    if (!value.partial && value.total > 0) out.set(day, { total: value.total, converted: value.converted })
+  }
+  return out
+}
