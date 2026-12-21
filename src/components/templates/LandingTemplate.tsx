@@ -14,7 +14,7 @@ import { CARD_PALETTE, MoveRow } from '@/components/organisms';
 import { LandingCardDesigner } from './LandingCardDesigner';
 import { LandingHero } from './LandingHero';
 import { sampleAccounts, sampleMoves } from './landing-samples';
-import { cardMarkStyle } from '@/components/organisms/card-mark';
+import { cardMarkPattern, cardMarkStyle } from '@/components/organisms/card-mark';
 
 /** Core YBank capabilities paired with concrete examples verified in E2E. */
 const FEATURE_ITEMS = [
@@ -99,6 +99,7 @@ export function LandingTemplate() {
                   key={move.id}
                   transaction={move}
                   cardMark={cardMarkStyle(move.account_id, sampleAccounts((key) => t(`samples.${key}`)))}
+                  cardPattern={cardMarkPattern(move.account_id, sampleAccounts((key) => t(`samples.${key}`)))}
                   activeAccountId="sample-nomina"
                 />
               ))}

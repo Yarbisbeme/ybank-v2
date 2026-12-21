@@ -11,7 +11,7 @@ import { Button, IconButton, Skeleton, type CurrencyCode } from '@/components/at
 import { EmptyState } from '@/components/molecules';
 import { MoveRow } from './MoveRow';
 import type { MoveRowData } from './move-row';
-import { cardMarkStyle, type CardMarkAccount } from './card-mark';
+import { cardMarkPattern, cardMarkStyle, type CardMarkAccount } from './card-mark';
 import {
   planListMotion,
   type ListMotionPlan,
@@ -279,6 +279,7 @@ export function TransactionTable({
             <MoveRow
               transaction={row.tx}
               cardMark={cardMarkStyle(row.tx.account_id, accounts)}
+              cardPattern={cardMarkPattern(row.tx.account_id, accounts)}
               activeAccountId={activeAccountId}
               currency={currency}
               showAccountName={showAccountName}
@@ -313,6 +314,7 @@ export function TransactionTable({
         <MoveRow
           transaction={tx}
           cardMark={cardMarkStyle(tx.account_id, accounts)}
+          cardPattern={cardMarkPattern(tx.account_id, accounts)}
           activeAccountId={activeAccountId}
           currency={currency}
           selectable={selectable}

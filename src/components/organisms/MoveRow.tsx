@@ -8,11 +8,15 @@ import { Check, ChevronDown, Repeat } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { IconButton, Money, type CurrencyCode } from '@/components/atoms';
 import { resolveMovePresentation, type MoveRowData } from './move-row';
+import type { CardMarkPattern } from './card-mark';
+import { MarkPattern } from './MarkPattern';
 
 export interface MoveRowProps {
   transaction: MoveRowData;
   /** How the movement's card is painted (cardMarkStyle); null draws a neutral mark. */
   cardMark?: CSSProperties | null;
+  /** The card's pattern on the mark (cardMarkPattern); null leaves it plain. */
+  cardPattern?: CardMarkPattern | null;
   activeAccountId?: string | null;
   currency?: CurrencyCode;
   selectable?: boolean;
@@ -33,6 +37,7 @@ export interface MoveRowProps {
 export function MoveRow({
   transaction,
   cardMark = null,
+  cardPattern = null,
   activeAccountId,
   currency,
   selectable = false,
@@ -102,9 +107,11 @@ export function MoveRow({
     <span
       data-testid="move-row-mark"
       data-painted={cardMark ? 'true' : 'false'}
-      className="block h-[15px] w-[22px] shrink-0 rounded-[3px] bg-line-strong"
+      className="relative block h-[15px] w-[22px] shrink-0 overflow-hidden rounded-[3px] bg-line-strong"
       style={cardMark ?? undefined}
-    />
+    >
+      {cardMark && cardPattern ? <MarkPattern pattern={cardPattern} /> : null}
+    </span>
   );
 
   const rowInteractive = Boolean(onSelect) || Boolean(selectionActive && onToggleSelect);
