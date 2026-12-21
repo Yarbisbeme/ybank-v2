@@ -46,19 +46,18 @@ async function tryOpen(page: Page, title: string, round: number) {
     const box = await row.boundingBox()
     console.log(`DIAG round ${round} ${title}: NOT OPENED url=${page.url()} rowBox=${JSON.stringify(box)}\n  ${diag.join('\n  ')}\n  events:\n  ${events.join('\n  ')}`)
   } else {
-    console.log(`DIAG round ${round} ${title}: opened`)
+    console.log(`DIAG round ${round} ${title}: opened${events.length ? ' events: ' + events.join(' | ') : ''}`)
   }
   return opened
 }
 
-const A = 'Sonda A QA'
-const B = 'Sonda B QA'
+const A = 'Nómina'
+const B = 'Efectivo'
 let userId = ''
 const ids: Record<string, string> = {}
 
 function clear() {
   sql(`delete from transactions where user_id = '${userId}' and description like 'Sonda % QA'`)
-  sql(`delete from accounts where user_id = '${userId}' and name in ('${A}', '${B}')`)
 }
 
 async function editExpense(page: import('@playwright/test').Page, amount: number) {
@@ -74,10 +73,7 @@ test.describe.serial('probe', () => {
   test.beforeAll(() => {
     userId = sql(`select id from auth.users where email = '${auditUser().email}'`)
     clear()
-    for (const name of [A, B]) {
-      ids[name] = sql(`insert into accounts (user_id, institution_id, name, type, currency, initial_balance, current_balance, last_4_digits)
-        values ('${userId}', (select id from institutions where name = 'Banco Popular'), '${name}', 'savings', 'DOP', 50000, 50000, '4821') returning id`)
-    }
+    for (const name of [A, B]) ids[name] = sql(`select id from accounts where user_id = '${userId}' and name = '${name}'`)
     // As the app saves them (save_transaction adds the transfer's automatic item).
     const save = (tx: string) => sql(`select set_config('request.jwt.claims', json_build_object('sub', '${userId}', 'role', 'authenticated')::text, false), public.save_transaction(${tx})`).split('|').pop()!
     ids.gasto = save(`jsonb_build_object('type', 'expense', 'account_id', '${ids[A]}', 'amount', 1500, 'date', public.today_rd(), 'description', 'Sonda gasto QA')`)
@@ -88,7 +84,7 @@ test.describe.serial('probe', () => {
   test('diag: after an edit, the transfer receipt opens from Inicio every time', async ({ browser }) => {
     const results: string[] = []
     const use = { locale: 'es-DO', timezoneId: 'America/Santo_Domingo', viewport: { width: 1440, height: 900 }, baseURL: test.info().project.use.baseURL }
-    for (let round = 1; round <= 10; round++) {
+    for (let round = 1; round <= 14; round++) {
       const a = await browser.newContext(use)
       await editExpense(await a.newPage(), round % 2 ? 2000 : 1500)
       await a.close()
