@@ -47,11 +47,10 @@ test('sin nada esta semana, Programados sigue a un toque', async ({ page }) => {
   const errors = watch(page)
   await signIn(page)
   await page.goto('/transactions')
-  await expect(page.getByTestId('new-transaction')).toBeVisible()
-
-  await expect(page.getByTestId('scheduled-entry')).toHaveCount(0)
+  // On a phone the + lives in the bar; wait for the door itself, then look at the header.
   const door = page.getByTestId('upcoming-door')
   await expect(door).toBeVisible()
+  await expect(page.getByTestId('scheduled-entry')).toHaveCount(0)
   await expect(page.getByTestId('upcoming-row')).toHaveCount(0)
   await snap(page, '109-scheduled-door', errors)
 
