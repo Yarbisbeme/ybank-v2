@@ -14,6 +14,7 @@ const CARD_DOP_USD = 'Clásica LAFISE 4A'
 const CARD_SECOND = 'Black BHD 4A'
 const OUTSIDE_CAPITAL = 'Fondo de emergencia 4A'
 const LAST_MONTH_TX = 'Compras noviembre 4A'
+const PAST_MONTH_TX = 'Exceso del mes 4A'
 const CAPTURE_DIR = process.env.HOME_4A_CAPTURE_DIR
 
 let userId = ''
@@ -83,7 +84,7 @@ function setup() {
 
 function teardown() {
   if (!userId) return
-  sql(`delete from transactions where user_id = '${userId}' and description in ('Supermercados Nacional 4A', 'Combustible 4A', '${LAST_MONTH_TX}')`)
+  sql(`delete from transactions where user_id = '${userId}' and description in ('Supermercados Nacional 4A', 'Combustible 4A', '${LAST_MONTH_TX}', '${PAST_MONTH_TX}')`)
   sql(`delete from accounts where user_id = '${userId}' and name in ('${CARD_DOP_USD}', '${CARD_SECOND}', '${CARD_DOP_USD} USD', '${OUTSIDE_CAPITAL}')`)
   for (const id of prevActiveIds) {
     sql(`update accounts set is_active = true where id = '${id}'`)
@@ -305,6 +306,35 @@ test.describe.serial('Bloque 4A: Rediseño de Inicio (/dashboard)', () => {
       )
       sql(`update transactions set amount = ${Math.round(monthSpend / 0.86)}
         where user_id = '${userId}' and description = '${LAST_MONTH_TX}'`)
+    }
+  })
+
+  test('pasado todo el mes anterior: el final de la barra y lo que te pasaste van en ámbar', async ({ page }) => {
+    const errors = watch(page)
+    // Spend today more than the whole of last month, whatever else last month holds.
+    const lastMonthFull = Number(
+      sql(`select coalesce(sum(amount), 0) from transactions
+        where user_id = '${userId}' and type = 'expense'
+          and date >= (date_trunc('month', public.today_rd()) - interval '1 month')::date
+          and date < date_trunc('month', public.today_rd())::date`),
+    )
+    const nomina = sql(`select id from accounts where user_id = '${userId}' and is_active = true and type <> 'credit_card' limit 1`)
+    sql(`insert into transactions (user_id, account_id, type, amount, description, date)
+      values ('${userId}', '${nomina}', 'expense', ${Math.round(lastMonthFull) + 5000}, '${PAST_MONTH_TX}', '${todayIso()}')`)
+    try {
+      await page.setViewportSize({ width: 390, height: 844 })
+      await signIn(page)
+      const monthBlock = page.getByTestId('home-month')
+      const phonePace = monthBlock.getByTestId('home-month-pace')
+      await expect(phonePace).toBeVisible()
+      await expect(monthBlock.getByTestId('home-month-pace-at')).toHaveAttribute('data-passed', 'true')
+      // The bar is now this month: the dark part is last month, the amber end what went past it.
+      await expect(monthBlock.getByTestId('home-month-pace-over')).toBeVisible()
+      expect(Number(await phonePace.getAttribute('data-pace-over'))).toBeGreaterThan(0)
+      await expect(monthBlock.getByTestId('home-month-pace-at').getByTestId('month-pace-over-amount')).toBeVisible()
+      expect(errors).toEqual([])
+    } finally {
+      sql(`delete from transactions where user_id = '${userId}' and description = '${PAST_MONTH_TX}'`)
     }
   })
 })

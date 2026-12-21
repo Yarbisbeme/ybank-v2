@@ -627,7 +627,7 @@
     "monthOut": "Salió",
     "monthIn": "Entró",
     "paceSoFar": "A esta fecha de {month} llevabas {amount}",
-    "pacePassed": "Ya pasaste todo {month} ({amount})",
+    "pacePassed": "Ya pasaste todo {month} por <over>{amount}</over>",
     "paceLabel": "{month} va en {current}. Al {date} ibas en {previous}; {prevMonth} completo fue {full}",
     "reviewTitle": "Por revisar ({count})",
     "reviewNote": "Aún no cuentan en tus cifras",

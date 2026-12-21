@@ -76,16 +76,17 @@ describe('monthLedgerPace', () => {
     expect(monthLedgerPace(row({ month_spend: 400, prev_month_spend: 1000, prev_same_day_spend: 650 }))).toEqual({
       fillPct: 40,
       markPct: 65,
+      overPct: 0,
+      over: 0,
       passedWholeMonth: false,
       previousAtDate: 650,
       previousFull: 1000,
     })
   })
 
-  it('past the whole of last month: the fill stops at the end and says so', () => {
+  it('past the whole of last month: the bar becomes this month and its amber end is what went past', () => {
     const pace = monthLedgerPace(row({ month_spend: 1200, prev_month_spend: 1000, prev_same_day_spend: 900 }))
-    expect(pace?.fillPct).toBe(100)
-    expect(pace?.passedWholeMonth).toBe(true)
+    expect(pace).toMatchObject({ fillPct: 100, overPct: 16.7, over: 200, markPct: 75, passedWholeMonth: true })
   })
 
   it('no bar without last month, and none before the database gives "this date last month"', () => {
