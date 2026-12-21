@@ -1427,11 +1427,11 @@
       "short": "Correos"
     },
     "scheduled": {
-      "entry": "Programados",
       "weekAhead": {
         "title": "Esta semana viene",
-        "notCounted": "No cuenta en tus saldos",
-        "seeAll": "{count, plural, one {Ver el programado} other {Ver los # programados}}"
+        "notCounted": "Aún no cuenta en tus saldos",
+        "seeAll": "{count, plural, one {Ver el programado} other {Ver los # programados}}",
+        "tomorrow": "Mañana"
       },
       "title": "Programados",
       "back": "Movimientos",

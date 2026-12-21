@@ -10,7 +10,6 @@ import ClientTransactionTable from '@/components/Transactions/ClientTransactionT
 import { BankEmailsEntry } from '@/components/Transactions/BankEmailsEntry';
 import { MovementsMonth } from '@/components/Transactions/MovementsMonth';
 import TransactionFilterBar from '@/components/Transactions/TransactionFilterBar';
-import { ScheduledEntry } from '@/components/Scheduled/ScheduledEntry';
 import { WeekAheadBlock } from '@/components/Scheduled/WeekAheadBlock';
 import { useDayOutAside } from '@/components/Transactions/useDayOutAside';
 
@@ -35,7 +34,6 @@ export default function TransactionsLedgerPage() {
       <div className="flex items-center justify-between gap-3">
         <h1 className="title-l text-ink">{t('title')}</h1>
         <div className="flex items-center gap-2">
-          <ScheduledEntry />
           <BankEmailsEntry />
         </div>
       </div>
