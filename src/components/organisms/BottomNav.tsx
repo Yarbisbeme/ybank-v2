@@ -49,6 +49,15 @@ export function BottomNav({ onNewTransaction, badges, className }: BottomNavProp
   const markedIndex = mobileNavIndex(pathname);
 
   return (
+    <>
+    {/* What scrolls under the floating bar fades out before it reaches it (Ajustes, second phone
+        round, 2026-12-22): text showed in the gap below the bar and beside the new button. */}
+    <div
+      aria-hidden="true"
+      data-testid="bottom-nav-scrim"
+      className="md:hidden pointer-events-none fixed inset-x-0 bottom-0 z-sticky h-[calc(5.25rem+env(safe-area-inset-bottom))]"
+      style={{ background: 'linear-gradient(to top, var(--canvas) 0%, var(--canvas) 72%, transparent 100%)' }}
+    />
     <nav
       aria-label={t('nav.mobile')}
       data-testid="bottom-nav"
@@ -121,5 +130,6 @@ export function BottomNav({ onNewTransaction, badges, className }: BottomNavProp
         <Plus size={24} strokeWidth={2.2} />
       </IconButton>
     </nav>
+    </>
   );
 }

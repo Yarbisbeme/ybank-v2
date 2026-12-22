@@ -106,7 +106,7 @@ const INSPECT_MAX_ROTATE_Y = 16;
 
 const noop = () => {};
 
-const SHAPE_OPACITY: Record<0 | 1 | 2, number> = {
+export const SHAPE_OPACITY: Record<0 | 1 | 2, number> = {
   0: 0.12,
   1: 0.22,
   2: 0.4,
@@ -116,7 +116,7 @@ const SHAPE_OPACITY: Record<0 | 1 | 2, number> = {
  * Dark ink weighs more on a mid-tone card than white does at the same opacity, so a pattern
  * drawn in dark ink is lighter to keep the card's color in front.
  */
-const DARK_INK_SHAPE_SCALE = 0.55;
+export const DARK_INK_SHAPE_SCALE = 0.55;
 
 /**
  * YBank 2.0 5-layer ISO card component with pointer-driven 3D tilt, specular sheen,
@@ -483,7 +483,8 @@ function CreditFaceAmounts({
   );
 }
 
-function CardShapeLayer({
+/** The card's pattern layer, drawn at card size (342 × 216). CardThumb scales it down whole. */
+export function CardShapeLayer({
   patternId,
   shape,
   opacity,

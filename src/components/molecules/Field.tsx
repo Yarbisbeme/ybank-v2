@@ -69,7 +69,7 @@ export function Field({
       <label id={labelId} htmlFor={htmlFor} className="label text-ink-2">
         {label}
         {optional ? (
-          <span className="ml-1.5 text-ink-3" data-testid={htmlFor ? `${htmlFor}-optional` : undefined}>
+          <span className="ml-1.5 font-normal text-ink-3" data-testid={htmlFor ? `${htmlFor}-optional` : undefined}>
             {t('optional')}
           </span>
         ) : null}
