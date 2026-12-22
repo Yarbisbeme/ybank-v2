@@ -35,8 +35,8 @@ async function heroAmount(page: Page): Promise<{ currency: string; amount: numbe
 
 async function chooseInSettings(page: Page, currency: 'DOP' | 'USD') {
   await page.goto('/settings')
-  await page.getByRole('tab', { name: 'Moneda' }).click()
-  await page.getByRole('group', { name: 'Seleccionar moneda principal' }).getByRole('button', { name: currency }).click()
+  await page.getByTestId('tab-currency').click()
+  await page.getByTestId(`preferences-currency-${currency}`).click()
 }
 
 test.describe.serial('Moneda principal y totales en varias monedas', () => {
