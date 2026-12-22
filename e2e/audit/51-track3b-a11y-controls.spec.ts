@@ -185,7 +185,7 @@ test.describe.serial('Track 3B: accesibilidad de tarjetas, drawer tablet y contr
     expect(returnedToMenu).toBe(true)
 
     // Dark theme drawer capture.
-    await page.getByRole('tab', { name: 'Apariencia' }).click()
+    await page.getByTestId('tab-appearance').click()
     await page.getByRole('radio', { name: 'Tinta' }).click()
     await expect(page.locator('html')).toHaveClass(/\bdark\b/)
     await expect(page.locator('html')).not.toHaveClass(/y2-theme-transition/)

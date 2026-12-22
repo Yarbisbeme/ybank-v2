@@ -125,7 +125,8 @@ export default function PreferencesSection() {
   const settingsTabs: TabOption<SettingsTabId>[] = visibleTabIds.map((id) => ({
     value: id,
     label: t(`tabs.${id}`),
-    mobileLabel: id === 'ideas' ? t('tabs.ideasShort') : undefined,
+    // Phones: short labels so the five tabs fit one screen (Ajustes fix, 2026-12-22).
+    mobileLabel: id === 'ideas' ? t('tabs.ideasShort') : id === 'appearance' ? t('tabs.appearanceShort') : undefined,
     badge:
       id === 'ideas' && unreadNotes > 0 ? (
         <TabCount count={unreadNotes} label={t('tabs.unreadBadge', { count: unreadNotes })} testId="tab-ideas-count" />
@@ -453,7 +454,7 @@ export default function PreferencesSection() {
         onTouchCancel={handleSwipeCancel}
         className="flex flex-col max-md:snap-start max-md:min-h-[calc(100dvh-env(safe-area-inset-top))]"
       >
-      <div className="mx-auto w-full max-w-6xl px-5 md:px-6 lg:px-10 pt-5 md:pt-6">
+      <div className="mx-auto w-full max-w-6xl px-5 md:px-6 lg:px-10 pt-2 md:pt-6">
         <Tabs
           aria-label={t('sections')}
           idPrefix="settings"

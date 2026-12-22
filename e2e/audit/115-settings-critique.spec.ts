@@ -19,11 +19,24 @@ test('Moneda: la elección manda y no repite el total de Inicio', async ({ page 
   await expect(page.getByTestId('settings-currency-choice')).toBeVisible()
   await expect(page.getByTestId('settings-currency-total')).toHaveCount(0)
   await expect(page.getByTestId('settings-breakdown-DOP')).toBeVisible()
-  // On a phone the main account is a row: a small card beside its name.
+  // On a phone the main account is a row: only the card's face, beside its name once
+  // (owner's capture, 2026-12-22: the small card repeated the name and missed the photo's edge).
   const card = page.getByTestId('settings-hero-card')
   await expect(card).toBeVisible()
-  expect((await card.boundingBox())!.width).toBeLessThan(140)
   await expect(page.getByTestId('settings-hero-primary')).toBeVisible()
+  const [photo, face, hero] = await Promise.all([
+    page.getByTestId('settings-hero-avatar').boundingBox(),
+    card.boundingBox(),
+    page.getByTestId('settings-hero').boundingBox(),
+  ])
+  expect(face!.width).toBeLessThanOrEqual(photo!.width + 1)
+  // One left edge for the photo and the card.
+  expect(Math.abs(face!.x - photo!.x)).toBeLessThanOrEqual(1)
+  // The header takes less than a quarter of the screen.
+  expect(hero!.height).toBeLessThan(844 / 4)
+  // The five tabs fit the screen: «Ideas» ends inside it.
+  const ideas = (await page.getByTestId('tab-ideas').boundingBox())!
+  expect(ideas.x + ideas.width).toBeLessThanOrEqual(390)
   await snap(page, '115-settings-currency', errors)
 })
 

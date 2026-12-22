@@ -91,7 +91,7 @@ test.describe.serial('PWA: barra inferior libre, color-scheme e iconos PNG níti
 
     // Switch to dark theme in Ajustes -> Apariencia: theme-color, colorScheme and BottomNav update.
     await page.goto('/settings')
-    await page.getByRole('tab', { name: 'Apariencia' }).click()
+    await page.getByTestId('tab-appearance').click()
     await page.getByRole('radio', { name: 'Tinta' }).click()
     await expect(page.locator('html')).toHaveClass(/\bdark\b/)
     await expect(page.locator('html')).not.toHaveClass(/y2-theme-transition/)
