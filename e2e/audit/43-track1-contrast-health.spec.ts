@@ -120,7 +120,7 @@ test.describe.serial('Track 1: contraste AA, toast oscuro y HealthMeter honesto'
     expect(tabAnim).toBe('none')
 
     // Trigger a routine toast.success in dark mode by changing preferred currency.
-    await page.getByRole('button', { name: /USD/ }).first().click()
+    await page.getByTestId('preferences-currency-USD').click()
     const toast = page.locator('.toast-ybank').first()
     await expect(toast).toBeVisible({ timeout: 10_000 })
 
@@ -140,7 +140,7 @@ test.describe.serial('Track 1: contraste AA, toast oscuro y HealthMeter honesto'
     await snap(page, '43-track1-toast-dark', errors)
 
     // Restore currency to DOP.
-    await page.getByRole('button', { name: /DOP/ }).first().click()
+    await page.getByTestId('preferences-currency-DOP').click()
     await expect.poll(() => sql(`select currency_preference from profiles where id = '${userId}'`)).toBe('DOP')
     expect(errors).toEqual([])
   })

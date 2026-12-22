@@ -14,8 +14,7 @@ import { MD_UP, useMediaQuery } from '@/hooks/useMediaQuery';
 import { useCardContinuityStore } from '@/store/useCardContinuityStore';
 import { Button, formatMoney } from '@/components/atoms';
 import { SharedCard } from '@/components/organisms/SharedCard';
-import { cardMarkPattern, cardMarkStyle } from '@/components/organisms/card-mark';
-import { MarkPattern } from '@/components/organisms/MarkPattern';
+import { CardThumb } from '@/components/organisms/CardThumb';
 import {
   YCard,
   getAccountCardStyle,
@@ -79,7 +78,6 @@ export function SettingsHero({
   // A credit card shows what Cuentas shows for it: available credit and both debts.
   const { faces: creditFaces } = useCreditCardSummaries(primaryAccount ? [primaryAccount] : []);
   const primaryAccountIdForShare = primaryAccount?.id ?? null;
-  const markPattern = primaryAccount ? cardMarkPattern(primaryAccount.id, accounts) : null;
   const isFavoritePrimary = Boolean(
     primaryAccount && primaryCardId && primaryAccount.id === primaryCardId,
   );
@@ -256,10 +254,16 @@ export function SettingsHero({
                   data-account-id={primaryAccount.id}
                   aria-label={primaryAccount.name}
                   onClick={() => onEditCard(primaryAccount.id)}
-                  style={cardMarkStyle(primaryAccount.id, accounts) ?? undefined}
-                  className="relative h-[38px] w-14 shrink-0 overflow-hidden rounded-[6px] bg-line-strong cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+                  className="shrink-0 rounded-[5px] cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
                 >
-                  {markPattern ? <MarkPattern pattern={markPattern} /> : null}
+                  <CardThumb
+                    color={activeColor}
+                    {...getAccountCardStyle(primaryAccount)}
+                    shape={mapDbPatternToCardShape(
+                      primaryAccount.custom_pattern || primaryAccount.institution?.card_pattern,
+                      primaryAccount.type,
+                    )}
+                  />
                 </button>
                 <div className="min-w-0 flex-1 flex flex-col">
                   <span className="label text-ink-2">{t('primary')}</span>

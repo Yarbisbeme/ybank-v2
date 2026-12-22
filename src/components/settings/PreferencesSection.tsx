@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -19,12 +20,13 @@ import { useModalStore } from '@/store/useModalStore';
 import { useYBankStore } from '@/store/useYBankStore';
 import { useCurrencyPreference } from '@/hooks/useCurrencyPreference';
 import { useLocalePreference } from '@/hooks/useLocalePreference';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useTranslations } from 'next-intl';
 import { LOCALES, type Locale } from '@/shared/i18n/locales';
 import { LICENSE_LABEL, SOURCE_CODE_URL } from '@/shared/config/app';
 import { cn } from '@/lib/utils';
 import { settingsCurrencySummary } from '@/lib/currency-totals';
-import { Button, Skeleton, TOUCH_AREA_Y, formatMoney } from '@/components/atoms';
+import { Button, Skeleton, formatMoney } from '@/components/atoms';
 import {
   Field,
   Segmented,
@@ -50,6 +52,9 @@ import {
 import { IdeasTabPanel } from './ideas/IdeasTabPanel';
 import { ImportsTabPanel } from './ImportsTabPanel';
 import { WorkshopTabPanel } from './ideas/WorkshopTabPanel';
+
+/** Below Tailwind's md: the phone layout. */
+const PHONE_ONLY = '(max-width: 767px)';
 import { useIsIdeasAdmin, useMyIdeas, useWorkshopIdeas } from '@/hooks/useSuggestions';
 import { unreadTotal } from '@/features/suggestions/core/ideas';
 
@@ -135,7 +140,13 @@ export default function PreferencesSection() {
       ) : undefined,
   }));
   // Each language is named in itself, so it can be found whatever language is on screen.
-  const languageOptions = LOCALES.map((value) => ({ value, label: t(`language.${value}`) }));
+  const isPhone = useMediaQuery(PHONE_ONLY);
+
+  const languageOptions = LOCALES.map((value) => ({
+    value,
+    label: t(`language.${value}`),
+    testId: `settings-language-${value}`,
+  }));
 
   const { data: rawProfile, isLoading: isLoadingProfile } = useProfile();
   const { data: accounts = [], isLoading: isLoadingAccounts } = useAccounts();
@@ -421,6 +432,50 @@ export default function PreferencesSection() {
 
   const displayGoal = Number.isFinite(savedGoal) && savedGoal > 0 ? savedGoal : 0;
 
+  // The bar that saves the profile (see its place in the Perfil panel).
+  const unsavedRow = (
+    <div
+      data-testid="profile-unsaved-row"
+      data-dirty={isProfileDirty || undefined}
+      aria-hidden={!isProfileDirty || undefined}
+      inert={!isProfileDirty}
+      className={cn(
+        'flex items-center justify-between gap-3 md:flex-wrap md:pt-1',
+        'max-md:fixed max-md:inset-x-3 max-md:bottom-[calc(4.5rem+env(safe-area-inset-bottom))] max-md:z-dropdown max-md:rounded-sheet max-md:border max-md:border-line max-md:bg-surface-raised max-md:py-2 max-md:pl-4 max-md:pr-2 max-md:shadow-overlay',
+        'transition-[opacity,visibility] duration-150 ease-[var(--ease-standard)] motion-reduce:transition-none',
+        isProfileDirty ? 'visible opacity-100' : 'invisible opacity-0',
+      )}
+    >
+      <span className="min-w-0 truncate small text-ink-2">
+        {tp('profile.unsaved')}
+      </span>
+      <div className="flex shrink-0 items-center gap-2">
+        <Button
+          variant="ghost"
+          disabled={isSaving}
+          onClick={() =>
+            setDraft((prev) => ({
+              ...prev,
+              fullName: undefined,
+              phone: undefined,
+              bio: undefined,
+            }))
+          }
+        >
+          {tp('profile.discard')}
+        </Button>
+        <Button
+          variant="primary"
+          loading={isSaving}
+          loadingLabel={tp('goals.saving')}
+          onClick={handleSaveProfile}
+        >
+          {tp('profile.save')}
+        </Button>
+      </div>
+    </div>
+  );
+
   return (
     <div className="flex flex-col">
       {/* The workshop takes the whole width: the account card belongs to the person's own tabs. */}
@@ -478,36 +533,24 @@ export default function PreferencesSection() {
               the debts. */}
           <div className="lg:col-span-7 flex flex-col gap-3" data-testid="settings-currency-choice">
             <h2 className="title-s text-ink">{tp('currency.main')}</h2>
-            <div
-              role="group"
+            {/* One selector for the whole app (Ajustes, second phone round, 2026-12-22): this one was
+                drawn by hand, white on grey, beside the dark Segmented of Idioma and every form. */}
+            <Segmented<CurrencyCode>
               aria-label={tp('currency.choose')}
-              className="inline-flex w-fit items-center gap-0.5 rounded-control bg-surface-sunk p-0.5"
-            >
-              {(['DOP', 'USD'] as CurrencyCode[]).map((curr) => {
-                const isSelected = activeCurrency === curr;
-                return (
-                  <button
-                    key={curr}
-                    type="button"
-                    data-testid={`preferences-currency-${curr}`}
-                    aria-pressed={isSelected}
-                    disabled={isSaving}
-                    onClick={() => {
-                      if (!isSelected) {
-                        handleCurrencyChange(curr);
-                      }
-                    }}
-                    className={cn(
-                      TOUCH_AREA_Y,
-                      'relative h-9 min-w-16 rounded-chip px-4 label transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
-                      isSelected ? 'bg-surface text-ink border border-line font-semibold' : 'border border-transparent text-ink-2 hover:text-ink',
-                    )}
-                  >
-                    {curr}
-                  </button>
-                );
-              })}
-            </div>
+              className="w-fit"
+              options={(['DOP', 'USD'] as CurrencyCode[]).map((curr) => ({
+                value: curr,
+                label: curr,
+                testId: `preferences-currency-${curr}`,
+                disabled: isSaving,
+              }))}
+              value={activeCurrency}
+              onChange={(curr) => {
+                if (curr !== activeCurrency) {
+                  handleCurrencyChange(curr);
+                }
+              }}
+            />
             <p className="small text-ink-2 max-w-md">{tp('currency.note')}</p>
           </div>
 
@@ -640,6 +683,7 @@ export default function PreferencesSection() {
                 >
                   <textarea
                     id="pref-bio"
+                    data-testid="settings-profile-bio"
                     rows={3}
                     value={currentBio}
                     disabled={isSaving}
@@ -652,49 +696,17 @@ export default function PreferencesSection() {
                 </Field>
               </div>
 
-              {/* Always holds its place: appearing on the first keystroke, it pushed the rest down. */}
-              <div
-                data-testid="profile-unsaved-row"
-                data-dirty={isProfileDirty || undefined}
-                aria-hidden={!isProfileDirty || undefined}
-                inert={!isProfileDirty}
-                className={cn(
-                  'flex flex-wrap items-center justify-between gap-3 pt-1',
-                  'transition-[opacity,visibility] duration-150 ease-[var(--ease-standard)] motion-reduce:transition-none',
-                  isProfileDirty ? 'visible opacity-100' : 'invisible opacity-0',
-                )}
-              >
-                <span className="small text-ink-2">
-                  {tp('profile.unsaved')}
-                </span>
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="ghost"
-                    disabled={isSaving}
-                    onClick={() =>
-                      setDraft((prev) => ({
-                        ...prev,
-                        fullName: undefined,
-                        phone: undefined,
-                        bio: undefined,
-                      }))
-                    }
-                  >
-                    {tp('profile.discard')}
-                  </Button>
-                  <Button
-                    variant="primary"
-                    loading={isSaving}
-                    loadingLabel={tp('goals.saving')}
-                    onClick={handleSaveProfile}
-                  >
-                    {tp('profile.save')}
-                  </Button>
-                </div>
-              </div>
+              {/* Always holds its place: appearing on the first keystroke, it pushed the rest down.
+                  On phones its place is a bar above the navigation (Ajustes, second phone round,
+                  2026-12-22): kept in the page, its empty height left a hole above Idioma. It is drawn
+                  in the page's body there, since a sliding panel would carry a fixed bar with it. */}
+              {isPhone && typeof document !== 'undefined' ? createPortal(unsavedRow, document.body) : unsavedRow}
             </div>
 
-            <div className="border-t border-line pt-5 flex flex-wrap items-center justify-between gap-3">
+            <div
+              data-testid="settings-language"
+              className="border-t border-line pt-5 flex flex-wrap items-center justify-between gap-3"
+            >
               <h2 className="title-s text-ink">{t('language.label')}</h2>
 
               <Segmented<Locale>
