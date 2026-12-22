@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, type CSSProperties } from 'react';
 import { useTranslations } from 'next-intl';
 import { CreditCard, Plus, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -12,7 +12,15 @@ import { LiquidCard } from './LiquidCard';
 import { SharedCard } from './SharedCard';
 import type { CreditFace } from '@/lib/credit-card';
 import type { LiquidMaterial } from '@/lib/card-liquid';
-import { computeCardFrame, computeLiveDragOffset, isStackDrag, stackGestureAxis } from './card-stack';
+import {
+  STACK_DOT_WINDOW,
+  computeCardFrame,
+  computeLiveDragOffset,
+  isStackDrag,
+  stackDotScale,
+  stackDotWindow,
+  stackGestureAxis,
+} from './card-stack';
 import {
   getAccountCardStyle,
   hexToWash,
@@ -26,6 +34,8 @@ export interface CardStackProps {
   onCardClick?: (account: Account) => void;
   favoriteAccountId?: string | null;
   onToggleFavorite?: (accountId: string) => void;
+  /** Phones leave the favourite star out (Inicio); see YCard's favoriteFromMd. */
+  favoriteFromMd?: boolean;
   onAddAccount?: () => void;
   cardWidth?: number;
   bare?: boolean;
@@ -37,10 +47,14 @@ export interface CardStackProps {
   sharedAccountId?: string | null;
   /** Credit cards: what each face shows (credit_card_summary), by account id. */
   creditFaces?: Map<string, CreditFace>;
+  /** A line for the foot of a card with no number (cash), by account id. */
+  footnotes?: Map<string, string>;
   /** Show prev/next arrow buttons below the stack. Default true (used on /accounts). */
   showArrows?: boolean;
   /** The account just created: its card fills with its colour as it appears. */
   born?: { accountId: string; material: LiquidMaterial } | null;
+  /** The account just archived: its card empties in place before it leaves (audit M12). */
+  draining?: { accountId: string; material: LiquidMaterial } | null;
 }
 
 /** Height of the stage for a card width; a loading stack reserves the same. */
@@ -51,7 +65,7 @@ export function cardStackStageHeight(cardWidth: number): number {
 /**
  * Authentic YBank 2.0 CardStack wallet carousel:
  * The active card sits at 100% in front.
- * Neighbor cards tuck in behind with 84% scale, 4deg rotation, and shade overlay.
+ * Neighbor cards tuck in behind, straight, with 84% scale and a shade overlay.
  * Drag/swipe horizontally or use chevron buttons / arrow keys to switch cards.
  */
 export function CardStack({
@@ -61,14 +75,17 @@ export function CardStack({
   onCardClick,
   favoriteAccountId,
   onToggleFavorite,
+  favoriteFromMd = false,
   onAddAccount,
   cardWidth = 290,
   bare = false,
   className,
   sharedAccountId = null,
   creditFaces,
+  footnotes,
   showArrows = true,
   born = null,
+  draining = null,
 }: CardStackProps) {
   const initialIndex = Math.max(
     0,
@@ -162,6 +179,8 @@ export function CardStack({
       ? controlledIndex
       : Math.max(0, Math.min(accounts.length - 1, internalIndex));
   const activeAccount = accounts[safeIndex];
+  const dots = stackDotWindow(accounts.length, safeIndex);
+  const windowed = accounts.length > STACK_DOT_WINDOW;
   const activeColor =
     activeAccount?.color || activeAccount?.institution?.brand_color_primary;
 
@@ -274,6 +293,7 @@ export function CardStack({
               bankName={acc.institution?.name}
               bankLogoUrl={acc.institution?.logo_url}
               last4={acc.last_4_digits}
+              footnote={footnotes?.get(acc.id) ?? null}
               color={acc.color || acc.institution?.brand_color_primary}
               {...getAccountCardStyle(acc)}
               shape={mapDbPatternToCardShape(
@@ -281,12 +301,14 @@ export function CardStack({
                 acc.type,
               )}
               active={false}
+              tucked={!isActive}
               tilt={isActive}
               inspectable={isActive}
               isFavorite={favoriteAccountId === acc.id}
               onToggleFavorite={
                 isActive && onToggleFavorite ? () => onToggleFavorite(acc.id) : undefined
               }
+              favoriteFromMd={favoriteFromMd}
               onClick={
                 isActive && onCardClick
                   ? () => {
@@ -302,7 +324,10 @@ export function CardStack({
           return (
             <div
               key={acc.id}
+              data-testid="card-stack-slot"
               data-card-index={k}
+              data-card-account={acc.id}
+              data-draining={draining?.accountId === acc.id || undefined}
               className="slot"
               aria-hidden={!isActive}
               style={{
@@ -316,7 +341,12 @@ export function CardStack({
               <SharedCard
                 accountId={isActive && acc.id === sharedAccountId ? acc.id : null}
               >
-                {born?.accountId === acc.id ? (
+                {draining?.accountId === acc.id ? (
+                  // Mounted full and asked to be empty: it drains from the brim, then stays grey.
+                  <LiquidCard awake={false} fillOnMount material={draining.material}>
+                    {card}
+                  </LiquidCard>
+                ) : born?.accountId === acc.id ? (
                   <LiquidCard awake fillOnMount material={born.material}>
                     {card}
                   </LiquidCard>
@@ -348,27 +378,60 @@ export function CardStack({
           ) : null}
           <div
             role={!showArrows ? 'tablist' : undefined}
-            className="segs"
+            data-testid="card-stack-dots"
+            data-total={accounts.length}
+            data-window-start={dots.start}
+            data-window-end={dots.end}
+            className={cn('segs', !showArrows && 'tabs', windowed && 'windowed')}
             aria-label={t('position', { current: safeIndex + 1, total: accounts.length })}
           >
-            {accounts.map((acc, k) =>
-              showArrows ? (
-                <span key={acc.id} className={k === safeIndex ? 'on' : ''} />
-              ) : (
-                <button
-                  key={acc.id}
-                  type="button"
-                  role="tab"
-                  data-testid="card-stack-dot"
-                  data-account-id={acc.id}
-                  aria-selected={k === safeIndex}
-                  aria-label={acc.name}
-                  onClick={() => goTo(k)}
-                >
-                  <span className={k === safeIndex ? 'on' : ''} />
-                </button>
-              ),
-            )}
+            {/* Every dot is drawn; past STACK_DOT_WINDOW the strip clips to a window and this track
+                slides under it, so dots glide in and out instead of popping. */}
+            <div
+              role="presentation"
+              className="segs-track"
+              style={{ '--dot-start': dots.start } as CSSProperties}
+            >
+              {accounts.map((acc, k) => {
+                const scale = stackDotScale(k, dots, accounts.length);
+                const inWindow = scale > 0;
+                const dot = (
+                  <span
+                    className={k === safeIndex ? 'on' : ''}
+                    style={{ '--dot-scale': scale } as CSSProperties}
+                  />
+                );
+                return showArrows ? (
+                  <span
+                    key={acc.id}
+                    data-testid="card-stack-seg"
+                    data-account-id={acc.id}
+                    data-in-window={inWindow}
+                    data-scale={scale}
+                    className="seg"
+                    aria-hidden
+                  >
+                    {dot}
+                  </span>
+                ) : (
+                  <button
+                    key={acc.id}
+                    type="button"
+                    role="tab"
+                    data-testid="card-stack-dot"
+                    data-account-id={acc.id}
+                    data-in-window={inWindow}
+                    data-scale={scale}
+                    aria-selected={k === safeIndex}
+                    aria-label={acc.name}
+                    inert={!inWindow}
+                    onClick={() => goTo(k)}
+                  >
+                    {dot}
+                  </button>
+                );
+              })}
+            </div>
           </div>
           {showArrows ? (
             <button

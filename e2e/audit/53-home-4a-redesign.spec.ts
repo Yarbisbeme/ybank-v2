@@ -5,7 +5,8 @@ import { auditUser, signIn, sql, watch } from './helpers'
 
 // Block 4A: Home (/dashboard) on phones — zero currency toggle on Home,
 // pure YCard carousel without arrows or footer summary, quiet mobile credit row,
-// credit above the cards, categories before recent activity, and calm 5-row activity list.
+// credit above the cards, the month before recent activity, the savings goal last, and a calm
+// 5-row activity list.
 // Tablet and desktop: 55.
 // Requires 01.
 
@@ -13,6 +14,7 @@ const CARD_DOP_USD = 'Clásica LAFISE 4A'
 const CARD_SECOND = 'Black BHD 4A'
 const OUTSIDE_CAPITAL = 'Fondo de emergencia 4A'
 const LAST_MONTH_TX = 'Compras noviembre 4A'
+const PAST_MONTH_TX = 'Exceso del mes 4A'
 const CAPTURE_DIR = process.env.HOME_4A_CAPTURE_DIR
 
 let userId = ''
@@ -82,7 +84,7 @@ function setup() {
 
 function teardown() {
   if (!userId) return
-  sql(`delete from transactions where user_id = '${userId}' and description in ('Supermercados Nacional 4A', 'Combustible 4A', '${LAST_MONTH_TX}')`)
+  sql(`delete from transactions where user_id = '${userId}' and description in ('Supermercados Nacional 4A', 'Combustible 4A', '${LAST_MONTH_TX}', '${PAST_MONTH_TX}')`)
   sql(`delete from accounts where user_id = '${userId}' and name in ('${CARD_DOP_USD}', '${CARD_SECOND}', '${CARD_DOP_USD} USD', '${OUTSIDE_CAPITAL}')`)
   for (const id of prevActiveIds) {
     sql(`update accounts set is_active = true where id = '${id}'`)
@@ -119,12 +121,23 @@ test.describe.serial('Bloque 4A: Rediseño de Inicio (/dashboard)', () => {
     // No DOP | USD toggle on Home.
     await expect(hero.getByRole('radiogroup', { name: 'Moneda de visualización' })).toHaveCount(0)
 
-    // Hero Sin deudas <-> Con deudas works.
+    // The ring by the total switches to what is left after debts and back (owner 2026-12-20).
+    // What you owe is only written once it is subtracted: Inicio opens on what you have.
     const totalLabel = hero.getByTestId('home-total-label')
+    const ring = hero.getByTestId('home-debt-ring')
     await expect(totalLabel).toHaveAttribute('data-mode', 'total')
-    await hero.getByRole('radio', { name: 'Con deudas' }).click()
+    await expect(ring).toHaveAttribute('aria-pressed', 'false')
+    await expect(hero.getByTestId('home-debts-subtracted')).toHaveCount(0)
+    const ringBox = (await ring.boundingBox())!
+    expect(ringBox.width).toBeGreaterThanOrEqual(44)
+    await ring.click()
     await expect(totalLabel).toHaveAttribute('data-mode', 'net')
-    await hero.getByRole('radio', { name: 'Sin deudas' }).click()
+    await expect(ring).toHaveAttribute('aria-pressed', 'true')
+    if (Number(await ring.getAttribute('data-share')) > 0) {
+      await expect(hero.getByTestId('home-debts-subtracted')).toBeVisible()
+    }
+    await ring.click()
+    await expect(totalLabel).toHaveAttribute('data-mode', 'total')
 
     // The hero says only what you have: no "fuera del capital" tag, no month row, no lime badge,
     // and the desktop counts stay off phones.
@@ -140,6 +153,21 @@ test.describe.serial('Bloque 4A: Rediseño de Inicio (/dashboard)', () => {
     await expect(cardsRegion.getByRole('button', { name: 'Tarjeta siguiente' })).toHaveCount(0)
     await expect(cardsRegion.getByText(/Límite DOP/)).toHaveCount(0)
     await expect(cardsRegion.getByText(/Debes/)).toHaveCount(0)
+    // The cards alone (owner, 2026-12-19): no title row with "Nueva" or "Ver todas" (Cuentas has
+    // its own tab), no favourite star, and the cards behind the front one stand straight.
+    const homeCards = page.getByTestId('home-cards')
+    await expect(homeCards.getByTestId('home-cards-header')).toBeHidden()
+    await expect(homeCards.getByTestId('card-favorite').locator('visible=true')).toHaveCount(0)
+    const tilts = await homeCards.getByTestId('card-stack-slot').evaluateAll((slots) =>
+      slots.map((el) => {
+        const transform = getComputedStyle(el).transform
+        if (transform === 'none') return 0
+        const m = new DOMMatrix(transform)
+        return Math.round((Math.atan2(m.b, m.a) * 180) / Math.PI)
+      }),
+    )
+    expect(tilts.length).toBeGreaterThan(0)
+    expect(tilts.every((deg) => deg === 0)).toBe(true)
 
     // No TransactionFilterBar cloned on Home; max 5 rows in Actividad reciente.
     await expect(page.getByPlaceholder(/Buscar descripción/i)).toHaveCount(0)
@@ -147,12 +175,13 @@ test.describe.serial('Bloque 4A: Rediseño de Inicio (/dashboard)', () => {
     await expect(activity).toBeVisible()
     expect(await activity.getByRole('button', { name: /DOP|USD/ }).count()).toBeLessThanOrEqual(5)
 
-    // Credit on phones: the quiet row (no ink slab), the total credit, between the total and the
-    // cards. The per-card rows of tablet and desktop are not here.
+    // Credit on phones: one line under the total (no ink slab, no bar of its own), between the
+    // total and the cards (owner 2026-12-20). The per-card rows of tablet and desktop are not here.
     const health = page.getByRole('region', { name: 'Salud financiera' })
     await expect(health).toBeVisible()
-    await expect(health).not.toHaveClass(/\bhealth-card-ink\b/)
-    await expect(health.getByRole('meter')).toBeVisible()
+    await expect(health).toHaveAttribute('data-testid', 'credit-line')
+    await expect(health.getByTestId('credit-usage')).toHaveAttribute('data-percent', /^\d+$/)
+    await expect(health.getByRole('meter')).toHaveCount(0)
     await expect(page.getByRole('list', { name: 'Crédito por tarjeta' })).toBeHidden()
     const [heroBox, healthBox, cardsBox] = await Promise.all([
       hero.boundingBox(),
@@ -162,18 +191,61 @@ test.describe.serial('Bloque 4A: Rediseño de Inicio (/dashboard)', () => {
     expect(heroBox!.y).toBeLessThan(healthBox!.y)
     expect(healthBox!.y).toBeLessThan(cardsBox!.y)
 
-    // The month lives in its own block: one figure and a same-day comparison in words.
-    const month = new Intl.DateTimeFormat('es-DO', { month: 'long', timeZone: 'America/Santo_Domingo' }).format(new Date())
-    const breakdown = page.getByRole('region', { name: `En qué se fue ${month}` })
-    await expect(breakdown).toBeVisible()
-    await expect(breakdown.getByTestId('month-spent')).toBeVisible()
-    await expect(breakdown.getByTestId('month-saving')).toHaveAttribute('data-percent', /^\d+$/)
-    // The pace bar is for tablet and desktop.
-    await expect(breakdown.getByRole('img')).toBeHidden()
+    // The month (owner approved the mockup, 2026-12-19): what went out and what came in, the pace
+    // bar with last month's mark, and one line on last month at this date. Where it went is in
+    // Movimientos: no category bar or table on phones.
+    const monthBlock = page.getByTestId('home-month')
+    await expect(monthBlock).toBeVisible()
+    await expect(monthBlock.getByTestId('home-month-out')).toBeVisible()
+    await expect(monthBlock.getByTestId('home-month-in')).toBeVisible()
+    expect(Number(await monthBlock.getByTestId('home-month-in').getAttribute('data-value'))).toBeGreaterThanOrEqual(0)
+    // Each amount stays on one line ("DOP" never above the figure) and inside the screen.
+    for (const id of ['home-month-out', 'home-month-in']) {
+      const fig = await monthBlock.getByTestId(id).evaluate((el) => {
+        const amount = el.querySelector('.money-l:last-child') as HTMLElement
+        const box = amount.getBoundingClientRect()
+        return { lines: Math.round(box.height / parseFloat(getComputedStyle(amount).lineHeight)), right: box.right }
+      })
+      expect(fig.lines, id).toBe(1)
+      expect(fig.right, id).toBeLessThanOrEqual(390)
+    }
+    const phonePace = monthBlock.getByTestId('home-month-pace')
+    await expect(phonePace).toBeVisible()
+    // The seed spent less this month than last month by the same day: the fill stops before the mark.
+    expect(Number(await phonePace.getAttribute('data-pace-fill'))).toBeLessThan(
+      Number(await phonePace.getAttribute('data-pace-mark')),
+    )
+    await expect(monthBlock.getByTestId('home-month-pace-at')).toHaveAttribute('data-passed', 'false')
+    // The tablet and desktop parts stay off phones.
+    await expect(monthBlock.getByTestId('month-spent')).toBeHidden()
+    await expect(monthBlock.getByTestId('month-pace')).toBeHidden()
+    await expect(monthBlock.getByRole('table')).toBeHidden()
 
-    // En qué se fue <mes> appears BEFORE Actividad reciente on mobile.
-    const [catBox, actBox] = await Promise.all([breakdown.boundingBox(), activity.boundingBox()])
-    expect(catBox!.y).toBeLessThan(actBox!.y)
+    // Phone order: the cards, the month, recent activity, and the savings goal last.
+    const savings = page.getByTestId('home-savings-slot')
+    const [cardsEnd, monthBox, actBox, savingsBox] = await Promise.all([
+      page.getByTestId('home-cards').boundingBox(),
+      monthBlock.boundingBox(),
+      activity.boundingBox(),
+      savings.boundingBox(),
+    ])
+    expect(cardsEnd!.y + cardsEnd!.height).toBeLessThanOrEqual(monthBox!.y + 1)
+    expect(monthBox!.y + monthBox!.height).toBeLessThanOrEqual(actBox!.y + 1)
+    expect(actBox!.y + actBox!.height).toBeLessThanOrEqual(savingsBox!.y + 1)
+
+    // Space parts the blocks, not lines: no line under the recent rows on phones.
+    const rowLine = await activity.getByTestId('move-row').first().evaluate((el) => getComputedStyle(el).borderBottomWidth)
+    expect(rowLine).toBe('0px')
+    // Scrolled to the end, the last block clears the floating bar with room to spare.
+    await page.locator('#main-content').evaluate((el) => {
+      el.scrollTo({ top: el.scrollHeight, behavior: 'instant' })
+      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' })
+    })
+    await expect(async () => {
+      const end = (await savings.boundingBox())!
+      const bar = (await page.getByTestId('bottom-nav-bar').boundingBox())!
+      expect(end.y + end.height).toBeLessThanOrEqual(bar.y - 24)
+    }).toPass()
 
     const mobileOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -223,17 +295,22 @@ test.describe.serial('Bloque 4A: Rediseño de Inicio (/dashboard)', () => {
     expect(errors).toEqual([])
   })
 
-  test('cuando este mes va por encima del mes pasado al mismo día, no hay frase de ahorro', async ({ page }) => {
+  test('cuando este mes va por encima del mes pasado al mismo día, la barra pasa la marca', async ({ page }) => {
     const errors = watch(page)
     // Last month by the same day now adds up to almost nothing: this month is ahead.
     sql(`update transactions set amount = 1 where user_id = '${userId}' and description = '${LAST_MONTH_TX}'`)
     try {
       await page.setViewportSize({ width: 390, height: 844 })
       await signIn(page)
-      const month = new Intl.DateTimeFormat('es-DO', { month: 'long', timeZone: 'America/Santo_Domingo' }).format(new Date())
-      const breakdown = page.getByRole('region', { name: `En qué se fue ${month}` })
-      await expect(breakdown.getByTestId('month-spent')).toBeVisible()
-      await expect(breakdown.getByTestId('month-saving')).toHaveCount(0)
+      const monthBlock = page.getByTestId('home-month')
+      await expect(monthBlock.getByTestId('home-month-out')).toBeVisible()
+      const phonePace = monthBlock.getByTestId('home-month-pace')
+      await expect(phonePace).toBeVisible()
+      expect(Number(await phonePace.getAttribute('data-pace-fill'))).toBeGreaterThanOrEqual(
+        Number(await phonePace.getAttribute('data-pace-mark')),
+      )
+      // No saving in words when there is none (that line is for tablet and desktop).
+      await expect(monthBlock.getByTestId('month-saving')).toHaveCount(0)
       expect(errors).toEqual([])
     } finally {
       // Back to the seeded amount for any later run of the first test.
@@ -243,6 +320,35 @@ test.describe.serial('Bloque 4A: Rediseño de Inicio (/dashboard)', () => {
       )
       sql(`update transactions set amount = ${Math.round(monthSpend / 0.86)}
         where user_id = '${userId}' and description = '${LAST_MONTH_TX}'`)
+    }
+  })
+
+  test('pasado todo el mes anterior: el final de la barra y lo que te pasaste van en ámbar', async ({ page }) => {
+    const errors = watch(page)
+    // Spend today more than the whole of last month, whatever else last month holds.
+    const lastMonthFull = Number(
+      sql(`select coalesce(sum(amount), 0) from transactions
+        where user_id = '${userId}' and type = 'expense'
+          and date >= (date_trunc('month', public.today_rd()) - interval '1 month')::date
+          and date < date_trunc('month', public.today_rd())::date`),
+    )
+    const nomina = sql(`select id from accounts where user_id = '${userId}' and is_active = true and type <> 'credit_card' limit 1`)
+    sql(`insert into transactions (user_id, account_id, type, amount, description, date)
+      values ('${userId}', '${nomina}', 'expense', ${Math.round(lastMonthFull) + 5000}, '${PAST_MONTH_TX}', '${todayIso()}')`)
+    try {
+      await page.setViewportSize({ width: 390, height: 844 })
+      await signIn(page)
+      const monthBlock = page.getByTestId('home-month')
+      const phonePace = monthBlock.getByTestId('home-month-pace')
+      await expect(phonePace).toBeVisible()
+      await expect(monthBlock.getByTestId('home-month-pace-at')).toHaveAttribute('data-passed', 'true')
+      // The bar is now this month: the dark part is last month, the amber end what went past it.
+      await expect(monthBlock.getByTestId('home-month-pace-over')).toBeVisible()
+      expect(Number(await phonePace.getAttribute('data-pace-over'))).toBeGreaterThan(0)
+      await expect(monthBlock.getByTestId('home-month-pace-at').getByTestId('month-pace-over-amount')).toBeVisible()
+      expect(errors).toEqual([])
+    } finally {
+      sql(`delete from transactions where user_id = '${userId}' and description = '${PAST_MONTH_TX}'`)
     }
   })
 })

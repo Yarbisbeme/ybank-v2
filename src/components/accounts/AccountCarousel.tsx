@@ -9,24 +9,26 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from '@teispace/next-themes';
-import { useTranslations } from 'next-intl';
-import { ArrowRight, CreditCard, FileDown, FileSpreadsheet, Plus } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
+import { shortDate } from '@/shared/i18n/format';
+import type { Locale } from '@/shared/i18n/locales';
+import { CreditCard, Plus, Upload } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SmoothHeight } from './SmoothHeight';
+import { AccountImportSheet } from './AccountImportSheet';
 import type { Account } from '@/types';
 import {
   useAccounts,
   useProfile,
   useUpdateProfile,
 } from '@/hooks/useCatalogs';
-import { useAccountMonthMetrics, useCreditCardSummaries } from '@/hooks/useMetrics';
+import { useAccountMonthMetrics, useCashLastSpend, useCreditCardSummaries } from '@/hooks/useMetrics';
 import { visibleCards } from '@/lib/credit-card';
 import { useMediaQuery, LG_UP, MD_UP } from '@/hooks/useMediaQuery';
 import { useModalStore } from '@/store/useModalStore';
-import { useCardContinuityStore } from '@/store/useCardContinuityStore';
+import { ARCHIVE_DRAIN_DELAY_MS, useCardContinuityStore } from '@/store/useCardContinuityStore';
 import { useCardInFocusStore } from '@/store/useCardInFocusStore';
 import { Button, IconButton, Skeleton, formatMoney } from '@/components/atoms';
 import { EmptyState } from '@/components/molecules';
@@ -142,7 +144,9 @@ export default function AccountCarousel({
   const isDesktop = useMediaQuery(MD_UP);
   const isLarge = useMediaQuery(LG_UP);
   const importFileInputRef = useRef<HTMLInputElement>(null);
+  const [importOpen, setImportOpen] = useState(false);
   const t = useTranslations('cards');
+  const locale = useLocale() as Locale;
   const tAccounts = useTranslations('accounts');
   const openingAccountId = useCardContinuityStore((s) => s.openingAccountId);
   const markOpening = useCardContinuityStore((s) => s.markOpening);
@@ -193,6 +197,21 @@ export default function AccountCarousel({
   const born = newborn === bornBefore ? null : newborn;
   const [welcomedId, setWelcomedId] = useState<string | null>(null);
 
+  // The account just archived keeps its card here; once the sheet is gone it empties (audit M12).
+  const archiving = useCardContinuityStore((s) => s.archiving);
+  const [drainingId, setDrainingId] = useState<string | null>(null);
+  if (drainingId && archiving?.accountId !== drainingId) setDrainingId(null);
+  useEffect(() => {
+    if (!archiving) return;
+    const id = archiving.accountId;
+    const timer = setTimeout(() => setDrainingId(id), ARCHIVE_DRAIN_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [archiving]);
+  const draining =
+    archiving && drainingId === archiving.accountId
+      ? { accountId: drainingId, material: archiving.material }
+      : null;
+
   const primaryAccountId = profile?.primary_account_id;
 
   // A dual-currency card is shown once: its dollar side lives inside the primary.
@@ -201,6 +220,11 @@ export default function AccountCarousel({
     [accounts, primaryAccountId],
   );
   const { summaries, faces: creditFaces } = useCreditCardSummaries(sortedAccounts);
+  // Cash has no card number: its foot says when you last spent from it (critique point 5).
+  const lastSpend = useCashLastSpend(sortedAccounts);
+  const footnotes = new Map(
+    [...lastSpend].map(([id, date]) => [id, t('lastSpend', { date: shortDate(date, locale) })] as const),
+  );
 
   const arrivedId =
     born && sortedAccounts.some((acc) => acc.id === born.accountId) ? born.accountId : null;
@@ -356,13 +380,24 @@ export default function AccountCarousel({
           title={t('emptyRegisteredTitle')}
           description={t('emptyRegisteredBody')}
           action={
-            <Button
-              variant="primary"
-              leftIcon={<Plus size={16} strokeWidth={2} />}
-              onClick={() => openModal('account')}
-            >
-              {t('design')}
-            </Button>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <Button
+                variant="primary"
+                leftIcon={<Plus size={16} strokeWidth={2} />}
+                onClick={() => openModal('account')}
+              >
+                {t('design')}
+              </Button>
+              {/* With no card there is no statement to import: only the spreadsheet way in. */}
+              <Button
+                variant="ghost"
+                leftIcon={<Upload size={16} strokeWidth={2} />}
+                data-testid="accounts-import-sheet-empty"
+                onClick={() => router.push('/accounts/import-accounts')}
+              >
+                {t('importChoices.sheet')}
+              </Button>
+            </div>
           }
         />
       </div>
@@ -394,8 +429,10 @@ export default function AccountCarousel({
     onToggleFavorite: handleToggleFavorite,
     onAddAccount: () => openModal('account'),
     creditFaces,
+    footnotes,
     showArrows,
     born,
+    draining,
   };
 
   // Cuentas always names its active card (any arrival may pair with it); Inicio
@@ -434,39 +471,32 @@ export default function AccountCarousel({
         className="flex flex-col lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-10 lg:overflow-hidden lg:rounded-panel lg:bg-(--wallet-wash) lg:px-8 lg:py-7 transition-colors duration-250"
       >
         {lead ? (
-          <div className="lg:flex lg:flex-col lg:justify-center lg:border-r lg:border-line-strong lg:pr-10">
+          <div data-testid="home-wallet-lead" className="lg:flex lg:flex-col lg:justify-center lg:border-r lg:border-line-strong lg:pr-10">
             {lead}
           </div>
         ) : null}
         {between}
         {/* Not a region of its own: the stack inside is the "Tus tarjetas" region. The tour's
             "Tus tarjetas" stop frames this block (accounts-stage, like the Cuentas section). */}
+        {/* Phones show the cards alone (owner, 2026-12-19): no "Tus tarjetas" title, no "Nueva"
+            and no favourite star on the card. Cuentas has its own tab now, and Nueva and the
+            favourite live there; tablet and desktop keep the title row. */}
         <div
           data-home-cards
           data-tour="accounts-stage"
           data-testid="home-cards"
           className="-mx-5 md:-mx-6 lg:mx-0 bg-(--wallet-wash) lg:bg-transparent border-y border-line lg:border-0 px-5 md:px-6 lg:px-0 py-4 md:py-5 lg:py-0 flex flex-col gap-3 md:gap-4 transition-colors duration-250"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div data-testid="home-cards-header" className="hidden md:flex flex-wrap items-center justify-between gap-3">
             <h2 className="title text-ink">{title ?? t('yourCards')}</h2>
-            <div className="flex items-center gap-2">
-              {addButton}
-              {/* Phones have no Cuentas tab: this and the card itself lead there. */}
-              <Link
-                href="/accounts"
-                data-testid="home-see-all-cards"
-                className="md:hidden small text-ink-2 hover:text-ink transition-colors inline-flex min-h-11 items-center gap-1 whitespace-nowrap px-1"
-              >
-                <span>{t('seeAllCards')}</span>
-                <ArrowRight size={13} strokeWidth={2} aria-hidden="true" />
-              </Link>
-            </div>
+            <div className="flex items-center gap-2">{addButton}</div>
           </div>
           <div className="-mx-5 md:-mx-6 lg:mx-0 lg:-mr-8">
             <CardStack
               {...sharedStackProps}
               cardWidth={isLarge ? 280 : 290}
               sharedAccountId={sharedId}
+              favoriteFromMd
             />
           </div>
         </div>
@@ -514,23 +544,24 @@ export default function AccountCarousel({
                       }
                     }}
                   />
-                  <StageIconAction
-                    label={t('importStatementLong')}
-                    testId="accounts-import-statement"
-                    onClick={() => importFileInputRef.current?.click()}
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    leftIcon={<Upload size={16} strokeWidth={2} aria-hidden />}
+                    data-testid="accounts-import"
+                    onClick={() => setImportOpen(true)}
                   >
-                    <FileDown size={16} strokeWidth={2} aria-hidden />
-                  </StageIconAction>
+                    {t('importChoices.open')}
+                  </Button>
+                  <AccountImportSheet
+                    open={importOpen}
+                    onClose={() => setImportOpen(false)}
+                    accountName={activeAccount.name}
+                    onImportStatement={() => importFileInputRef.current?.click()}
+                    onImportSheet={() => router.push('/accounts/import-accounts')}
+                  />
                 </>
               ) : null}
-              {/* Several accounts at once from a spreadsheet (plan step 7; it was a tab in Ajustes). */}
-              <StageIconAction
-                label={t('importSheet')}
-                testId="accounts-import-sheet"
-                onClick={() => router.push('/accounts/import-accounts')}
-              >
-                <FileSpreadsheet size={16} strokeWidth={2} aria-hidden />
-              </StageIconAction>
               <StageIconAction
                 label={t('newCard')}
                 testId="accounts-new"

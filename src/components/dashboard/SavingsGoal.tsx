@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { AchievementBadge, Button, Money, Skeleton, formatMoney } from '@/components/atoms';
 import { AmountInput, Field } from '@/components/molecules';
 import { useUpdateProfile } from '@/hooks/useCatalogs';
+import { useGettingStartedGuiding } from '@/hooks/useGettingStarted';
 import { useMonthSavings } from '@/hooks/useMetrics';
 import { metricsKeys } from '@/lib/metrics-keys';
 import { goalPresets, savingsView } from '@/lib/savings';
@@ -21,6 +22,7 @@ import { useYBankStore } from '@/store/useYBankStore';
  */
 export default function SavingsGoal() {
   const t = useTranslations('home.savings');
+  const guiding = useGettingStartedGuiding();
   const tp = useTranslations('prefs');
   const th = useTranslations('home');
   const locale = useLocale();
@@ -79,7 +81,7 @@ export default function SavingsGoal() {
       <div
         data-testid="savings-goal"
         data-state="loading"
-        className="py-5 border-b border-line md:border-b-0 md:py-0 flex flex-col gap-3"
+        className="py-5 md:py-0 flex flex-col gap-3"
       >
         <Skeleton variant="line" className="h-5 w-40" label={t('loading')} />
         <Skeleton variant="line" className="h-7 w-32" />
@@ -94,7 +96,7 @@ export default function SavingsGoal() {
         data-testid="savings-goal"
         data-state="error"
         aria-labelledby={headingId}
-        className="scroll-mt-6 py-5 border-b border-line md:border-b-0 md:py-0 flex flex-col gap-2.5"
+        className="scroll-mt-6 py-5 md:py-0 flex flex-col gap-2.5"
       >
         <h2 id={headingId} className="title text-ink">
           {t('title', { month })}
@@ -119,7 +121,7 @@ export default function SavingsGoal() {
       data-testid="savings-goal"
       data-state={view.kind === 'progress' ? (view.met ? 'met' : 'progress') : view.kind}
       aria-labelledby={headingId}
-      className="scroll-mt-6 py-5 border-b border-line md:border-b-0 md:py-0 flex flex-col gap-3"
+      className="scroll-mt-6 py-5 md:py-0 flex flex-col gap-3"
     >
       <div className="flex items-baseline justify-between gap-3">
         <h2 id={headingId} className="title text-ink">
@@ -182,9 +184,18 @@ export default function SavingsGoal() {
       ) : view.kind === 'no_goal' ? (
         <div className="flex flex-col items-start gap-2.5">
           <p className="body text-ink-2">{t('noGoalBody')}</p>
-          <Button variant="secondary" size="sm" onClick={startEditing} data-testid="savings-goal-set">
-            {t('set')}
-          </Button>
+          {/* While "Primeros pasos" guides, it is Inicio's only invitation. */}
+          {guiding ? null : (
+            <Button
+              variant="secondary"
+              size="sm"
+              className="y2-appear"
+              onClick={startEditing}
+              data-testid="savings-goal-set"
+            >
+              {t('set')}
+            </Button>
+          )}
         </div>
       ) : view.kind === 'no_rate' ? (
         <p className="small text-ink-2">

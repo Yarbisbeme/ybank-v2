@@ -23,6 +23,24 @@ let parked: string[] = []
 const month = () =>
   new Intl.DateTimeFormat('es-DO', { month: 'long', timeZone: 'America/Santo_Domingo' }).format(new Date())
 
+/**
+ * Chooses a card by its dot. Past seven accounts only a window of dots is on screen and the rest
+ * cannot be tapped, so the arrow keys first bring the card's dot into the window, as a person would.
+ */
+async function chooseCard(cards: Locator, accountId: string) {
+  const dot = cards.locator(`[data-testid="card-stack-dot"][data-account-id="${accountId}"]`)
+  const order = await cards
+    .getByTestId('card-stack-dot')
+    .evaluateAll((els) => els.map((el) => [el.getAttribute('data-account-id'), el.getAttribute('aria-selected')]))
+  const target = order.findIndex(([id]) => id === accountId)
+  const current = order.findIndex(([, selected]) => selected === 'true')
+  const key = target > current ? 'ArrowRight' : 'ArrowLeft'
+  for (let i = 0; i < order.length && (await dot.getAttribute('data-in-window')) !== 'true'; i += 1) {
+    await cards.locator('[data-testid="card-stack-dot"][aria-selected="true"]').press(key)
+  }
+  await dot.click()
+}
+
 function seedEmail(key: string, minutesAgo: number, subject: string, event: object | null) {
   const dedupe = `e2e-home4d-${key}-${Date.now()}`
   sql(`insert into inbound_emails (user_id, dedupe_key, storage_path, status, reason, subject, event, received_at)
@@ -150,7 +168,7 @@ test.describe.serial('Bloque 4A: Inicio en tableta y escritorio', () => {
     // Choosing a card tints the block with its colour; the total does not move.
     const total = await hero.locator('[data-total-kind]').innerText()
     const before = await washOf(page, '[data-home-wallet]')
-    await cards.getByRole('tab', { name: CARD_BHD }).click()
+    await chooseCard(cards, cardIds[CARD_BHD])
     await expect(cards.getByRole('tab', { name: CARD_BHD })).toHaveAttribute('aria-selected', 'true')
     await expect.poll(() => washOf(page, '[data-home-wallet]')).not.toBe(before)
     expect(await hero.locator('[data-total-kind]').innerText()).toBe(total)
@@ -237,7 +255,7 @@ test.describe.serial('Bloque 4A: Inicio en tableta y escritorio', () => {
     expect((await activity.boundingBox())!.y).toBeGreaterThan(reviewBox!.y)
 
     // One blue action: the sidebar's; the tablet header button is not shown.
-    await expect(page.getByRole('button', { name: 'Registrar movimiento' }).filter({ visible: true })).toHaveCount(1)
+    await expect(page.getByRole('button', { name: 'Anotar movimiento' }).filter({ visible: true })).toHaveCount(1)
 
     await review.getByRole('button', { name: 'Abrir buzón', exact: true }).click()
     await expect(page.getByRole('dialog')).toBeVisible()
@@ -254,7 +272,7 @@ test.describe.serial('Bloque 4A: Inicio en tableta y escritorio', () => {
     expect(errors).toEqual([])
   })
 
-  test('tableta: total plano y franja de tarjetas como en móvil, Registrar arriba', async ({ page }) => {
+  test('tableta: total plano y franja de tarjetas como en móvil, Anotar arriba', async ({ page }) => {
     const errors = watch(page)
     await page.setViewportSize({ width: 834, height: 1112 })
     await signIn(page)
@@ -271,7 +289,7 @@ test.describe.serial('Bloque 4A: Inicio en tableta y escritorio', () => {
     await expect(hero.getByTestId('home-total-savings')).toBeHidden()
 
     // The one blue action of the size, in the header.
-    await expect(page.getByRole('button', { name: 'Registrar movimiento' }).filter({ visible: true })).toHaveCount(1)
+    await expect(page.getByRole('button', { name: 'Anotar movimiento' }).filter({ visible: true })).toHaveCount(1)
     await expect(page.getByTestId('header-register')).toBeVisible()
 
     // Month and attention side by side.
@@ -282,7 +300,7 @@ test.describe.serial('Bloque 4A: Inicio en tableta y escritorio', () => {
     expect(monthBox!.x + monthBox!.width).toBeLessThanOrEqual(creditBox!.x)
 
     // Turning the tablet keeps the card in focus.
-    await cards.getByRole('tab', { name: CARD_BHD }).click()
+    await chooseCard(cards, cardIds[CARD_BHD])
     await page.setViewportSize({ width: 1280, height: 900 })
     await expect(cards.getByRole('tab', { name: CARD_BHD })).toHaveAttribute('aria-selected', 'true')
     await page.setViewportSize({ width: 834, height: 1112 })
@@ -299,26 +317,21 @@ test.describe.serial('Bloque 4A: Inicio en tableta y escritorio', () => {
     expect(errors).toEqual([])
   })
 
-  test('teléfono: una fila corta de Por revisar abre el buzón', async ({ page }) => {
+  test('teléfono: Por revisar vive solo en el botón del buzón, no en una fila', async ({ page }) => {
     const errors = watch(page)
     await page.setViewportSize({ width: 390, height: 844 })
     await signIn(page)
 
-    const row = page.getByTestId('home-review-row')
-    await expect(row).toBeVisible()
-    await expect(row).toContainText('Por revisar (4)')
-    await expect(row).toContainText('Aún no cuentan en tus cifras')
-    // The full list stays on tablet and desktop.
-    await expect(page.getByRole('region', { name: 'Por revisar (4)' })).toBeHidden()
-    // Under the cards, before the month.
-    const cards = page.getByRole('region', { name: 'Tus tarjetas' })
-    const monthRegion = page.getByRole('region', { name: `En qué se fue ${month()}` })
-    const [cardsBox, rowBox, monthBox] = await Promise.all([cards.boundingBox(), row.boundingBox(), monthRegion.boundingBox()])
-    expect(cardsBox!.y + cardsBox!.height).toBeLessThanOrEqual(rowBox!.y + 1)
-    expect(rowBox!.y).toBeLessThan(monthBox!.y)
-    expect(rowBox!.height).toBeGreaterThanOrEqual(44)
+    // The header's inbox button carries the count; Inicio no longer repeats it under the cards
+    // (owner 2026-12-20).
+    const inbox = page.getByTestId('inbox-trigger')
+    await expect(inbox).toBeVisible()
+    await expect(inbox).toHaveAttribute('data-count', '4')
+    await expect(page.getByTestId('home-review-row')).toHaveCount(0)
+    // The full list stays on tablet and desktop only.
+    await expect(page.getByTestId('review-note')).toBeHidden()
 
-    await row.click()
+    await inbox.click()
     await expect(page.getByRole('dialog', { name: 'Buzón' })).toBeVisible()
     expect(await overflowX(page)).toBeLessThanOrEqual(0)
     expect(errors).toEqual([])

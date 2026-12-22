@@ -20,6 +20,7 @@ import {
   getCardSurfaceTone,
   getCardTextureStyle,
   resolveCardHeader,
+  cardNumberText,
   type CardBase,
   type CardFinish,
   type CardNetwork,
@@ -41,6 +42,8 @@ export interface YCardProps {
   bankName?: string | null;
   bankLogoUrl?: string | null;
   last4?: string | null;
+  /** A line at the card's foot where it has no number (cash): its latest expense. */
+  footnote?: string | null;
   network?: CardNetwork;
   base?: CardBase;
   color?: string | null;
@@ -57,6 +60,12 @@ export interface YCardProps {
   active?: boolean;
   isFavorite?: boolean;
   onToggleFavorite?: () => void;
+  /**
+   * Phones leave the star out (Inicio, owner 2026-12-19: there the cards go alone and the
+   * favourite lives in Cuentas). A prop, not a style from outside, so the lifted copy, which
+   * spreads these props, leaves it out too and nothing shifts.
+   */
+  favoriteFromMd?: boolean;
   onClick?: () => void;
   className?: string;
   /**
@@ -81,6 +90,11 @@ export interface YCardProps {
    * type and no digits either, which would be invented.
    */
   bankOnly?: boolean;
+  /**
+   * A card behind another in a stack: only its colour and type show. Its name, amount and digits
+   * fade out, because the sliver that peeked past the front card read as a figure (audit P3).
+   */
+  tucked?: boolean;
 }
 
 /** Hover tilt range (desktop). */
@@ -92,7 +106,7 @@ const INSPECT_MAX_ROTATE_Y = 16;
 
 const noop = () => {};
 
-const SHAPE_OPACITY: Record<0 | 1 | 2, number> = {
+export const SHAPE_OPACITY: Record<0 | 1 | 2, number> = {
   0: 0.12,
   1: 0.22,
   2: 0.4,
@@ -102,7 +116,7 @@ const SHAPE_OPACITY: Record<0 | 1 | 2, number> = {
  * Dark ink weighs more on a mid-tone card than white does at the same opacity, so a pattern
  * drawn in dark ink is lighter to keep the card's color in front.
  */
-const DARK_INK_SHAPE_SCALE = 0.55;
+export const DARK_INK_SHAPE_SCALE = 0.55;
 
 /**
  * YBank 2.0 5-layer ISO card component with pointer-driven 3D tilt, specular sheen,
@@ -119,6 +133,7 @@ export function YCard(props: YCardProps) {
     bankName,
     bankLogoUrl,
     last4,
+    footnote = null,
     network = '',
     base = 'materia',
     color,
@@ -131,6 +146,7 @@ export function YCard(props: YCardProps) {
     active = false,
     isFavorite = false,
     onToggleFavorite,
+    favoriteFromMd = false,
     onClick,
     className,
     inspectable = false,
@@ -138,6 +154,7 @@ export function YCard(props: YCardProps) {
     debitCard = null,
     noBalance = false,
     bankOnly = false,
+    tucked = false,
   } = props;
   const patternId = useId();
   const [hover, setPointer] = useState({ on: false, x: 0.3, y: 0.2 });
@@ -155,7 +172,8 @@ export function YCard(props: YCardProps) {
   const tAccounts = useTranslations('accounts');
   const typeLabel = debitCard ? t('debit') : tAccounts(`types.${accountTypeKey(accountType)}`);
   const expiry = debitCard?.expiry ?? null;
-  const header = resolveCardHeader({ bankName, bankLogoUrl, typeLabel });
+  const header = resolveCardHeader({ bankName, bankLogoUrl, typeLabel, name });
+  const numberText = cardNumberText({ last4, debitCard: Boolean(debitCard), accountType });
   const face = cardFace(accountType, Number(balance), creditLimit);
 
   const inkClass = textTone === 'dark' ? 'text-lime-ink' : 'text-white';
@@ -176,6 +194,12 @@ export function YCard(props: YCardProps) {
   const transformStyle = shouldTilt
     ? `rotateX(${((0.5 - pointer.y) * 2 * maxRotateX).toFixed(2)}deg) rotateY(${((pointer.x - 0.5) * 2 * maxRotateY).toFixed(2)}deg)`
     : 'none';
+
+  // Faded, not removed: the card keeps its layout, so nothing jumps when it comes to the front.
+  const tuckedClass = cn(
+    'transition-opacity duration-250 ease-[var(--ease-standard)] motion-reduce:transition-none',
+    tucked && 'opacity-0',
+  );
 
   const textureStyle = getCardTextureStyle(finish);
   const sheenStyle = getCardSheenStyle(effectiveBase, finish, px, py);
@@ -279,6 +303,7 @@ export function YCard(props: YCardProps) {
             type="button"
             onClick={onClick}
             aria-label={t('open', { name })}
+            data-testid="card-open"
             className="y2-card-hit absolute inset-0 z-10 rounded-card cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
           />
         ) : null}
@@ -309,6 +334,7 @@ export function YCard(props: YCardProps) {
 
             {onToggleFavorite ? (
               <IconButton
+                data-testid="card-favorite"
                 size="sm"
                 variant="ghost"
                 aria-label={
@@ -323,6 +349,7 @@ export function YCard(props: YCardProps) {
                 }}
                 className={cn(
                   'relative z-20 pointer-events-auto h-7 w-7',
+                  favoriteFromMd && 'max-md:hidden',
                   textTone === 'light' ? 'hover:bg-white/15' : 'hover:bg-black/15',
                   inkClass,
                 )}
@@ -337,7 +364,11 @@ export function YCard(props: YCardProps) {
           </div>
         </div>
 
-        <div className="relative z-10 my-auto flex flex-col gap-0.5 pointer-events-none">
+        <div
+          data-testid="card-face"
+          data-tucked={tucked || undefined}
+          className={cn('relative z-10 my-auto flex flex-col gap-0.5 pointer-events-none', tuckedClass)}
+        >
           <p className={cn(isSmall ? 'body-strong' : 'title-s', 'truncate', mutedInkClass)}>{name}</p>
           {/* The miniature names the card; its money lives in Cuentas (an unlabelled figure on a
               sleeping card read as real money: art-direction exam, honest data). */}
@@ -353,11 +384,19 @@ export function YCard(props: YCardProps) {
           )}
         </div>
 
-        <div className={cn('relative z-10 flex items-end justify-between gap-3 pointer-events-none', isSmall && 'hidden')}>
+        <div className={cn('relative z-10 flex items-end justify-between gap-3 pointer-events-none', isSmall && 'hidden', tuckedClass)}>
           <span className="flex items-baseline gap-2.5 min-w-0">
-            <span className={cn('card-number whitespace-nowrap', mutedInkClass)}>
-              {bankOnly ? null : `•••• ${last4 || (debitCard ? '····' : '0000')}`}
-            </span>
+            {bankOnly ? null : numberText ? (
+              <span className={cn('card-number whitespace-nowrap', mutedInkClass)} data-testid="card-number">
+                {numberText}
+              </span>
+            ) : footnote ? (
+              // Cash has no number: its foot says when you last spent from it, so the card keeps
+              // the three lines of a bank card (Cuentas critique point 5, approved 2026-12-21).
+              <span className={cn('small truncate', mutedInkClass)} data-testid="card-footnote">
+                {footnote}
+              </span>
+            ) : null}
             {expiry ? (
               <span className={cn('nav truncate', mutedInkClass)}>
                 {cardExpired(expiry) ? t('expired', { date: expiry }) : t('expires', { date: expiry })}
@@ -389,9 +428,18 @@ const SECONDARY_CURRENCY: CurrencyCode = 'USD';
  * spend?"). Money in favour shows on its own line; redundant "Debes" is omitted
  * when an available limit figure leads the face.
  */
-function CreditFaceAmounts({ face, mutedInkClass }: { face: CreditFace; mutedInkClass: string }) {
+function CreditFaceAmounts({
+  face,
+  mutedInkClass,
+}: {
+  face: CreditFace;
+  mutedInkClass: string;
+}) {
   const t = useTranslations('cards');
   const currency = face.currency as CurrencyCode;
+  // Past the limit, a negative «Disponible» made you think: the face says it in words, on an amber
+  // tag that reads on any card colour, and shows the amount without a sign (owner 2026-12-20).
+  const overLimit = face.kind === 'available' && face.available < 0;
   const favors = [
     face.favorPrimary > 0 ? formatMoney(face.favorPrimary, { currency }) : null,
     face.favorSecondary > 0 ? formatMoney(face.favorSecondary, { currency: SECONDARY_CURRENCY }) : null,
@@ -399,7 +447,9 @@ function CreditFaceAmounts({ face, mutedInkClass }: { face: CreditFace; mutedInk
 
   const lead =
     face.kind === 'available'
-      ? { label: t('available'), value: face.available, currency }
+      ? overLimit
+        ? { label: face.hasSecondary ? t('overLimitApprox') : t('overLimit'), value: Math.abs(face.available), currency }
+        : { label: t('available'), value: face.available, currency }
       : { label: t('owe'), value: face.debtPrimary, currency };
   const detail =
     face.kind === 'debt' && face.hasSecondary && face.debtSecondary > 0
@@ -407,8 +457,23 @@ function CreditFaceAmounts({ face, mutedInkClass }: { face: CreditFace; mutedInk
       : null;
 
   return (
-    <div className="flex flex-col gap-0.5 min-w-0" data-testid="card-face-lead" data-kind={face.kind}>
-      <span className={cn('nav', mutedInkClass)}>{lead.label}</span>
+    <div
+      className="flex flex-col gap-0.5 min-w-0"
+      data-testid="card-face-lead"
+      data-kind={face.kind}
+      data-over-limit={overLimit || undefined}
+    >
+      <span
+        data-testid="card-face-label"
+        className={cn(
+          'nav',
+          overLimit
+            ? 'self-start rounded-chip bg-card-alert px-1.5 font-semibold text-lime-ink'
+            : mutedInkClass,
+        )}
+      >
+        {lead.label}
+      </span>
       <Money value={lead.value} currency={lead.currency} size="card" className="text-inherit block truncate" />
       {detail ? <span className={cn('nav truncate', mutedInkClass)}>{detail}</span> : null}
       {favors.length > 0 ? (
@@ -418,7 +483,8 @@ function CreditFaceAmounts({ face, mutedInkClass }: { face: CreditFace; mutedInk
   );
 }
 
-function CardShapeLayer({
+/** The card's pattern layer, drawn at card size (342 × 216). CardThumb scales it down whole. */
+export function CardShapeLayer({
   patternId,
   shape,
   opacity,

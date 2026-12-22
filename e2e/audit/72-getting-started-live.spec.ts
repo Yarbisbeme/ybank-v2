@@ -1,10 +1,10 @@
 import { test, expect, type Page } from '@playwright/test'
-import { newAuditEmail, sql, watch } from './helpers'
+import { chooseOnboardingBank, newAuditEmail, sql, watch } from './helpers'
 
 // "Primeros pasos" ticks itself while the person is looking (owner QA 2026-12-09: doing the step
 // in the app did not light its check; only a reload or a hand mark did).
 //
-//   Escenario: registro un movimiento desde Inicio → «Registra un movimiento» queda hecho, sin recargar
+//   Escenario: registro un movimiento desde Inicio → «Anota un movimiento» queda hecho, sin recargar
 //   Escenario: me llega un correo del banco con Inicio abierto → «Reenvía tus correos» queda hecho
 
 async function signUp(page: Page, email: string) {
@@ -14,7 +14,7 @@ async function signUp(page: Page, email: string) {
   await page.locator('#signup-password').fill('audit-pass-123')
   await page.getByTestId('signup-submit').click()
   await page.waitForURL(/onboarding|dashboard/, { timeout: 20_000 })
-  await page.locator('#institution').selectOption({ label: 'Banco Popular' })
+  await chooseOnboardingBank(page, 'Banco Popular')
   await page.locator('#accountName').fill('Nómina')
   await page.getByTestId('onboarding-enter').click()
   await page.waitForURL(/dashboard/, { timeout: 30_000 })

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { ArrowRight } from 'lucide-react';
+import { SampleTag } from '@/components/atoms';
 import { CardStack, resolveCardHex } from '@/components/organisms';
 import { sampleAccounts } from './landing-samples';
 
@@ -19,7 +20,7 @@ function heroWash(color: string): string {
 }
 
 const ctaPrimary =
-  'inline-flex h-12 items-center justify-center gap-2 rounded-control bg-action px-6 body-strong text-action-ink transition-[background-color,scale] duration-150 hover:bg-action-hover motion-safe:active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2';
+  'inline-flex h-12 items-center justify-center gap-2 rounded-control bg-action px-6 body-strong text-action-ink transition-[background-color,scale] duration-150 hover:bg-action-press motion-safe:active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2';
 
 /**
  * Full-bleed first screen, tinted by the card in front, like the app. The stack
@@ -66,10 +67,13 @@ export function LandingHero() {
           <div className="w-full hidden md:block">
             <CardStack {...stackProps} cardWidth={310} />
           </div>
-          <p className="body text-ink text-center">
-            <span className="hidden [@media(hover:hover)]:inline">{t('hero.swipe')}</span>
-            <span className="[@media(hover:hover)]:hidden">{t('hero.swipeTouch')}</span>
-          </p>
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+            <SampleTag />
+            <p className="body text-ink text-center">
+              <span className="hidden [@media(hover:hover)]:inline">{t('hero.swipe')}</span>
+              <span className="[@media(hover:hover)]:hidden">{t('hero.swipeTouch')}</span>
+            </p>
+          </div>
         </div>
       </div>
     </section>

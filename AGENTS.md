@@ -14,7 +14,7 @@ Las skills viven en `.agents/skills/`, la fuente común de todos los agentes. **
 
 ## 1. Qué es YBank
 
-App de finanzas personales **sin fines de lucro** (el dueño y sus amigos), pública como proyecto de portfolio. Registra cuentas y transacciones en DOP/USD; la entrada principal será la ingesta automática de correos bancarios (en diseño, doc 06).
+App de finanzas personales **sin fines de lucro** (el dueño y sus amigos), pública como proyecto de portfolio. Registra cuentas y transacciones en DOP/USD; la entrada principal es la ingesta automática de correos bancarios (doc 06).
 
 - **Stack:** Next.js 16 (App Router), React 19, TypeScript, Supabase (Postgres + Auth + RLS + Storage), TanStack Query (persistido en IndexedDB), Zustand, Zod 4, Tailwind 4, Vitest, Playwright.
 - **Costo de infraestructura: $0.** No agregues servicios pagos (doc 05).
@@ -83,7 +83,7 @@ npm run db:types     # regenera src/shared/supabase/database.types.ts desde el p
 | Producción | `YbankTest` | `cizbokgdcvvapncempdu` |
 | Staging | `ybank-staging` | `xmnpqgcrinwuydamrshu` |
 
-- **Edge Functions (`process-emails`, `receive-email`):** las despliega la CI (`deploy-functions.yml`) al fusionar en `dev` (staging) o en `main` (producción), cuando cambia `supabase/functions/` o `src/features/ingestion/core/` (los lectores de bancos van dentro). Necesita el secreto `SUPABASE_ACCESS_TOKEN` del repo. Si un release cambia lo que la función espera de la BD, aplica la migración en ese entorno **antes** de fusionar.
+- **Edge Functions (`process-emails`, `receive-email`, `statement-attachment`):** las despliega la CI (`deploy-functions.yml`) al fusionar en `dev` (staging) o en `main` (producción), cuando cambia `supabase/functions/` o `src/features/ingestion/core/` (los lectores de bancos van dentro). Necesita el secreto `SUPABASE_ACCESS_TOKEN` del repo. Si un release cambia lo que la función espera de la BD, aplica la migración en ese entorno **antes** de fusionar.
 - **El esquema vive en `supabase/migrations/`.** Todo cambio de BD es una migración nueva; nunca SQL pegado en el dashboard, nunca editar una migración ya aplicada.
 - **Orden:** local → staging (`npx supabase db push --remote=xmnpqgcrinwuydamrshu`) → producción en el release.
 - **Un PR con migración lleva sus pasos para la sesión de backend** (dueño, 2026-12-15): qué aplicar, el `migration list` previo, el `db push`, las consultas de solo lectura que lo comprueban y la medición antes y después. Ese PR no se fusiona hasta que la migración está en staging: la app de `dev` usa la BD de staging.
@@ -95,12 +95,12 @@ npm run db:types     # regenera src/shared/supabase/database.types.ts desde el p
 ## 7. Tests
 
 - **Unitarios (Vitest):** junto al código (`*.test.ts`). Todo bug corregido lleva su test de regresión.
-- **E2E (Playwright):** `e2e/`, siempre contra **Supabase local** (`npx supabase start`), nunca contra producción. `npm run e2e` compila la app apuntando a Supabase local y la levanta en :3100 (`E2E_SKIP_BUILD=1` reusa el último build; `E2E_EVIDENCE=1` guarda capturas). Corre también en CI (job `e2e`).
+- **E2E (Playwright):** `e2e/`, siempre contra **Supabase local** (`npx supabase start`), nunca contra producción. `npm run e2e` compila la app apuntando a Supabase local y la levanta en :3100 (`E2E_SKIP_BUILD=1` reusa el último build; `E2E_EVIDENCE=1` guarda capturas). Corre también en CI (job `e2e`), en tres partes a la vez (`E2E_PART`, [`e2e/parts.ts`](e2e/parts.ts)): cada parte crea su propio usuario con la 01. Un spec nuevo que lee lo que dejó otro va en la misma parte.
   - **No hace falta `supabase db reset` entre corridas:** cada corrida crea su propio usuario `audit+…@ybank.test` y `e2e/global-setup.ts` borra los de corridas anteriores.
   - **Varios agentes a la vez:** comparten el Supabase local. Cada agente tiene sus propios usuarios de prueba (`audit+<carpeta-del-worktree>-…@ybank.test`, o `E2E_NAMESPACE`) y la limpieza solo borra los suyos. Si el puerto 3100 está ocupado por la corrida de otro agente, usa otro (`E2E_PORT=3200`); nunca mates su servidor. No hagas `db reset` mientras otro agente corre pruebas.
   - **Esperas:** nunca `waitForTimeout`. Espera al estado real (`expectBalance`, `expect.poll`, `toBeVisible`).
   - **Localizadores por id, nunca por texto ni clase** (dueño, 2026-12-15): `getByTestId`, o el id del dato que sembró la prueba (`[data-testid="move-row"][data-transaction-id="…"]`). Si el elemento no tiene `data-testid`, agrégaselo al componente. El texto cambia con el idioma y el diseño; el id no.
-  - **No hagas clic en una lista que todavía se acomoda:** espera a que termine de cargar (un estado del DOM, no un tiempo), y en el componente reserva el espacio de lo que llega después para que nada salte (#337).
+  - **No hagas clic en una lista que todavía se acomoda:** espera a que termine de cargar (un estado del DOM, no un tiempo), y en el componente reserva el espacio de lo que llega después para que nada salte (#337). Para eso, `waitForScreen(page)` (`e2e/audit/helpers.ts`) espera a que `<main>` diga `data-loading="false"`: ningún bloque espera ya su primera respuesta. `openMovementForm` lo usa; Inicio sigue creciendo después de mostrar sus filas (#382).
   - **Recargar no garantiza datos frescos:** la caché del dispositivo (IndexedDB) vuelve al recargar y cuenta como fresca. Lo que debe venir de la BD tras un cambio hecho fuera de la app se relee al montar, y la prueba que recarga lo comprueba (#340: el Buzón mostraba la copia vieja).
   - **Cuando el CI falla:** antes de culpar al PR, mira si la misma prueba falla en `dev`. Antes de arreglarla, mira si `dev` ya trae el arreglo; en un conflicto con un arreglo que ya está en `dev`, quédate con el de `dev` (#334). Un job se reintenta **una sola vez**, y el reporte da la causa, no "inestable". Tras cada fusión, revisa el CI de `dev` antes de fusionar el siguiente PR.
   - **Bugs conocidos:** como test aparte con `test.fail('KNOWN BUG …')`. Al arreglar el bug ese test se pone rojo: borra el `.fail`.

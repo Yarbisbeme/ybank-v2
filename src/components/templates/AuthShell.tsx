@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { YMark } from '@/components/atoms';
+import { SampleTag, YMark } from '@/components/atoms';
 import { CARD_PALETTE, YCard, hexToWash } from '@/components/organisms';
 
 export interface AuthShellProps {
@@ -44,16 +44,20 @@ export function AuthShell({
           {children}
         </div>
 
-        <div className="border-t border-line px-6 py-5 sm:px-10 small text-ink-2">
+        <div data-testid="auth-footer" className="border-t border-line px-6 py-5 sm:px-10 small text-ink-2">
           {footer}
         </div>
       </div>
 
+      {/* Only beside the form, never under it: on a phone it was a second screen of scroll that
+          showed a sample card after the way in (audit P2). */}
       <div
-        className="flex flex-col items-center justify-center border-t border-line lg:border-t-0 px-6 py-10 sm:px-10 lg:p-12 gap-6 lg:gap-8"
+        data-testid="auth-aside"
+        className="hidden lg:flex flex-col items-center justify-center p-12 gap-8"
         style={{ backgroundColor: hexToWash(CARD_PALETTE.ultramar, 0.08) }}
       >
-        <div className="w-full max-w-sm">
+        <div className="w-full max-w-sm flex flex-col items-end gap-2">
+          <SampleTag />
           <YCard
             name={t('sampleCard')}
             balance={48250}

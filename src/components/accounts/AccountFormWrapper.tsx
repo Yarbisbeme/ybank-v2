@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Check, Plus, Trash2 } from 'lucide-react';
+import { Archive, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import type {
   AccountType,
@@ -16,15 +16,17 @@ import { useCreditCardSummaries } from '@/hooks/useMetrics';
 import { useDigitAliases, useRemoveAccountCard, useSaveAccountCard } from '@/hooks/useIngestion';
 import { useYBankStore } from '@/store/useYBankStore';
 import { useCardContinuityStore } from '@/store/useCardContinuityStore';
-import { AchievementBadge, Button, Switch, formatMoney } from '@/components/atoms';
+import { useRefreshAccounts } from '@/hooks/useArchivedAccounts';
+import { archiveAccount, reactivateAccount } from '@/lib/actions/accounts';
+import { AchievementBadge, Button, Switch, formatMoney, toast as notice } from '@/components/atoms';
 import { useCardUnlocks } from '@/hooks/useCardUnlocks';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import {
   canUseFreeColor,
   finishToSave,
   isFinishEarned,
   latestEarnedAt,
   newlyEarned,
-  normalizeFreeHex,
   type CardUnlockKey,
 } from '@/lib/card-unlocks';
 import { availableCredit, cardDebt, previewCreditFace } from '@/lib/credit-card';
@@ -64,6 +66,7 @@ import {
 } from '@/components/organisms';
 import AccountDetailsPanel, { CreditDaysFields } from './AccountDetailsPanel';
 import { AccountCardStack } from './AccountCardStack';
+import { CardColorField, isPaletteColor } from './CardColorField';
 import { useTypeChangeMotion } from './useTypeChangeMotion';
 
 type EditorTab = 'datos' | 'base' | 'color' | 'forma' | 'acabado';
@@ -118,6 +121,9 @@ function formatExpiry(raw: string): string {
 
 const EXPIRY = /^(0[1-9]|1[0-2])\/\d{2}$/;
 
+/** How long «Deshacer» lasts after archiving: as long as after reactivating (Cuentas archivadas). */
+const ARCHIVE_UNDO_MS = 4000;
+
 /** The discreet text action of the form (same look as "Desglosar recibo"). */
 const TEXT_ACTION =
   'inline-flex items-center gap-1.5 self-start h-8 px-2 -mx-2 rounded-control small text-ink-2 hover:text-ink hover:bg-surface-sunk transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2';
@@ -126,6 +132,8 @@ export interface AccountFormWrapperProps {
   initialData?: EditCreateAccount;
   institutions: Institution[];
   onSuccess?: () => void;
+  /** Opens on this tab instead of Datos (an earned finish or colour to try). */
+  initialTab?: 'acabado' | 'color' | null;
 }
 
 /** Five-tab YBank 2.0 card designer ("Datos · Base · Color · Forma · Acabado"). */
@@ -133,10 +141,11 @@ export default function AccountFormWrapper({
   initialData,
   institutions,
   onSuccess,
+  initialTab = null,
 }: AccountFormWrapperProps) {
   const isEditing = Boolean(initialData?.id);
   const t = useTranslations('accountForm');
-  const [activeTab, setActiveTab] = useState<EditorTab>('datos');
+  const [activeTab, setActiveTab] = useState<EditorTab>(initialTab ?? 'datos');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { mutateAsync: saveAccount } = useSaveAccount();
   const markBorn = useCardContinuityStore((s) => s.markBorn);
@@ -154,10 +163,11 @@ export default function AccountFormWrapper({
   const [cardFinish, setCardFinish] = useState<CardFinish>(initialStyle.finish);
   // Finishes earned with achievements (plan step 8): one not earned is previewed, never saved.
   const { data: unlocks } = useCardUnlocks();
+  // A finger has no hover: on touch screens the light shows while the card is held (useCardInspect).
+  const coarsePointer = useMediaQuery('(pointer: coarse)');
   // Read once, so "Nuevo" stays during this visit after it is marked as seen.
   const [unlocksSeenAt] = useState<string | null>(readUnlocksSeen);
   const freshUnlocks = useMemo(() => newlyEarned(unlocks, unlocksSeenAt), [unlocks, unlocksSeenAt]);
-  const [freeHexInput, setFreeHexInput] = useState('');
   const [network, setNetwork] = useState<CardNetwork>(initialStyle.network);
 
   const [accountData, setAccountData] = useState<EditCreateAccount>(() => {
@@ -196,6 +206,8 @@ export default function AccountFormWrapper({
       include_in_net_worth: true,
     };
   });
+  // The free color starts where the card's color is, so a nudge of a slider is a small change.
+  // It reads accountData, so it must be declared after it.
 
   const fields = accountFormFields(accountData.type);
   const motion = useTypeChangeMotion(accountData.type);
@@ -237,11 +249,66 @@ export default function AccountFormWrapper({
   const [slot, setSlot] = useState<'account' | 'debit'>('account');
   const onDebit = slot === 'debit' && debit !== null;
   const [debitErrors, setDebitErrors] = useState<{ last4?: string; expiry?: string }>({});
+  const [triedSave, setTriedSave] = useState(false);
   const saveCard = useSaveAccountCard();
   const removeCard = useRemoveAccountCard();
 
   const handlePatch = (patch: Partial<EditCreateAccount>) => {
     setAccountData((prev) => ({ ...prev, ...patch }));
+  };
+
+  // What the person can change here, as it stands; compared with how it opened to tell whether
+  // «Archivar» leaves changes unsaved (audit M12).
+  const editableNow = JSON.stringify([accountData, cardBase, secondaryColor, shapeIntensity, cardFinish, network]);
+  const [editableAtOpen] = useState(editableNow);
+  const hasUnsavedChanges = editableNow !== editableAtOpen;
+
+  const tArchived = useTranslations('accounts.archived');
+  const refreshAccounts = useRefreshAccounts();
+  const [isArchiving, setIsArchiving] = useState(false);
+  const [archiveError, setArchiveError] = useState<string | null>(null);
+
+  /**
+   * «Archivar» (audit M12): archived at once, without saving what was changed here. The sheet goes
+   * down, the card empties in the carousel and then leaves; «Deshacer» fills it again in its place.
+   * Everything after the sheet closes runs outside this component, which is gone by then.
+   */
+  const handleArchive = async () => {
+    const accountId = initialData?.id;
+    if (!accountId || isArchiving) return;
+    const name = initialData?.name ?? accountData.name;
+    const unsaved = hasUnsavedChanges;
+    setArchiveError(null);
+    setIsArchiving(true);
+    const response = await archiveAccount(accountId);
+    if (!response.success) {
+      setIsArchiving(false);
+      setArchiveError(response.error);
+      return;
+    }
+    const continuity = useCardContinuityStore.getState();
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // With reduced motion the card simply leaves; otherwise it keeps its place while it empties.
+    if (reduceMotion) void refreshAccounts();
+    else continuity.markArchiving(accountId, () => void refreshAccounts());
+
+    const undo = async () => {
+      continuity.clearArchiving(accountId);
+      const back = await reactivateAccount(accountId);
+      if (!back.success) {
+        void refreshAccounts();
+        notice.error(tArchived('undoArchiveFailed', { name }), { testId: 'account-archive-undo-failed' });
+        return;
+      }
+      useCardContinuityStore.getState().markBorn(accountId);
+      void refreshAccounts();
+    };
+    notice.success(tArchived(unsaved ? 'archivedUnsaved' : 'archivedNow', { name }), {
+      testId: 'account-archived',
+      duration: ARCHIVE_UNDO_MS,
+      action: { label: tArchived('undo'), onClick: () => void undo() },
+    });
+    onSuccess?.();
   };
 
   // Looking at the finishes (or the colors, for the free color) marks what was earned as seen.
@@ -261,13 +328,12 @@ export default function AccountFormWrapper({
       <AchievementBadge label={t('finishes.new')} data-testid={`unlock-new-${key}`} />
     ) : null;
 
-  const applyFreeHex = () => {
-    const hex = normalizeFreeHex(freeHexInput);
-    if (!hex) {
-      toast.error(t('freeColor.invalid'), { testId: 'free-color-invalid' });
-      return;
-    }
-    handlePatch({ color: hex, custom_text_theme: getCardTextTone(hex) });
+  const colorFieldLabels = {
+    swatches: t('colorMode.swatches'),
+    free: t('colorMode.free'),
+    field: t('colorMode.field'),
+    fieldValue: (vivid: number, dark: number) => t('colorMode.fieldValue', { vivid, dark }),
+    hue: t('colorMode.hue'),
   };
 
   // A new card follows its type's pattern until the person picks one themselves.
@@ -357,6 +423,29 @@ export default function AccountFormWrapper({
     setDebitErrors({});
   };
 
+  // What Guardar still needs, each said under its own field once a save has tried (owner
+  // 2026-12-17: errors under the field, never in a toast that leaves before it is read).
+  const missing = {
+    name: !accountData.name.trim(),
+    institution:
+      fields.institution === 'required' && !accountData.institution_id && !accountData.institution?.id,
+    // The other-currency side of a dual card shares the main card's limit.
+    limit:
+      accountData.type === 'credit_card' && !accountData.linked_card_id && !(Number(accountData.credit_limit) > 0),
+    link: linking && !linkId,
+  };
+  const firstMissing = missing.name
+    ? 'acc-name'
+    : missing.institution
+      ? 'acc-institution'
+      : missing.limit
+        ? 'acc-credit-limit'
+        : missing.link
+          ? 'acc-link-card'
+          : null;
+  const fieldError = (key: keyof typeof missing, message: string) =>
+    triedSave && missing[key] ? message : undefined;
+
   const selectSlot = (next: 'account' | 'debit') => {
     setSlot(next);
     setActiveTab('datos');
@@ -406,31 +495,11 @@ export default function AccountFormWrapper({
       return;
     }
 
-    if (!accountData.name.trim()) {
-      toast.error(t('errors.name'));
+    if (firstMissing) {
+      setTriedSave(true);
       selectSlot('account');
-      return;
-    }
-    if (
-      fields.institution === 'required' &&
-      !accountData.institution_id &&
-      !accountData.institution?.id
-    ) {
-      toast.error(t('errors.institution'));
-      selectSlot('account');
-      return;
-    }
-
-    // The other-currency side of a dual card shares the main card's limit.
-    if (accountData.type === 'credit_card' && !accountData.linked_card_id && !(Number(accountData.credit_limit) > 0)) {
-      toast.error(t('errors.limit'), { testId: 'account-error-limit' });
-      selectSlot('account');
-      return;
-    }
-
-    if (linking && !linkId) {
-      toast.error(t('errors.linkCard', { currency: dollarCurrency }));
-      selectSlot('account');
+      // The Datos tab may only mount on this render, so the field gets its focus after it.
+      requestAnimationFrame(() => document.getElementById(firstMissing)?.focus());
       return;
     }
 
@@ -579,7 +648,9 @@ export default function AccountFormWrapper({
         : finishStatus(cardFinish)
       : cardBase === 'plana'
         ? t('stage.flat')
-        : t('stage.hover');
+        : coarsePointer
+          ? t('stage.press')
+          : t('stage.hover');
 
   const cardLook = {
     bankName: accountData.institution?.name,
@@ -689,10 +760,12 @@ export default function AccountFormWrapper({
                     className="max-w-sm w-full"
                     data-testid="account-form-preview"
                     data-face={previewFace?.kind ?? 'balance'}
+                    data-color={accountData.color}
+                    data-text-tone={accountData.custom_text_theme ?? undefined}
                   >
                     {accountCard(true)}
                   </div>
-                  <p className="small text-ink-2 text-center">{stageHint}</p>
+                  <p className="small text-ink-2 text-center" data-testid="card-stage-hint">{stageHint}</p>
                 </>
               )}
             </div>
@@ -748,7 +821,7 @@ export default function AccountFormWrapper({
                               onChange={(e) => patchDebit({ last4: e.target.value.replace(/\D/g, '') })}
                             />
                           </Field>
-                          <Field label={t('expiry')} htmlFor="acc-debit-expiry" error={debitErrors.expiry}>
+                          <Field label={t('expiry')} htmlFor="acc-debit-expiry" optional error={debitErrors.expiry}>
                             <TextInput
                               id="acc-debit-expiry"
                               inputMode="numeric"
@@ -779,9 +852,10 @@ export default function AccountFormWrapper({
                   {activeTab === 'datos' && !onDebit ? (
                     <div ref={motion.ref} className="flex flex-col gap-5">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <Field label={t('name')} htmlFor="acc-name" required>
+                        <Field label={t('name')} htmlFor="acc-name" required error={fieldError('name', t('errors.name'))}>
                           <TextInput
                             id="acc-name"
+                            invalid={Boolean(fieldError('name', t('errors.name')))}
                             value={accountData.name}
                             placeholder={t('namePlaceholder')}
                             onChange={(e) => handlePatch({ name: e.target.value })}
@@ -801,9 +875,11 @@ export default function AccountFormWrapper({
                         {fields.institution !== 'none' ? (
                           <div data-motion-id="institution">
                             <Field
-                              label={fields.institution === 'optional' ? t('institutionOptional') : t('institution')}
+                              label={t('institution')}
                               htmlFor="acc-institution"
                               required={fields.institution === 'required'}
+                              optional={fields.institution === 'optional'}
+                              error={fieldError('institution', t('errors.institution'))}
                             >
                               <SearchSelect
                                 id="acc-institution"
@@ -850,7 +926,11 @@ export default function AccountFormWrapper({
                         ) : fields.credit ? (
                           <>
                             <div data-motion-id="credit-limit">
-                              <Field label={t('creditLimit')} htmlFor="acc-credit-limit">
+                              <Field
+                                label={t('creditLimit')}
+                                htmlFor="acc-credit-limit"
+                                error={fieldError('limit', t('errors.limit'))}
+                              >
                                 <AmountInput
                                   id="acc-credit-limit"
                                   currency={accountData.currency}
@@ -929,6 +1009,7 @@ export default function AccountFormWrapper({
                                   label={t('linkCard', { currency: dollarCurrency })}
                                   htmlFor="acc-link-card"
                                   hint={t('linkCardHint')}
+                                  error={fieldError('link', t('errors.linkCard', { currency: dollarCurrency }))}
                                 >
                                   <SearchSelect
                                     id="acc-link-card"
@@ -976,6 +1057,7 @@ export default function AccountFormWrapper({
                           <div data-motion-id="last4">
                             <Field
                               label={fields.digits === 'account' ? t('last4Account') : t('last4')}
+                              optional
                               htmlFor="acc-last4"
                             >
                               <TextInput
@@ -996,7 +1078,7 @@ export default function AccountFormWrapper({
 
                         {fields.expiry ? (
                           <div data-motion-id="expiry">
-                            <Field label={t('expiry')} htmlFor="acc-expiry">
+                            <Field label={t('expiry')} htmlFor="acc-expiry" optional>
                               <TextInput
                                 id="acc-expiry"
                                 inputMode="numeric"
@@ -1097,6 +1179,7 @@ export default function AccountFormWrapper({
                             <button
                               key={opt}
                               type="button"
+                              data-testid={`base-option-${opt}`}
                               aria-pressed={selected}
                               onClick={() => setCardBase(opt)}
                               className={cn(
@@ -1123,138 +1206,49 @@ export default function AccountFormWrapper({
                         })}
                       </div>
                       <p className="small text-ink-2">
-                        {t(`bases.${cardBase}.hint`)}
+                        {cardBase === 'materia' && coarsePointer
+                          ? t('bases.materia.hintTouch')
+                          : t(`bases.${cardBase}.hint`)}
                       </p>
                     </div>
                   ) : null}
 
                   {activeTab === 'color' ? (
-                    <div className="flex flex-col gap-4">
-                      <div className="flex flex-col gap-2">
-                        <span className="label text-ink-2">{t('mainColor')}</span>
-                        <div className="grid grid-cols-6 gap-2.5">
-                          {Object.entries(CARD_PALETTE).map(([key, hex]) => {
-                            const isSelected =
-                              accountData.color.toLowerCase() === hex.toLowerCase();
-                            const isDarkInk = getCardTextTone(hex) === 'dark';
-
-                            return (
-                              <button
-                                key={key}
-                                type="button"
-                                aria-label={t('colorAria', { name: t(`colors.${key as CardColorKey}`) })}
-                                aria-pressed={isSelected}
-                                style={{ backgroundColor: hex }}
-                                onClick={() =>
-                                  handlePatch({
-                                    color: hex,
-                                    custom_text_theme: getCardTextTone(hex),
-                                  })
-                                }
-                                className={cn(
-                                  'aspect-square flex items-center justify-center rounded-control transition-transform duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
-                                  isSelected
-                                    ? 'border-2 border-ink scale-105'
-                                    : 'border border-line-strong',
-                                )}
-                              >
-                                {isSelected ? (
-                                  <Check
-                                    size={16}
-                                    strokeWidth={2.5}
-                                    className={isDarkInk ? 'text-lime-ink' : 'text-white'}
-                                  />
-                                ) : null}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-
-                      {/* Free color, earned with achievements (plan step 8). */}
-                      <div className="flex flex-col gap-2" data-testid="free-color">
-                        <span className="flex items-center gap-2">
-                          <span className="label text-ink-2">{t('freeColor.title')}</span>
-                          {newBadge('free_color')}
-                        </span>
-                        {canUseFreeColor(unlocks) ? (
-                          <div className="flex items-end gap-2.5">
-                            <Field label={t('freeColor.label')} htmlFor="free-color-input" className="flex-1">
-                              <TextInput
-                                id="free-color-input"
-                                value={freeHexInput}
-                                placeholder="#2b6f6a"
-                                autoComplete="off"
-                                spellCheck={false}
-                                maxLength={7}
-                                onChange={(event) => setFreeHexInput(event.target.value)}
-                                onKeyDown={(event) => {
-                                  if (event.key === 'Enter') {
-                                    event.preventDefault();
-                                    applyFreeHex();
-                                  }
-                                }}
-                                className="font-mono"
-                              />
-                            </Field>
-                            <span
-                              aria-hidden="true"
-                              className="h-10 w-10 shrink-0 rounded-control border border-line-strong"
-                              style={{ backgroundColor: normalizeFreeHex(freeHexInput) ?? accountData.color }}
-                            />
-                            <Button variant="secondary" onClick={applyFreeHex} data-testid="free-color-apply">
-                              {t('freeColor.apply')}
-                            </Button>
-                          </div>
-                        ) : (
+                    <div className="flex flex-col gap-5">
+                      {/* Each color: the swatches or, once earned, the free picker (owner 2026-12-20). */}
+                      <CardColorField
+                        testId="main-color"
+                        label={t('mainColor')}
+                        badge={newBadge('free_color')}
+                        value={accountData.color}
+                        onChange={(hex) => handlePatch({ color: hex, custom_text_theme: getCardTextTone(hex) })}
+                        canUseFree={canUseFreeColor(unlocks)}
+                        initialMode={initialTab === 'color' || !isPaletteColor(accountData.color) ? 'free' : 'swatches'}
+                        swatchAria={(key) => t('colorAria', { name: t(`colors.${key as CardColorKey}`) })}
+                        labels={colorFieldLabels}
+                        lockedHint={
                           <p className="small text-ink-2" data-testid="free-color-locked">
                             {t('freeColor.locked', {
                               done: unlocks?.progress.email_movements ?? 0,
                               total: unlocks?.progress.email_movements_needed ?? 20,
                             })}
                           </p>
-                        )}
-                      </div>
-
-                          {cardBase === 'degradado' ? (
-                            <div className="flex flex-col gap-2">
-                              <span className="label text-ink-2">{t('secondColor')}</span>
-                              <div className="grid grid-cols-6 gap-2.5">
-                                {Object.entries(CARD_PALETTE).map(([key, hex]) => {
-                                  const isSelected =
-                                    secondaryColor.toLowerCase() === hex.toLowerCase();
-                                  const isDarkInk = getCardTextTone(hex) === 'dark';
-
-                                  return (
-                                    <button
-                                      key={`sec-${key}`}
-                                      type="button"
-                                      aria-label={t('secondColorAria', { name: t(`colors.${key as CardColorKey}`) })}
-                                      aria-pressed={isSelected}
-                                      style={{ backgroundColor: hex }}
-                                      onClick={() => setSecondaryColor(hex)}
-                                      className={cn(
-                                        'aspect-square flex items-center justify-center rounded-control transition-transform duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
-                                        isSelected
-                                          ? 'border-2 border-ink scale-105'
-                                          : 'border border-line-strong',
-                                      )}
-                                    >
-                                      {isSelected ? (
-                                        <Check
-                                          size={16}
-                                          strokeWidth={2.5}
-                                          className={isDarkInk ? 'text-lime-ink' : 'text-white'}
-                                        />
-                                      ) : null}
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          ) : null}
-                        </div>
-      ) : null}
+                        }
+                      />
+                      {cardBase === 'degradado' ? (
+                        <CardColorField
+                          testId="second-color"
+                          label={t('secondColor')}
+                          value={secondaryColor}
+                          onChange={setSecondaryColor}
+                          canUseFree={canUseFreeColor(unlocks)}
+                          initialMode={isPaletteColor(secondaryColor) ? 'swatches' : 'free'}
+                          swatchAria={(key) => t('secondColorAria', { name: t(`colors.${key as CardColorKey}`) })}
+                          labels={colorFieldLabels}
+                        />
+                      ) : null}
+                    </div>
+                  ) : null}
 
                         {activeTab === 'forma' ? (
         <div className="flex flex-col gap-4">
@@ -1382,26 +1376,37 @@ export default function AccountFormWrapper({
                     ) : null}
 
                   <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 border-t border-line pt-4">
-                    {isEditing ? (
-                      <div className="flex items-center justify-between gap-3 rounded-tile border border-line bg-surface-sunk px-3.5 py-2.5 sm:flex-1">
-                        <div>
-                          <p className="body-strong text-ink">{t('active')}</p>
-                          <p className="small text-ink-2">{t('activeHint')}</p>
-                        </div>
-                        <Switch
-                          checked={Boolean(accountData.is_active ?? true)}
-                          onCheckedChange={(checked) => handlePatch({ is_active: checked })}
-                          aria-label={t('activeAria')}
-                        />
+                    {isEditing && accountData.is_active !== false ? (
+                      <div className="flex flex-col gap-1.5">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          leftIcon={<Archive size={16} strokeWidth={2} aria-hidden />}
+                          loading={isArchiving}
+                          loadingLabel={t('archiving')}
+                          disabled={isSubmitting}
+                          data-testid="account-archive"
+                          onClick={() => void handleArchive()}
+                          className="self-start"
+                        >
+                          {t('archive')}
+                        </Button>
+                        {archiveError ? (
+                          <p role="alert" data-testid="account-archive-error" className="small text-debit">
+                            {archiveError}
+                          </p>
+                        ) : null}
                       </div>
                     ) : null}
 
                     <Button
                       type="submit"
+                      data-testid="account-form-submit"
                       variant="primary"
                       size="lg"
                       loading={isSubmitting}
                       loadingLabel={t('saving')}
+                      disabled={isArchiving}
                       className={isEditing ? 'sm:w-56' : 'w-full'}
                     >
                       {isEditing ? t('saveChanges') : t('create')}

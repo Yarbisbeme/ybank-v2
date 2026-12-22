@@ -88,7 +88,7 @@ test.describe.serial('Movimientos → Buzón global', () => {
     await page.getByRole('button', { name: /Abrir buzón/ }).first().click()
     await item(page, 'purchase').getByRole('button', { name: 'Revisar y anotar' }).click()
 
-    const dialog = page.getByRole('dialog', { name: 'Registrar desde el correo' })
+    const dialog = page.getByRole('dialog', { name: 'Anotar desde el correo' })
     await expect(dialog).toBeVisible()
     await expect(dialog.locator('#tx-amount')).toHaveValue(/^850/)
     await expect(dialog.locator('#tx-account')).toHaveValue(ACCOUNT)

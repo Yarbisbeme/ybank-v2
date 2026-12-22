@@ -39,7 +39,9 @@ export { MobileNavDrawer, type MobileNavDrawerProps } from './MobileNavDrawer';
 export { MoveRow, type MoveRowProps } from './MoveRow';
 export {
   resolveMovePresentation,
+  resolveMoveTitle,
   type MovePresentation,
+  type MoveTitle,
   type MoveRowData,
   type MoveSubItem,
 } from './move-row';
@@ -47,6 +49,9 @@ export { NAV_ITEMS, isRouteActive, type NavItem } from './nav-items';
 export {
   ConfirmDialog,
   Sheet,
+  SheetPresence,
+  useAnySheetOpen,
+  useSheetLinger,
   type ConfirmDialogProps,
   type SheetProps,
   type SheetSide,

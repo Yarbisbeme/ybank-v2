@@ -1,16 +1,24 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { shortDate } from '@/shared/i18n/format';
 import type { Locale } from '@/shared/i18n/locales';
 import { Check, ChevronDown, Repeat } from 'lucide-react';
-import { cn, getCategoryIcon } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 import { IconButton, Money, type CurrencyCode } from '@/components/atoms';
 import { resolveMovePresentation, type MoveRowData } from './move-row';
+import type { CardMarkPattern } from './card-mark';
+import { MarkPattern } from './MarkPattern';
 
 export interface MoveRowProps {
   transaction: MoveRowData;
+  /** How the movement's card is painted (cardMarkStyle); null draws a neutral mark. */
+  cardMark?: CSSProperties | null;
+  /** The card's pattern on the mark (cardMarkPattern); null leaves it plain. */
+  cardPattern?: CardMarkPattern | null;
+  /** No mark on this row: in one account's list its own movements need none (critique point 6). */
+  markHidden?: boolean;
   activeAccountId?: string | null;
   currency?: CurrencyCode;
   selectable?: boolean;
@@ -19,6 +27,8 @@ export interface MoveRowProps {
   showAccountName?: boolean;
   hideDateInSubtitle?: boolean;
   bare?: boolean;
+  /** Phones: no line under the row; the space between rows parts them (Inicio, 2026-12-20). */
+  airyOnPhones?: boolean;
   onToggleSelect?: () => void;
   onSelect?: () => void;
   onEdit?: () => void;
@@ -28,6 +38,9 @@ export interface MoveRowProps {
 /** Accessible transaction row with tabular money formatting, in-place selection, and split items. */
 export function MoveRow({
   transaction,
+  cardMark = null,
+  cardPattern = null,
+  markHidden = false,
   activeAccountId,
   currency,
   selectable = false,
@@ -36,6 +49,7 @@ export function MoveRow({
   showAccountName = false,
   hideDateInSubtitle = false,
   bare = false,
+  airyOnPhones = false,
   onToggleSelect,
   onSelect,
   onEdit,
@@ -61,35 +75,91 @@ export function MoveRow({
     onSelect?.();
   };
 
-  const { subtitle, accountSuffix, itemCount } = presentation;
+  const { subtitle, accountSuffix, itemCount, title } = presentation;
+  const titleText =
+    title.key === 'description' ? title.text : title.key === 'category' ? title.name : t('row.untitled');
   const kind =
-    subtitle.key === 'category'
-      ? subtitle.name
-      : subtitle.key === 'from'
+    subtitle.key === 'plain'
+      ? null
+      : subtitle.key === 'category'
         ? subtitle.name
-          ? t('row.from', { name: subtitle.name })
-          : t('row.fromUnknown')
-        : subtitle.key === 'to'
-          ? t('row.to', { name: subtitle.name ?? '' })
-          : subtitle.key === 'between'
-            ? t('row.between', { from: subtitle.from, to: subtitle.to })
-            : t(`row.${subtitle.key}`);
-  const lead = accountSuffix ? `${kind} — ${accountSuffix}` : kind;
+        : subtitle.key === 'from'
+          ? subtitle.name
+            ? t('row.from', { name: subtitle.name })
+            : t('row.fromUnknown')
+          : subtitle.key === 'to'
+            ? t('row.to', { name: subtitle.name ?? '' })
+            : subtitle.key === 'between'
+              ? t('row.between', { from: subtitle.from, to: subtitle.to })
+              : t(`row.${subtitle.key}`);
+  // One fact (owner approved the Movimientos critique on 2026-12-21): what it was, or the account
+  // when it has no category. The card mark already says which card; no dashes or middle dots.
+  const lead =
+    subtitle.key === 'uncategorized' || subtitle.key === 'plain' ? (accountSuffix ?? kind) : kind;
   const items = itemCount > 0 ? t('items', { count: itemCount }) : null;
-  // Grouped by day the date is in the header; bare avoids middle-dot separators on Inicio.
-  const subtitleText = hideDateInSubtitle
-    ? [lead, items].filter(Boolean).join(' — ')
-    : [lead, shortDate(presentation.isoDate, locale), items]
-        .filter(Boolean)
-        .join(bare ? ' — ' : ' · ');
+  const subtitleText = (
+    subtitle.key === 'split' && items
+      ? [items, hideDateInSubtitle ? null : shortDate(presentation.isoDate, locale)]
+      : [lead, hideDateInSubtitle ? null : shortDate(presentation.isoDate, locale), items]
+  )
+    .filter(Boolean)
+    .join(', ');
+
+  // The card mark: a small swatch painted like the movement's card (rule 5 of the direction).
+  const mark = markHidden ? null : (
+    <span
+      data-testid="move-row-mark"
+      data-painted={cardMark ? 'true' : 'false'}
+      className="relative block h-[15px] w-[22px] shrink-0 overflow-hidden rounded-[3px] bg-line-strong"
+      style={cardMark ?? undefined}
+    >
+      {cardMark && cardPattern ? <MarkPattern pattern={cardPattern} /> : null}
+    </span>
+  );
 
   const rowInteractive = Boolean(onSelect) || Boolean(selectionActive && onToggleSelect);
+  const rowBody = 'flex flex-1 min-w-0 items-center justify-between gap-3 rounded-control py-0.5 text-left select-none';
+  const rowContent = (
+    <>
+      <div className="min-w-0">
+        {/* On a phone the amount and the breakdown arrow leave little room: two lines before the
+            name is cut, so a transfer reads whole (audit MV2). */}
+        <p data-testid="move-row-title" className="body-strong text-ink max-md:line-clamp-2 max-md:break-words md:truncate">
+          {titleText}
+        </p>
+        {/* A move named by its category may have nothing left for this line; it keeps its height
+            so every row of the list stays the same size. */}
+        <p data-testid="move-row-subtitle" className="small text-ink-2 truncate min-h-[1lh]">
+          {transaction.origin === 'scheduled' ? (
+            <Repeat
+              data-testid="move-row-repeat"
+              aria-label={t('row.scheduled')}
+              size={12}
+              strokeWidth={2}
+              className="mr-1 inline-block align-[-1px]"
+            />
+          ) : null}
+          {subtitleText}
+        </p>
+      </div>
+
+      <Money
+        value={presentation.displayAmount}
+        currency={rowCurrency}
+        size="amount"
+        tone={presentation.tone}
+        sign={presentation.sign}
+        className="shrink-0"
+      />
+    </>
+  );
 
   return (
       <div
         data-testid="move-row"
         data-transaction-id={transaction.id}
         data-amount={presentation.displayAmount}
+        data-title={title.key}
         data-subtitle={subtitle.key}
         data-sign={presentation.sign}
         data-item-count={itemCount}
@@ -97,6 +167,7 @@ export function MoveRow({
         className={cn(
           'border-b border-line transition-colors duration-150',
           !bare && 'last:border-b-0',
+          airyOnPhones && 'max-md:border-b-0',
           selected && 'bg-action-wash',
           className,
         )}
@@ -107,7 +178,7 @@ export function MoveRow({
             type="button"
             role="checkbox"
             aria-checked={selected}
-            aria-label={t('row.select', { name: transaction.description || t('row.selectFallback') })}
+            aria-label={t('row.select', { name: titleText })}
             onClick={onToggleSelect}
             className={cn(
               'group/check relative shrink-0 rounded-tile cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
@@ -117,14 +188,13 @@ export function MoveRow({
             <span
               aria-hidden="true"
               className={cn(
-                'absolute inset-0 flex items-center justify-center text-ink-2 transition-opacity duration-150',
-                !bare && 'rounded-tile bg-surface-sunk',
+                'absolute inset-0 flex items-center justify-center transition-opacity duration-150',
                 showCheckbox
                   ? 'opacity-0 pointer-events-none'
                   : '[@media(hover:hover)]:group-hover/check:opacity-0 group-focus-visible/check:opacity-0',
               )}
             >
-              {getCategoryIcon(transaction.category?.icon)}
+              {mark}
             </span>
 
             <span
@@ -148,59 +218,38 @@ export function MoveRow({
               </span>
             </span>
           </button>
-        ) : bare ? (
-          <span
-            aria-hidden="true"
-            className="flex h-5 w-5 shrink-0 items-center justify-center text-ink-2"
-          >
-            {getCategoryIcon(transaction.category?.icon)}
+        ) : markHidden ? null : bare ? (
+          // A hidden mark takes its slot with it, as the approved mockup draws: the row starts
+          // at its name, and only a row with another account steps in for its mark.
+          <span aria-hidden="true" className="flex h-5 w-[22px] shrink-0 items-center justify-center">
+            {mark}
           </span>
         ) : (
-          <span
-            aria-hidden="true"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-tile bg-surface-sunk text-ink-2"
-          >
-            {getCategoryIcon(transaction.category?.icon)}
+          <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center">
+            {mark}
           </span>
         )}
 
-        <button
-          type="button"
-          onClick={handleRowClick}
-          disabled={!rowInteractive}
-          className={cn(
-            // Rows span the full width: a lighter press than buttons (0.985 vs 0.97).
-            'flex flex-1 min-w-0 items-center justify-between gap-3 rounded-control py-0.5 text-left transition-[opacity,scale] duration-150 motion-safe:enabled:active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2 select-none',
-            rowInteractive ? 'cursor-pointer hover:opacity-90' : 'cursor-default',
-          )}
-        >
-          <div className="min-w-0">
-            <p data-testid="move-row-title" className="body-strong text-ink truncate">
-              {transaction.description || t('row.movement')}
-            </p>
-            <p data-testid="move-row-subtitle" className="small text-ink-2 truncate">
-              {transaction.origin === 'scheduled' ? (
-                <Repeat
-                  data-testid="move-row-repeat"
-                  aria-label={t('row.scheduled')}
-                  size={12}
-                  strokeWidth={2}
-                  className="mr-1 inline-block align-[-1px]"
-                />
-              ) : null}
-              {subtitleText}
-            </p>
+        {rowInteractive ? (
+          <button
+            type="button"
+            data-testid="move-row-body"
+            onClick={handleRowClick}
+            className={cn(
+              rowBody,
+              // Rows span the full width: a lighter press than buttons (0.985 vs 0.97).
+              'cursor-pointer hover:opacity-90 transition-[opacity,scale] duration-150 motion-safe:active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
+            )}
+          >
+            {rowContent}
+          </button>
+        ) : (
+          // Nothing to open (the landing's sample rows): plain text, not a button a screen reader
+          // announces as unavailable (audit P4).
+          <div data-testid="move-row-body" className={rowBody}>
+            {rowContent}
           </div>
-
-          <Money
-            value={presentation.displayAmount}
-            currency={rowCurrency}
-            size="amount"
-            tone={presentation.tone}
-            sign={presentation.sign}
-            className="shrink-0"
-          />
-        </button>
+        )}
 
         {hasSplitItems ? (
           <IconButton

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -22,11 +22,17 @@ export interface ClientTransactionTableProps {
   compactMobileLimit?: number;
   fixedLimit?: number;
   bare?: boolean;
+  /** Phones: rows parted by space, with no lines (Inicio, 2026-12-20). */
+  airyOnPhones?: boolean;
   groupByDay?: boolean;
   showAccountName?: boolean;
   showFilterSummary?: boolean;
   /** Movimientos: the scheduled dates waiting for the person open today's group. */
   showDue?: boolean;
+  /** Grouped by day: what each day's header shows on its right (useDayOutAside). */
+  dayAside?: (dateKey: string) => ReactNode;
+  /** Inicio while "Primeros pasos" guides: an empty list says so without a button of its own. */
+  quietEmpty?: boolean;
 }
 
 /** Connects TransactionTable organism to React Query pagination, filters, and direct multi-selection. */
@@ -34,10 +40,13 @@ export default function ClientTransactionTable({
   compactMobileLimit,
   fixedLimit,
   bare = false,
+  airyOnPhones = false,
   groupByDay = false,
   showAccountName = false,
   showFilterSummary = false,
   showDue = false,
+  dayAside,
+  quietEmpty = false,
 }: ClientTransactionTableProps = {}) {
   const searchParams = useSearchParams();
   const openModal = useModalStore((state) => state.openModal);
@@ -264,10 +273,12 @@ export default function ClientTransactionTable({
     <Button variant="secondary" onClick={filters.clearFilters}>
       {t('empty.clearFilters')}
     </Button>
-  ) : (
+  ) : quietEmpty ? undefined : (
     <Button
       variant="primary"
+      className="y2-appear"
       onClick={() => openModal('transaction')}
+      data-testid="movements-empty-add"
     >
       {t('empty.add')}
     </Button>
@@ -303,6 +314,9 @@ export default function ClientTransactionTable({
       emptyDescription={emptyDescription}
       emptyAction={emptyAction}
       bare={bare}
+      airyOnPhones={airyOnPhones}
+      accounts={accounts}
+      dayAside={dayAside}
       listKey={shownListKey}
       isStale={isPlaceholderData}
       className={bare && groupByDay ? 'flex-1' : undefined}
@@ -377,6 +391,9 @@ export default function ClientTransactionTable({
           emptyDescription={emptyDescription}
           emptyAction={emptyAction}
           bare={bare}
+          airyOnPhones={airyOnPhones}
+          accounts={accounts}
+          dayAside={dayAside}
           listKey={shownListKey}
           isStale={isPlaceholderData}
         />
@@ -403,6 +420,9 @@ export default function ClientTransactionTable({
               emptyDescription={emptyDescription}
               emptyAction={emptyAction}
               bare={bare}
+              airyOnPhones={airyOnPhones}
+              accounts={accounts}
+              dayAside={dayAside}
               listKey={shownListKey}
               isStale={isPlaceholderData}
             />

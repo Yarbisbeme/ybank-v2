@@ -41,7 +41,8 @@ export function calculateCardSlot(delta: number, width: number): CardStackFrame 
       : sign * (absDelta === 1 ? 0.34 : absDelta === 2 ? 0.56 : 0.66) * width;
   const scale =
     absDelta === 0 ? 1 : absDelta === 1 ? 0.84 : absDelta === 2 ? 0.7 : 0.6;
-  const rot = absDelta === 0 ? 0 : sign * (absDelta === 1 ? 4 : 7);
+  // Cards behind stand straight (owner, 2026-12-19): the tilt read as a toy pile, not a wallet.
+  const rot = 0;
 
   return {
     x,
@@ -92,4 +93,41 @@ export function computeCardFrame(
     opacity: slot1.opacity + (slot2.opacity - slot1.opacity) * fraction,
     dim: slot1.dim + (slot2.dim - slot1.dim) * fraction,
   };
+}
+
+/**
+ * Most position dots the stack shows at once. One dot per account turned 52 accounts into a ruler
+ * about 620 px wide that pushed the arrows off a phone screen (audit C2, I4); past this many the
+ * strip shows a window of dots that slides with the front card.
+ */
+export const STACK_DOT_WINDOW = 7;
+
+/** The accounts whose dots are on screen, first and last included. */
+export interface StackDotWindow {
+  start: number;
+  end: number;
+}
+
+/**
+ * Which dots are on screen: up to STACK_DOT_WINDOW, centred on the front card where they can be and
+ * held against the first or the last account otherwise, so the front dot is always among them.
+ */
+export function stackDotWindow(total: number, active: number, size = STACK_DOT_WINDOW): StackDotWindow {
+  if (total <= size) return { start: 0, end: Math.max(0, total - 1) };
+  const half = Math.floor(size / 2);
+  const start = Math.min(Math.max(0, active - half), total - size);
+  return { start, end: start + size - 1 };
+}
+
+/**
+ * How big a dot is drawn. Dots at an edge of the window shrink when more accounts lie past that
+ * edge, so the strip says "there is more this way" without a count; off-window dots are 0.
+ */
+export function stackDotScale(index: number, window: StackDotWindow, total: number): number {
+  if (index < window.start || index > window.end) return 0;
+  const moreBefore = window.start > 0;
+  const moreAfter = window.end < total - 1;
+  if ((moreBefore && index === window.start) || (moreAfter && index === window.end)) return 0.5;
+  if ((moreBefore && index === window.start + 1) || (moreAfter && index === window.end - 1)) return 0.75;
+  return 1;
 }

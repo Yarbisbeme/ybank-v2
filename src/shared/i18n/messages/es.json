@@ -42,7 +42,6 @@
     },
     "month": {
       "title": "Tu mes, al centavo",
-      "example": "Ejemplo",
       "creditUsed": "Crédito usado"
     },
     "features": {
@@ -238,7 +237,7 @@
         "description": "Sube el PDF de tu banco y sus movimientos se anotan en esta tarjeta."
       },
       "focus-move": {
-        "title": "Registra un movimiento",
+        "title": "Anota un movimiento",
         "description": "Un gasto en efectivo o un ingreso, en segundos. Tus saldos se actualizan solos."
       },
       "focus-style": {
@@ -250,11 +249,11 @@
     "gotIt": "Entendido"
   },
   "actions": {
-    "newMovement": "Registrar movimiento",
+    "newMovement": "Anotar movimiento",
     "newAccount": "Nueva cuenta",
     "signOut": "Cerrar sesión",
     "installApp": "Instalar app",
-    "register": "Registrar"
+    "register": "Anotar"
   },
   "header": {
     "greeting": "Hola, {name}",
@@ -275,7 +274,9 @@
       "ideasShort": "Ideas",
       "taller": "Taller",
       "unreadBadge": "{count, plural, one {# nota nueva} other {# notas nuevas}}",
-      "newBadge": "{count, plural, one {# ficha nueva} other {# fichas nuevas}}"
+      "newBadge": "{count, plural, one {# ficha nueva} other {# fichas nuevas}}",
+      "imports": "Importar",
+      "appearanceShort": "Tema"
     },
     "language": {
       "label": "Idioma",
@@ -307,10 +308,9 @@
       "profileError": "Error al guardar perfil: {message}"
     },
     "currency": {
-      "combined": "Tienes en total",
       "main": "Moneda principal",
       "choose": "Seleccionar moneda principal",
-      "note": "Se guarda al instante y unifica los totales de Inicio sin alterar los saldos individuales de tus cuentas.",
+      "note": "Inicio y tus totales se muestran en esta moneda.",
       "breakdown": "Desglose por moneda",
       "dop": "Pesos dominicanos",
       "usd": "Dólares estadounidenses",
@@ -339,7 +339,13 @@
       "tourStart": "Ver guía rápida",
       "freeSoftware": "YBank 2.0 es software libre ({license})",
       "sourceOnGithub": "Código fuente en GitHub",
-      "signOut": "Cerrar sesión"
+      "signOut": "Cerrar sesión",
+      "elsewhereTitle": "En otras pantallas",
+      "elsewhereBody": "Estas opciones ahora viven junto a lo que ajustan.",
+      "elsewhereEmails": "Correos del banco",
+      "elsewhereEmailsHint": "En Movimientos, para que tus movimientos se anoten solos",
+      "elsewhereImport": "Importar cuentas",
+      "elsewhereImportHint": "En Cuentas, desde una hoja de cálculo"
     },
     "hero": {
       "region": "Identidad y cuenta principal",
@@ -351,18 +357,19 @@
       "user": "Usuario",
       "accounts": "Cuentas",
       "active": "{count, plural, one {# activa} other {# activas}}",
-      "currency": "Moneda",
       "goal": "Meta mensual",
       "choosePrimary": "Elegir cuenta principal",
       "selectPrimary": "Seleccionar cuenta principal",
       "primaryHint": "Aparece primero en Inicio y define tu acento",
       "empty": "Agrega tu primera cuenta para personalizar el color de tu espacio.",
-      "design": "Diseñar tarjeta"
+      "design": "Diseñar tarjeta",
+      "primary": "Cuenta principal",
+      "changePrimary": "Cambiar"
     },
     "emails": {
-      "title": "Tu buzón en YBank",
+      "title": "Tu correo en YBank",
       "subtitle": "Dirección privada para tus bancos",
-      "body": "Reenvía aquí los avisos de tus bancos desde Gmail, Outlook o cualquier correo y tus movimientos se registran solos.",
+      "body": "Reenvía aquí los avisos de tus bancos desde Gmail, Outlook o cualquier correo y tus movimientos se anotan solos.",
       "addressAria": "Copiar dirección {email}",
       "loading": "Cargando tu dirección",
       "loadError": "No pudimos cargar tu dirección.",
@@ -373,13 +380,13 @@
       "waiting": "Aún no hemos recibido correos.",
       "gmailCheck": "El correo de Gmail no trae un enlace que podamos ofrecerte. Revisa la confirmación en tu Gmail.",
       "receivingBadge": "Recibiendo correos",
-      "connectedHeading": "Buzón conectado",
+      "connectedHeading": "Correos conectados",
       "receiving": "Recibiendo correos. El último llegó {when}.",
       "confirmInGmail": "Confirmar en Gmail",
       "statusError": "No pudimos comprobar si llegan tus correos.",
       "confirmationArrived": "Llegó la confirmación de Gmail",
       "confirmationBody": "Falta abrir el enlace para activar el reenvío en tu cuenta.",
-      "receivingCollapsedNote": "Tu buzón ya está recibiendo correos. Puedes consultar o ajustar los pasos cuando agregues otro banco.",
+      "receivingCollapsedNote": "Ya estás recibiendo correos. Puedes consultar o ajustar los pasos cuando agregues otro banco.",
       "receivingExpandedNote": "Mostrando pasos de configuración.",
       "showSteps": "Ver pasos de configuración",
       "hideSteps": "Ocultar pasos",
@@ -561,6 +568,22 @@
         "too_many_rows": "El archivo supera las 100 cuentas permitidas por importación.",
         "generic": "No pudimos validar el archivo. Intenta de nuevo."
       }
+    },
+    "imports": {
+      "emailsTitle": "Correos del banco",
+      "emailsHint": "Tus movimientos llegan solos desde tu correo.",
+      "emailsReceiving": "Recibiendo",
+      "emailsLast": "El último llegó {when}",
+      "emailsConfirm": "Falta confirmar en Gmail",
+      "emailsWaiting": "Esperando el primer correo",
+      "emailsError": "No pude ver el estado de tus correos",
+      "emailsOpen": "Tu dirección y el filtro de Gmail",
+      "importTitle": "Importar",
+      "importHint": "Lo mismo que el botón «Importar» de Cuentas.",
+      "statement": "Estado de cuenta",
+      "statementHint": "El PDF, Excel o CSV que te dio tu banco",
+      "sheet": "Varias cuentas desde una hoja de cálculo",
+      "sheetHint": "Crea tus cuentas de una vez con la plantilla"
     }
   },
   "search": {
@@ -575,7 +598,7 @@
     "movements": "Movimientos",
     "categories": "Categorías",
     "tags": "Etiquetas",
-    "movement": "Movimiento",
+    "untitled": "Movimiento sin descripción",
     "noCategory": "Sin categoría",
     "clear": "Limpiar",
     "filter": "Filtrar",
@@ -595,13 +618,10 @@
     "errorBreakdown": "No pudimos cargar el desglose por categorías.",
     "retry": "Reintentar",
     "total": "Tienes en total",
-    "net": "Saldo neto",
-    "includeDebts": "Incluir deudas",
-    "withoutDebts": "Sin deudas",
-    "withDebts": "Con deudas",
+    "net": "Te queda después de deudas",
     "displayCurrency": "Moneda de visualización",
     "approximate": "aproximado",
-    "includes": "Incluye {amounts} (Tasa {rate})",
+    "includes": "Incluye {amounts} a {rate}",
     "includesNoRate": "Incluye {amounts}",
     "noRate": "Falta tasa para combinar monedas",
     "accountsCount": "{count, plural, one {# cuenta} other {# cuentas}}",
@@ -613,17 +633,19 @@
     "onlyCurrencySpend": "Solo gastos en {currency} (falta tasa)",
     "spentLabel": "Gastaste",
     "lessThanLastMonth": "{percent}% menos que al {date}",
-    "breakdownTitle": "En qué se fue {month}",
     "breakdownCaption": "Gasto de {month} por categoría",
     "breakdownOther": "Otras categorías",
     "breakdownEmptyTitle": "Sin gastos este mes",
-    "breakdownEmptyBody": "Cuando registres gastos verás aquí tus categorías principales.",
+    "breakdownEmptyBody": "Cuando anotes gastos verás aquí tus categorías principales.",
     "uncategorized": "Otros gastos",
     "paceTitle": "Cómo va {month}",
     "byCategory": "Por categoría",
     "paceAt": "Al {date}: {amount}",
     "paceWhole": "{month} completo: {amount}",
-    "pacePassed": "Ya pasaste todo {month} ({amount})",
+    "monthOut": "Salió",
+    "monthIn": "Entró",
+    "paceSoFar": "A esta fecha de {month} llevabas {amount}",
+    "pacePassed": "Ya pasaste todo {month} por <over>{amount}</over>",
     "paceLabel": "{month} va en {current}. Al {date} ibas en {previous}; {prevMonth} completo fue {full}",
     "reviewTitle": "Por revisar ({count})",
     "reviewNote": "Aún no cuentan en tus cifras",
@@ -654,7 +676,9 @@
       "error": "No pudimos leer tu ahorro del mes.",
       "retry": "Reintentar"
     },
-    "reviewScheduled": "Programado · {when}"
+    "reviewScheduled": "Programado · {when}",
+    "subtractDebts": "Restar lo que debes",
+    "debtsSubtracted": "Ya restadas {amount}"
   },
   "health": {
     "title": "Salud financiera",
@@ -667,6 +691,7 @@
     "scopeMany": "Crédito total en {count} tarjetas",
     "scopeSingle": "En {name}",
     "cutoffDays": "{days, plural, =0 {Corte hoy} =1 {Corte mañana} other {Corte en # días}}",
+    "cutoffInline": "{days, plural, =0 {corte hoy} =1 {corte mañana} other {corte en # días}}",
     "loading": "Calculando salud financiera",
     "rateUnavailableTitle": "Tasa de cambio no disponible",
     "rateUnavailableBody": "No pudimos convertir tus tarjetas. Reintenta cuando tengas conexión.",
@@ -713,6 +738,8 @@
     "favoriteAdd": "Marcar {name} como favorita",
     "favoriteRemove": "Quitar {name} de favoritas",
     "available": "Disponible ≈",
+    "overLimit": "Pasaste el límite por",
+    "overLimitApprox": "Pasaste el límite por ≈",
     "owe": "Debes",
     "debit": "Débito",
     "expires": "Vence {date}",
@@ -722,7 +749,6 @@
     "inFavor": "A favor {amounts}",
     "carousel": "carrusel",
     "yourCards": "Tus tarjetas",
-    "seeAllCards": "Ver todas",
     "yourAccounts": "Tus cuentas",
     "previous": "Tarjeta anterior",
     "next": "Tarjeta siguiente",
@@ -736,16 +762,22 @@
     "design": "Diseñar tarjeta",
     "designNew": "Diseñar nueva tarjeta",
     "new": "Nueva",
-    "importStatement": "Importar estado",
-    "importStatementLong": "Importar estado de cuenta",
     "newCard": "Nueva tarjeta",
     "footer": {
       "used": "Usado",
       "limit": "Límite",
       "cutoff": "Corta el {day}"
     },
-    "importSheet": "Importar cuentas desde una hoja",
-    "importSheetBack": "Cuentas"
+    "importSheetBack": "Cuentas",
+    "importChoices": {
+      "open": "Importar",
+      "title": "Importar",
+      "statement": "Estado de cuenta de {name}",
+      "statementHint": "El PDF, Excel o CSV que te dio el banco",
+      "sheet": "Varias cuentas desde una hoja de cálculo",
+      "sheetHint": "Crea tus cuentas de una vez con la plantilla"
+    },
+    "lastSpend": "Último gasto, {date}"
   },
   "accounts": {
     "archived": {
@@ -764,7 +796,10 @@
       "deleteTitle": "¿Eliminar {name}?",
       "deleteBody": "Se borra para siempre. No tiene movimientos, así que ningún saldo cambia.",
       "loadError": "No pudimos cargar tus cuentas archivadas.",
-      "dual": "{first} y {second}"
+      "dual": "{first} y {second}",
+      "archivedNow": "Archivaste {name}.",
+      "archivedUnsaved": "Archivaste {name}. Los cambios que hiciste no se guardaron.",
+      "undoArchiveFailed": "No pudimos deshacerlo: {name} sigue archivada."
     },
     "types": {
       "savings": "Ahorro",
@@ -793,7 +828,9 @@
       "limit": "Límite",
       "noteLimit": "Anotar límite",
       "noLimit": "Sin límite anotado: no podemos decir cuánto te queda.",
-      "favor": "A favor"
+      "favor": "A favor",
+      "overLimit": "Te pasaste",
+      "owedOverLimit": "Debes {approx}<strong>{used}</strong>; tu límite es {limit}"
     },
     "ledger": {
       "up": "Tu saldo subió este mes.",
@@ -803,8 +840,7 @@
       "spend": "Gastos",
       "transfers": "Traspasos entre tus cuentas",
       "emptyTitle": "Sin movimientos todavía",
-      "emptyBodyLast": "El último fue el {date}. Cuando registres un ingreso, un gasto o un traspaso, aquí verás cómo va el mes.",
-      "emptyBody": "Cuando registres un ingreso, un gasto o un traspaso, aquí verás cómo va el mes.",
+      "emptyBodyLast": "El último fue el {date}. Cuando anotes un ingreso, un gasto o un traspaso, aquí verás cómo va el mes.",
       "loadError": "No pudimos cargar tu mes.",
       "retry": "Reintentar",
       "lensOn": "{label}: {value}. Ver solo estos movimientos abajo",
@@ -823,7 +859,11 @@
         "expense": "Gastos",
         "transfer": "Traspasos",
         "cardExpense": "Consumos"
-      }
+      },
+      "transfersOut": "Pasaste a tus otras cuentas",
+      "transfersIn": "Recibiste de tus otras cuentas",
+      "transfersOutShort": "Pasaste",
+      "transfersInShort": "Recibiste"
     },
     "next": {
       "loading": "Cargando próximo pago",
@@ -832,7 +872,7 @@
       "title": "Próximo pago",
       "setupTitle": "¿Qué día corta esta tarjeta?",
       "setup": "Anotar días",
-      "recordStatement": "Registrar corte",
+      "recordStatement": "Anotar corte",
       "upToDate": "Al día",
       "nothingPending": "Pagaste todo el corte del {date}.",
       "pay": "Pagar",
@@ -885,7 +925,7 @@
     "taxRate": "Más la comisión DGII ({rate} %)",
     "noTax": "Sin comisión DGII",
     "note": "Pago tarjeta {name}",
-    "error": "No se pudo registrar el pago.",
+    "error": "No se pudo anotar el pago.",
     "statementUnknown": "Anota el corte para saber cuánto pagar sin intereses.",
     "noteStatement": "Anotar"
   },
@@ -1087,19 +1127,19 @@
     },
     "accounts": {
       "saved": "Cuenta guardada",
-      "savedAdjusted": "Cuenta guardada. La diferencia de saldo se registró como \"Ajuste de saldo\"."
+      "savedAdjusted": "Cuenta guardada. La diferencia de saldo se anotó como \"Ajuste de saldo\"."
     },
     "tags": {
       "created": "Etiqueta creada"
     }
   },
   "statement": {
-    "title": "Registrar corte",
+    "title": "Anotar corte",
     "subtitle": "{name}, corte del {date}",
     "intro": "Cópialos de tu estado de cuenta.",
     "cancel": "Cancelar",
     "save": "Guardar",
-    "saved": "Corte registrado",
+    "saved": "Corte anotado",
     "error": "No se pudo guardar.",
     "minimumIn": "Pago mínimo {currency}",
     "balanceIn": "Saldo al corte {currency}",
@@ -1131,14 +1171,14 @@
     },
     "stage": {
       "flat": "Plana: ideal para copiar tu tarjeta física",
-      "hover": "Pasa el cursor para ver cómo le da la luz"
+      "hover": "Pasa el cursor para ver cómo le da la luz",
+      "press": "Mantén pulsada la tarjeta para ver cómo le da la luz"
     },
     "name": "Nombre de la tarjeta",
     "namePlaceholder": "Ej. Nómina Popular",
     "type": "Tipo de cuenta",
     "typePlaceholder": "Seleccionar tipo...",
     "institution": "Institución financiera",
-    "institutionOptional": "Institución financiera (opcional)",
     "institutionOptionalHint": "Puede no estar en un banco: una billetera, un bróker o un certificado. Si es así, déjalo vacío.",
     "institutionPlaceholder": "Buscar banco...",
     "currency": "Moneda",
@@ -1183,7 +1223,8 @@
       },
       "materia": {
         "label": "Materia",
-        "hint": "Relieve sutil y luz interactiva al mover el cursor"
+        "hint": "Relieve sutil y luz interactiva al mover el cursor",
+        "hintTouch": "Relieve sutil y luz que se mueve al mantener pulsada la tarjeta"
       }
     },
     "mainColor": "Color principal",
@@ -1241,9 +1282,6 @@
       "previewOnly": "Vista previa · {status}",
       "previewNote": "Puedes verlo aquí. Al guardar, la tarjeta queda en {kept} hasta que lo ganes."
     },
-    "active": "Cuenta activa",
-    "activeHint": "Visible en saldos y filtros.",
-    "activeAria": "Activar o desactivar cuenta",
     "saving": "Guardando...",
     "saveChanges": "Guardar cambios",
     "create": "Crear cuenta",
@@ -1284,14 +1322,20 @@
       "cardFailed": "La cuenta se guardó, pero la tarjeta no: {message}"
     },
     "freeColor": {
-      "title": "Color libre",
-      "label": "Color en hexadecimal",
-      "apply": "Usar color",
-      "invalid": "Escribe un color como #2b6f6a",
-      "locked": "Anota 20 movimientos por correo y deja Por revisar en cero ({done} de {total})"
-    }
+      "locked": "Libre se abre al anotar 20 movimientos por correo con Por revisar en cero ({done} de {total})"
+    },
+    "colorMode": {
+      "swatches": "Muestras",
+      "free": "Libre",
+      "field": "Intensidad y claridad",
+      "fieldValue": "{vivid} % intenso, {dark} % oscuro",
+      "hue": "Tono"
+    },
+    "archive": "Archivar",
+    "archiving": "Archivando…"
   },
   "common": {
+    "example": "Ejemplo",
     "retry": "Reintentar",
     "today": "Hoy",
     "yesterday": "Ayer",
@@ -1314,6 +1358,7 @@
     "suggestedTags": "Etiquetas sugeridas",
     "createTag": "Crear etiqueta “{name}”",
     "removeItem": "Quitar {label}",
+    "optional": "Opcional",
     "skipToContent": "Saltar al contenido"
   },
   "movements": {
@@ -1353,16 +1398,16 @@
     "checkConnection": "Revisa tu conexión e intenta de nuevo.",
     "empty": {
       "title": "No hay movimientos",
-      "body": "Cuando registres un ingreso, gasto o traspaso aparecerá aquí.",
+      "body": "Cuando anotes un ingreso, gasto o traspaso aparecerá aquí.",
       "period": "No hay movimientos en este período",
       "offline": "No hay movimientos guardados aquí para este filtro",
       "offlineBody": "Cuando vuelva la conexión se buscará en todos tus movimientos.",
       "filtered": "Sin movimientos con esos filtros",
       "account": "Esta cuenta aún no tiene movimientos",
-      "none": "Aún no hay movimientos registrados",
+      "none": "Aún no hay movimientos anotados",
       "filteredBody": "Prueba limpiando los filtros o ampliando el rango de fechas.",
       "clearFilters": "Limpiar filtros",
-      "add": "Registrar movimiento"
+      "add": "Anotar movimiento"
     },
     "page": "Página {page} de {total}",
     "pageTotal": "Página {page} de {total} · {count} en total",
@@ -1371,7 +1416,8 @@
     "previousPage": "Página anterior",
     "nextPage": "Página siguiente",
     "row": {
-      "movement": "Movimiento",
+      "untitled": "Movimiento sin descripción",
+      "uncategorized": "Sin categoría",
       "split": "Desglosado",
       "transfer": "Traspaso",
       "to": "Hacia {name}",
@@ -1379,7 +1425,6 @@
       "between": "{from} → {to}",
       "fromUnknown": "Desde otra cuenta",
       "select": "Seleccionar {name}",
-      "selectFallback": "movimiento",
       "showSplit": "Ver desglose",
       "hideSplit": "Ocultar desglose",
       "splitTitle": "Desglose ({items})",
@@ -1403,14 +1448,15 @@
       "title": "Correos del banco",
       "back": "Movimientos",
       "connect": "Conectar correos",
-      "receiving": "Recibiendo correos"
+      "receiving": "Recibiendo correos",
+      "short": "Correos"
     },
     "scheduled": {
-      "entry": "Programados",
       "weekAhead": {
         "title": "Esta semana viene",
-        "notCounted": "No cuenta en tus saldos",
-        "seeAll": "{count, plural, one {Ver el programado} other {Ver los # programados}}"
+        "notCounted": "Aún no cuenta en tus saldos",
+        "seeAll": "{count, plural, one {Ver el programado} other {Ver los # programados}}",
+        "tomorrow": "Mañana"
       },
       "title": "Programados",
       "back": "Movimientos",
@@ -1514,9 +1560,7 @@
     },
     "title": "Buzón",
     "descPending": "Nada mueve tu saldo hasta que lo confirmes.",
-    "descClear": "Todo confirmado al momento.",
     "clearBadge": "Buzón al día",
-    "clearTitle": "No tienes avisos pendientes",
     "clearBody": "Cuando llegue un correo del banco que necesite confirmación, aparecerá aquí.",
     "done": "Listo",
     "noticesTitle": "Avisos del banco",
@@ -1600,7 +1644,7 @@
       "forwarded_email": "Lo reenviaste tú: revisa los datos antes de registrarlo.",
       "statement_received": "Llegó tu estado de cuenta: ábrelo para revisarlo.",
       "account_statement": "Es un estado de cuenta, no un movimiento.",
-      "email_too_large": "Pesa demasiado y no pudimos leerlo. Si trae tu estado de cuenta, descárgalo y súbelo en «Importar estado».",
+      "email_too_large": "Pesa demasiado y no pudimos leerlo. Si trae tu estado de cuenta, descárgalo y súbelo en Cuentas, con «Importar».",
       "paired_with_existing_movement": "Emparejado con un movimiento que ya existía.",
       "repeat_of_deleted_movement": "Es otro aviso de un movimiento que borraste.",
       "unknown_sender": "No reconocemos al remitente {domain}.",
@@ -1622,13 +1666,13 @@
       "event_not_recordable": "Este tipo de aviso no se registra solo ({eventType})"
     },
     "missingAccount": {
-      "reactivate": "Reactivar {name} y registrar",
-      "retry": "Registrar en {name}",
+      "reactivate": "Reactivar {name} y anotar",
+      "retry": "Anotar en {name}",
       "create": "Crear cuenta {bank} …{last4}",
       "createNoDigits": "Crear cuenta {bank}",
-      "busy": "Registrando…",
+      "busy": "Anotando…",
       "reactivated": "Reactivamos {name}. En un momento el movimiento aparece en tus movimientos.",
-      "recording": "Lo estamos registrando: en un momento aparece en tus movimientos."
+      "recording": "Lo estamos anotando: en un momento aparece en tus movimientos."
     },
     "statement": {
       "groupTitle": "Estados de cuenta",
@@ -1706,14 +1750,14 @@
   "movementForm": {
     "titles": {
       "loading": "Cargando...",
-      "fromEmail": "Registrar desde el correo",
+      "fromEmail": "Anotar desde el correo",
       "new": "Nuevo movimiento",
       "edit": "Editar movimiento"
     },
     "loading": "Cargando movimiento",
     "types": {
-      "expense": "Salida",
-      "income": "Entrada",
+      "expense": "Gasto",
+      "income": "Ingreso",
       "transfer": "Traspaso"
     },
     "typeLabel": "Tipo de movimiento",
@@ -1750,8 +1794,8 @@
     "offlineHint": "Puedes llenarlo; se podrá guardar cuando vuelva la conexión.",
     "offlineNotSaved": "Sin conexión: el movimiento no se guardó. Lo que escribiste sigue aquí.",
     "saveChanges": "Guardar cambios",
-    "create": "Registrar movimiento",
-    "savedFromEmail": "Movimiento registrado desde el correo",
+    "create": "Anotar movimiento",
+    "savedFromEmail": "Movimiento anotado desde el correo",
     "errors": {
       "splitCategories": "Todos los ítems del desglose deben tener una categoría.",
       "splitAmounts": "Cada ítem del desglose necesita un monto mayor que 0.",
@@ -1923,7 +1967,7 @@
     "review": {
       "autoMapped": "Columnas aplicadas automáticamente por coincidencia previa.",
       "adjustColumns": "Ajustar columnas",
-      "alreadyImported": "Este periodo ({period}) ya se había importado. Los movimientos ya registrados no se duplicarán.",
+      "alreadyImported": "Este periodo ({period}) ya se había importado. Los movimientos ya anotados no se duplicarán.",
       "headlineReconciles": "Cuadra con el banco",
       "headlineAllCovered": "Todo ya está en tu saldo inicial",
       "headlineMissing": "{count, plural, one {Falta # movimiento} other {Faltan # movimientos}}",
@@ -1946,8 +1990,8 @@
       "reconcilesExact": "Cuadra exacto",
       "gapLabel": "Diferencia {amount}",
       "transfersSection": "Transferencias por confirmar ({count})",
-      "transferToAccount": "Transferencia a {account}",
-      "transferFromAccount": "Transferencia desde {account}",
+      "transferToAccount": "Traspaso a {account}",
+      "transferFromAccount": "Traspaso desde {account}",
       "cardPaymentTo": "Pago a {account}",
       "transferToOther": "Transferencia a otra persona",
       "savedAsExpense": "Se guardará como gasto",
@@ -1966,7 +2010,7 @@
       "chooseDestinationAccount": "Elige tu cuenta destino",
       "chooseSourceAccount": "Elige tu cuenta origen",
       "chooseCardAccount": "Elige la tarjeta",
-      "chooseTransferKind": "Cómo registrar esta transferencia",
+      "chooseTransferKind": "Cómo anotar esta transferencia",
       "suggestedTag": "sugerida",
       "recommendedTag": "Recomendado",
       "joinOptionLabel": "Unir con movimiento en {account} ({date})",
@@ -2146,9 +2190,9 @@
     "unmarkFailed": "No se pudo desmarcar «{title}». Inténtalo otra vez.",
     "steps": {
       "move": {
-        "title": "Registra un movimiento",
+        "title": "Anota un movimiento",
         "body": "Un gasto en efectivo o un ingreso, en segundos.",
-        "doneReal": "Ya registraste movimientos."
+        "doneReal": "Ya anotaste movimientos."
       },
       "emails": {
         "title": "Que tus movimientos se anoten solos",
@@ -2293,6 +2337,15 @@
       "settingsEmails": "Ajustes › Correos del banco",
       "settingsImport": "Ajustes › Importar cuentas",
       "settingsProfile": "Ajustes › Perfil"
+    }
+  },
+  "cardUnlocks": {
+    "earned": "Ganaste {items}.",
+    "try": "Probar",
+    "items": {
+      "metal": "el acabado Metálico",
+      "holo": "el acabado Holográfico",
+      "free_color": "el color libre"
     }
   }
 }

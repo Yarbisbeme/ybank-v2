@@ -33,7 +33,9 @@ test('credit card: limit is required and the balance is edited as "available"', 
   let editor = await openEditor(page, accountId)
   await expect(editor.getByTestId('credit-debt-hint')).toHaveAttribute('data-kind', 'enter-limit')
   await editor.getByRole('button', { name: /guardar cambios/i }).click()
-  await expect(page.getByTestId('account-error-limit')).toBeVisible()
+  // The message sits under the limit, and the limit takes the focus.
+  await expect(editor.getByTestId('acc-credit-limit-error')).toBeVisible()
+  await expect(editor.locator('#acc-credit-limit')).toBeFocused()
   expect(card()[1], 'nothing saved without a limit').toBe('')
 
   // 2. Limit 200: what is left is computed from the existing debt; saving changes no balance.

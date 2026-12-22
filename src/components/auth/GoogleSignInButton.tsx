@@ -51,6 +51,8 @@ const SCRIPT_URL = 'https://accounts.google.com/gsi/client';
 const LOAD_TIMEOUT_MS = 5000;
 
 const RENDER_TIMEOUT_MS = 3000;
+/** Resizing fires every frame; Google's button is redrawn once the width settles. */
+const REDRAW_DELAY_MS = 150;
 
 let scriptLoad: Promise<GoogleIdentity> | null = null;
 
@@ -108,6 +110,10 @@ export function GoogleSignInButton({ mode }: { mode: 'signIn' | 'signUp' }) {
   const [failed, setFailed] = useState(false);
   // Each render of Google's button gets a fresh nonce: a failed attempt never reuses one.
   const [attempt, setAttempt] = useState(0);
+  // Google draws its button at a fixed width, so it is drawn again when the column changes
+  // (rotation, a window resized): otherwise it keeps the width of the first draw (audit P1).
+  const draw = useRef<((width: number) => void) | null>(null);
+  const drawnWidth = useRef(0);
 
   useEffect(() => {
     if (!clientId) return;
@@ -163,17 +169,22 @@ export function GoogleSignInButton({ mode }: { mode: 'signIn' | 'signUp' }) {
             window.location.assign(destination);
           },
         });
-        slot.current.replaceChildren();
-        google.accounts.id.renderButton(slot.current, {
-          type: 'standard',
-          theme: resolvedTheme === 'dark' ? 'filled_black' : 'outline',
-          size: 'large',
-          text: mode === 'signUp' ? 'signup_with' : 'continue_with',
-          shape: 'rectangular',
-          logo_alignment: 'left',
-          width: googleButtonWidth(slot.current.parentElement?.clientWidth ?? 0),
-          locale,
-        });
+        draw.current = (width: number) => {
+          if (!slot.current) return;
+          drawnWidth.current = width;
+          slot.current.replaceChildren();
+          google.accounts.id.renderButton(slot.current, {
+            type: 'standard',
+            theme: resolvedTheme === 'dark' ? 'filled_black' : 'outline',
+            size: 'large',
+            text: mode === 'signUp' ? 'signup_with' : 'continue_with',
+            shape: 'rectangular',
+            logo_alignment: 'left',
+            width,
+            locale,
+          });
+        };
+        draw.current(googleButtonWidth(slot.current.parentElement?.clientWidth ?? 0));
         window.clearTimeout(timer);
         setStatus('ready');
         // Google can load and still draw nothing (a site not authorized for the client id): then
@@ -187,9 +198,29 @@ export function GoogleSignInButton({ mode }: { mode: 'signIn' | 'signUp' }) {
 
     return () => {
       cancelled = true;
+      draw.current = null;
       window.clearTimeout(timer);
     };
   }, [clientId, resolvedTheme, locale, mode, attempt]);
+
+  useEffect(() => {
+    if (status !== 'ready') return;
+    const column = slot.current?.parentElement;
+    if (!column || typeof ResizeObserver === 'undefined') return;
+    let pending = 0;
+    const observer = new ResizeObserver(() => {
+      window.clearTimeout(pending);
+      pending = window.setTimeout(() => {
+        const width = googleButtonWidth(column.clientWidth);
+        if (width !== drawnWidth.current) draw.current?.(width);
+      }, REDRAW_DELAY_MS);
+    });
+    observer.observe(column);
+    return () => {
+      window.clearTimeout(pending);
+      observer.disconnect();
+    };
+  }, [status]);
 
   const error = failed ? (
     <p role="alert" data-testid="google-sign-in-error" className="flex items-start gap-2 small text-debit">
@@ -200,10 +231,11 @@ export function GoogleSignInButton({ mode }: { mode: 'signIn' | 'signUp' }) {
 
   if (status === 'fallback') {
     return (
-      <div className="flex flex-col gap-3">
+      <div data-testid="google-sign-in" className="flex flex-col gap-3">
         <form action={signInWithGoogle}>
           <Button
             type="submit"
+            data-testid="google-sign-in-fallback"
             variant="secondary"
             size="lg"
             fullWidth
@@ -218,15 +250,20 @@ export function GoogleSignInButton({ mode }: { mode: 'signIn' | 'signUp' }) {
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div data-testid="google-sign-in" className="flex flex-col gap-3">
       {status === 'busy' ? (
         <Button variant="secondary" size="lg" fullWidth loading loadingLabel={t('signIn.loading')}>
           {t(`${mode}.google`)}
         </Button>
       ) : null}
       {status === 'loading' ? <Skeleton variant="tile" label={t('google.loading')} /> : null}
-      {/* Google draws its button here; it stays mounted so a retry can draw it again. */}
-      <div ref={slot} className={status === 'ready' ? 'flex min-h-11 justify-center' : 'hidden'} />
+      {/* Google draws its button here; it stays mounted so a retry can draw it again. It keeps the
+          48 px of the placeholder and the other buttons, so nothing below moves when it arrives. */}
+      <div
+        ref={slot}
+        data-testid="google-sign-in-slot"
+        className={status === 'ready' ? 'flex min-h-12 items-center justify-center' : 'hidden'}
+      />
       {error}
     </div>
   );

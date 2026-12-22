@@ -5,8 +5,9 @@ import Link from 'next/link';
 import { ArrowRight, PieChart } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
-import { useDashboardSpending } from '@/hooks/useMetrics';
+import { useDashboardSpending, useMonthSavings } from '@/hooks/useMetrics';
 import { categoryDistribution, monthSpendTotals, paceBar, type CategoryDistributionItem } from '@/lib/spending';
+import { PaceTrack } from '@/components/molecules/PaceTrack';
 import { INTL_LOCALE } from '@/shared/i18n/catalogs';
 import { useYBankStore } from '@/store/useYBankStore';
 import { waitingForRate } from '@/lib/currency-totals';
@@ -18,7 +19,13 @@ const SEGMENT_TONES = ['bg-ink', 'bg-ink-2', 'bg-ink-3'] as const;
 const segmentTone = (item: CategoryDistributionItem, idx: number) =>
   item.isOther ? 'bg-line-strong' : SEGMENT_TONES[idx] ?? 'bg-line-strong';
 
-/** The month's spending: one figure, the same-day comparison, and where it went (top 3 + Otros). */
+/**
+ * The month on Inicio.
+ * Phones: "<Mes>" with what went out and what came in, the pace bar and one line on last month
+ * at this date (owner approved the mockup on 2026-12-19); where it went is in Movimientos.
+ * Tablet and desktop: "Cómo va <mes>": one figure, the same-day comparison, the pace bar and
+ * where it went (top 3 + Otros).
+ */
 export default function MonthlyCategoryBreakdown() {
   const { currency, preferredRate, rateUnavailable } = useYBankStore();
   const t = useTranslations('home');
@@ -31,11 +38,11 @@ export default function MonthlyCategoryBreakdown() {
     refetch,
     window: spendWindow,
   } = useDashboardSpending();
+  // What came in this month: the same query as "Ahorro de <mes>", so no second request.
+  const { data: savingsRow, isLoading: incomeLoading } = useMonthSavings(currency);
 
   // The month in the app's language (no hard-coded month list).
   const monthName = new Intl.DateTimeFormat(INTL_LOCALE[locale], { month: 'long' }).format(new Date());
-  const title = t('breakdownTitle', { month: monthName });
-
   const { distribution, totals } = useMemo(() => {
     // No rate: the other currency is left out, never added 1:1.
     const display = { currency, rate: preferredRate?.rate ?? null };
@@ -52,13 +59,15 @@ export default function MonthlyCategoryBreakdown() {
   );
   const approx = distribution.hasConverted ? '≈ ' : '';
 
-  // Tablet and desktop: "Cómo va <mes>" with the pace bar; phones keep "En qué se fue <mes>".
+  const monthTitle = monthName.charAt(0).toLocaleUpperCase(locale) + monthName.slice(1);
+
+  // Phones: "<Mes>"; tablet and desktop: "Cómo va <mes>".
   // One heading names the section; the hidden wording is left out of its name.
   const headingId = useId();
   const paceTitle = t('paceTitle', { month: monthName });
   const heading = (
     <h2 id={headingId} className="title text-ink">
-      <span className="md:hidden">{title}</span>
+      <span className="md:hidden">{monthTitle}</span>
       <span className="hidden md:inline">{paceTitle}</span>
     </h2>
   );
@@ -69,15 +78,13 @@ export default function MonthlyCategoryBreakdown() {
     new Date(y, m - 1, d),
   );
   const money = (value: number) => approx + formatMoney(value, { currency });
-  const monthTitle = monthName.charAt(0).toLocaleUpperCase(locale) + monthName.slice(1);
 
-  // The bar is the whole of last month; the fill, this month so far; the mark, last month on
-  // the same day. It is drawn already filled: nothing grows when the page opens.
-  const paceBlock = pace ? (
-    <div className="hidden md:flex flex-col gap-2">
-      <div
-        role="img"
-        aria-label={t('paceLabel', {
+  // Phones and desktop each draw their own bar (one is hidden), so each has its own test id.
+  const paceTrack = (testId: string) =>
+    pace ? (
+      <PaceTrack
+        testId={testId}
+        label={t('paceLabel', {
           month: monthTitle,
           current: money(totals.current),
           date: prevSameDayLabel,
@@ -85,34 +92,97 @@ export default function MonthlyCategoryBreakdown() {
           prevMonth: prevMonthName,
           full: money(totals.previousFull),
         })}
-        data-pace-fill={pace.fillPct}
-        data-pace-mark={pace.markPct}
-        className="relative h-2 w-full rounded-chip bg-line-strong"
-      >
-        <div className="h-full rounded-chip bg-ink" style={{ width: `${pace.fillPct}%` }} />
-        <span
-          aria-hidden="true"
-          className="absolute -top-1 -bottom-1 w-0.5 -translate-x-1/2 rounded-chip bg-ink-2"
-          style={{ left: `${pace.markPct}%` }}
-        />
-      </div>
+        fillPct={pace.fillPct}
+        markPct={pace.markPct}
+        overPct={pace.overPct}
+      />
+    ) : null;
+  // Past the whole of last month: by how much, in amber like the end of the bar.
+  const passedLine = () =>
+    t.rich('pacePassed', {
+      month: prevMonthName,
+      amount: money(pace?.over ?? 0),
+      over: (chunks) => (
+        <span data-testid="month-pace-over-amount" className="font-semibold text-pending">
+          {chunks}
+        </span>
+      ),
+    });
+
+  const paceBlock = pace ? (
+    <div className="hidden md:flex flex-col gap-2">
+      {paceTrack('month-pace')}
       <p className="caption text-ink-2 tabular-nums flex flex-wrap gap-x-4 gap-y-0.5">
         <span data-testid="month-pace-at">{t('paceAt', { date: prevSameDayShort, amount: money(totals.previous) })}</span>
         <span data-testid="month-pace-full" data-passed={pace.passedWholeMonth ? 'true' : 'false'}>
           {pace.passedWholeMonth
-            ? t('pacePassed', { month: prevMonthName, amount: money(totals.previousFull) })
+            ? passedLine()
             : t('paceWhole', { month: prevMonthTitle, amount: money(totals.previousFull) })}
         </span>
       </p>
     </div>
   ) : null;
 
+  // Phones: what went out and what came in, side by side; then the bar and one line under it.
+  // "Entró" waits for its own figure and is left out when there is no rate to add it up.
+  const income = savingsRow && savingsRow.currency === currency && savingsRow.income !== null ? Number(savingsRow.income) : null;
+  const incomeApprox = savingsRow?.converted === true ? '≈ ' : '';
+  const phoneBlock = (
+    <div className="md:hidden flex flex-col gap-3.5">
+      {/* Side by side while both fit; "Entró" goes under "Salió" otherwise, never off the screen. */}
+      <div data-testid="home-month-figures" className="flex flex-wrap gap-x-8 gap-y-3">
+        <div data-testid="home-month-out" data-month-figure className="grow basis-[calc(50%-1rem)] flex flex-col gap-1">
+          <span className="small text-ink-2">{t('monthOut')}</span>
+          <span className="flex items-baseline gap-1 text-ink">
+            {approx ? (
+              <span aria-label={t('approximate')} className="money-l text-ink-2">≈</span>
+            ) : null}
+            <Money value={totals.current} currency={currency} size="l" />
+          </span>
+        </div>
+        {incomeLoading ? (
+          <div className="flex flex-col gap-1">
+            <Skeleton variant="line" className="w-12" />
+            <Skeleton variant="line" className="w-28" />
+          </div>
+        ) : income !== null ? (
+          <div data-testid="home-month-in" data-month-figure data-value={income} className="grow basis-[calc(50%-1rem)] flex flex-col gap-1">
+            <span className="small text-ink-2">{t('monthIn')}</span>
+            <span className="flex items-baseline gap-1 text-ink">
+              {incomeApprox ? (
+                <span aria-label={t('approximate')} className="money-l text-ink-2">≈</span>
+              ) : null}
+              <Money value={income} currency={currency} size="l" />
+            </span>
+          </div>
+        ) : null}
+      </div>
+      {distribution.excluded.length > 0 ? (
+        <span className="caption text-pending font-medium">{t('onlyCurrencySpend', { currency })}</span>
+      ) : null}
+      {pace ? (
+        <div className="flex flex-col gap-2">
+          {paceTrack('home-month-pace')}
+          <p
+            data-testid="home-month-pace-at"
+            data-passed={pace.passedWholeMonth ? 'true' : 'false'}
+            className="caption text-ink-2 tabular-nums"
+          >
+            {pace.passedWholeMonth
+              ? passedLine()
+              : t('paceSoFar', { month: prevMonthName, amount: money(totals.previous) })}
+          </p>
+        </div>
+      ) : null}
+    </div>
+  );
+
   // Spending in the other currency and no rate yet: wait with the total, not "Solo gastos en DOP".
   const rateWait = waitingForRate(totals.excluded.length > 0, Boolean(preferredRate?.rate), rateUnavailable);
 
   if (isLoading || rateWait) {
     return (
-      <div className="py-5 border-b border-line md:border-b-0 md:py-0 flex flex-col gap-3.5">
+      <div data-testid="home-month" className="py-5 md:py-0 flex flex-col gap-3.5">
         <Skeleton variant="line" className="w-40" />
         <Skeleton variant="line" className="w-full h-2" />
         <Skeleton variant="tile" />
@@ -122,7 +192,7 @@ export default function MonthlyCategoryBreakdown() {
 
   if (isError) {
     return (
-      <section aria-labelledby={headingId} className="py-5 border-b border-line md:border-b-0 md:py-0 flex flex-col gap-3">
+      <section aria-labelledby={headingId} data-testid="home-month" className="py-5 md:py-0 flex flex-col gap-3">
         {heading}
         <div
           role="alert"
@@ -140,7 +210,8 @@ export default function MonthlyCategoryBreakdown() {
   return (
     <section
       aria-labelledby={headingId}
-      className="py-5 border-b border-line md:border-b-0 md:py-0 flex flex-col gap-3.5"
+      data-testid="home-month"
+      className="py-5 md:py-0 flex flex-col gap-3.5"
     >
       <div className="flex items-baseline justify-between gap-2">
         {heading}
@@ -154,8 +225,11 @@ export default function MonthlyCategoryBreakdown() {
         </Link>
       </div>
 
+      {phoneBlock}
+
+      {/* From here on, tablet and desktop. */}
       {distribution.items.length === 0 ? (
-        <>
+        <div className="hidden md:flex flex-col gap-3.5">
           {pace ? (
             <div className="hidden md:flex flex-col gap-3.5">
               <div className="flex flex-col gap-1">
@@ -173,11 +247,11 @@ export default function MonthlyCategoryBreakdown() {
             title={t('breakdownEmptyTitle')}
             description={t('breakdownEmptyBody')}
           />
-        </>
+        </div>
       ) : (
         <>
           {/* The month's protagonist figure: the whole of the bar below. */}
-          <div data-testid="month-spent" className="flex flex-col gap-1">
+          <div data-testid="month-spent" className="hidden md:flex flex-col gap-1">
             <span className="small text-ink-2">{t('spentLabel')}</span>
             <span className="flex items-baseline gap-1.5 text-ink">
               {approx ? (
@@ -209,7 +283,7 @@ export default function MonthlyCategoryBreakdown() {
             </span>
           ) : null}
 
-          <div className="flex w-full h-2 gap-0.5" aria-hidden="true">
+          <div className="hidden md:flex w-full h-2 gap-0.5" aria-hidden="true">
             {distribution.items.map((item, idx) => (
               <div
                 key={item.isOther ? 'other' : item.name ?? '∅'}
@@ -219,7 +293,7 @@ export default function MonthlyCategoryBreakdown() {
             ))}
           </div>
 
-          <table className="w-full border-collapse small">
+          <table className="hidden md:table w-full border-collapse small">
             <caption className="sr-only">{t('breakdownCaption', { month: monthName })}</caption>
             <tbody>
               {distribution.items.map((item, idx) => (

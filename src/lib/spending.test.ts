@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { categoryBreakdown, categoryDistribution, dashboardWindow, monthSpendTotals, paceBar, toDisplay, type SpendingRow } from './spending'
+import { categoryBreakdown, categoryDistribution, dashboardWindow, dayOutTotals, monthSpendTotals, paceBar, toDisplay, type SpendingRow } from './spending'
 
 const row = (o: Partial<SpendingRow>): SpendingRow => ({
   day: '2026-11-10',
@@ -212,6 +212,8 @@ describe('paceBar', () => {
     expect(paceBar({ current: 6590, previous: 7663, previousFull: 26450 })).toEqual({
       fillPct: 24.9,
       markPct: 29,
+      overPct: 0,
+      over: 0,
       passedWholeMonth: false,
     })
   })
@@ -222,15 +224,24 @@ describe('paceBar', () => {
     expect(bar?.passedWholeMonth).toBe(false)
   })
 
-  it('past the whole of last month: full bar and says so', () => {
+  it('past the whole of last month: the bar becomes this month and its end is what went past', () => {
     expect(paceBar({ current: 30000, previous: 7663, previousFull: 26450 })).toMatchObject({
       fillPct: 100,
+      // 26,450 of 30,000 is 88.2%: the last 11.8% went past last month.
+      overPct: 11.8,
+      over: 3550,
+      // Last month at the same day, now measured against this month.
+      markPct: 25.5,
       passedWholeMonth: true,
     })
   })
 
   it('exactly the whole of last month is not past it', () => {
-    expect(paceBar({ current: 26450, previous: 7663, previousFull: 26450 })?.passedWholeMonth).toBe(false)
+    expect(paceBar({ current: 26450, previous: 7663, previousFull: 26450 })).toMatchObject({
+      passedWholeMonth: false,
+      overPct: 0,
+      over: 0,
+    })
   })
 
   it('nothing spent this month: empty bar, the mark stays', () => {
@@ -239,5 +250,26 @@ describe('paceBar', () => {
 
   it('no spending last month: no bar (nothing to compare with)', () => {
     expect(paceBar({ current: 500, previous: 0, previousFull: 0 })).toBeNull()
+  })
+})
+
+describe('dayOutTotals', () => {
+  const r = (day: string, currency: string, total: number, source: SpendingRow['source'] = 'expense'): SpendingRow => ({
+    day, currency, total, source, category_id: null, category_name: null,
+  })
+
+  it('adds up what went out each day, transfers to others left out', () => {
+    const days = dayOutTotals([r('2026-12-20', 'DOP', 300), r('2026-12-20', 'DOP', 200), r('2026-12-20', 'DOP', 999, 'external_transfer')], { currency: 'DOP', rate: null })
+    expect(days.get('2026-12-20')).toEqual({ total: 500, converted: false })
+  })
+
+  it('converts the other currency with a rate and says so', () => {
+    const days = dayOutTotals([r('2026-12-20', 'USD', 10)], { currency: 'DOP', rate: 60 })
+    expect(days.get('2026-12-20')).toEqual({ total: 600, converted: true })
+  })
+
+  it('without a rate the day is left out rather than shown short', () => {
+    const days = dayOutTotals([r('2026-12-20', 'DOP', 300), r('2026-12-20', 'USD', 10)], { currency: 'DOP', rate: null })
+    expect(days.has('2026-12-20')).toBe(false)
   })
 })

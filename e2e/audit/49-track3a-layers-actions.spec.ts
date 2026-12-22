@@ -184,7 +184,7 @@ test.describe.serial('Track 3A: Una sola capa, Cero rojo benigno y Jerarquía', 
     // T3.3 Mobile 390 px: empty-state CTA stays visible on mobile (no hidden md:inline-flex)
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto(`/transactions?accountId=${emptyActiveAccountId}`)
-    const addMovementEmpty = page.getByRole('button', { name: 'Registrar movimiento' }).last()
+    const addMovementEmpty = page.getByRole('button', { name: 'Anotar movimiento' }).last()
     await expect(addMovementEmpty).toBeVisible()
 
     expect(errors).toEqual([])

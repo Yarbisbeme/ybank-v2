@@ -9,11 +9,12 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { LICENSE_LABEL, SOURCE_CODE_URL, TEST_REPORT_URL } from '@/shared/config/app';
-import { Money, YMark } from '@/components/atoms';
+import { Money, SampleTag, YMark } from '@/components/atoms';
 import { CARD_PALETTE, MoveRow } from '@/components/organisms';
 import { LandingCardDesigner } from './LandingCardDesigner';
 import { LandingHero } from './LandingHero';
-import { sampleMoves } from './landing-samples';
+import { sampleAccounts, sampleMoves } from './landing-samples';
+import { cardMarkPattern, cardMarkStyle } from '@/components/organisms/card-mark';
 
 /** Core YBank capabilities paired with concrete examples verified in E2E. */
 const FEATURE_ITEMS = [
@@ -71,7 +72,10 @@ export function LandingTemplate() {
         <section aria-label={t('month.title')}>
           <div className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8 py-16 sm:py-20 grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
             <div className="flex flex-col gap-4">
-              <h2 className="title-l text-ink">{t('month.title')}</h2>
+              <div className="flex flex-wrap items-center gap-3">
+                <h2 className="title-l text-ink">{t('month.title')}</h2>
+                <SampleTag />
+              </div>
               <div className="flex flex-col gap-1 pt-2">
                 <Money value={48250} currency="DOP" size="hero" className="whitespace-nowrap" />
                 <p className="title-s text-ink tabular-nums">
@@ -89,9 +93,15 @@ export function LandingTemplate() {
               </div>
             </div>
 
-            <div className="flex flex-col">
+            <div data-testid="landing-sample-moves" className="flex flex-col">
               {sampleMoves((key) => t(`samples.${key}`)).map((move) => (
-                <MoveRow key={move.id} transaction={move} activeAccountId="sample-nomina" />
+                <MoveRow
+                  key={move.id}
+                  transaction={move}
+                  cardMark={cardMarkStyle(move.account_id, sampleAccounts((key) => t(`samples.${key}`)))}
+                  cardPattern={cardMarkPattern(move.account_id, sampleAccounts((key) => t(`samples.${key}`)))}
+                  activeAccountId="sample-nomina"
+                />
               ))}
             </div>
           </div>
@@ -189,7 +199,7 @@ export function LandingTemplate() {
 
             <Link
               href="/sign-up"
-              className="w-full sm:w-auto sm:self-start inline-flex h-12 items-center justify-center gap-2 rounded-control bg-action px-6 body-strong text-action-ink transition-[background-color,scale] duration-150 hover:bg-action-hover motion-safe:active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+              className="w-full sm:w-auto sm:self-start inline-flex h-12 items-center justify-center gap-2 rounded-control bg-action px-6 body-strong text-action-ink transition-[background-color,scale] duration-150 hover:bg-action-press motion-safe:active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
             >
               <span>{t('signUpFree')}</span>
               <ArrowRight size={18} strokeWidth={2} />

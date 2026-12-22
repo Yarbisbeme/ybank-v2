@@ -1,10 +1,13 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useTheme } from '@teispace/next-themes';
+import Link from 'next/link';
+import { ChevronRight, FileSpreadsheet, Mail } from 'lucide-react';
 import type { Account, CurrencyCode } from '@/types';
 import { signOut } from '@/lib/actions/auth';
 import {
@@ -17,12 +20,13 @@ import { useModalStore } from '@/store/useModalStore';
 import { useYBankStore } from '@/store/useYBankStore';
 import { useCurrencyPreference } from '@/hooks/useCurrencyPreference';
 import { useLocalePreference } from '@/hooks/useLocalePreference';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useTranslations } from 'next-intl';
 import { LOCALES, type Locale } from '@/shared/i18n/locales';
 import { LICENSE_LABEL, SOURCE_CODE_URL } from '@/shared/config/app';
 import { cn } from '@/lib/utils';
-import { settingsCurrencySummary, waitingForRate } from '@/lib/currency-totals';
-import { Button, Money, Skeleton, TOUCH_AREA_Y, formatMoney } from '@/components/atoms';
+import { settingsCurrencySummary } from '@/lib/currency-totals';
+import { Button, Skeleton, formatMoney } from '@/components/atoms';
 import {
   Field,
   Segmented,
@@ -36,13 +40,25 @@ import {
 } from '@/components/organisms';
 import { AppearanceTabPanel } from './AppearanceTabPanel';
 import { SettingsHero } from './SettingsHero';
-import { SWIPE_EDGE_PX, startsInSidewaysControl, swipeTarget } from './swipe-tabs';
+import {
+  SWIPE_AXIS_RATIO,
+  SWIPE_EDGE_PX,
+  SWIPE_FOLLOW_SLOP_PX,
+  SWIPE_SETTLE_MS,
+  startsInSidewaysControl,
+  swipeFollow,
+  swipeTarget,
+} from './swipe-tabs';
 import { IdeasTabPanel } from './ideas/IdeasTabPanel';
+import { ImportsTabPanel } from './ImportsTabPanel';
 import { WorkshopTabPanel } from './ideas/WorkshopTabPanel';
+
+/** Below Tailwind's md: the phone layout. */
+const PHONE_ONLY = '(max-width: 767px)';
 import { useIsIdeasAdmin, useMyIdeas, useWorkshopIdeas } from '@/hooks/useSuggestions';
 import { unreadTotal } from '@/features/suggestions/core/ideas';
 
-type SettingsTabId = 'currency' | 'appearance' | 'profile' | 'ideas' | 'taller';
+type SettingsTabId = 'currency' | 'appearance' | 'profile' | 'imports' | 'ideas' | 'taller';
 
 /**
  * Tabs that moved out of Ajustes (plan step 7): each now lives where its result shows. Old links
@@ -74,7 +90,9 @@ interface ProfileDraftState {
   bio?: string;
 }
 
-const SETTINGS_TAB_IDS: SettingsTabId[] = ['currency', 'appearance', 'profile', 'ideas'];
+// «Importar» came back (Ajustes critique point 4, 2026-12-21) as a set of doors to the screens that
+// moved out (bank emails, statement and sheet imports); those screens stay where they are.
+const SETTINGS_TAB_IDS: SettingsTabId[] = ['currency', 'appearance', 'profile', 'imports', 'ideas'];
 /** Only the workshop's admin gets this tab; for anyone else "?tab=taller" opens Moneda. */
 const ADMIN_TAB_IDS: SettingsTabId[] = ['taller'];
 
@@ -83,7 +101,7 @@ function TabCount({ count, label, testId }: { count: number; label: string; test
   return (
     <span
       data-testid={testId}
-      className="min-w-[18px] rounded-chip bg-action px-1.5 text-center text-[12px] font-semibold leading-[18px] text-action-ink"
+      className="inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-chip bg-action px-1.5 label text-action-ink"
     >
       <span aria-hidden="true">{count}</span>
       <span className="sr-only">{label}</span>
@@ -97,12 +115,11 @@ export default function PreferencesSection() {
   const queryClient = useQueryClient();
   const { theme: activeNextTheme, setTheme } = useTheme();
   const openModal = useModalStore((state) => state.openModal);
-  const { preferredRate, rateUnavailable, updateRateContext } = useYBankStore();
+  const { preferredRate, updateRateContext } = useYBankStore();
   // One main currency for the whole app (same as Inicio's switch), saved in the profile.
   const { currency: activeCurrency, setCurrency: setCurrencyPreference } = useCurrencyPreference();
   const t = useTranslations('settings');
   const tp = useTranslations('prefs');
-  const th = useTranslations('home');
   const { locale, setLocale } = useLocalePreference();
   const { data: isIdeasAdmin = false } = useIsIdeasAdmin();
   const { data: myIdeas = [] } = useMyIdeas();
@@ -113,7 +130,8 @@ export default function PreferencesSection() {
   const settingsTabs: TabOption<SettingsTabId>[] = visibleTabIds.map((id) => ({
     value: id,
     label: t(`tabs.${id}`),
-    mobileLabel: id === 'ideas' ? t('tabs.ideasShort') : undefined,
+    // Phones: short labels so the five tabs fit one screen (Ajustes fix, 2026-12-22).
+    mobileLabel: id === 'ideas' ? t('tabs.ideasShort') : id === 'appearance' ? t('tabs.appearanceShort') : undefined,
     badge:
       id === 'ideas' && unreadNotes > 0 ? (
         <TabCount count={unreadNotes} label={t('tabs.unreadBadge', { count: unreadNotes })} testId="tab-ideas-count" />
@@ -122,7 +140,13 @@ export default function PreferencesSection() {
       ) : undefined,
   }));
   // Each language is named in itself, so it can be found whatever language is on screen.
-  const languageOptions = LOCALES.map((value) => ({ value, label: t(`language.${value}`) }));
+  const isPhone = useMediaQuery(PHONE_ONLY);
+
+  const languageOptions = LOCALES.map((value) => ({
+    value,
+    label: t(`language.${value}`),
+    testId: `settings-language-${value}`,
+  }));
 
   const { data: rawProfile, isLoading: isLoadingProfile } = useProfile();
   const { data: accounts = [], isLoading: isLoadingAccounts } = useAccounts();
@@ -151,7 +175,27 @@ export default function PreferencesSection() {
   // Phones: a sideways swipe over the sections moves to the next or previous one, in the order of
   // the tabs. Vertical scrolling, the tab rail and anything that scrolls or edits sideways keep
   // their own gestures, and so do touches at the screen's edges.
-  const swipeStart = useRef<{ x: number; y: number; at: number } | null>(null);
+  const sectionsRef = useRef<HTMLDivElement>(null);
+  const swipeStart = useRef<{ x: number; y: number; at: number; sideways: boolean } | null>(null);
+  // The section a swipe brought in, and from which side, so only that arrival slides.
+  const [swipeEnter, setSwipeEnter] = useState<{ tab: SettingsTabId; from: 'left' | 'right' } | null>(null);
+  const enterFrom = swipeEnter?.tab === activeTab ? swipeEnter.from : undefined;
+  const currentPanel = () => sectionsRef.current?.querySelector<HTMLElement>(':scope > [role="tabpanel"]') ?? null;
+  /** Puts the section where the finger has it, or back in place (animated) for null. */
+  const placePanel = (dx: number | null) => {
+    const panel = currentPanel();
+    if (!panel) return;
+    if (dx === null) {
+      panel.style.transition = `transform ${SWIPE_SETTLE_MS}ms var(--ease-standard)`;
+      panel.style.transform = '';
+      window.setTimeout(() => {
+        panel.style.transition = '';
+      }, SWIPE_SETTLE_MS);
+      return;
+    }
+    panel.style.transition = 'none';
+    panel.style.transform = `translateX(${dx}px)`;
+  };
   const handleSwipeStart = (event: React.TouchEvent<HTMLDivElement>) => {
     swipeStart.current = null;
     if (event.touches.length !== 1) return;
@@ -159,21 +203,49 @@ export default function PreferencesSection() {
     const touch = event.touches[0];
     if (touch.clientX < SWIPE_EDGE_PX || touch.clientX > window.innerWidth - SWIPE_EDGE_PX) return;
     if (startsInSidewaysControl(event.target, event.currentTarget)) return;
-    swipeStart.current = { x: touch.clientX, y: touch.clientY, at: event.timeStamp };
+    swipeStart.current = { x: touch.clientX, y: touch.clientY, at: event.timeStamp, sideways: false };
+  };
+  const handleSwipeMove = (event: React.TouchEvent<HTMLDivElement>) => {
+    const start = swipeStart.current;
+    if (!start || event.touches.length !== 1) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const touch = event.touches[0];
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (!start.sideways) {
+      // Not sideways yet: a clearly vertical move is a scroll, and the section stays put.
+      if (Math.abs(dx) < SWIPE_FOLLOW_SLOP_PX) return;
+      if (Math.abs(dx) < Math.abs(dy) * SWIPE_AXIS_RATIO) return;
+      start.sideways = true;
+    }
+    const index = visibleTabIds.indexOf(activeTab);
+    const hasNeighbour = dx < 0 ? index < visibleTabIds.length - 1 : index > 0;
+    placePanel(swipeFollow(dx, hasNeighbour));
   };
   const handleSwipeEnd = (event: React.TouchEvent<HTMLDivElement>) => {
     const start = swipeStart.current;
     swipeStart.current = null;
     if (!start || event.changedTouches.length !== 1) return;
     const touch = event.changedTouches[0];
-    const next = swipeTarget(
-      visibleTabIds,
-      activeTab,
-      touch.clientX - start.x,
-      touch.clientY - start.y,
-      event.timeStamp - start.at,
-    );
-    if (next) setActiveTab(next);
+    const dx = touch.clientX - start.x;
+    const next = swipeTarget(visibleTabIds, activeTab, dx, touch.clientY - start.y, event.timeStamp - start.at);
+    if (next) {
+      // The next section comes in from the side the finger went toward.
+      setSwipeEnter({ tab: next, from: dx < 0 ? 'right' : 'left' });
+      setActiveTab(next);
+    } else if (start.sideways) {
+      placePanel(null);
+    }
+  };
+  const handleSwipeCancel = () => {
+    const start = swipeStart.current;
+    swipeStart.current = null;
+    if (start?.sideways) placePanel(null);
+  };
+  const chooseTab = (tab: SettingsTabId) => {
+    // A tapped tab changes the section in place: only a swipe slides.
+    setSwipeEnter(null);
+    setActiveTab(tab);
   };
   const [isUploading, setIsUploading] = useState(false);
   const [draft, setDraft] = useState<ProfileDraftState>({});
@@ -230,17 +302,11 @@ export default function PreferencesSection() {
     updateRateContext,
   ]);
 
-  // The same total as Inicio without debts, so the two screens never show different figures.
+  // What each currency holds, without debts (the breakdown under the choice).
   const currencySummary = useMemo(() => {
     const rate = preferredRate?.rate || null;
     return { ...settingsCurrencySummary(accounts, activeCurrency, rate), rate };
   }, [accounts, activeCurrency, preferredRate]);
-  const currencyTotal = currencySummary.total;
-  const waitingTotal = waitingForRate(
-    currencyTotal.kind === 'separate',
-    Boolean(currencySummary.rate),
-    rateUnavailable,
-  );
 
   const isProfileDirty =
     currentFullName !== baseFullName ||
@@ -366,6 +432,50 @@ export default function PreferencesSection() {
 
   const displayGoal = Number.isFinite(savedGoal) && savedGoal > 0 ? savedGoal : 0;
 
+  // The bar that saves the profile (see its place in the Perfil panel).
+  const unsavedRow = (
+    <div
+      data-testid="profile-unsaved-row"
+      data-dirty={isProfileDirty || undefined}
+      aria-hidden={!isProfileDirty || undefined}
+      inert={!isProfileDirty}
+      className={cn(
+        'flex items-center justify-between gap-3 md:flex-wrap md:pt-1',
+        'max-md:fixed max-md:inset-x-3 max-md:bottom-[calc(4.5rem+env(safe-area-inset-bottom))] max-md:z-dropdown max-md:rounded-sheet max-md:border max-md:border-line max-md:bg-surface-raised max-md:py-2 max-md:pl-4 max-md:pr-2 max-md:shadow-overlay',
+        'transition-[opacity,visibility] duration-150 ease-[var(--ease-standard)] motion-reduce:transition-none',
+        isProfileDirty ? 'visible opacity-100' : 'invisible opacity-0',
+      )}
+    >
+      <span className="min-w-0 truncate small text-ink-2">
+        {tp('profile.unsaved')}
+      </span>
+      <div className="flex shrink-0 items-center gap-2">
+        <Button
+          variant="ghost"
+          disabled={isSaving}
+          onClick={() =>
+            setDraft((prev) => ({
+              ...prev,
+              fullName: undefined,
+              phone: undefined,
+              bio: undefined,
+            }))
+          }
+        >
+          {tp('profile.discard')}
+        </Button>
+        <Button
+          variant="primary"
+          loading={isSaving}
+          loadingLabel={tp('goals.saving')}
+          onClick={handleSaveProfile}
+        >
+          {tp('profile.save')}
+        </Button>
+      </div>
+    </div>
+  );
+
   return (
     <div className="flex flex-col">
       {/* The workshop takes the whole width: the account card belongs to the person's own tabs. */}
@@ -392,20 +502,20 @@ export default function PreferencesSection() {
           and the page rests either on the card or on the tabs (scroll snap on the shell's main). */}
       <div
         data-testid="settings-sections"
+        ref={sectionsRef}
         onTouchStart={handleSwipeStart}
+        onTouchMove={handleSwipeMove}
         onTouchEnd={handleSwipeEnd}
-        onTouchCancel={() => {
-          swipeStart.current = null;
-        }}
+        onTouchCancel={handleSwipeCancel}
         className="flex flex-col max-md:snap-start max-md:min-h-[calc(100dvh-env(safe-area-inset-top))]"
       >
-      <div className="mx-auto w-full max-w-6xl px-5 md:px-6 lg:px-10 pt-5 md:pt-6">
+      <div className="mx-auto w-full max-w-6xl px-5 md:px-6 lg:px-10 pt-2 md:pt-6">
         <Tabs
           aria-label={t('sections')}
           idPrefix="settings"
           options={settingsTabs}
           value={activeTab}
-          onChange={setActiveTab}
+          onChange={chooseTab}
           fullBleedMobile
         />
       </div>
@@ -415,90 +525,33 @@ export default function PreferencesSection() {
           id="settings-panel-currency"
           role="tabpanel"
           aria-labelledby="settings-currency"
+          data-enter={enterFrom}
           className="y2-tab-panel mx-auto w-full max-w-6xl px-5 md:px-6 lg:px-10 pt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start"
         >
-          <div className="lg:col-span-7 rounded-panel border health-card-ink p-5 md:p-6 flex flex-col gap-5">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="min-w-0">
-                <p className="small health-card-ink-muted">
-                  {tp('currency.combined')}
-                </p>
-                <div
-                  data-testid="settings-currency-total"
-                  data-kind={waitingTotal ? 'waiting' : currencyTotal.kind}
-                  data-total={currencyTotal.kind === 'separate' ? undefined : currencyTotal.total}
-                  data-currency={currencyTotal.kind === 'separate' ? undefined : currencyTotal.currency}
-                >
-                  {waitingTotal ? (
-                    <Skeleton variant="line" className="mt-2 h-8 w-48" />
-                  ) : currencyTotal.kind === 'separate' ? (
-                    <p className="title text-current mt-1 tabular-nums">
-                      {currencyTotal.totals
-                        .map((t) => formatMoney(t.amount, { currency: t.currency as CurrencyCode }))
-                        .join(' + ')}
-                    </p>
-                  ) : (
-                    <div className="mt-1 flex items-baseline gap-2">
-                      {currencyTotal.kind === 'combined' ? (
-                        <span aria-label={th('approximate')} className="title health-card-ink-muted">
-                          ≈
-                        </span>
-                      ) : null}
-                      <Money
-                        value={currencyTotal.total}
-                        currency={currencyTotal.currency as CurrencyCode}
-                        size="l"
-                        className="block text-current"
-                      />
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex flex-col items-start sm:items-end gap-1.5">
-                <span className="label health-card-ink-muted">
-                  {tp('currency.main')}
-                </span>
-                <div
-                  role="group"
-                  aria-label={tp('currency.choose')}
-                  className="inline-flex items-center gap-0.5 rounded-control health-card-ink-track p-0.5"
-                >
-                  {(['DOP', 'USD'] as CurrencyCode[]).map((curr) => {
-                    const isSelected = activeCurrency === curr;
-                    return (
-                      <button
-                        key={curr}
-                        type="button"
-                        data-testid={`preferences-currency-${curr}`}
-                        aria-pressed={isSelected}
-                        disabled={isSaving}
-                        onClick={() => {
-                          if (!isSelected) {
-                            handleCurrencyChange(curr);
-                          }
-                        }}
-                        className={cn(
-                          TOUCH_AREA_Y,
-                          'relative h-7 rounded-chip px-3 label transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
-                          isSelected
-                            ? 'bg-canvas text-ink font-semibold'
-                            : 'health-card-ink-muted hover:text-current',
-                        )}
-                      >
-                        {curr}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            <div aria-hidden="true" className="h-px w-full health-card-ink-track" />
-
-            <p className="small health-card-ink-muted">
-              {tp('currency.note')}
-            </p>
+          {/* The choice leads (Ajustes critique point 1, 2026-12-21). The total lives on Inicio:
+              repeated here under the same words, it showed another figure whenever Inicio counted
+              the debts. */}
+          <div className="lg:col-span-7 flex flex-col gap-3" data-testid="settings-currency-choice">
+            <h2 className="title-s text-ink">{tp('currency.main')}</h2>
+            {/* One selector for the whole app (Ajustes, second phone round, 2026-12-22): this one was
+                drawn by hand, white on grey, beside the dark Segmented of Idioma and every form. */}
+            <Segmented<CurrencyCode>
+              aria-label={tp('currency.choose')}
+              className="w-fit"
+              options={(['DOP', 'USD'] as CurrencyCode[]).map((curr) => ({
+                value: curr,
+                label: curr,
+                testId: `preferences-currency-${curr}`,
+                disabled: isSaving,
+              }))}
+              value={activeCurrency}
+              onChange={(curr) => {
+                if (curr !== activeCurrency) {
+                  handleCurrencyChange(curr);
+                }
+              }}
+            />
+            <p className="small text-ink-2 max-w-md">{tp('currency.note')}</p>
           </div>
 
           <div className="lg:col-span-5 flex flex-col gap-3">
@@ -506,13 +559,21 @@ export default function PreferencesSection() {
             <div className="flex flex-col divide-y divide-line border-t border-line">
               <div className="flex items-center justify-between gap-3 py-3 small">
                 <span className="text-ink-2">{tp('currency.dop')}</span>
-                <span className="font-semibold text-ink tabular-nums">
+                <span
+                  className="font-semibold text-ink tabular-nums"
+                  data-testid="settings-breakdown-DOP"
+                  data-amount={currencySummary.dopTotal}
+                >
                   {formatMoney(currencySummary.dopTotal, { currency: 'DOP' })}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-3 py-3 small">
                 <span className="text-ink-2">{tp('currency.usd')}</span>
-                <span className="font-semibold text-ink tabular-nums">
+                <span
+                  className="font-semibold text-ink tabular-nums"
+                  data-testid="settings-breakdown-USD"
+                  data-amount={currencySummary.usdTotal}
+                >
                   {formatMoney(currencySummary.usdTotal, { currency: 'USD' })}
                 </span>
               </div>
@@ -534,6 +595,7 @@ export default function PreferencesSection() {
           id="settings-panel-appearance"
           role="tabpanel"
           aria-labelledby="settings-appearance"
+          data-enter={enterFrom}
           className="y2-tab-panel w-full"
         >
           <AppearanceTabPanel
@@ -544,11 +606,24 @@ export default function PreferencesSection() {
         </div>
       ) : null}
 
+      {activeTab === 'imports' ? (
+        <div
+          id="settings-panel-imports"
+          role="tabpanel"
+          aria-labelledby="settings-imports"
+          data-enter={enterFrom}
+          className="y2-tab-panel mx-auto w-full max-w-3xl px-5 md:px-6 lg:px-10 pt-6"
+        >
+          <ImportsTabPanel />
+        </div>
+      ) : null}
+
       {activeTab === 'ideas' ? (
         <div
           id="settings-panel-ideas"
           role="tabpanel"
           aria-labelledby="settings-ideas"
+          data-enter={enterFrom}
           className="y2-tab-panel w-full"
         >
           <IdeasTabPanel />
@@ -560,6 +635,7 @@ export default function PreferencesSection() {
           id="settings-panel-taller"
           role="tabpanel"
           aria-labelledby="settings-taller"
+          data-enter={enterFrom}
           className="y2-tab-panel w-full"
         >
           <WorkshopTabPanel />
@@ -571,6 +647,7 @@ export default function PreferencesSection() {
           id="settings-panel-profile"
           role="tabpanel"
           aria-labelledby="settings-profile"
+          data-enter={enterFrom}
           className="y2-tab-panel mx-auto w-full max-w-6xl px-5 md:px-6 lg:px-10 pt-6 flex flex-col gap-7"
         >
             <div className="flex flex-col gap-4">
@@ -586,7 +663,7 @@ export default function PreferencesSection() {
                   />
                 </Field>
 
-                <Field label={tp('profile.phone')} htmlFor="pref-phone">
+                <Field label={tp('profile.phone')} htmlFor="pref-phone" optional>
                   <TextInput
                     id="pref-phone"
                     type="tel"
@@ -601,10 +678,12 @@ export default function PreferencesSection() {
                 <Field
                   label={tp('profile.bio')}
                   htmlFor="pref-bio"
+                  optional
                   className="md:col-span-2"
                 >
                   <textarea
                     id="pref-bio"
+                    data-testid="settings-profile-bio"
                     rows={3}
                     value={currentBio}
                     disabled={isSaving}
@@ -617,40 +696,17 @@ export default function PreferencesSection() {
                 </Field>
               </div>
 
-              {isProfileDirty ? (
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                  <span className="small text-ink-2">
-                    {tp('profile.unsaved')}
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="ghost"
-                      disabled={isSaving}
-                      onClick={() =>
-                        setDraft((prev) => ({
-                          ...prev,
-                          fullName: undefined,
-                          phone: undefined,
-                          bio: undefined,
-                        }))
-                      }
-                    >
-                      {tp('profile.discard')}
-                    </Button>
-                    <Button
-                      variant="primary"
-                      loading={isSaving}
-                      loadingLabel={tp('goals.saving')}
-                      onClick={handleSaveProfile}
-                    >
-                      {tp('profile.save')}
-                    </Button>
-                  </div>
-                </div>
-              ) : null}
+              {/* Always holds its place: appearing on the first keystroke, it pushed the rest down.
+                  On phones its place is a bar above the navigation (Ajustes, second phone round,
+                  2026-12-22): kept in the page, its empty height left a hole above Idioma. It is drawn
+                  in the page's body there, since a sliding panel would carry a fixed bar with it. */}
+              {isPhone && typeof document !== 'undefined' ? createPortal(unsavedRow, document.body) : unsavedRow}
             </div>
 
-            <div className="border-t border-line pt-5 flex flex-wrap items-center justify-between gap-3">
+            <div
+              data-testid="settings-language"
+              className="border-t border-line pt-5 flex flex-wrap items-center justify-between gap-3"
+            >
               <h2 className="title-s text-ink">{t('language.label')}</h2>
 
               <Segmented<Locale>
@@ -679,6 +735,35 @@ export default function PreferencesSection() {
                 {tp('profile.tourStart')}
               </Button>
             </div>
+
+            {/* Audit M10: these options moved next to what they adjust, so a
+                person who still looks for them here finds the way there. */}
+            <nav
+              aria-labelledby="settings-elsewhere-title"
+              data-testid="settings-elsewhere"
+              className="border-t border-line pt-5 flex flex-col gap-1"
+            >
+              <h2 id="settings-elsewhere-title" className="title-s text-ink">
+                {tp('profile.elsewhereTitle')}
+              </h2>
+              <p className="small text-ink-2">{tp('profile.elsewhereBody')}</p>
+              <ul className="mt-2 flex flex-col divide-y divide-line">
+                <ElsewhereLink
+                  href="/transactions/emails"
+                  testId="settings-elsewhere-emails"
+                  icon={<Mail size={20} strokeWidth={1.75} />}
+                  label={tp('profile.elsewhereEmails')}
+                  hint={tp('profile.elsewhereEmailsHint')}
+                />
+                <ElsewhereLink
+                  href="/accounts/import-accounts"
+                  testId="settings-elsewhere-import"
+                  icon={<FileSpreadsheet size={20} strokeWidth={1.75} />}
+                  label={tp('profile.elsewhereImport')}
+                  hint={tp('profile.elsewhereImportHint')}
+                />
+              </ul>
+            </nav>
 
             <div className="border-t border-line pt-5 flex flex-wrap items-center justify-between gap-4">
               <div className="flex flex-col gap-0.5">
@@ -709,5 +794,38 @@ export default function PreferencesSection() {
       ) : null}
       </div>
     </div>
+  );
+}
+
+function ElsewhereLink({
+  href,
+  testId,
+  icon,
+  label,
+  hint,
+}: {
+  href: string;
+  testId: string;
+  icon: React.ReactNode;
+  label: string;
+  hint: string;
+}) {
+  return (
+    <li>
+      <Link
+        href={href}
+        data-testid={testId}
+        className="flex min-h-14 items-center gap-3 py-3 transition-colors duration-150 hover:bg-surface-sunk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action"
+      >
+        <span className="shrink-0 text-ink-2" aria-hidden>
+          {icon}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="body-strong text-ink">{label}</span>
+          <span className="small text-ink-2">{hint}</span>
+        </span>
+        <ChevronRight size={16} strokeWidth={2} aria-hidden className="shrink-0 text-ink-3" />
+      </Link>
+    </li>
   );
 }

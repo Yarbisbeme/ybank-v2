@@ -4,12 +4,13 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useQueryClient } from '@tanstack/react-query';
+import { useIsFetching, useQueryClient } from '@tanstack/react-query';
+import { isFirstLoad } from '@/lib/first-load';
 import { transactionKeys } from '@/lib/transaction-keys';
 import { useTheme } from '@teispace/next-themes';
 import { useLocale, useTranslations } from 'next-intl';
 import { INTL_LOCALE } from '@/shared/i18n/catalogs';
-import { Menu, Moon, Plus, Search, Sun } from 'lucide-react';
+import { Menu, Plus, Search } from 'lucide-react';
 import type { Account, Category, Tag, Transaction, TransactionFormData } from '@/types';
 import { signOut } from '@/lib/actions/auth';
 import { useAccounts, useCategories, useGlobalSearch, useTags } from '@/hooks/useCatalogs';
@@ -29,6 +30,7 @@ import { NavCount } from '@/components/organisms/NavCount';
 import { reviewBadges } from '@/components/organisms/nav-items';
 import { DataVersionSync } from '@/components/providers/DataVersionSync';
 import InboxSheet from '@/components/Transactions/InboxSheet';
+import { UnlockAnnouncer } from '@/components/accounts/UnlockAnnouncer';
 import { InboxTriggerButton } from '@/components/Transactions/InboxTriggerButton';
 import { PageTransition } from './PageTransition';
 
@@ -67,6 +69,8 @@ export function DashboardShell({
   // The greeting names the home screen; on Cuentas the page carries its own h1.
   const Greeting = isHome ? 'h1' : 'p';
   const queryClient = useQueryClient();
+  // Blocks still waiting for their first answer (e2e waits on data-loading before it taps a row).
+  const firstLoads = useIsFetching({ predicate: isFirstLoad });
   const openModal = useModalStore((state) => state.openModal);
   const t = useTranslations();
   const locale = useLocale();
@@ -173,11 +177,13 @@ export function DashboardShell({
       .map((part) => part.charAt(0).toUpperCase())
       .join('') || 'YB';
 
-  const todayLabel = new Date().toLocaleDateString(INTL_LOCALE[locale], {
+  // Only the first letter goes up: CSS capitalize would also give "De Diciembre".
+  const todayWords = new Date().toLocaleDateString(INTL_LOCALE[locale], {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
   });
+  const todayLabel = todayWords.charAt(0).toLocaleUpperCase(INTL_LOCALE[locale]) + todayWords.slice(1);
 
   // Tablet has neither the sidebar nor the bottom bar. Every screen puts this one menu
   // button at the same spot: 20 px from the top, 24 px in, centred in a 40 px row.
@@ -186,6 +192,7 @@ export function DashboardShell({
       variant="surface"
       size="md"
       aria-label={t('nav.openMenu')}
+      data-testid="tablet-menu"
       onClick={() => setIsDrawerOpen(true)}
       className="relative"
     >
@@ -217,15 +224,16 @@ export function DashboardShell({
             <main
               id="main-content"
               tabIndex={-1}
+              data-loading={firstLoads > 0 ? 'true' : 'false'}
               className={
                 isSettings
                   ? // Phones: the page rests on the profile card or on the sections (PreferencesSection).
                     // The bottom padding keeps the floating bar out of the snap area, so the end of a
                     // section can still be scrolled above the bar instead of snapping back under it.
-                    'focus:outline-none flex-1 overflow-y-auto overflow-x-hidden px-0 pt-[env(safe-area-inset-top)] pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-12 flex flex-col max-md:snap-y max-md:snap-proximity max-md:scroll-pt-[env(safe-area-inset-top)] max-md:scroll-pb-[calc(5rem+env(safe-area-inset-bottom))]'
+                    'focus:outline-none flex-1 overflow-y-auto overflow-x-hidden px-0 pt-[env(safe-area-inset-top)] pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-12 flex flex-col max-md:snap-y max-md:snap-proximity max-md:scroll-pt-[env(safe-area-inset-top)] max-md:scroll-pb-[calc(6.5rem+env(safe-area-inset-bottom))]'
                   : isAccounts
-                    ? 'focus:outline-none flex-1 overflow-y-auto overflow-x-hidden px-5 md:px-6 lg:px-10 pt-[env(safe-area-inset-top)] md:pt-5 lg:pt-6 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-12 flex flex-col'
-                    : 'focus:outline-none flex-1 overflow-y-auto overflow-x-hidden px-5 md:px-6 lg:px-10 pt-[calc(0.75rem+env(safe-area-inset-top))] md:pt-5 lg:pt-6 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-12 flex flex-col'
+                    ? 'focus:outline-none flex-1 overflow-y-auto overflow-x-hidden px-5 md:px-6 lg:px-10 pt-[env(safe-area-inset-top)] md:pt-5 lg:pt-6 pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-12 flex flex-col'
+                    : 'focus:outline-none flex-1 overflow-y-auto overflow-x-hidden px-5 md:px-6 lg:px-10 pt-[calc(0.75rem+env(safe-area-inset-top))] md:pt-5 lg:pt-6 pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-12 flex flex-col'
               }
             >
               <div className="relative flex flex-1 flex-col w-full">
@@ -271,7 +279,7 @@ export function DashboardShell({
                       <Greeting className="title-s sm:title lg:title-l text-ink truncate" data-testid="header-greeting" data-name={firstName}>
                         {t('header.greeting', { name: firstName })}
                       </Greeting>
-                      <p className="hidden md:block small text-ink-2 capitalize truncate">
+                      <p className="hidden md:block small text-ink-2 truncate" data-testid="header-date">
                         {todayLabel}
                       </p>
                     </div>
@@ -295,31 +303,14 @@ export function DashboardShell({
                         size="md"
                         aria-label={t('header.searchLabel')}
                         onClick={() => setIsSearchOpen(true)}
+                        data-testid="header-search"
                         className="sm:hidden"
                       >
                 <Search size={18} strokeWidth={2} />
               </IconButton>
 
-              {isHydrated ? (
-                      <IconButton
-                        variant="surface"
-                        size="md"
-                        aria-label={
-                          theme === 'dark'
-                            ? t('header.themeToLight')
-                            : t('header.themeToDark')
-                        }
-                        onClick={handleToggleTheme}
-                        className="hidden md:inline-flex"
-                      >
-                        {theme === 'dark' ? (
-                          <Sun size={18} strokeWidth={2} />
-                        ) : (
-                          <Moon size={18} strokeWidth={2} />
-                        )}
-                      </IconButton>
-                    ) : null}
-
+              {/* Changing the theme lives at the foot of the sidebar on a computer and in the
+                  menu on a tablet, so this row no longer waits for it. */}
                     {/* The Buzón lives on Inicio only (owner 2026-12-14): the other screens
                         stay quiet, and Inicio already says what waits. */}
                     {isHome ? <InboxTriggerButton /> : null}
@@ -441,6 +432,7 @@ export function DashboardShell({
       <AppTour />
       <InboxSheet />
       <DataVersionSync />
+      <UnlockAnnouncer />
     </div>
   );
 }

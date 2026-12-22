@@ -113,9 +113,13 @@ export function FilterBar({
   );
 
   if (ledger) {
+    // Phones (owner approved the Movimientos critique on 2026-12-21, point 6): the search is one
+    // pill and «Filtros» sits inside its right end as an icon, with its count; tablet and desktop
+    // keep the button beside the field.
+    const inside = Boolean(onSearchChange);
     return (
       <div className={cn('flex flex-col gap-3', className)}>
-        <div className="flex items-center gap-2">
+        <div className="relative flex items-center gap-2">
           {onSearchChange ? (
             <div className="relative flex-1 min-w-0">
               <Search
@@ -130,15 +134,19 @@ export function FilterBar({
                 aria-label={t('searchLabel')}
                 data-testid="filter-search"
                 onChange={(e) => onSearchChange(e.target.value)}
-                className="pl-9"
+                className={cn('pl-9 max-md:rounded-full', hasActiveFilters ? 'max-md:pr-24' : 'max-md:pr-14')}
               />
             </div>
           ) : null}
 
           <div
+            data-testid="filter-advanced-group"
+            data-inside={inside ? 'true' : 'false'}
             className={cn(
               'inline-flex items-stretch rounded-control shrink-0 overflow-hidden',
               hasActiveFilters && 'border border-line-strong bg-surface',
+              inside &&
+                'max-md:absolute max-md:right-1.5 max-md:top-1/2 max-md:-translate-y-1/2 max-md:rounded-full max-md:border-0 max-md:bg-transparent',
             )}
           >
             <Button
@@ -148,13 +156,21 @@ export function FilterBar({
               size="sm"
               leftIcon={<SlidersHorizontal size={14} strokeWidth={2} />}
               data-testid="filter-advanced-toggle"
+              data-count={ledgerFilterCount > 0 ? ledgerFilterCount : undefined}
               aria-expanded={showAdvanced}
               onClick={() => setShowAdvanced((prev) => !prev)}
-              className={hasActiveFilters ? 'rounded-none' : undefined}
+              className={cn(
+                hasActiveFilters && 'rounded-none',
+                inside && 'max-md:rounded-full max-md:px-2.5',
+                // The count stays in view on phones, where the word is read but not shown.
+                inside && ledgerFilterCount > 0 && 'max-md:after:content-[attr(data-count)] max-md:after:tabular-nums',
+              )}
             >
-              {ledgerFilterCount > 0
-                ? t('filtersCount', { count: ledgerFilterCount })
-                : t('filters')}
+              <span className={inside ? 'max-md:sr-only' : undefined}>
+                {ledgerFilterCount > 0
+                  ? t('filtersCount', { count: ledgerFilterCount })
+                  : t('filters')}
+              </span>
             </Button>
 
             {hasActiveFilters ? (

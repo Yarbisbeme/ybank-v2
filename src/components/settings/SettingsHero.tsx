@@ -10,9 +10,11 @@ import type { Account, CurrencyCode } from '@/types';
 import { cn } from '@/lib/utils';
 import { primaryCardIdOf, visibleCards } from '@/lib/credit-card';
 import { useCreditCardSummaries } from '@/hooks/useMetrics';
+import { MD_UP, useMediaQuery } from '@/hooks/useMediaQuery';
 import { useCardContinuityStore } from '@/store/useCardContinuityStore';
 import { Button, formatMoney } from '@/components/atoms';
 import { SharedCard } from '@/components/organisms/SharedCard';
+import { CardThumb } from '@/components/organisms/CardThumb';
 import {
   YCard,
   getAccountCardStyle,
@@ -58,6 +60,9 @@ export function SettingsHero({
   const isSettingsRoute = usePathname() === '/settings';
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
+  // Phones: the main account is a row with a small card (Ajustes critique point 2, 2026-12-21);
+  // the full card already lives on Inicio and Cuentas and here it pushed the tabs off the screen.
+  const isWide = useMediaQuery(MD_UP);
   const [canShareOut, setCanShareOut] = useState(false);
   const { resolvedTheme } = useTheme();
   const isHydrated = useSyncExternalStore(emptySubscribe, () => true, () => false);
@@ -109,18 +114,19 @@ export function SettingsHero({
       style={{
         backgroundColor: hexToWash(activeColor ?? '', getCardWashAlpha(isDark)),
       }}
-      className="w-full max-md:snap-start px-5 md:px-6 lg:px-10 pt-9 pb-6 md:pt-14 md:pb-7 lg:py-8 transition-colors duration-250"
+      className="w-full max-md:snap-start px-5 md:px-6 lg:px-10 pt-6 pb-5 md:pt-14 md:pb-7 lg:py-8 transition-colors duration-250"
     >
-      <div className="mx-auto max-w-6xl grid grid-cols-1 gap-6 items-start md:flex md:flex-row md:items-center md:justify-center md:gap-10 lg:gap-14">
-        <div className="w-fit max-w-84 mx-auto md:w-auto md:max-w-72 md:mx-0 md:shrink-0 flex flex-row md:flex-col items-center md:text-center gap-3.5 md:gap-4">
+      <div className="mx-auto max-w-6xl grid grid-cols-1 gap-4 items-start md:flex md:flex-row md:items-center md:justify-center md:gap-10 lg:gap-14">
+        <div className="w-full md:w-auto md:max-w-72 md:shrink-0 flex flex-row md:flex-col items-center md:text-center gap-4">
           <button
             type="button"
             disabled={isUploading}
+            data-testid="settings-hero-avatar"
             aria-label={
               isUploading ? t('uploading') : t('changePhoto')
             }
             onClick={() => fileInputRef.current?.click()}
-            className="group relative h-20 w-20 md:h-28 md:w-28 shrink-0 overflow-hidden rounded-tile border border-line-strong bg-surface flex items-center justify-center cursor-pointer disabled:cursor-wait focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+            className="group relative h-14 w-14 md:h-28 md:w-28 shrink-0 overflow-hidden rounded-tile border border-line-strong bg-surface flex items-center justify-center cursor-pointer disabled:cursor-wait focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
           >
             {avatarUrl ? (
               <Image
@@ -191,11 +197,7 @@ export function SettingsHero({
                 </span>
               </div>
 
-              <div className="flex flex-col md:items-center">
-                <span className="label text-ink-2">{t('currency')}</span>
-                <span className="body-strong text-ink">{activeCurrency}</span>
-              </div>
-
+              {/* No «Moneda» here (Ajustes critique point 3): the Moneda tab right below says it. */}
               {monthlyGoal > 0 ? (
                 <div className="flex flex-col md:items-center">
                   <span className="label text-ink-2">{t('goal')}</span>
@@ -208,9 +210,10 @@ export function SettingsHero({
           </div>
         </div>
 
-        <div className="md:w-84 md:shrink-0 flex flex-col items-center gap-2.5">
+        <div className="w-full md:w-84 md:shrink-0 flex flex-col items-stretch md:items-center gap-2.5">
           {primaryAccount ? (
             <>
+              {isWide ? (
               <div className="w-full max-w-84" data-testid="settings-hero-card" data-account-id={primaryAccount.id}>
                 <SharedCard
                   accountId={
@@ -241,6 +244,44 @@ export function SettingsHero({
                   />
                 </SharedCard>
               </div>
+              ) : (
+              // Phones (Ajustes fix, 2026-12-22): the card is only its face, as big as the photo and on
+              // the same left edge; its name sits beside it once, and «Cambiar» on the right.
+              <div className="flex w-full items-center gap-4" data-testid="settings-hero-primary">
+                <button
+                  type="button"
+                  data-testid="settings-hero-card"
+                  data-account-id={primaryAccount.id}
+                  aria-label={primaryAccount.name}
+                  onClick={() => onEditCard(primaryAccount.id)}
+                  className="shrink-0 rounded-[5px] cursor-pointer focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
+                >
+                  <CardThumb
+                    color={activeColor}
+                    {...getAccountCardStyle(primaryAccount)}
+                    shape={mapDbPatternToCardShape(
+                      primaryAccount.custom_pattern || primaryAccount.institution?.card_pattern,
+                      primaryAccount.type,
+                    )}
+                  />
+                </button>
+                <div className="min-w-0 flex-1 flex flex-col">
+                  <span className="label text-ink-2">{t('primary')}</span>
+                  <span className="body-strong text-ink truncate">{primaryAccount.name}</span>
+                </div>
+                {cards.length > 1 ? (
+                  <button
+                    type="button"
+                    aria-expanded={isPickerOpen}
+                    data-testid="settings-primary-change"
+                    onClick={() => setIsPickerOpen((prev) => !prev)}
+                    className="relative shrink-0 small text-ink-2 underline underline-offset-2 decoration-line-strong hover:text-ink cursor-pointer rounded-chip focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2 after:absolute after:-inset-3 after:content-['']"
+                  >
+                    {t('changePrimary')}
+                  </button>
+                ) : null}
+              </div>
+              )}
 
               {cards.length > 1 ? (
                 <div className="relative w-full max-w-84 flex flex-col items-center">
@@ -259,6 +300,7 @@ export function SettingsHero({
                     }
                     aria-expanded={isPickerOpen}
                     data-testid="settings-primary-picker"
+                    className="max-md:hidden"
                     onClick={() => setIsPickerOpen((prev) => !prev)}
                   >
                     {t('choosePrimary')}

@@ -13,7 +13,9 @@ export interface MoveSubItem {
  * (\"Hacia Ahorro\" / \"To Savings\"). A category name is the user's own data and is shown as is.
  */
 export type MoveSubtitle =
-  | { key: 'movement' | 'split' | 'transfer' }
+  | { key: 'uncategorized' | 'split' | 'transfer' }
+  /** The category already names the move in its title: the second line keeps only the account. */
+  | { key: 'plain' }
   | { key: 'from' | 'to'; name: string | null }
   | { key: 'between'; from: string; to: string }
   | { key: 'category'; name: string };
@@ -50,7 +52,32 @@ export interface MoveRowData {
   items?: MoveSubItem[];
 }
 
+/**
+ * What a move is called, the same in the list, the receipt and the search (audit M8, MV1): its
+ * description, or else its category, or else a key each app words as "no description".
+ */
+export type MoveTitle =
+  | { key: 'description'; text: string }
+  | { key: 'category'; name: string }
+  | { key: 'untitled' };
+
+export function resolveMoveTitle(tx: {
+  description?: string | null;
+  type: string;
+  original_type?: string | null;
+  is_split_child?: boolean | null;
+  category?: { name?: string | null } | null;
+}): MoveTitle {
+  const text = tx.description?.trim();
+  if (text) return { key: 'description', text };
+  const isTransfer = !tx.is_split_child && (tx.original_type ?? tx.type) === 'transfer';
+  const name = tx.category?.name?.trim();
+  if (!isTransfer && name) return { key: 'category', name };
+  return { key: 'untitled' };
+}
+
 export interface MovePresentation {
+  title: MoveTitle;
   displayType: 'income' | 'expense' | 'transfer';
   displayAmount: number;
   displayCurrency: CurrencyCode;
@@ -122,7 +149,8 @@ export function resolveMovePresentation(
   const items = isReceiver || isSplitChild ? [] : (tx.items ?? []);
   const isoDate = tx.date.split('T')[0];
 
-  let subtitle: MoveSubtitle = { key: 'movement' };
+  const title = resolveMoveTitle(tx);
+  let subtitle: MoveSubtitle = { key: 'uncategorized' };
   if (isReceiver) {
     subtitle = { key: 'from', name: tx.account?.name || null };
   } else if (isTransfer && !activeAccountId && tx.account?.name && tx.transfer_to_account?.name) {
@@ -130,7 +158,7 @@ export function resolveMovePresentation(
   } else if (isTransfer && tx.transfer_to_account?.name) {
     subtitle = { key: 'to', name: tx.transfer_to_account.name };
   } else if (tx.category?.name) {
-    subtitle = { key: 'category', name: tx.category.name };
+    subtitle = title.key === 'category' ? { key: 'plain' } : { key: 'category', name: tx.category.name };
   } else if (items.length > 0) {
     subtitle = { key: 'split' };
   } else if (isTransfer) {
@@ -141,6 +169,7 @@ export function resolveMovePresentation(
     options?.showAccountName && !isTransfer && tx.account?.name ? tx.account.name : null;
 
   return {
+    title,
     displayType,
     displayAmount,
     displayCurrency,

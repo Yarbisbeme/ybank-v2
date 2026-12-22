@@ -29,6 +29,10 @@
   --lime: #c6f432;
   --lime-ink: #0e0e10;
 
+  /* A card's alert tag (over the limit), with --lime-ink text: the same amber in both themes,
+     because the card keeps its own colour whatever the app's theme. */
+  --card-alert: #ffd27a;
+
   /* Semantic Financial States */
   --credit: #067647;
   --debit: #b42318;
@@ -645,6 +649,76 @@
   }
 }
 
+/* Tablet menu: slides in from the left and the veil fades, like a sheet; it leaves the same way. */
+.y2-drawer-panel[data-motion='open'] {
+  animation: y2-drawer-in var(--duration-base) var(--ease-standard) both;
+}
+.y2-drawer-panel[data-motion='closing'] {
+  animation: y2-drawer-out var(--duration-base) var(--ease-standard) both;
+}
+.y2-drawer-backdrop[data-motion='open'] {
+  animation: y2-fade-in var(--duration-base) var(--ease-standard) both;
+}
+.y2-drawer-backdrop[data-motion='closing'] {
+  animation: y2-fade-out var(--duration-base) var(--ease-standard) both;
+}
+
+@keyframes y2-drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes y2-drawer-out {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+/* An invitation that waited (Inicio, while "Primeros pasos" guides) fades in, never cuts in. */
+.y2-appear {
+  animation: y2-fade-in var(--duration-base) var(--ease-standard) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .y2-appear {
+    animation: none;
+  }
+}
+
+@keyframes y2-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes y2-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* Reduced motion: no slide; the menu only fades, so it still never cuts in or out. */
+@media (prefers-reduced-motion: reduce) {
+  .y2-drawer-panel[data-motion='open'] {
+    animation-name: y2-fade-in;
+  }
+  .y2-drawer-panel[data-motion='closing'] {
+    animation-name: y2-fade-out;
+  }
+}
+
 .animate-skeleton {
   animation: skeleton-shimmer 1.5s var(--ease-standard) infinite;
 }
@@ -690,13 +764,18 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Inicio on desktop: the total shares the tinted block with the cards. It stays on one line at
-   the money-l step (approved mockup v6) instead of breaking "DOP" from its figure. */
+/* Inicio on desktop: the total shares the tinted block with the cards. It sizes itself to its
+   column, from 40px down to 28px, so it never runs past the divider (owner 2026-12-17). The
+   0.62em per character is a little wider than Bricolage's figures, so a fit stays on one line.
+   Only a total that doesn't fit even at 28px breaks, and then at the space after "DOP", never
+   inside the figure. --hero-len comes from HeroBalance. */
 @media (min-width: 1024px) {
+  [data-home-wallet] [data-hero-fit] {
+    container-type: inline-size;
+  }
   [data-home-wallet] .money-hero {
-    font-size: 40px;
+    font-size: clamp(28px, calc(100cqi / (var(--hero-len, 16) * 0.62)), 40px);
     letter-spacing: -0.03em;
-    white-space: nowrap;
   }
   [data-home-wallet] .money-hero-sub {
     font-size: 28px;
@@ -729,6 +808,14 @@
   [data-savings-figure] .money-l {
     font-size: 22px;
     letter-spacing: -0.02em;
+  }
+  /* The month's "Salió" and "Entró" (owner, 2026-12-20: at 32px "DOP" broke onto its own line
+     and six figures ran past the screen). Two steps below the total, each amount on one line;
+     when both don't fit side by side, "Entró" goes under "Salió" instead of off the screen. */
+  [data-month-figure] .money-l {
+    font-size: 20px;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
   }
 }
 
@@ -884,6 +971,16 @@
   overflow: hidden;
 }
 
+/* The neighbours are cut at the sides, but the front card's shadow reaches past the bottom of the
+   stage: cut there too, it ended in a straight edge that read as a plate under the card (audit P3).
+   clip, unlike hidden, lets one axis stay visible without making the stage a scroll container. */
+@supports (overflow: clip) {
+  .y2-stack .stage {
+    overflow-x: clip;
+    overflow-y: visible;
+  }
+}
+
 .y2-stack .stage.dragging {
   cursor: grabbing;
 }
@@ -957,9 +1054,47 @@
 }
 
 .y2-stack .segs {
+  /* One dot's slot (its width plus the gap) and the width of the front dot; the windowed strip
+     uses them to size itself and to slide its track. */
+  --seg-slot: 10px;
+  --seg-on: 20px;
+  display: flex;
+  align-items: center;
+}
+
+.y2-stack .segs.tabs {
+  --seg-slot: 14px;
+  --seg-on: 24px;
+}
+
+/* Past seven accounts the strip shows seven dots and clips the rest (audit C2, I4); the margin
+   keeps a focused dot's outline whole. */
+.y2-stack .segs.windowed {
+  width: calc(6 * var(--seg-slot) + var(--seg-on));
+  overflow: clip;
+  overflow-clip-margin: 6px;
+}
+
+.y2-stack .segs-track {
   display: flex;
   gap: 4px;
   align-items: center;
+}
+
+/* The base layer gives every element min-width: 0, so without this a clipped strip would squeeze
+   all its dots into the window instead of sliding them past it. */
+.y2-stack .segs-track,
+.y2-stack .segs-track > * {
+  flex: none;
+}
+
+.y2-stack .segs.windowed .segs-track {
+  transform: translateX(calc(var(--dot-start, 0) * var(--seg-slot) * -1));
+  transition: transform var(--duration-base) var(--ease-standard);
+}
+
+.y2-stack .segs .seg {
+  display: flex;
 }
 
 .y2-stack .foot .segs button {
@@ -975,17 +1110,30 @@
   background: transparent;
 }
 
-.y2-stack .segs span {
-  width: 8px;
-  height: 3px;
-  border-radius: 1px;
+/* Dots, not dashes (owner approved the Inicio mockup on 2026-12-20): fewer lines on the page.
+   The front one is a short pill so it still reads as "you are here". */
+.y2-stack .segs span:not(.seg) {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
   background: var(--line-strong);
-  transition: width 250ms cubic-bezier(.2, .8, .2, 1), background 250ms;
+  transform: scale(var(--dot-scale, 1));
+  transition:
+    width var(--duration-base) var(--ease-standard),
+    background var(--duration-base) var(--ease-standard),
+    transform var(--duration-base) var(--ease-standard);
 }
 
 .y2-stack .segs span.on {
-  width: 24px;
+  width: 20px;
   background: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .y2-stack .segs-track,
+  .y2-stack .segs span:not(.seg) {
+    transition: none !important;
+  }
 }
 
 /*
@@ -1225,6 +1373,119 @@
   }
 }
 
+/*
+ * Sheets rise from the bottom when the person opens one and sink when they close it, with the
+ * backdrop. From the tablet up, a centred sheet fades up a little and a side sheet comes in from
+ * the right. A hand-over between two sheets keeps the backdrop still (data-backdrop="still"), and
+ * a sheet let go after a drag sinks from where the finger left it (Sheet.tsx moves it itself).
+ */
+.y2-sheet[data-phase='entering'] > .y2-sheet-panel {
+  animation: y2-sheet-rise var(--duration-base) var(--ease-standard) both;
+}
+
+.y2-sheet[data-phase='leaving']:not([data-dragged]) > .y2-sheet-panel {
+  animation: y2-sheet-sink var(--duration-base) var(--ease-standard) both;
+}
+
+.y2-sheet[data-phase='entering']:not([data-backdrop='still']) > .y2-sheet-backdrop {
+  animation: y2-sheet-fade-in var(--duration-base) var(--ease-standard) both;
+}
+
+.y2-sheet[data-phase='leaving']:not([data-dragged]) > .y2-sheet-backdrop {
+  animation: y2-sheet-fade-out var(--duration-base) var(--ease-standard) both;
+}
+
+@media (width >= 48rem) {
+  .y2-sheet[data-phase='entering']:not([data-side='right']) > .y2-sheet-panel {
+    animation-name: y2-sheet-pop-in;
+  }
+
+  .y2-sheet[data-phase='leaving']:not([data-side='right']):not([data-dragged]) > .y2-sheet-panel {
+    animation-name: y2-sheet-pop-out;
+  }
+
+  .y2-sheet[data-phase='entering'][data-side='right'] > .y2-sheet-panel {
+    animation-name: y2-sheet-slide-in;
+  }
+
+  .y2-sheet[data-phase='leaving'][data-side='right']:not([data-dragged]) > .y2-sheet-panel {
+    animation-name: y2-sheet-slide-out;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .y2-sheet > .y2-sheet-panel,
+  .y2-sheet > .y2-sheet-backdrop {
+    animation: none !important;
+  }
+}
+
+@keyframes y2-sheet-rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes y2-sheet-sink {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes y2-sheet-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes y2-sheet-pop-out {
+  to {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes y2-sheet-slide-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes y2-sheet-slide-out {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes y2-sheet-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes y2-sheet-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Ajustes on phones: the section a swipe brought in comes from the side the finger went toward.
+ * A tapped tab changes the section in place, with no slide. */
+.y2-tab-panel[data-enter='right'] {
+  animation: y2-page-in-from-right 250ms var(--ease-standard) both;
+}
+
+.y2-tab-panel[data-enter='left'] {
+  animation: y2-page-in-from-left 250ms var(--ease-standard) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .y2-tab-panel[data-enter] {
+    animation: none;
+  }
+}
+
 /* The opposite of y2-row-collapse: a row that is added opens its space instead of pushing what is
  * below at once (a part added to a breakdown). */
 .y2-row-expand {
@@ -1398,4 +1659,18 @@ html.y2-theme-transition::view-transition-new(root) {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+/* The free color picker grows from the swatch that was chosen (owner 2026-12-20). The start
+   shape comes from --grow-from, set on the element by CardColorField. Reduced motion is handled by
+   the global rule above. */
+@keyframes y2-color-grow {
+  from {
+    clip-path: var(--grow-from);
+  }
+  to {
+    clip-path: inset(0 round var(--radius-control));
+  }
+}
+.color-grow {
+  animation: y2-color-grow 200ms var(--ease-standard) backwards;
 }

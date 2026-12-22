@@ -38,7 +38,8 @@ ingreso extra cada semana. La persona los crea desde el mismo formulario de un m
   `due-row`, `due-confirm`, `due-skip`, `due-amount`, `scheduled-page`, `scheduled-back`,
   `scheduled-summary`, `scheduled-row`, `scheduled-empty`, `schedule-sheet`, `schedule-date-0..4`,
   `schedule-pause`, `schedule-edit`, `schedule-end`, `review-scheduled`, `move-from-schedule`,
-  `home-review-row`. En la base, "Quincena" es `semimonthly` (el 15 y el último día del mes).
+  `inbox-trigger` (su `data-count` cuenta los programados por confirmar; Inicio ya no tiene la fila
+  `home-review-row` desde el 2026-12-20). En la base, "Quincena" es `semimonthly` (el 15 y el último día del mes).
 
 ## 3. Reglas del motor (fase 1)
 

@@ -29,7 +29,7 @@ test('un correo demasiado pesado deja un aviso, no un movimiento', async ({ page
   const reason = row.getByTestId('review-reason')
   await expect(reason).toHaveAttribute('data-reason', 'email_too_large')
   // The copy is the requirement here: it must say where the statement can still be read.
-  await expect(reason).toContainText('Importar estado')
+  await expect(reason).toContainText('«Importar»')
   await expect(row.getByRole('button', { name: 'Anotar' })).toHaveCount(0)
   await snap(page, '210-oversized-email', errors)
   // Design exam: the notice at 390 px and in the dark.

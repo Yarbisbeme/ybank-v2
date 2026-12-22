@@ -93,7 +93,7 @@ export function GettingStarted() {
           </span>
           <span className="grid flex-1 max-w-36 grid-cols-4 gap-1" aria-hidden>
             {view.steps.map((s, i) => (
-              <i key={s.id} className={cn('block h-[3px] rounded-chip', i < view.doneCount ? 'bg-ink' : 'bg-line-strong')} />
+              <i key={s.id} className={cn('block h-0.75 rounded-chip', i < view.doneCount ? 'bg-ink' : 'bg-line-strong')} />
             ))}
           </span>
         </div>
@@ -123,7 +123,7 @@ export function GettingStarted() {
             <span
               key={mine ? mine.n : 'mark'}
               className={cn(
-                'grid size-[22px] place-items-center rounded-full border-[1.5px]',
+                'grid size-5.5 place-items-center rounded-full border-[1.5px]',
                 done ? 'border-ink bg-ink text-canvas' : isNext ? 'border-2 border-ink' : 'border-line-strong',
                 !done && how === null && 'group-hover/tick:border-ink',
                 animate,

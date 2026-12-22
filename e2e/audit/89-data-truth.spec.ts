@@ -1,5 +1,5 @@
 import { test, expect, type Page, type Route } from '@playwright/test'
-import { newAuditEmail, snap, sql, watch } from './helpers'
+import { chooseOnboardingBank, newAuditEmail, snap, sql, watch } from './helpers'
 
 // "Verdad de los datos" (owner approved the scenarios, 2026-12-15):
 //
@@ -30,7 +30,7 @@ const RATE_RPC = '**/rest/v1/rpc/exchange_rate_quote'
 const figure = (page: Page) => page.getByTestId('home-total-figure')
 
 test.describe.serial('Verdad de los datos', () => {
-  test('A1: la moneda se elige junto al saldo y el onboarding termina en el paso 3 de 3', async ({ page }) => {
+  test('A1: la moneda se elige junto al saldo, en el único paso que le queda a quien se registró con correo', async ({ page }) => {
     const errors = watch(page)
     email = newAuditEmail()
     await page.goto('/sign-up')
@@ -40,10 +40,14 @@ test.describe.serial('Verdad de los datos', () => {
     await page.getByTestId('signup-submit').click()
     await page.waitForURL(/onboarding|dashboard/, { timeout: 20_000 })
 
-    await expect(page.getByTestId('onboarding-step')).toHaveAttribute('data-step', '3')
-    await expect(page.getByTestId('onboarding-step')).toHaveAttribute('data-total', '3')
+    // Name and password came with the sign-up: only the account is left, so no counter and no Atrás.
+    await expect(page.getByTestId('onboarding-step')).toHaveAttribute('data-kind', 'account')
+    await expect(page.getByTestId('onboarding-step')).toHaveAttribute('data-total', '1')
+    await expect(page.getByTestId('onboarding-step-counter')).toHaveCount(0)
+    await expect(page.getByTestId('onboarding-back')).toHaveCount(0)
+    await expect(page.getByTestId('initialBalance-optional')).toBeVisible()
     await expect(page.getByTestId('onboarding-account-currency-DOP')).toHaveAttribute('aria-checked', 'true')
-    await page.locator('#institution').selectOption({ label: 'Banco Popular' })
+    await chooseOnboardingBank(page, 'Banco Popular')
     await page.locator('#accountName').fill('Ahorro dólares')
     await page.locator('#initialBalance').fill('1000')
     await page.getByTestId('onboarding-account-currency-USD').click()
@@ -101,21 +105,24 @@ test.describe.serial('Verdad de los datos', () => {
     await context.close()
   })
 
-  test('A4: Ajustes muestra el mismo total que Inicio', async ({ page }) => {
+  test('A4: Ajustes no repite el total de Inicio, y su desglose deja fuera lo que el dueño apartó', async ({ page }) => {
+    // The total lives on Inicio (Ajustes critique point 1, 2026-12-21): Ajustes shows the choice
+    // of currency and what each currency holds, never a second «Tienes en total».
     const bank = `(select id from institutions where name = 'Banco Popular')`
-    // Left out of the total by its owner: neither screen counts it.
+    // Left out of the total by its owner: the breakdown does not count it either.
     sql(`insert into accounts (user_id, institution_id, name, type, currency, initial_balance, current_balance, include_in_net_worth)
          values ('${userId}', ${bank}, 'Fondo aparte', 'savings', 'DOP', 99000, 99000, false)`)
+    const expected = Number(
+      sql(`select coalesce(sum(current_balance), 0) from accounts where user_id = '${userId}' and is_active
+           and currency = 'DOP' and type <> 'credit_card' and include_in_net_worth is not false`),
+    )
     await signIn(page)
-    await expect(figure(page)).toHaveAttribute('data-total-kind', 'combined')
-    const home = await figure(page).getAttribute('data-total')
-    const homeCurrency = await figure(page).getAttribute('data-currency')
-
     await page.goto('/settings?tab=currency')
-    const total = page.getByTestId('settings-currency-total')
-    await expect(total).toHaveAttribute('data-kind', 'combined')
-    await expect(total).toHaveAttribute('data-total', home ?? '')
-    await expect(total).toHaveAttribute('data-currency', homeCurrency ?? '')
+    await expect(page.getByTestId('settings-currency-choice')).toBeVisible()
+    await expect(page.getByTestId('settings-currency-total')).toHaveCount(0)
+    await expect
+      .poll(async () => Number(await page.getByTestId('settings-breakdown-DOP').getAttribute('data-amount')))
+      .toBeCloseTo(expected, 2)
   })
 
   test('A5: la tarjeta bimoneda es una sola en Ajustes y muestra su disponible', async ({ page }) => {

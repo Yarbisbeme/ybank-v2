@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { shortDate } from '@/shared/i18n/format';
 import type { Locale } from '@/shared/i18n/locales';
@@ -11,6 +11,7 @@ import { Button, IconButton, Skeleton, type CurrencyCode } from '@/components/at
 import { EmptyState } from '@/components/molecules';
 import { MoveRow } from './MoveRow';
 import type { MoveRowData } from './move-row';
+import { cardMarkPattern, cardMarkStyle, markAccountFor, type CardMarkAccount } from './card-mark';
 import {
   planListMotion,
   type ListMotionPlan,
@@ -67,6 +68,12 @@ export interface TransactionTableProps {
   totalCount?: number;
   onPageChange?: (page: number) => void;
   bare?: boolean;
+  /** Phones: rows parted by space, with no lines (Inicio, 2026-12-20). */
+  airyOnPhones?: boolean;
+  /** The person's accounts: each row's card mark is painted like its card. */
+  accounts?: readonly CardMarkAccount[];
+  /** Grouped by day: what each day's header shows on its right (Movimientos: what went out). */
+  dayAside?: (dateKey: string) => ReactNode;
   className?: string;
   /**
    * Identifies the query the shown rows answer (filters + page). A new key means
@@ -107,6 +114,9 @@ export function TransactionTable({
   totalCount,
   onPageChange,
   bare = false,
+  airyOnPhones = false,
+  accounts = [],
+  dayAside,
   className,
   listKey,
   isStale = false,
@@ -256,6 +266,15 @@ export function TransactionTable({
     );
   }
 
+  // In one account's list, a row carries a mark only where another account takes part, and that
+  // account's seña (Cuentas critique point 6, 2026-12-21).
+  const markProps = (tx: DisplayRow['tx']) => {
+    const markId = markAccountFor(tx, activeAccountId, accounts);
+    return markId
+      ? { cardMark: cardMarkStyle(markId, accounts), cardPattern: cardMarkPattern(markId, accounts) }
+      : { markHidden: true };
+  };
+
   const renderRow = (row: DisplayRow) => {
     if (row.exiting) {
       return (
@@ -268,11 +287,13 @@ export function TransactionTable({
           <div>
             <MoveRow
               transaction={row.tx}
+              {...markProps(row.tx)}
               activeAccountId={activeAccountId}
               currency={currency}
               showAccountName={showAccountName}
               hideDateInSubtitle={groupByDay}
               bare={bare}
+              airyOnPhones={airyOnPhones}
             />
           </div>
         </div>
@@ -300,6 +321,7 @@ export function TransactionTable({
       >
         <MoveRow
           transaction={tx}
+          {...markProps(tx)}
           activeAccountId={activeAccountId}
           currency={currency}
           selectable={selectable}
@@ -308,6 +330,7 @@ export function TransactionTable({
           showAccountName={showAccountName}
           hideDateInSubtitle={groupByDay}
           bare={bare}
+          airyOnPhones={airyOnPhones}
           onToggleSelect={
             onToggleSelect ? () => onToggleSelect(tx) : undefined
           }
@@ -327,7 +350,7 @@ export function TransactionTable({
       <div
         className={cn(
           'flex items-center justify-between gap-3',
-          bare && groupByDay ? 'pt-4 border-t border-line' : 'px-4 py-3',
+          bare && groupByDay ? cn('pt-4 border-t border-line', airyOnPhones && 'max-md:border-t-0') : 'px-4 py-3',
           !groupByDay && 'border-t border-line',
         )}
       >
@@ -336,6 +359,7 @@ export function TransactionTable({
           variant="surface"
           size="lg"
           aria-label={t('previousPage')}
+          data-testid="pagination-previous-arrow"
           disabled={page <= 1}
           onClick={() => onPageChange(page - 1)}
           className="md:hidden"
@@ -343,23 +367,14 @@ export function TransactionTable({
           <ChevronLeft size={18} strokeWidth={2} />
         </IconButton>
 
-        {bare && groupByDay ? (
-          <span
-            data-testid="pagination-compact"
-            data-page={page}
-            data-pages={totalPages}
-            className="md:hidden small text-ink-2 tabular-nums"
-          >
-            {page} / {totalPages}
-          </span>
-        ) : null}
-
         <span
           aria-live="polite"
           data-testid="pagination-status"
           data-page={page}
           data-pages={totalPages}
-          className="sr-only md:not-sr-only small text-ink-2 tabular-nums"
+          // M7: the phone shows the same page and total as the desk, between the arrows, so
+          // nobody has to page through to learn how many movements the filter found.
+          className="min-w-0 text-center md:text-left small text-ink-2 tabular-nums"
         >
           {typeof totalCount === 'number'
             ? t('pageTotal', { page, total: totalPages, count: totalCount })
@@ -370,6 +385,7 @@ export function TransactionTable({
           variant="surface"
           size="lg"
           aria-label={t('nextPage')}
+          data-testid="pagination-next-arrow"
           disabled={page >= totalPages}
           onClick={() => onPageChange(page + 1)}
           className="md:hidden"
@@ -429,13 +445,20 @@ export function TransactionTable({
       return (
         <div className={cn('flex flex-1 flex-col gap-5', className)}>
           <div
-            className={cn('flex flex-1 flex-col gap-4', isStale && 'y2-list-stale')}
+            className={cn('flex flex-1 flex-col gap-4', airyOnPhones && 'max-md:gap-6', isStale && 'y2-list-stale')}
             aria-busy={isStale}
           >
             {groups.map((group) => (
               <section key={group.dateKey} aria-label={group.label} className="flex flex-col">
-                <h2 className="border-b border-line pb-2 small font-medium text-ink-2">
-                  {group.label}
+                <h2
+                  data-testid="day-header"
+                  className={cn(
+                    'flex items-baseline justify-between gap-3 border-b border-line pb-2 small font-medium text-ink-2',
+                    airyOnPhones && 'max-md:border-b-0 max-md:pb-1',
+                  )}
+                >
+                  <span>{group.label}</span>
+                  {dayAside?.(group.dateKey)}
                 </h2>
                 <div className="flex flex-col">
                   {leadOf(group)}
@@ -482,7 +505,7 @@ export function TransactionTable({
     <div
       className={cn(
         bare
-          ? 'border-t border-line'
+          ? cn('border-t border-line', airyOnPhones && 'max-md:border-t-0')
           : 'rounded-panel border border-line bg-surface overflow-hidden',
         className,
       )}

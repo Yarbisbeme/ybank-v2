@@ -6,7 +6,7 @@ import { auditUser, signIn, snap, sql, watch } from './helpers'
 //
 //   Escenario: no se sabe el corte en ninguna moneda → «Falta el corte del …», nunca «Al día»
 //   Escenario: «Pagar» no elige nada por ti; «Al corte» desactivado; «Anotar» cambia la hoja
-//   Escenario: «Registrar corte» una moneda a la vez; guardo las dos y el bloque muestra lo pendiente
+//   Escenario: «Anotar corte» una moneda a la vez; guardo las dos y el bloque muestra lo pendiente
 //   Escenario: bimoneda con solo el lado en dólares sin corte
 //
 // UI by data-testid; approved copy asserted on its own. Requires 01 (audit user).
@@ -73,7 +73,7 @@ test.describe.serial('Corte sin anotar (statement_source = unknown)', () => {
     await expect(unknown).toBeVisible()
     await expect(block(page).getByTestId('next-payment-settled')).toHaveCount(0)
     await expect(block(page).locator('[data-testid^="next-payment-pending-"]')).toHaveCount(0)
-    // One way to the sheet: no row of «Anotar» minimums, no «Registrar corte» link.
+    // One way to the sheet: no row of «Anotar» minimums, no «Anotar corte» link.
     await expect(block(page).locator('[data-minimum]')).toHaveCount(0)
     await expect(block(page).getByTestId('next-payment-record-statement')).toHaveCount(0)
     await expect(block(page).getByTestId('next-payment-import-statement')).toHaveAttribute('href', `/accounts/import?accountId=${ids.unknown}`)
@@ -99,16 +99,16 @@ test.describe.serial('Corte sin anotar (statement_source = unknown)', () => {
     const line = sheet.getByTestId('pay-statement-unknown')
     await expect(line).toBeVisible()
     await line.getByRole('button', { name: 'Anotar' }).click()
-    await expect(page.getByRole('dialog', { name: 'Registrar corte' })).toBeVisible()
+    await expect(page.getByRole('dialog', { name: 'Anotar corte' })).toBeVisible()
     await expect(page.getByRole('dialog', { name: 'Pagar tarjeta' })).toHaveCount(0)
   })
 
-  test('«Registrar corte»: una moneda a la vez, el balance primero; guardo las dos y el bloque las muestra', async ({ page }) => {
+  test('«Anotar corte»: una moneda a la vez, el balance primero; guardo las dos y el bloque las muestra', async ({ page }) => {
     const errors = watch(page)
     await signIn(page)
     await openCard(page, ids.unknown)
     await block(page).getByTestId('next-payment-note-statement').click()
-    const sheet = page.getByRole('dialog', { name: 'Registrar corte' })
+    const sheet = page.getByRole('dialog', { name: 'Anotar corte' })
     const currency = sheet.getByTestId('statement-currency')
     await expect(currency.locator('[data-value="primary"]')).toHaveAttribute('aria-checked', 'true')
     await expect(sheet.locator('#st-min-secondary')).toHaveCount(0)
@@ -147,9 +147,9 @@ test.describe.serial('Corte sin anotar (statement_source = unknown)', () => {
     await expect(usd).toHaveAttribute('data-unknown', 'true')
     await expect(block(page).getByTestId('next-payment-record-statement')).toHaveCount(0)
     await expect(block(page).getByTestId('next-payment-settled')).toHaveCount(0)
-    // «Registrar corte» opens on the side that is missing.
+    // «Anotar corte» opens on the side that is missing.
     await usd.getByRole('button', { name: 'Anotar el corte en USD' }).click()
-    const sheet = page.getByRole('dialog', { name: 'Registrar corte' })
+    const sheet = page.getByRole('dialog', { name: 'Anotar corte' })
     await expect(sheet.getByTestId('statement-currency').locator('[data-value="secondary"]')).toHaveAttribute('aria-checked', 'true')
     await snap(page, '162-cutoff-unknown-usd', errors)
     expect(errors).toEqual([])

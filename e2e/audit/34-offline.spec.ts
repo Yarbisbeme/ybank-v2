@@ -7,7 +7,7 @@ import { auditUser, moveRow, signIn, snap, sql, watch } from './helpers'
 // Regla: no prometer lo que no pasa; lo escrito no se pierde
 //   Escenario: abro el formulario sin conexión → el botón dice "Sin conexión", desactivado, y una línea lo explica
 //   Escenario: pierdo la conexión con el formulario lleno → lo escrito sigue y nada llega a la BD
-//   Escenario: vuelve la conexión → el botón vuelve a "Registrar movimiento" y guarda una sola vez
+//   Escenario: vuelve la conexión → el botón vuelve a "Anotar movimiento" y guarda una sola vez
 // Pantalla: Movimientos, sin conexión
 // Regla: un listado filtrado dice la verdad
 //   Escenario: filtro "Hoy" → solo los de hoy guardados en el dispositivo, con la línea "Sin conexión: …"
@@ -38,9 +38,9 @@ const seeded = (page: Page, n: number) => moveRow(page.locator('main'), `Offline
 const offlineLine = (page: Page) => page.getByTestId('offline-filtering')
 
 async function fillExpense(page: Page, amount: string, description: string) {
-  await page.getByRole('button', { name: /registrar movimiento/i }).first().click()
+  await page.getByRole('button', { name: /anotar movimiento/i }).first().click()
   const form = page.locator('#tx-form')
-  await page.getByRole('radio', { name: 'Salida', exact: true }).click()
+  await page.getByTestId('tx-type-expense').click()
   await form.locator('#tx-amount').first().fill(amount)
   const account = form.locator('#tx-account')
   await account.click()
@@ -72,7 +72,7 @@ test.describe.serial('Movimientos sin conexión', () => {
     const errors = watch(page)
     await openList(page)
     await page.context().setOffline(true)
-    await page.getByRole('button', { name: /registrar movimiento/i }).first().click()
+    await page.getByRole('button', { name: /anotar movimiento/i }).first().click()
     await expect(submit(page)).toHaveAttribute('data-state', 'offline')
     await expect(submit(page)).toBeDisabled()
     await expect(page.getByTestId('tx-form-offline')).toBeVisible()

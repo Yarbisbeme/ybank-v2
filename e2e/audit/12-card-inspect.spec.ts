@@ -68,6 +68,13 @@ async function liftAndRelease(page: Page) {
   return f
 }
 
+/** Phones open the card editor from Cuentas: Inicio shows the cards alone, without "Nueva". */
+async function openCardEditorOnMobile(page: Page) {
+  await page.getByTestId('bottom-nav-accounts').click()
+  await page.waitForURL(/\/accounts/)
+  await page.getByTestId('accounts-new').click()
+}
+
 test.describe('Inspeccionar una tarjeta en el móvil', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
@@ -139,7 +146,9 @@ test.describe('Inspeccionar una tarjeta en el móvil', () => {
     const before = await labelPosition(source)
 
     await liftAndRelease(page)
-    await expect(overlay(page).locator('button[aria-label*="favorita"]')).toHaveCount(1)
+    // Same star as the source: on Inicio's phone neither shows it (owner, 2026-12-19).
+    await expect(overlay(page).getByTestId('card-favorite')).toHaveCount(1)
+    await expect(overlay(page).getByTestId('card-favorite')).toBeHidden()
     // Measured flat, once the trip to the centre has ended.
     await expect(overlay(page)).toHaveAttribute('data-shown-tilt', '0.50,0.50')
     await expect.poll(() => labelPosition(overlayCard(page))).toBeCloseTo(before, 2)
@@ -220,7 +229,7 @@ test.describe('Inspeccionar una tarjeta en el móvil', () => {
 
   test('tocar la tarjeta nunca la deja inclinada', async ({ page }) => {
     await signInOnMobile(page)
-    await page.getByRole('button', { name: 'Diseñar nueva tarjeta' }).first().click()
+    await openCardEditorOnMobile(page)
     const preview = page.getByRole('dialog').locator('article').first()
     await expect(preview).toBeVisible()
     const box = (await preview.boundingBox())!
@@ -231,7 +240,9 @@ test.describe('Inspeccionar una tarjeta en el móvil', () => {
 
   test('la vista previa del editor también se puede inspeccionar', async ({ page }) => {
     await signInOnMobile(page)
-    await page.getByRole('button', { name: 'Diseñar nueva tarjeta' }).first().click()
+    await openCardEditorOnMobile(page)
+    // Measured once the sheet has risen to its place, not while it is still moving.
+    await expect(page.getByTestId('sheet-panel')).toHaveAttribute('data-motion', 'open')
     const preview = page.getByRole('dialog').locator('article').first()
     const box = (await preview.boundingBox())!
     const f = await finger(page)

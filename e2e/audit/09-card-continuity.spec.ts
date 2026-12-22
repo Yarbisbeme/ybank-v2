@@ -87,8 +87,7 @@ test('KNOWN LIMITATION: el botón Atrás también devuelve la tarjeta a su sitio
 test('al volver, el Inicio muestra como seleccionada la tarjeta que tenía en Cuentas', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await signInRecording(page)
-  // Phones have no Cuentas tab: it opens from "Ver todas" on Inicio.
-  await page.getByTestId('home-see-all-cards').click()
+  await page.getByTestId('bottom-nav-accounts').click()
   await page.waitForURL(/\/accounts/)
   await settled(page)
 

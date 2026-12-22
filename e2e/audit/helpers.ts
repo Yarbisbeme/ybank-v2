@@ -54,8 +54,31 @@ export function auditUser(): { email: string; password: string } {
   return JSON.parse(readFileSync(file, 'utf8'))
 }
 
-export async function signIn(page: Page) {
+/** Every card logro, as the app stores what it already announced on a device (audit M13). */
+export const UNLOCK_KEYS = ['metal', 'holo', 'free_color']
+
+/**
+ * Hides "Primeros pasos" on this page's device, as its "Ocultar" does. While the list guides,
+ * Inicio shows it as the only invitation and keeps the empty sections' buttons back (owner
+ * 2026-12-17), so a spec that checks those buttons hides it first. Call before signIn.
+ */
+export async function hideGettingStarted(page: Page, userId: string) {
+  await page.addInitScript((id) => {
+    window.localStorage.setItem(`ybank:getting-started:${id}`, JSON.stringify({ hidden: true, lastSeen: null }))
+  }, userId)
+}
+
+/**
+ * Signs in the shared audit user. The logros notice is marked as already told, so a spec that
+ * earns a finish along the way doesn't get a notice it never asked about; 98 opts out to test it.
+ */
+export async function signIn(page: Page, options: { announceUnlocks?: boolean } = {}) {
   const { email, password } = auditUser()
+  if (!options.announceUnlocks) {
+    await page.addInitScript((keys) => {
+      window.localStorage.setItem('ybank.cardUnlocks.announced', JSON.stringify(keys))
+    }, UNLOCK_KEYS)
+  }
   await page.goto('/sign-in')
   const start = page.getByRole('button', { name: /comenzar|continuar con email|iniciar con email/i })
   if (await start.first().isVisible().catch(() => false)) await start.first().click()
@@ -77,9 +100,53 @@ export async function expectBalance(accountName: string, expected: number, messa
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
+/**
+ * Opens the "Importar" sheet on /accounts and waits for it to finish rising, so a
+ * click on one of its choices lands where it is shown (audit M10).
+ */
+export async function openImportChoices(page: Page) {
+  await page.getByTestId('accounts-import').click()
+  await expect(page.getByTestId('sheet-panel')).toHaveAttribute('data-motion', 'open')
+  await expect(page.getByTestId('accounts-import-choices')).toBeVisible()
+}
+
+/**
+ * Picks the onboarding bank in the app's own selector, by the seeded institution's id (the name is
+ * reference data, so it is looked up, never clicked as text).
+ */
+export async function chooseOnboardingBank(page: Page, name: string) {
+  const id = sql(`select id from institutions where name = '${name}'`)
+  await page.locator('#institution').click()
+  await page.locator(`#institution-listbox-opt-${id}`).click()
+  await expect(page.locator('#institution')).toHaveAttribute('data-value', id)
+}
+
+/**
+ * Waits until the screen has every first answer it asked for. Inicio keeps growing after its rows
+ * show: the month, the cards and «Primeros pasos» arrive later and push the list down (about 300 px
+ * on desktop), so a tap in that moment lands on the edge of a row and opens nothing (03, CI
+ * 2026-12-16 to 21). The shell marks <main> with data-loading while any block still waits; a block
+ * that only asks once another answered starts in React's next effects, so it must still be "false"
+ * two frames later.
+ */
+export async function waitForScreen(page: Page) {
+  const main = page.locator('#main-content')
+  await expect(main).toHaveAttribute('data-loading', 'false')
+  await expect
+    .poll(() =>
+      main.evaluate(
+        (el) => new Promise<string | null>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve(el.getAttribute('data-loading'))))),
+      ),
+    )
+    .toBe('false')
+}
+
 /** Opens a movement's form the way a person does: its row opens the receipt, and «Editar» the form. */
 export async function openMovementForm(page: Page, row: Locator) {
+  await waitForScreen(page)
   await row.click()
+  await expect(page.getByTestId('transaction-detail')).toBeVisible()
   await page.getByTestId('receipt-edit').click()
   await expect(page.locator('#tx-form')).toBeVisible()
 }

@@ -37,7 +37,7 @@ async function recordInk(page: Page) {
 
 async function openAppearance(page: Page) {
   await page.goto('/settings')
-  await page.getByRole('tab', { name: 'Apariencia' }).click()
+  await page.getByTestId('tab-appearance').click()
   return page.getByRole('radio', { name: 'Tinta' })
 }
 
@@ -95,7 +95,7 @@ test.describe.serial('El tema sube como tinta', () => {
     await openAppearance(page)
     await page.reload()
     await expect(page.locator('html')).toHaveClass(/\bdark\b/)
-    await expect(page.getByRole('tab', { name: 'Apariencia' })).toBeVisible()
+    await expect(page.getByTestId('tab-appearance')).toBeVisible()
     expect(await page.evaluate(() => window.__ink)).toEqual([])
   })
 })

@@ -75,6 +75,8 @@ test.describe.serial('Todo movimiento se abre como su recibo', () => {
     await expect(receipt(page)).toHaveAttribute('data-direction', 'out')
     await expect(page.getByTestId('receipt-category')).toBeVisible()
     expect(await top(page, 'receipt-card-source')).toBeLessThan(await top(page, 'receipt-paper'))
+    // The sheet itself slides in (Calma, approved 2026-12-17); once it has, nothing on the receipt moves.
+    await expect(page.getByTestId('sheet-panel')).toHaveAttribute('data-motion', 'open')
     const moving = await page.getByRole('dialog').evaluate((el) => el.getAnimations({ subtree: true }).length)
     expect(moving, 'opening a receipt is not a change').toBe(0)
     await snap(page, '90-receipt-expense', errors)

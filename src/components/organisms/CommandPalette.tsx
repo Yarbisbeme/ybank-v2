@@ -11,6 +11,7 @@ import { CategoryChip, Money, Skeleton } from '@/components/atoms';
 import { EmptyState } from '@/components/molecules';
 import { Sheet } from './Sheet';
 import { resolveCardHex } from './y-card';
+import { resolveMoveTitle } from './move-row';
 import {
   commandOptionId,
   filterCommandItems,
@@ -48,6 +49,11 @@ export function CommandPalette({
   const rawLocale = useLocale();
   const locale: Locale = isLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
   const listboxId = useId();
+  // Named as its row in the list is (audit M8).
+  const moveTitleText = (tx: Transaction) => {
+    const title = resolveMoveTitle(tx);
+    return title.key === 'description' ? title.text : title.key === 'category' ? title.name : t('untitled');
+  };
   const inputRef = useRef<HTMLInputElement>(null);
   const [highlightedIndex, setHighlightedIndex] = useState(0);
 
@@ -104,12 +110,16 @@ export function CommandPalette({
       size="lg"
       side="center"
       initialFocusRef={inputRef}
+      // Phones: as tall as the room above the keyboard, so the field never hides under it and
+      // results have room (owner's capture, 2026-12-21).
+      fillOnPhones
     >
       <div className="flex flex-col gap-4">
         <div className="flex items-center gap-2.5 rounded-control border border-line-strong bg-surface px-3 h-11 focus-within:border-action">
           <Search size={18} strokeWidth={2} className="text-ink-2 shrink-0" />
           <input
             ref={inputRef}
+            data-testid="search-input"
             type="text"
             role="combobox"
             aria-autocomplete="list"
@@ -227,7 +237,7 @@ export function CommandPalette({
                     >
                       <div className="min-w-0">
                         <p className="body-strong text-ink truncate">
-                          {tx.description || t('movement')}
+                          {moveTitleText(tx)}
                         </p>
                         <p className="small text-ink-2 truncate">
                           {tx.category?.name ?? t('noCategory')} · {shortDate(tx.date, locale)}

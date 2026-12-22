@@ -3,9 +3,9 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Plus } from 'lucide-react';
+import { Moon, Plus, Sun } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Button, YMark } from '@/components/atoms';
+import { Button, IconButton, YMark } from '@/components/atoms';
 import { NAV_ITEMS, isRouteActive } from './nav-items';
 import { NavCount } from './NavCount';
 
@@ -30,6 +30,8 @@ export interface SidebarProps {
 export function Sidebar({
   onNewTransaction,
   onSignOut,
+  theme,
+  onToggleTheme,
   badges,
   className,
 }: SidebarProps) {
@@ -94,15 +96,33 @@ export function Sidebar({
                 {t('actions.newMovement')}
               </Button>
 
-              <Button
-                variant="ghost"
-                size="sm"
-                fullWidth
-                onClick={onSignOut}
-                className="justify-start px-3 text-ink-2 hover:text-ink"
-              >
-                {t('actions.signOut')}
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={onSignOut}
+                  className="flex-1 justify-start px-3 text-ink-2 hover:text-ink"
+                >
+                  {t('actions.signOut')}
+                </Button>
+
+                {/* The theme is only known once the page has loaded; its slot is held from the first
+                    paint so the row never moves when the button arrives (owner, 2026-12-17). */}
+                <span data-testid="sidebar-theme-slot" className="flex h-8 w-8 shrink-0 items-center justify-center">
+                  {onToggleTheme ? (
+                    <IconButton
+                      variant="ghost"
+                      size="sm"
+                      data-testid="sidebar-theme"
+                      data-theme={theme}
+                      aria-label={theme === 'dark' ? t('header.themeToLight') : t('header.themeToDark')}
+                      onClick={onToggleTheme}
+                    >
+                      {theme === 'dark' ? <Sun size={16} strokeWidth={2} /> : <Moon size={16} strokeWidth={2} />}
+                    </IconButton>
+                  ) : null}
+                </span>
+              </div>
             </div>
           </aside>
           );

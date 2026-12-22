@@ -38,7 +38,8 @@ export default async function OnboardingPage() {
         </div>
 
         <OnboardingForm
-          initialStep={!hasName ? 1 : needsPassword ? 2 : 3}
+          needsName={!hasName}
+          needsPassword={needsPassword}
           defaultName={
             typeof user?.user_metadata?.full_name === 'string'
               ? user.user_metadata.full_name

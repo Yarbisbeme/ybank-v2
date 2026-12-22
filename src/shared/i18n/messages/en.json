@@ -42,7 +42,6 @@
     },
     "month": {
       "title": "Your month, to the cent",
-      "example": "Example",
       "creditUsed": "Credit used"
     },
     "features": {
@@ -275,7 +274,9 @@
       "ideasShort": "Ideas",
       "taller": "Workshop",
       "unreadBadge": "{count, plural, one {# new note} other {# new notes}}",
-      "newBadge": "{count, plural, one {# new card} other {# new cards}}"
+      "newBadge": "{count, plural, one {# new card} other {# new cards}}",
+      "imports": "Import",
+      "appearanceShort": "Theme"
     },
     "language": {
       "label": "Language",
@@ -307,10 +308,9 @@
       "profileError": "Couldn't save the profile: {message}"
     },
     "currency": {
-      "combined": "Your total",
       "main": "Main currency",
       "choose": "Choose main currency",
-      "note": "Saved instantly. It unifies Home's totals without changing your accounts' own balances.",
+      "note": "Home and your totals show in this currency.",
       "breakdown": "By currency",
       "dop": "Dominican pesos",
       "usd": "US dollars",
@@ -339,7 +339,13 @@
       "tourStart": "Start quick tour",
       "freeSoftware": "YBank 2.0 is free software ({license})",
       "sourceOnGithub": "Source code on GitHub",
-      "signOut": "Sign out"
+      "signOut": "Sign out",
+      "elsewhereTitle": "On other screens",
+      "elsewhereBody": "These options now live next to what they adjust.",
+      "elsewhereEmails": "Bank emails",
+      "elsewhereEmailsHint": "In Movements, so your movements record themselves",
+      "elsewhereImport": "Import accounts",
+      "elsewhereImportHint": "In Accounts, from a spreadsheet"
     },
     "hero": {
       "region": "Identity and main account",
@@ -351,13 +357,14 @@
       "user": "User",
       "accounts": "Accounts",
       "active": "{count, plural, one {# active} other {# active}}",
-      "currency": "Currency",
       "goal": "Monthly goal",
       "choosePrimary": "Choose main account",
       "selectPrimary": "Select main account",
       "primaryHint": "It comes first on Home and sets your accent",
       "empty": "Add your first account to color your space.",
-      "design": "Design card"
+      "design": "Design card",
+      "primary": "Main account",
+      "changePrimary": "Change"
     },
     "emails": {
       "title": "Your YBank inbox",
@@ -561,6 +568,22 @@
         "too_many_rows": "This file exceeds the 100-account limit per import.",
         "generic": "We couldn't validate the file. Try again."
       }
+    },
+    "imports": {
+      "emailsTitle": "Bank emails",
+      "emailsHint": "Your movements arrive on their own from your email.",
+      "emailsReceiving": "Receiving",
+      "emailsLast": "The last one arrived {when}",
+      "emailsConfirm": "Confirm in Gmail",
+      "emailsWaiting": "Waiting for the first email",
+      "emailsError": "I couldn't read your emails' status",
+      "emailsOpen": "Your address and the Gmail filter",
+      "importTitle": "Import",
+      "importHint": "The same as the Import button in Accounts.",
+      "statement": "Account statement",
+      "statementHint": "The PDF, Excel or CSV your bank gave you",
+      "sheet": "Several accounts from a spreadsheet",
+      "sheetHint": "Create your accounts at once with the template"
     }
   },
   "search": {
@@ -575,7 +598,7 @@
     "movements": "Transactions",
     "categories": "Categories",
     "tags": "Tags",
-    "movement": "Transaction",
+    "untitled": "Movement with no description",
     "noCategory": "No category",
     "clear": "Clear",
     "filter": "Filter",
@@ -595,13 +618,10 @@
     "errorBreakdown": "We couldn't load your category breakdown.",
     "retry": "Try again",
     "total": "Your total",
-    "net": "Net balance",
-    "includeDebts": "Include debts",
-    "withoutDebts": "Without debts",
-    "withDebts": "With debts",
+    "net": "Left after debts",
     "displayCurrency": "Display currency",
     "approximate": "approximate",
-    "includes": "Includes {amounts} (Rate {rate})",
+    "includes": "Includes {amounts} at {rate}",
     "includesNoRate": "Includes {amounts}",
     "noRate": "Missing rate to combine currencies",
     "accountsCount": "{count, plural, one {# account} other {# accounts}}",
@@ -613,7 +633,6 @@
     "onlyCurrencySpend": "{currency} spending only (missing rate)",
     "spentLabel": "You spent",
     "lessThanLastMonth": "{percent}% less than by {date}",
-    "breakdownTitle": "Where {month} went",
     "breakdownCaption": "{month} spending by category",
     "breakdownOther": "Other categories",
     "breakdownEmptyTitle": "No spending this month",
@@ -623,7 +642,10 @@
     "byCategory": "By category",
     "paceAt": "By {date}: {amount}",
     "paceWhole": "All of {month}: {amount}",
-    "pacePassed": "You already passed all of {month} ({amount})",
+    "monthOut": "Out",
+    "monthIn": "In",
+    "paceSoFar": "By this date in {month} you had spent {amount}",
+    "pacePassed": "You went past all of {month} by <over>{amount}</over>",
     "paceLabel": "{month} is at {current}. By {date} you were at {previous}; all of {prevMonth} was {full}",
     "reviewTitle": "To review ({count})",
     "reviewNote": "They do not count in your figures yet",
@@ -654,7 +676,9 @@
       "error": "We couldn't read your savings for this month.",
       "retry": "Try again"
     },
-    "reviewScheduled": "Scheduled · {when}"
+    "reviewScheduled": "Scheduled · {when}",
+    "subtractDebts": "Subtract what you owe",
+    "debtsSubtracted": "Already subtracted {amount}"
   },
   "health": {
     "title": "Financial health",
@@ -667,6 +691,7 @@
     "scopeMany": "Total credit across {count} cards",
     "scopeSingle": "On {name}",
     "cutoffDays": "{days, plural, =0 {Closes today} =1 {Closes tomorrow} other {Closes in # days}}",
+    "cutoffInline": "{days, plural, =0 {cutoff today} =1 {cutoff tomorrow} other {cutoff in # days}}",
     "loading": "Calculating financial health",
     "rateUnavailableTitle": "Exchange rate unavailable",
     "rateUnavailableBody": "We couldn't convert your cards. Try again when you're online.",
@@ -713,6 +738,8 @@
     "favoriteAdd": "Mark {name} as favorite",
     "favoriteRemove": "Remove {name} from favorites",
     "available": "Available ≈",
+    "overLimit": "Over the limit by",
+    "overLimitApprox": "Over the limit by ≈",
     "owe": "You owe",
     "debit": "Debit",
     "expires": "Expires {date}",
@@ -722,7 +749,6 @@
     "inFavor": "In your favor {amounts}",
     "carousel": "carousel",
     "yourCards": "Your cards",
-    "seeAllCards": "See all",
     "yourAccounts": "Your accounts",
     "previous": "Previous card",
     "next": "Next card",
@@ -736,16 +762,22 @@
     "design": "Design card",
     "designNew": "Design new card",
     "new": "New",
-    "importStatement": "Import statement",
-    "importStatementLong": "Import account statement",
     "newCard": "New card",
     "footer": {
       "used": "Used",
       "limit": "Limit",
       "cutoff": "Closes on the {day}"
     },
-    "importSheet": "Import accounts from a spreadsheet",
-    "importSheetBack": "Accounts"
+    "importSheetBack": "Accounts",
+    "importChoices": {
+      "open": "Import",
+      "title": "Import",
+      "statement": "Statement for {name}",
+      "statementHint": "The PDF, Excel or CSV your bank gave you",
+      "sheet": "Several accounts from a spreadsheet",
+      "sheetHint": "Create your accounts at once with the template"
+    },
+    "lastSpend": "Last spent {date}"
   },
   "accounts": {
     "archived": {
@@ -764,7 +796,10 @@
       "deleteTitle": "Delete {name}?",
       "deleteBody": "It is deleted for good. It has no transactions, so no balance changes.",
       "loadError": "We couldn't load your archived accounts.",
-      "dual": "{first} and {second}"
+      "dual": "{first} and {second}",
+      "archivedNow": "You archived {name}.",
+      "archivedUnsaved": "You archived {name}. The changes you made were not saved.",
+      "undoArchiveFailed": "We couldn't undo it: {name} is still archived."
     },
     "types": {
       "savings": "Savings",
@@ -793,7 +828,9 @@
       "limit": "Limit",
       "noteLimit": "Add limit",
       "noLimit": "No limit added: we can't tell how much you have left.",
-      "favor": "In your favor"
+      "favor": "In your favor",
+      "overLimit": "Over the limit",
+      "owedOverLimit": "You owe {approx}<strong>{used}</strong>; your limit is {limit}"
     },
     "ledger": {
       "up": "Your balance went up this month.",
@@ -804,7 +841,6 @@
       "transfers": "Transfers between your accounts",
       "emptyTitle": "No movements yet",
       "emptyBodyLast": "The last one was on {date}. When you record income, an expense or a transfer, you will see how the month is going here.",
-      "emptyBody": "When you record income, an expense or a transfer, you will see how the month is going here.",
       "loadError": "We could not load your month.",
       "retry": "Retry",
       "lensOn": "{label}: {value}. Show only these movements below",
@@ -823,7 +859,11 @@
         "expense": "Spending",
         "transfer": "Transfers",
         "cardExpense": "Purchases"
-      }
+      },
+      "transfersOut": "Sent to your other accounts",
+      "transfersIn": "Received from your other accounts",
+      "transfersOutShort": "Sent",
+      "transfersInShort": "Received"
     },
     "next": {
       "loading": "Loading next payment",
@@ -1131,14 +1171,14 @@
     },
     "stage": {
       "flat": "Flat: ideal to copy your physical card",
-      "hover": "Hover to see how the light hits it"
+      "hover": "Hover to see how the light hits it",
+      "press": "Press and hold the card to see how the light hits it"
     },
     "name": "Card name",
     "namePlaceholder": "E.g. Payroll Popular",
     "type": "Account type",
     "typePlaceholder": "Select type...",
     "institution": "Financial institution",
-    "institutionOptional": "Financial institution (optional)",
     "institutionOptionalHint": "It may not be at a bank: a wallet, a broker or a certificate. If so, leave it empty.",
     "institutionPlaceholder": "Search bank...",
     "currency": "Currency",
@@ -1183,7 +1223,8 @@
       },
       "materia": {
         "label": "Texture",
-        "hint": "Subtle relief and light that follows the cursor"
+        "hint": "Subtle relief and light that follows the cursor",
+        "hintTouch": "Subtle relief and light that moves while you hold the card"
       }
     },
     "mainColor": "Main color",
@@ -1241,9 +1282,6 @@
       "previewOnly": "Preview · {status}",
       "previewNote": "You can look at it here. When you save, the card stays {kept} until you earn it."
     },
-    "active": "Active account",
-    "activeHint": "Shown in balances and filters.",
-    "activeAria": "Turn account on or off",
     "saving": "Saving...",
     "saveChanges": "Save changes",
     "create": "Create account",
@@ -1284,14 +1322,20 @@
       "cardFailed": "The account was saved, but the card was not: {message}"
     },
     "freeColor": {
-      "title": "Free color",
-      "label": "Hex color",
-      "apply": "Use color",
-      "invalid": "Type a color like #2b6f6a",
-      "locked": "Record 20 transactions by email and clear To review ({done} of {total})"
-    }
+      "locked": "Free opens once you record 20 transactions by email and clear To review ({done} of {total})"
+    },
+    "colorMode": {
+      "swatches": "Swatches",
+      "free": "Free",
+      "field": "Vividness and lightness",
+      "fieldValue": "{vivid}% vivid, {dark}% dark",
+      "hue": "Hue"
+    },
+    "archive": "Archive",
+    "archiving": "Archiving…"
   },
   "common": {
+    "example": "Example",
     "retry": "Try again",
     "today": "Today",
     "yesterday": "Yesterday",
@@ -1314,6 +1358,7 @@
     "suggestedTags": "Suggested tags",
     "createTag": "Create tag “{name}”",
     "removeItem": "Remove {label}",
+    "optional": "Optional",
     "skipToContent": "Skip to content"
   },
   "movements": {
@@ -1371,7 +1416,8 @@
     "previousPage": "Previous page",
     "nextPage": "Next page",
     "row": {
-      "movement": "Transaction",
+      "untitled": "Movement with no description",
+      "uncategorized": "No category",
       "split": "Split",
       "transfer": "Transfer",
       "to": "To {name}",
@@ -1379,7 +1425,6 @@
       "between": "{from} → {to}",
       "fromUnknown": "From another account",
       "select": "Select {name}",
-      "selectFallback": "transaction",
       "showSplit": "Show breakdown",
       "hideSplit": "Hide breakdown",
       "splitTitle": "Breakdown ({items})",
@@ -1403,14 +1448,15 @@
       "title": "Bank emails",
       "back": "Transactions",
       "connect": "Connect emails",
-      "receiving": "Receiving emails"
+      "receiving": "Receiving emails",
+      "short": "Emails"
     },
     "scheduled": {
-      "entry": "Scheduled",
       "weekAhead": {
         "title": "Coming this week",
-        "notCounted": "Not counted in your balances",
-        "seeAll": "{count, plural, one {See the scheduled one} other {See all # scheduled}}"
+        "notCounted": "Not counted in your balances yet",
+        "seeAll": "{count, plural, one {See the scheduled one} other {See all # scheduled}}",
+        "tomorrow": "Tomorrow"
       },
       "title": "Scheduled",
       "back": "Movements",
@@ -1514,9 +1560,7 @@
     },
     "title": "Inbox",
     "descPending": "Nothing moves your balance until you confirm it.",
-    "descClear": "All confirmed for now.",
     "clearBadge": "Inbox clear",
-    "clearTitle": "No pending notices",
     "clearBody": "When a bank email needs your confirmation, it will show up here.",
     "done": "Done",
     "noticesTitle": "Bank notices",
@@ -1600,7 +1644,7 @@
       "forwarded_email": "You forwarded it: check the details before recording it.",
       "statement_received": "Your statement arrived: open it to review it.",
       "account_statement": "It's an account statement, not a transaction.",
-      "email_too_large": "It's too large for us to read. If it has your statement, download it and upload it in “Import statement”.",
+      "email_too_large": "It's too large for us to read. If it has your statement, download it and upload it in Accounts, with “Import”.",
       "paired_with_existing_movement": "Matched with a transaction that already existed.",
       "repeat_of_deleted_movement": "Another notice of a transaction you deleted.",
       "unknown_sender": "We don't recognize the sender {domain}.",
@@ -2293,6 +2337,15 @@
       "settingsEmails": "Settings › Bank emails",
       "settingsImport": "Settings › Import accounts",
       "settingsProfile": "Settings › Profile"
+    }
+  },
+  "cardUnlocks": {
+    "earned": "You earned {items}.",
+    "try": "Try it",
+    "items": {
+      "metal": "the Metallic finish",
+      "holo": "the Holographic finish",
+      "free_color": "the free color"
     }
   }
 }

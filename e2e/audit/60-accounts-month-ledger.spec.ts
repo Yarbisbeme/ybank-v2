@@ -12,6 +12,8 @@ const QUIET = 'Libreta quieta QA'
 const NAMES = [CHECKING, SAVINGS, QUIET]
 const TODAY = 'public.today_rd()'
 const LAST_MONTH = `(date_trunc('month', public.today_rd()) - interval '10 days')::date`
+// The first of last month: always before "this date last month", so the pace bar has a mark.
+const LAST_MONTH_START = `(date_trunc('month', public.today_rd()) - interval '1 month')::date`
 
 let ids: Record<'checking' | 'savings' | 'quiet', string>
 
@@ -35,7 +37,8 @@ function setup() {
          values ('${userId}', '${acc}', ${to}, '${type}', ${amount}, 'Libreta QA ${type}', ${date})`)
   move(checking, 'income', 65000, TODAY)
   move(checking, 'expense', 38450, TODAY)
-  move(checking, 'expense', 43700, LAST_MONTH)
+  move(checking, 'expense', 3700, LAST_MONTH_START)
+  move(checking, 'expense', 40000, LAST_MONTH)
   move(checking, 'transfer', 40000, TODAY, `'${savings}'`)
   move(savings, 'expense', 2700, TODAY)
   move(quiet, 'expense', 500, LAST_MONTH)
@@ -66,7 +69,10 @@ test.describe.serial('Cuentas: libreta del mes (componente 2)', () => {
     await expect(net).not.toHaveClass(/text-credit/)
     await expect(panel(page).getByTestId('month-ledger-income')).toHaveText('+ DOP 65,000.00')
     await expect(panel(page).getByTestId('month-ledger-spend')).toHaveText('− DOP 38,450.00')
-    await expect(panel(page).getByTestId('month-ledger-transfers')).toHaveText('− DOP 40,000.00')
+    // Transfers say their way in words ("Pasaste a tus otras cuentas"), so the figure has no sign.
+    const transfers = panel(page).getByTestId('month-ledger-transfers')
+    await expect(transfers).toHaveText('DOP 40,000.00')
+    await expect(transfers).toHaveAttribute('data-direction', 'out')
     await expect(panel(page).getByTestId('month-ledger-spend-delta')).toHaveAttribute('data-percent', '12')
     // No repeated last movement, no chained "·" (audit 2026-12-07, block 4D).
     await expect(panel(page)).not.toContainText('Último movimiento')
@@ -87,8 +93,49 @@ test.describe.serial('Cuentas: libreta del mes (componente 2)', () => {
     await expect(net).toHaveClass(/text-credit/)
     await expect(net).toHaveAttribute('data-direction', 'up')
     await expect(panel(page).getByTestId('month-ledger-income')).toHaveText('DOP 0.00')
-    await expect(panel(page).getByTestId('month-ledger-transfers')).toHaveText('+ DOP 40,000.00')
+    const transfers = panel(page).getByTestId('month-ledger-transfers')
+    await expect(transfers).toHaveText('DOP 40,000.00')
+    await expect(transfers).toHaveAttribute('data-direction', 'in')
     await snap(page, '181-accounts-ledger-up', errors)
+  })
+
+  test('teléfono: el mes como en Inicio, con Salió y Entró que filtran y la barra con la marca', async ({ page }) => {
+    // Owner approved the Cuentas mockup on 2026-12-19. Tablet and desktop keep the ledger above.
+    const errors = watch(page)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await signIn(page)
+    await open(page, ids.checking)
+    const phone = panel(page).getByTestId('month-ledger-phone')
+    await expect(phone).toBeVisible()
+    const out = phone.getByTestId('month-ledger-out')
+    await expect(out).toHaveAttribute('data-value', '38450')
+    await expect(phone.getByTestId('month-ledger-in')).toHaveAttribute('data-value', '65000')
+    // The bar against all of last month (43,700): this month's 38,450 fills 88 %.
+    const pace = phone.getByTestId('month-ledger-pace')
+    await expect(pace).toHaveAttribute('data-pace-fill', '88')
+    expect(Number(await pace.getAttribute('data-pace-mark'))).toBeLessThanOrEqual(100)
+    await expect(phone.getByTestId('month-ledger-pace-at')).toHaveAttribute('data-passed', 'false')
+    // Each amount on one line, inside the screen.
+    for (const id of ['month-ledger-out', 'month-ledger-in']) {
+      const fig = await phone.getByTestId(id).evaluate((el) => {
+        const amount = el.querySelector('.money-l') as HTMLElement
+        const box = amount.getBoundingClientRect()
+        return { lines: Math.round(box.height / parseFloat(getComputedStyle(amount).lineHeight)), right: box.right }
+      })
+      expect(fig.lines, id).toBe(1)
+      expect(fig.right, id).toBeLessThanOrEqual(390)
+    }
+    // The desktop ledger stays off the phone; transfers keep their own row.
+    await expect(panel(page).getByTestId('month-ledger-net')).toBeHidden()
+    await expect(panel(page).getByTestId('month-ledger-row-income')).toBeHidden()
+    await expect(panel(page).getByTestId('month-ledger-row-expense')).toBeHidden()
+    await expect(panel(page).getByTestId('month-ledger-row-transfer')).toBeVisible()
+    // "Salió" is a door to its movements, like the row it replaces.
+    await out.click()
+    await expect(out).toHaveAttribute('aria-pressed', 'true')
+    await out.click()
+    await expect(out).toHaveAttribute('aria-pressed', 'false')
+    await snap(page, '188-accounts-month-phone', errors)
   })
 
   test('tema oscuro: el resultado que sube usa el credit oscuro', async ({ page }) => {
@@ -98,7 +145,8 @@ test.describe.serial('Cuentas: libreta del mes (componente 2)', () => {
     const theme = sql(`select coalesce(theme_preference, '') from profiles where ${where}`)
     sql(`update profiles set theme_preference = 'dark' where ${where}`)
     try {
-      await page.setViewportSize({ width: 390, height: 844 })
+      // The balance's result is the tablet and desktop ledger; phones show the month as on Inicio.
+      await page.setViewportSize({ width: 1024, height: 844 })
       await signIn(page)
       await open(page, ids.savings)
       const net = panel(page).getByTestId('month-ledger-net')

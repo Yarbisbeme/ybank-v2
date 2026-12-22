@@ -21,7 +21,7 @@ export interface BottomNavProps {
 }
 
 /**
- * Mobile bottom navigation, in two pieces that float over the content: a bar with Inicio,
+ * Mobile bottom navigation, in two pieces that float over the content: a bar with Inicio, Cuentas,
  * Movimientos and Ajustes as icons, and the + set apart on its right at the same height (56px,
  * 8px above the system area, so it covers as little of the page as it can). Each
  * tab keeps its name for screen readers. The active tab sits on a tile tinted with the colour of
@@ -29,8 +29,9 @@ export interface BottomNavProps {
  * so it reads apart from the others by shape, not only by colour.
  *
  * The tile is one piece that slides to the new tab (200 ms, no bounce, only the background
- * moves; the icons change colour in place). Cuentas has no tab: it opens from the card stack or
- * from "Ver todas" on Inicio, and while it is open Inicio stays marked.
+ * moves; the icons change colour in place). It sits 6px inside the bar on every side, and its
+ * corners are the bar's minus that gap (16px - 6px = 10px, the panel radius), so the two curves
+ * run parallel instead of the tile's tighter corner seeming to touch the bar's edge.
  */
 export function BottomNav({ onNewTransaction, badges, className }: BottomNavProps) {
   const pathname = usePathname();
@@ -48,6 +49,15 @@ export function BottomNav({ onNewTransaction, badges, className }: BottomNavProp
   const markedIndex = mobileNavIndex(pathname);
 
   return (
+    <>
+    {/* What scrolls under the floating bar fades out before it reaches it (Ajustes, second phone
+        round, 2026-12-22): text showed in the gap below the bar and beside the new button. */}
+    <div
+      aria-hidden="true"
+      data-testid="bottom-nav-scrim"
+      className="md:hidden pointer-events-none fixed inset-x-0 bottom-0 z-sticky h-[calc(5.25rem+env(safe-area-inset-bottom))]"
+      style={{ background: 'linear-gradient(to top, var(--canvas) 0%, var(--canvas) 72%, transparent 100%)' }}
+    />
     <nav
       aria-label={t('nav.mobile')}
       data-testid="bottom-nav"
@@ -60,12 +70,12 @@ export function BottomNav({ onNewTransaction, badges, className }: BottomNavProp
         data-testid="bottom-nav-bar"
         className="relative flex min-w-0 flex-1 items-center gap-1 rounded-sheet border border-line bg-surface-raised p-1.5 shadow-overlay"
       >
-        {/* Three tabs share the bar's inner width with two 4px gaps: (100% - 12px padding - 8px) / 3. */}
+        {/* Four tabs share the bar's inner width with three 4px gaps: (100% - 12px padding - 12px) / 4. */}
         <span
           aria-hidden="true"
           data-testid="bottom-nav-mark"
           data-index={markedIndex}
-          className="absolute inset-y-1.5 left-1.5 w-[calc((100%_-_20px)/3)] rounded-tile shadow-[inset_0_0_0_1px_var(--line)] transition-[transform,background-color,opacity] duration-200 ease-[var(--ease-standard)] motion-reduce:transition-none"
+          className="absolute inset-y-1.5 left-1.5 w-[calc((100%_-_24px)/4)] rounded-panel shadow-[inset_0_0_0_1px_var(--line)] transition-[transform,background-color,opacity] duration-200 ease-[var(--ease-standard)] motion-reduce:transition-none"
           style={{
             backgroundColor: tileColor,
             transform: `translateX(calc(${Math.max(markedIndex, 0)} * (100% + 4px)))`,
@@ -87,7 +97,7 @@ export function BottomNav({ onNewTransaction, badges, className }: BottomNavProp
               aria-current={current ? 'page' : undefined}
               data-active={marked ? 'true' : undefined}
               className={cn(
-                'relative flex h-[42px] min-w-11 flex-1 basis-0 select-none items-center justify-center rounded-tile transition-colors duration-150 ease-[var(--ease-standard)] motion-reduce:transition-none [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
+                'relative flex h-[42px] min-w-11 flex-1 basis-0 select-none items-center justify-center rounded-panel transition-colors duration-150 ease-[var(--ease-standard)] motion-reduce:transition-none [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2',
                 marked ? 'text-ink' : 'text-ink-2 hover:text-ink',
               )}
             >
@@ -120,5 +130,6 @@ export function BottomNav({ onNewTransaction, badges, className }: BottomNavProp
         <Plus size={24} strokeWidth={2.2} />
       </IconButton>
     </nav>
+    </>
   );
 }

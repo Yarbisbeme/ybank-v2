@@ -7,7 +7,7 @@ import type { Locale } from '@/shared/i18n/locales';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button, formatMoney, toast, type CurrencyCode } from '@/components/atoms';
 import { AmountInput, Field, Segmented } from '@/components/molecules';
-import { Sheet } from '@/components/organisms';
+import { Sheet, SheetPresence, useSheetLinger } from '@/components/organisms';
 import { recordCardStatement } from '@/lib/actions/cards';
 import { metricsKeys } from '@/lib/metrics-keys';
 import { sideStatementUnknown, type CardCycleRow, type CardSide } from '@/lib/card-payment';
@@ -32,8 +32,14 @@ const dateLabel = (iso: string, locale: Locale) => {
  * is what is missing, so it leads and says so; there is no computed figure to offer.
  */
 export function CardStatementSheet(props: CardStatementSheetProps) {
-  if (!props.open) return null;
-  return <CardStatementSheetBody {...props} />;
+  // Remounted on every open so it starts from the card's values; kept while it sinks away.
+  const { present, session } = useSheetLinger(props.open);
+  if (!present) return null;
+  return (
+    <SheetPresence open={props.open}>
+      <CardStatementSheetBody key={session} {...props} />
+    </SheetPresence>
+  );
 }
 
 function CardStatementSheetBody({ onClose, cardName, cycle, currencies }: CardStatementSheetProps) {

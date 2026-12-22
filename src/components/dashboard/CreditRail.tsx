@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { useAccounts } from '@/hooks/useCatalogs';
 import { useCreditCardCycles, useCreditCardSummaries, useCreditHealth } from '@/hooks/useMetrics';
+import { useGettingStartedGuiding } from '@/hooks/useGettingStarted';
 import { visibleCards } from '@/lib/credit-card';
 import { creditRailRows, type CreditRailRow } from '@/lib/credit-rail';
 import { rdDateOf } from '@/lib/rd-date';
@@ -39,6 +40,7 @@ const LEVEL_BAR: Record<CreditHealthLevel, string> = {
 export default function CreditRail() {
   const { currency } = useYBankStore();
   const t = useTranslations('health');
+  const guiding = useGettingStartedGuiding();
   const openModal = useModalStore((state) => state.openModal);
   const {
     data: accounts = [],
@@ -156,9 +158,18 @@ export default function CreditRail() {
       ) : mode === 'noCards' ? (
         <div className="flex flex-col items-start gap-3" data-testid="credit-no-cards">
           <p className="small text-ink-2">{t('noCardsBody')}</p>
-          <Button variant="secondary" size="sm" onClick={() => openModal('account')}>
-            {t('addCard')}
-          </Button>
+          {/* While "Primeros pasos" guides, it is Inicio's only invitation. */}
+          {guiding ? null : (
+            <Button
+              variant="secondary"
+              size="sm"
+              className="y2-appear"
+              onClick={() => openModal('account')}
+              data-testid="credit-add-card"
+            >
+              {t('addCard')}
+            </Button>
+          )}
         </div>
       ) : (
         <>

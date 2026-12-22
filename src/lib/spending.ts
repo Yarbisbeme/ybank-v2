@@ -194,7 +194,8 @@ export function categoryDistribution(
     excluded: [...excluded],
     hasConverted,
   }
-}const oneDecimal = (n: number) => Math.round(n * 10) / 10
+}
+const oneDecimal = (n: number) => Math.round(n * 10) / 10
 
 /**
  * The pace bar of "Cómo va <mes>": its length is the whole of last month, `fillPct` is this month
@@ -204,11 +205,51 @@ export function categoryDistribution(
 export function paceBar(totals: { current: number; previous: number; previousFull: number }) {
   const { current, previous, previousFull } = totals
   if (!(previousFull > 0)) return null
+  return paceShape(current, previous, previousFull)
+}
+
+/**
+ * The bar is the whole of last month; the fill, this month so far; the mark, last month at the
+ * same day. Once this month passes the whole of last month the bar becomes this month instead:
+ * last month is the dark part, what went past it the amber end (`overPct`), and `over` is that
+ * amount. All in the same units as the figures given.
+ */
+export function paceShape(current: number, previous: number, previousFull: number) {
+  const pct = (value: number, whole: number) => oneDecimal(Math.min(100, Math.max(0, (value / whole) * 100)))
+  const passedWholeMonth = current > previousFull
+  const whole = passedWholeMonth ? current : previousFull
   return {
-    fillPct: oneDecimal(Math.min(100, Math.max(0, (current / previousFull) * 100))),
-    markPct: oneDecimal(Math.min(100, Math.max(0, (previous / previousFull) * 100))),
-    passedWholeMonth: current > previousFull,
+    fillPct: pct(current, whole),
+    markPct: pct(previous, whole),
+    overPct: passedWholeMonth ? oneDecimal(100 - pct(previousFull, whole)) : 0,
+    over: passedWholeMonth ? current - previousFull : 0,
+    passedWholeMonth,
   }
 }
 
 
+
+/**
+ * What went out on each day, from the complete per-day figures (the list only holds one page, so
+ * a day split across two pages would add up short). A day is left out when part of it cannot be
+ * shown in the display currency (no rate): a partial figure would read as the whole day.
+ */
+export function dayOutTotals(rows: SpendingRow[], display: DisplayCurrency) {
+  const days = new Map<string, { total: number; converted: boolean; partial: boolean }>()
+  for (const r of rows) {
+    if (r.source !== 'expense') continue
+    const day = days.get(r.day) ?? { total: 0, converted: false, partial: false }
+    if (leftOut(r.currency, display)) day.partial = true
+    else {
+      const amount = toDisplay(r.total, r.currency, display)
+      day.total += amount
+      if (r.currency !== display.currency && amount > 0) day.converted = true
+    }
+    days.set(r.day, day)
+  }
+  const out = new Map<string, { total: number; converted: boolean }>()
+  for (const [day, value] of days) {
+    if (!value.partial && value.total > 0) out.set(day, { total: value.total, converted: value.converted })
+  }
+  return out
+}
