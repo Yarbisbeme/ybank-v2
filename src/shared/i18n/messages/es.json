@@ -275,7 +275,8 @@
       "taller": "Taller",
       "unreadBadge": "{count, plural, one {# nota nueva} other {# notas nuevas}}",
       "newBadge": "{count, plural, one {# ficha nueva} other {# fichas nuevas}}",
-      "imports": "Importar"
+      "imports": "Importar",
+      "appearanceShort": "Tema"
     },
     "language": {
       "label": "Idioma",
@@ -309,7 +310,7 @@
     "currency": {
       "main": "Moneda principal",
       "choose": "Seleccionar moneda principal",
-      "note": "Se guarda al instante. Inicio y tus totales se muestran en esta moneda; el saldo de cada cuenta no cambia.",
+      "note": "Inicio y tus totales se muestran en esta moneda.",
       "breakdown": "Desglose por moneda",
       "dop": "Pesos dominicanos",
       "usd": "Dólares estadounidenses",

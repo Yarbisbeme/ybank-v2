@@ -275,7 +275,8 @@
       "taller": "Workshop",
       "unreadBadge": "{count, plural, one {# new note} other {# new notes}}",
       "newBadge": "{count, plural, one {# new card} other {# new cards}}",
-      "imports": "Import"
+      "imports": "Import",
+      "appearanceShort": "Theme"
     },
     "language": {
       "label": "Language",
@@ -309,7 +310,7 @@
     "currency": {
       "main": "Main currency",
       "choose": "Choose main currency",
-      "note": "Saved instantly. Home and your totals show in this currency; each account keeps its own balance.",
+      "note": "Home and your totals show in this currency.",
       "breakdown": "By currency",
       "dop": "Dominican pesos",
       "usd": "US dollars",
