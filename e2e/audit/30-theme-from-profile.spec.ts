@@ -31,7 +31,7 @@ test.describe.serial('Tema desde el perfil', () => {
     await signIn(page)
     await expect(page.locator('html')).toHaveClass(/\bdark\b/)
     await page.goto('/settings')
-    await page.getByRole('tab', { name: 'Apariencia' }).click()
+    await page.getByTestId('tab-appearance').click()
     const boneOption = page.getByRole('radio', { name: 'Hueso' })
     await boneOption.click()
     await expect(boneOption).toHaveAttribute('aria-checked', 'true')

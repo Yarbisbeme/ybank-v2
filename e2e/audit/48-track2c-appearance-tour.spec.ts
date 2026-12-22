@@ -32,7 +32,7 @@ test.describe.serial('Track 2C: Apariencia y Tour guiado', () => {
     sql(`update profiles set theme_preference = 'light' where id = '${userId}'`)
     await signIn(page)
     await page.goto('/settings')
-    await page.getByRole('tab', { name: 'Apariencia' }).click()
+    await page.getByTestId('tab-appearance').click()
 
     const panel = page.locator('#settings-panel-appearance')
     await expect(panel).toBeVisible()
