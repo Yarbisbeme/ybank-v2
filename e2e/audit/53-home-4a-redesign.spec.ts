@@ -15,6 +15,7 @@ const CARD_SECOND = 'Black BHD 4A'
 const OUTSIDE_CAPITAL = 'Fondo de emergencia 4A'
 const LAST_MONTH_TX = 'Compras noviembre 4A'
 const PAST_MONTH_TX = 'Exceso del mes 4A'
+const INCOME_TX = 'Ingreso del mes 4A'
 const CAPTURE_DIR = process.env.HOME_4A_CAPTURE_DIR
 
 let userId = ''
@@ -84,7 +85,7 @@ function setup() {
 
 function teardown() {
   if (!userId) return
-  sql(`delete from transactions where user_id = '${userId}' and description in ('Supermercados Nacional 4A', 'Combustible 4A', '${LAST_MONTH_TX}', '${PAST_MONTH_TX}')`)
+  sql(`delete from transactions where user_id = '${userId}' and description in ('Supermercados Nacional 4A', 'Combustible 4A', '${LAST_MONTH_TX}', '${PAST_MONTH_TX}', '${INCOME_TX}')`)
   sql(`delete from accounts where user_id = '${userId}' and name in ('${CARD_DOP_USD}', '${CARD_SECOND}', '${CARD_DOP_USD} USD', '${OUTSIDE_CAPITAL}')`)
   for (const id of prevActiveIds) {
     sql(`update accounts set is_active = true where id = '${id}'`)
@@ -191,14 +192,17 @@ test.describe.serial('Bloque 4A: Rediseño de Inicio (/dashboard)', () => {
     expect(heroBox!.y).toBeLessThan(healthBox!.y)
     expect(healthBox!.y).toBeLessThan(cardsBox!.y)
 
-    // The month (owner approved the mockup, 2026-12-19): what went out and what came in, the pace
-    // bar with last month's mark, and one line on last month at this date. Where it went is in
+    // The month (owner picked option A of the mockup, 2026-12-25): what came in at the left and
+    // what went out at the right, over one bar that is what came in. Where it went is in
     // Movimientos: no category bar or table on phones.
     const monthBlock = page.getByTestId('home-month')
     await expect(monthBlock).toBeVisible()
-    await expect(monthBlock.getByTestId('home-month-out')).toBeVisible()
-    await expect(monthBlock.getByTestId('home-month-in')).toBeVisible()
-    expect(Number(await monthBlock.getByTestId('home-month-in').getAttribute('data-value'))).toBeGreaterThanOrEqual(0)
+    const monthIn = monthBlock.getByTestId('home-month-in')
+    const monthOut = monthBlock.getByTestId('home-month-out')
+    await expect(monthOut).toBeVisible()
+    await expect(monthIn).toBeVisible()
+    expect(Number(await monthIn.getAttribute('data-value'))).toBeGreaterThanOrEqual(0)
+    expect((await monthIn.boundingBox())!.x).toBeLessThan((await monthOut.boundingBox())!.x)
     // Each amount stays on one line ("DOP" never above the figure) and inside the screen.
     for (const id of ['home-month-out', 'home-month-in']) {
       const fig = await monthBlock.getByTestId(id).evaluate((el) => {
@@ -209,16 +213,36 @@ test.describe.serial('Bloque 4A: Rediseño de Inicio (/dashboard)', () => {
       expect(fig.lines, id).toBe(1)
       expect(fig.right, id).toBeLessThanOrEqual(390)
     }
-    const phonePace = monthBlock.getByTestId('home-month-pace')
-    await expect(phonePace).toBeVisible()
-    // The seed spent less this month than last month by the same day: the fill stops before the mark.
-    expect(Number(await phonePace.getAttribute('data-pace-fill'))).toBeLessThan(
-      Number(await phonePace.getAttribute('data-pace-mark')),
-    )
-    await expect(monthBlock.getByTestId('home-month-pace-at')).toHaveAttribute('data-passed', 'false')
-    // The tablet and desktop parts stay off phones.
-    await expect(monthBlock.getByTestId('month-spent')).toBeHidden()
-    await expect(monthBlock.getByTestId('month-pace')).toBeHidden()
+    // The bar's parts add up to what came in, as the database has it.
+    const income = Number(await monthIn.getAttribute('data-value'))
+    const spent = Number(await monthOut.getAttribute('data-value'))
+    const flow = monthBlock.getByTestId('home-month-flow')
+    if (income > 0) {
+      await expect(flow).toBeVisible()
+      await expect(flow).toHaveAttribute('data-overspent', spent > income ? 'true' : 'false')
+    }
+    // A swipe shows this month next to all of last month (the seed spent more then), and the
+    // block keeps its height (owner, 2026-12-25): nothing under it moves.
+    const views = monthBlock.getByTestId('home-month-views')
+    await expect(views).toHaveAttribute('data-active-view', 'flow')
+    await views.scrollIntoViewIfNeeded()
+    const viewsBox = (await views.boundingBox())!
+    const activityTop = (await activity.boundingBox())!.y
+    await page.mouse.move(viewsBox.x + viewsBox.width * 0.8, viewsBox.y + viewsBox.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(viewsBox.x + viewsBox.width * 0.2, viewsBox.y + viewsBox.height / 2, { steps: 5 })
+    await page.mouse.up()
+    await expect(views).toHaveAttribute('data-active-view', 'compare')
+    const compare = monthBlock.getByTestId('home-month-compare')
+    await expect(compare).toBeVisible()
+    await expect(compare).toHaveAttribute('data-previous', '100')
+    expect(Number(await compare.getAttribute('data-current'))).toBeLessThan(100)
+    expect((await views.boundingBox())!.height).toBe(viewsBox.height)
+    expect((await activity.boundingBox())!.y).toBe(activityTop)
+    await monthBlock.getByTestId('home-month-view-flow').click()
+    await expect(views).toHaveAttribute('data-active-view', 'flow')
+    // No sentence explains the bar (owner, 2026-12-25), and the tablet and desktop parts stay off phones.
+    await expect(monthBlock.getByTestId('month-saving')).toBeHidden()
     await expect(monthBlock.getByRole('table')).toBeHidden()
 
     // Phone order: the cards, the month, recent activity, and the savings goal last.
@@ -295,20 +319,20 @@ test.describe.serial('Bloque 4A: Rediseño de Inicio (/dashboard)', () => {
     expect(errors).toEqual([])
   })
 
-  test('cuando este mes va por encima del mes pasado al mismo día, la barra pasa la marca', async ({ page }) => {
+  test('cuando este mes ya gastó más que todo el mes pasado, su barra es la larga', async ({ page }) => {
     const errors = watch(page)
-    // Last month by the same day now adds up to almost nothing: this month is ahead.
+    // Last month now adds up to almost nothing: this month's bar is the longer one.
     sql(`update transactions set amount = 1 where user_id = '${userId}' and description = '${LAST_MONTH_TX}'`)
     try {
       await page.setViewportSize({ width: 390, height: 844 })
       await signIn(page)
       const monthBlock = page.getByTestId('home-month')
       await expect(monthBlock.getByTestId('home-month-out')).toBeVisible()
-      const phonePace = monthBlock.getByTestId('home-month-pace')
-      await expect(phonePace).toBeVisible()
-      expect(Number(await phonePace.getAttribute('data-pace-fill'))).toBeGreaterThanOrEqual(
-        Number(await phonePace.getAttribute('data-pace-mark')),
-      )
+      await monthBlock.getByTestId('home-month-view-compare').click()
+      const compare = monthBlock.getByTestId('home-month-compare')
+      await expect(compare).toBeVisible()
+      await expect(compare).toHaveAttribute('data-current', '100')
+      expect(Number(await compare.getAttribute('data-previous'))).toBeLessThan(100)
       // No saving in words when there is none (that line is for tablet and desktop).
       await expect(monthBlock.getByTestId('month-saving')).toHaveCount(0)
       expect(errors).toEqual([])
@@ -323,32 +347,35 @@ test.describe.serial('Bloque 4A: Rediseño de Inicio (/dashboard)', () => {
     }
   })
 
-  test('pasado todo el mes anterior: el final de la barra y lo que te pasaste van en ámbar', async ({ page }) => {
+  test('salió más de lo que entró: lo que pasó de lo que entró va en ámbar', async ({ page }) => {
     const errors = watch(page)
-    // Spend today more than the whole of last month, whatever else last month holds.
-    const lastMonthFull = Number(
-      sql(`select coalesce(sum(amount), 0) from transactions
-        where user_id = '${userId}' and type = 'expense'
-          and date >= (date_trunc('month', public.today_rd()) - interval '1 month')::date
-          and date < date_trunc('month', public.today_rd())::date`),
-    )
+    // Something came in today, and more than that goes out.
     const nomina = sql(`select id from accounts where user_id = '${userId}' and is_active = true and type <> 'credit_card' limit 1`)
+    const incomeThisMonth = () =>
+      Number(
+        sql(`select coalesce(sum(amount), 0) from transactions
+          where user_id = '${userId}' and type = 'income' and date >= date_trunc('month', public.today_rd())::date`),
+      )
     sql(`insert into transactions (user_id, account_id, type, amount, description, date)
-      values ('${userId}', '${nomina}', 'expense', ${Math.round(lastMonthFull) + 5000}, '${PAST_MONTH_TX}', '${todayIso()}')`)
+      values ('${userId}', '${nomina}', 'income', 1000, '${INCOME_TX}', '${todayIso()}')`)
+    sql(`insert into transactions (user_id, account_id, type, amount, description, date)
+      values ('${userId}', '${nomina}', 'expense', ${Math.round(incomeThisMonth()) + 5000}, '${PAST_MONTH_TX}', '${todayIso()}')`)
     try {
       await page.setViewportSize({ width: 390, height: 844 })
       await signIn(page)
       const monthBlock = page.getByTestId('home-month')
-      const phonePace = monthBlock.getByTestId('home-month-pace')
-      await expect(phonePace).toBeVisible()
-      await expect(monthBlock.getByTestId('home-month-pace-at')).toHaveAttribute('data-passed', 'true')
-      // The bar is now this month: the dark part is last month, the amber end what went past it.
-      await expect(monthBlock.getByTestId('home-month-pace-over')).toBeVisible()
-      expect(Number(await phonePace.getAttribute('data-pace-over'))).toBeGreaterThan(0)
-      await expect(monthBlock.getByTestId('home-month-pace-at').getByTestId('month-pace-over-amount')).toBeVisible()
+      await expect(monthBlock.getByTestId('home-month-in')).toBeVisible()
+      const flow = monthBlock.getByTestId('home-month-flow')
+      await expect(flow).toBeVisible()
+      // Nothing that came in is left (no green), and the part past it is amber.
+      await expect(flow).toHaveAttribute('data-overspent', 'true')
+      await expect(flow).toHaveAttribute('data-kept', '0')
+      expect(Number(await flow.getAttribute('data-over'))).toBeGreaterThan(0)
+      await expect(monthBlock.getByTestId('home-month-flow-over')).toBeVisible()
+      await expect(monthBlock.getByTestId('home-month-flow-kept')).toHaveCount(0)
       expect(errors).toEqual([])
     } finally {
-      sql(`delete from transactions where user_id = '${userId}' and description = '${PAST_MONTH_TX}'`)
+      sql(`delete from transactions where user_id = '${userId}' and description in ('${PAST_MONTH_TX}', '${INCOME_TX}')`)
     }
   })
 })

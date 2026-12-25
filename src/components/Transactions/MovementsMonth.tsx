@@ -11,7 +11,7 @@ import { useYBankStore } from '@/store/useYBankStore';
 import { Money, Skeleton } from '@/components/atoms';
 
 /**
- * Movimientos opens with the month in one line, "Salió" and "Entró", the same figures as Inicio
+ * Movimientos opens with the month in one line, "Entró" and "Salió", the same figures and order as Inicio
  * (owner approved the Movimientos critique on 2026-12-21, point 1). The list only holds one page,
  * so the figures come from the same complete queries as Inicio. With a filter on, the line leaves:
  * the month's figures would not describe the filtered list, and the list has no totals of its own.
@@ -50,18 +50,12 @@ export function MovementsMonth() {
   return (
     <section data-testid="movements-month" aria-label={monthTitle} className="flex flex-col gap-1">
       <span className="small text-ink-2">{monthTitle}</span>
-      {isLoading ? (
+      {/* Both figures land together: "Entró" comes first, so arriving late it would push "Salió". */}
+      {isLoading || incomeLoading ? (
         <Skeleton variant="line" className="w-56" />
       ) : (
         <p className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
-          <span data-testid="movements-month-out" data-value={totals.current} className="flex items-baseline gap-1.5">
-            <span className="small text-ink-2">{t('monthOut')}</span>
-            {totals.hasConverted ? (
-              <span aria-label={t('approximate')} className="text-ink-2">≈</span>
-            ) : null}
-            <Money value={totals.current} currency={currency} size="amount" className="font-bold text-ink" />
-          </span>
-          {incomeLoading ? null : income !== null ? (
+          {income !== null ? (
             <span data-testid="movements-month-in" data-value={income} className="flex items-baseline gap-1.5">
               <span className="small text-ink-2">{t('monthIn')}</span>
               {savingsRow?.converted === true ? (
@@ -70,6 +64,13 @@ export function MovementsMonth() {
               <Money value={income} currency={currency} size="amount" className="font-bold text-ink" />
             </span>
           ) : null}
+          <span data-testid="movements-month-out" data-value={totals.current} className="flex items-baseline gap-1.5">
+            <span className="small text-ink-2">{t('monthOut')}</span>
+            {totals.hasConverted ? (
+              <span aria-label={t('approximate')} className="text-ink-2">≈</span>
+            ) : null}
+            <Money value={totals.current} currency={currency} size="amount" className="font-bold text-ink" />
+          </span>
         </p>
       )}
     </section>

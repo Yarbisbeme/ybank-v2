@@ -184,19 +184,23 @@ test.describe.serial('Bloque 4A: Inicio en tableta y escritorio', () => {
     await page.setViewportSize({ width: 1280, height: 900 })
     await signIn(page)
 
-    // The month: figure, saving in words and the pace bar.
+    // The month: what came in and what went out over one bar, the saving in words, and the
+    // arrows to this month next to all of last month (owner picked option A, 2026-12-25).
     const monthRegion = page.getByRole('region', { name: `Cómo va ${month()}` })
     await expect(monthRegion).toBeVisible()
     await expect(page.getByRole('region', { name: `En qué se fue ${month()}` })).toHaveCount(0)
-    await expect(monthRegion.getByTestId('month-spent')).toBeVisible()
+    await expect(monthRegion.getByTestId('home-month-in')).toBeVisible()
+    await expect(monthRegion.getByTestId('home-month-out')).toBeVisible()
     await expect(monthRegion.getByTestId('month-saving')).toHaveAttribute('data-percent', /^[1-9]\d*$/)
-    const pace = monthRegion.getByRole('img', { name: /va en (≈ )?DOP .* Al \d+ de .* ibas en (≈ )?DOP .* completo fue (≈ )?DOP/ })
-    await expect(pace).toBeVisible()
-    const fill = Number(await pace.getAttribute('data-pace-fill'))
-    const mark = Number(await pace.getAttribute('data-pace-mark'))
-    expect(fill).toBeLessThan(mark)
-    await expect(monthRegion.getByTestId('month-pace-at')).toBeVisible()
-    await expect(monthRegion.getByTestId('month-pace-full')).toHaveAttribute('data-passed', 'false')
+    const flow = monthRegion.getByRole('img', { name: /^Entró (≈ )?DOP .* y salió (≈ )?DOP / })
+    await expect(flow).toBeVisible()
+    const views = monthRegion.getByTestId('home-month-views')
+    const height = (await views.boundingBox())!.height
+    await monthRegion.getByTestId('home-month-view-compare').click()
+    await expect(views).toHaveAttribute('data-active-view', 'compare')
+    await expect(monthRegion.getByTestId('home-month-compare')).toBeVisible()
+    expect((await views.boundingBox())!.height).toBe(height)
+    await expect(monthRegion.getByRole('table')).toBeVisible()
 
     // Credit: total use, then one row per card ordered by the nearest cutoff.
     const credit = page.getByRole('region', { name: 'Crédito', exact: true })

@@ -819,6 +819,15 @@
   }
 }
 
+/* Tablet and desktop: the month's two figures side by side in the column, a step below 40 px so
+   six-figure amounts still fit next to each other. */
+@media (width >= 48rem) {
+  [data-month-figure] .money-l {
+    font-size: 28px;
+    white-space: nowrap;
+  }
+}
+
 .amount-hero-input {
   font-family: var(--font-display);
   font-size: clamp(36px, 6vw, 56px);
@@ -1132,6 +1141,53 @@
 @media (prefers-reduced-motion: reduce) {
   .y2-stack .segs-track,
   .y2-stack .segs span:not(.seg) {
+    transition: none !important;
+  }
+}
+
+/* The month on Inicio and Cuentas (MonthFlow): two views in one place, the same dots as the card
+   carousel. Both views share one grid cell, so the block is as tall as the taller one and nothing
+   under it moves when the person switches (owner, 2026-12-25). */
+.y2-month-view {
+  grid-area: 1 / 1;
+  transition:
+    opacity var(--duration-base) var(--ease-standard),
+    translate var(--duration-base) var(--ease-standard),
+    visibility var(--duration-base) var(--ease-standard);
+}
+
+.y2-month-view[data-active='false'] {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.y2-month-view[data-view='flow'][data-active='false'] {
+  translate: -12px 0;
+}
+
+.y2-month-view[data-view='compare'][data-active='false'] {
+  translate: 12px 0;
+}
+
+.y2-month-dots span {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--line-strong);
+  transition:
+    width var(--duration-base) var(--ease-standard),
+    background var(--duration-base) var(--ease-standard);
+}
+
+.y2-month-dots [aria-pressed='true'] span {
+  width: 20px;
+  background: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .y2-month-view,
+  .y2-month-dots span {
     transition: none !important;
   }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { monthLedgerPace, monthLedgerView, type MonthLedgerRow } from './month-ledger'
+import { monthLedgerView, type MonthLedgerRow } from './month-ledger'
 
 // Cuentas, component 2 ("libreta del mes"): how much the balance went up or down this month,
 // with income, spending and transfers between your own accounts apart. The figures come from
@@ -71,32 +71,3 @@ describe('monthLedgerView', () => {
   })
 })
 
-describe('monthLedgerPace', () => {
-  it('fill is this month, mark is last month at this date, both against the whole of last month', () => {
-    expect(monthLedgerPace(row({ month_spend: 400, prev_month_spend: 1000, prev_same_day_spend: 650 }))).toEqual({
-      fillPct: 40,
-      markPct: 65,
-      overPct: 0,
-      over: 0,
-      passedWholeMonth: false,
-      previousAtDate: 650,
-      previousFull: 1000,
-    })
-  })
-
-  it('past the whole of last month: the bar becomes this month and its amber end is what went past', () => {
-    const pace = monthLedgerPace(row({ month_spend: 1200, prev_month_spend: 1000, prev_same_day_spend: 900 }))
-    expect(pace).toMatchObject({ fillPct: 100, overPct: 16.7, over: 200, markPct: 75, passedWholeMonth: true })
-  })
-
-  it('no bar without last month, and none before the database gives "this date last month"', () => {
-    expect(monthLedgerPace(row({ month_spend: 400, prev_month_spend: 0, prev_same_day_spend: 0 }))).toBeNull()
-    expect(monthLedgerPace(row({ month_spend: 400, prev_month_spend: 1000 }))).toBeNull()
-    expect(monthLedgerPace(row({ month_spend: 400, prev_month_spend: 1000, prev_same_day_spend: null }))).toBeNull()
-    expect(monthLedgerPace(null)).toBeNull()
-  })
-
-  it('no bar when last month had spent nothing by this date: a mark at zero compares nothing', () => {
-    expect(monthLedgerPace(row({ month_spend: 400, prev_month_spend: 1000, prev_same_day_spend: 0 }))).toBeNull()
-  })
-})
