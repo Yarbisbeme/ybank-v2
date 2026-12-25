@@ -99,8 +99,8 @@ test.describe.serial('Cuentas: libreta del mes (componente 2)', () => {
     await snap(page, '181-accounts-ledger-up', errors)
   })
 
-  test('teléfono: el mes como en Inicio, con Salió y Entró que filtran y la barra con la marca', async ({ page }) => {
-    // Owner approved the Cuentas mockup on 2026-12-19. Tablet and desktop keep the ledger above.
+  test('teléfono: el mes como en Inicio, con Entró y Salió que filtran y la barra de lo que entró', async ({ page }) => {
+    // Owner picked option A of the month mockup on 2026-12-25. Tablet and desktop keep the ledger.
     const errors = watch(page)
     await page.setViewportSize({ width: 390, height: 844 })
     await signIn(page)
@@ -108,13 +108,32 @@ test.describe.serial('Cuentas: libreta del mes (componente 2)', () => {
     const phone = panel(page).getByTestId('month-ledger-phone')
     await expect(phone).toBeVisible()
     const out = phone.getByTestId('month-ledger-out')
+    const inn = phone.getByTestId('month-ledger-in')
     await expect(out).toHaveAttribute('data-value', '38450')
-    await expect(phone.getByTestId('month-ledger-in')).toHaveAttribute('data-value', '65000')
-    // The bar against all of last month (43,700): this month's 38,450 fills 88 %.
-    const pace = phone.getByTestId('month-ledger-pace')
-    await expect(pace).toHaveAttribute('data-pace-fill', '88')
-    expect(Number(await pace.getAttribute('data-pace-mark'))).toBeLessThanOrEqual(100)
-    await expect(phone.getByTestId('month-ledger-pace-at')).toHaveAttribute('data-passed', 'false')
+    await expect(inn).toHaveAttribute('data-value', '65000')
+    // "Entró" at the left, "Salió" at the right, over the end of the bar that stands for it.
+    const [inBox, outBox] = [(await inn.boundingBox())!, (await out.boundingBox())!]
+    expect(inBox.x).toBeLessThan(outBox.x)
+    // The bar is the 65,000 that came in; the 38,450 that went out is 59.2 % of it, at the right.
+    const flow = phone.getByTestId('month-ledger-flow')
+    await expect(flow).toHaveAttribute('data-out', '59.2')
+    await expect(flow).toHaveAttribute('data-kept', '40.8')
+    await expect(flow).toHaveAttribute('data-overspent', 'false')
+    // The second view puts this month's 38,450 next to all of last month (43,700), and the block
+    // keeps its height when it switches (owner, 2026-12-25).
+    const views = phone.getByTestId('month-ledger-views')
+    await expect(views).toHaveAttribute('data-active-view', 'flow')
+    const before = (await views.boundingBox())!.height
+    await phone.getByTestId('month-ledger-view-compare').click()
+    await expect(views).toHaveAttribute('data-active-view', 'compare')
+    const compare = phone.getByTestId('month-ledger-compare')
+    await expect(compare).toBeVisible()
+    await expect(compare).toHaveAttribute('data-current', '88')
+    await expect(compare).toHaveAttribute('data-previous', '100')
+    expect((await views.boundingBox())!.height).toBe(before)
+    await expect(flow).toBeHidden()
+    await phone.getByTestId('month-ledger-view-flow').click()
+    await expect(views).toHaveAttribute('data-active-view', 'flow')
     // Each amount on one line, inside the screen.
     for (const id of ['month-ledger-out', 'month-ledger-in']) {
       const fig = await phone.getByTestId(id).evaluate((el) => {

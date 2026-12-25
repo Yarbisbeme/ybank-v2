@@ -17,9 +17,10 @@ import {
 import { useModalStore } from '@/store/useModalStore';
 import { cn } from '@/lib/utils';
 import { TOUCH_AREA } from '@/components/atoms';
-import { monthLedgerPace, monthLedgerView, type MonthLedgerRow } from '@/lib/month-ledger';
-import { dashboardWindow } from '@/lib/spending';
-import { PaceTrack } from '@/components/molecules/PaceTrack';
+import { monthLedgerView, type MonthLedgerRow } from '@/lib/month-ledger';
+import { monthCompareShape, monthFlowShape } from '@/lib/month-flow';
+import { MonthFlow } from '@/components/molecules/MonthFlow';
+import { INTL_LOCALE } from '@/shared/i18n/catalogs';
 import type { Account } from '@/types';
 import type { AccountDetailMetrics } from './account-detail';
 import { LedgerLensRow } from './LedgerLensRow';
@@ -42,12 +43,15 @@ function LensFigure({
   value,
   currency,
   testId,
+  align = 'start',
 }: {
   lens: LedgerLens;
   label: string;
   value: number;
   currency: CurrencyCode;
   testId: string;
+  /** "Salió" sits at the right, over the end of the bar that stands for it. */
+  align?: 'start' | 'end';
 }) {
   const t = useTranslations('accounts.ledger');
   const { lens: active, toggleLens } = useLedgerLens();
@@ -66,7 +70,8 @@ function LensFigure({
         if (!pressed) revealMovements();
       }}
       className={cn(
-        'grow basis-[calc(50%-1rem)] -mx-2.5 flex flex-col items-start gap-1 rounded-control px-2.5 py-1.5 text-left',
+        '-mx-2.5 flex flex-col gap-1 rounded-control px-2.5 py-1.5',
+        align === 'end' ? 'items-end text-right' : 'items-start text-left',
         'cursor-pointer transition-colors duration-150 hover:bg-ink/4 aria-pressed:bg-ink/7',
         'focus-visible:outline-2 focus-visible:outline-action focus-visible:-outline-offset-2',
       )}
@@ -225,56 +230,52 @@ export function MonthLedgerPanel({ account, row, metrics, status, onRetry }: Mon
       </div>
     ) : null;
 
-  // Phones (owner approved the Cuentas mockup on 2026-12-19): the month as on Inicio. What went
-  // out and what came in, each a door to its movements; the bar against the whole of last month
-  // with its mark at this date; one line under it. Transfers keep their own row below, since a
-  // transfer between your accounts is neither. Tablet and desktop keep the ledger as it was.
-  const pace = monthLedgerPace(row);
+  // Phones: the month as on Inicio (owner picked option A of the mockup on 2026-12-25). What came
+  // in and what went out, each a door to its movements, over one bar that is what came in with
+  // what went out at its right end; a swipe shows this month's spending next to all of last
+  // month. Transfers keep their own row below, since a transfer between your accounts is neither.
+  // Tablet and desktop keep the ledger as it was.
+  const shortMonth = (index: number) =>
+    new Intl.DateTimeFormat(INTL_LOCALE[locale], { month: 'short' }).format(new Date(2000, index, 1));
+  const prevSpend = Number(row?.prev_month_spend ?? 0);
+  const compareShape = monthCompareShape(view.spend, prevSpend);
   const phoneMonth = (
     <div data-testid="month-ledger-phone" className="md:hidden flex flex-col gap-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="title text-ink">{monthLabel}</h3>
         {outsideCapital}
       </div>
-      <div className="flex flex-wrap gap-x-8 gap-y-2">
-        <LensFigure lens="expense" label={th('monthOut')} value={view.spend} currency={currency} testId="month-ledger-out" />
-        <LensFigure lens="income" label={th('monthIn')} value={view.income} currency={currency} testId="month-ledger-in" />
-      </div>
-      {pace ? (
-        <div className="flex flex-col gap-2">
-          <PaceTrack
-            testId="month-ledger-pace"
-            label={th('paceLabel', {
-              month: monthLabel,
-              current: money(view.spend),
-              date: shortDate(dashboardWindow().prevSameDay, locale),
-              previous: money(pace.previousAtDate),
-              prevMonth: prevMonth,
-              full: money(pace.previousFull),
-            })}
-            fillPct={pace.fillPct}
-            markPct={pace.markPct}
-            overPct={pace.overPct}
-          />
-          <p
-            data-testid="month-ledger-pace-at"
-            data-passed={pace.passedWholeMonth ? 'true' : 'false'}
-            className="caption text-ink-2 tabular-nums"
-          >
-            {pace.passedWholeMonth
-              ? th.rich('pacePassed', {
-                  month: prevMonth,
-                  amount: money(pace.over),
-                  over: (chunks) => (
-                    <span data-testid="month-ledger-pace-over-amount" className="font-semibold text-pending">
-                      {chunks}
-                    </span>
-                  ),
-                })
-              : th('paceSoFar', { month: prevMonth, amount: money(pace.previousAtDate) })}
-          </p>
-        </div>
-      ) : null}
+      <MonthFlow
+        testId="month-ledger"
+        inFigure={<LensFigure lens="income" label={th('monthIn')} value={view.income} currency={currency} testId="month-ledger-in" />}
+        outFigure={
+          <LensFigure lens="expense" label={th('monthOut')} value={view.spend} currency={currency} testId="month-ledger-out" align="end" />
+        }
+        flow={monthFlowShape(view.income, view.spend)}
+        flowLabel={th('monthFlowLabel', { income: money(view.income), spend: money(view.spend) })}
+        compare={
+          compareShape && metrics
+            ? {
+                shape: compareShape,
+                currentMonth: shortMonth(metrics.monthIndex),
+                previousMonth: shortMonth(metrics.prevMonthIndex),
+                current: money(view.spend),
+                previous: money(prevSpend),
+                label: th('monthCompareLabel', {
+                  month,
+                  current: money(view.spend),
+                  prevMonth,
+                  previous: money(prevSpend),
+                }),
+              }
+            : null
+        }
+        labels={{
+          carousel: monthLabel,
+          flow: th('monthViewFlow'),
+          compare: th('monthViewCompare', { month, prevMonth }),
+        }}
+      />
     </div>
   );
 

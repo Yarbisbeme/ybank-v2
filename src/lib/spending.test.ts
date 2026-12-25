@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { categoryBreakdown, categoryDistribution, dashboardWindow, dayOutTotals, monthSpendTotals, paceBar, toDisplay, type SpendingRow } from './spending'
+import { categoryBreakdown, categoryDistribution, dashboardWindow, dayOutTotals, monthSpendTotals, toDisplay, type SpendingRow } from './spending'
 
 const row = (o: Partial<SpendingRow>): SpendingRow => ({
   day: '2026-11-10',
@@ -204,52 +204,6 @@ describe('monthSpendTotals also reports the whole of last month', () => {
   it('leaves the other currency out of last month too when there is no rate', () => {
     const rows = [row({ day: '2026-11-05', total: 1000 }), row({ day: '2026-11-20', currency: 'USD', total: 50 })]
     expect(monthSpendTotals(rows, window, { currency: 'DOP', rate: null }).previousFull).toBe(1000)
-  })
-})
-
-describe('paceBar', () => {
-  it('fills up to this month and marks last month at the same day, over the whole of last month', () => {
-    expect(paceBar({ current: 6590, previous: 7663, previousFull: 26450 })).toEqual({
-      fillPct: 24.9,
-      markPct: 29,
-      overPct: 0,
-      over: 0,
-      passedWholeMonth: false,
-    })
-  })
-
-  it('running ahead of last month: the fill goes past the mark', () => {
-    const bar = paceBar({ current: 9000, previous: 7663, previousFull: 26450 })
-    expect(bar?.fillPct).toBeGreaterThan(bar?.markPct ?? 100)
-    expect(bar?.passedWholeMonth).toBe(false)
-  })
-
-  it('past the whole of last month: the bar becomes this month and its end is what went past', () => {
-    expect(paceBar({ current: 30000, previous: 7663, previousFull: 26450 })).toMatchObject({
-      fillPct: 100,
-      // 26,450 of 30,000 is 88.2%: the last 11.8% went past last month.
-      overPct: 11.8,
-      over: 3550,
-      // Last month at the same day, now measured against this month.
-      markPct: 25.5,
-      passedWholeMonth: true,
-    })
-  })
-
-  it('exactly the whole of last month is not past it', () => {
-    expect(paceBar({ current: 26450, previous: 7663, previousFull: 26450 })).toMatchObject({
-      passedWholeMonth: false,
-      overPct: 0,
-      over: 0,
-    })
-  })
-
-  it('nothing spent this month: empty bar, the mark stays', () => {
-    expect(paceBar({ current: 0, previous: 7663, previousFull: 26450 })).toMatchObject({ fillPct: 0, markPct: 29 })
-  })
-
-  it('no spending last month: no bar (nothing to compare with)', () => {
-    expect(paceBar({ current: 500, previous: 0, previousFull: 0 })).toBeNull()
   })
 })
 
