@@ -61,3 +61,21 @@ export function monthViews(hasIncome: boolean, hasCompare: boolean): MonthView[]
   if (hasCompare) views.push('compare')
   return views
 }
+
+export type Box = { left: number; top: number; width: number }
+
+/**
+ * The bar that moves between the two views (owner picked "la barra crece" on 2026-12-25): what
+ * went out in the first view becomes this month's bar in the second, and back. The bar is drawn
+ * where it ends up and starts from where its twin was, so it travels and grows from there.
+ * Returns the transform that puts `to` over `from` (origin at its left edge), or null when there
+ * is nothing to move from.
+ */
+export function barTravel(from: Box, to: Box): { x: number; y: number; scaleX: number } | null {
+  if (!(from.width > 0) || !(to.width > 0)) return null
+  return {
+    x: Math.round((from.left - to.left) * 10) / 10,
+    y: Math.round((from.top - to.top) * 10) / 10,
+    scaleX: Math.round((from.width / to.width) * 1000) / 1000,
+  }
+}

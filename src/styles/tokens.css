@@ -1147,26 +1147,31 @@
 
 /* The month on Inicio and Cuentas (MonthFlow): two views in one place, the same dots as the card
    carousel. Both views share one grid cell, so the block is as tall as the taller one and nothing
-   under it moves when the person switches (owner, 2026-12-25). */
+   under it moves when the person switches (owner, 2026-12-25). The bar that travels between the
+   views ("la barra crece") is animated from MonthFlow; here the words fade in once it has set off,
+   the view that leaves hides when its bars have shrunk, and its travelling bar leaves at once,
+   since its twin takes over from the same spot. */
 .y2-month-view {
   grid-area: 1 / 1;
-  transition:
-    opacity var(--duration-base) var(--ease-standard),
-    translate var(--duration-base) var(--ease-standard),
-    visibility var(--duration-base) var(--ease-standard);
 }
 
 .y2-month-view[data-active='false'] {
   visibility: hidden;
+  transition: visibility 0s linear 260ms;
+}
+
+.y2-month-view [data-month-fade] {
+  transition: opacity 260ms var(--ease-standard) 180ms;
+}
+
+.y2-month-view[data-active='false'] [data-month-fade] {
   opacity: 0;
+  transition-duration: 160ms;
+  transition-delay: 0ms;
 }
 
-.y2-month-view[data-view='flow'][data-active='false'] {
-  translate: -12px 0;
-}
-
-.y2-month-view[data-view='compare'][data-active='false'] {
-  translate: 12px 0;
+.y2-month-view[data-active='false'] [data-month-bar='moves'] {
+  visibility: hidden;
 }
 
 .y2-month-dots span {
@@ -1187,6 +1192,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .y2-month-view,
+  .y2-month-view [data-month-fade],
   .y2-month-dots span {
     transition: none !important;
   }

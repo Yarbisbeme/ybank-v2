@@ -1,11 +1,22 @@
 'use client';
 
-import { useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { TOUCH_AREA } from '@/components/atoms';
 import { detectSwipeAxis } from '@/lib/review-queue';
-import { monthViews, type MonthCompareShape, type MonthFlowShape, type MonthView } from '@/lib/month-flow';
+import { barTravel, monthViews, type MonthCompareShape, type MonthFlowShape, type MonthView } from '@/lib/month-flow';
+
+const EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
+const TRAVEL_MS = 460;
+const GROW_MS = 420;
+const GROW_DELAY_MS = 140;
+const SHRINK_MS = 300;
+
+const boxOf = (el: HTMLElement) => {
+  const r = el.getBoundingClientRect();
+  return { left: r.left, top: r.top, width: r.width };
+};
 
 export interface MonthFlowCompare {
   shape: MonthCompareShape;
@@ -38,8 +49,11 @@ const SWIPE_MIN = 40;
 /**
  * The month (owner picked option A of the mockup on 2026-12-25). One bar is what came in: green
  * what is still there, ink at the right end what went out, right under "Salió". A swipe, a tap on
- * the bar or the dots switch to this month's spending next to the whole of last month. Nothing
- * moves when the page opens; only the person's switch slides the views.
+ * the bar or the dots switch to this month's spending next to the whole of last month.
+ * The switch ("la barra crece", picked the same day): the ink piece that is "Salió" travels and
+ * grows into this month's bar while the green shrinks away and last month grows in under it; back
+ * the other way on the return. Nothing moves when the page opens, and with reduced motion the
+ * views just swap.
  */
 export function MonthFlow({ testId, inFigure, outFigure, note, flow, flowLabel, compare, labels }: MonthFlowProps) {
   const views = monthViews(inFigure !== null, compare !== null);
@@ -49,6 +63,46 @@ export function MonthFlow({ testId, inFigure, outFigure, note, flow, flowLabel, 
   // A swipe that ends on a figure must not also press it (in Cuentas a figure filters movements).
   const swiped = useRef(false);
   const carousel = views.length > 1;
+  const keptRef = useRef<HTMLDivElement>(null);
+  const overRef = useRef<HTMLDivElement>(null);
+  const outRef = useRef<HTMLDivElement>(null);
+  const currentRef = useRef<HTMLSpanElement>(null);
+  const previousRef = useRef<HTMLSpanElement>(null);
+  const shown = useRef<MonthView>(active);
+
+  // Runs only when the person switched: the first render has no view to come from.
+  useLayoutEffect(() => {
+    const from = shown.current;
+    shown.current = active;
+    if (from === active || !carousel) return;
+    if (typeof window === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const toCompare = active === 'compare';
+    const start = toCompare ? outRef.current : currentRef.current;
+    const end = toCompare ? currentRef.current : outRef.current;
+    if (start && end && typeof end.animate === 'function') {
+      const travel = barTravel(boxOf(start), boxOf(end));
+      if (travel) {
+        end.animate(
+          [{ transform: `translate(${travel.x}px, ${travel.y}px) scaleX(${travel.scaleX})` }, { transform: 'none' }],
+          { duration: TRAVEL_MS, easing: EASE },
+        );
+      }
+    }
+    const grow = toCompare ? [previousRef.current] : [keptRef.current, overRef.current];
+    const shrink = toCompare ? [keptRef.current, overRef.current] : [previousRef.current];
+    for (const el of grow) {
+      el?.animate?.([{ transform: 'scaleX(0)' }, { transform: 'none' }], {
+        duration: GROW_MS,
+        delay: GROW_DELAY_MS,
+        easing: EASE,
+        fill: 'backwards',
+      });
+    }
+    // No fill: the view hides before this ends, so the bar is whole again when it comes back.
+    for (const el of shrink) {
+      el?.animate?.([{ transform: 'none' }, { transform: 'scaleX(0)' }], { duration: SHRINK_MS, easing: EASE });
+    }
+  }, [active, carousel]);
 
   const figures = (
     // "Entró" first, at the left: the money comes in, then goes out. "Salió" sits right above the
@@ -73,12 +127,29 @@ export function MonthFlow({ testId, inFigure, outFigure, note, flow, flowLabel, 
       className="flex h-2.5 w-full gap-0.5"
     >
       {flow.overPct > 0 ? (
-        <div data-testid={`${testId}-flow-over`} className="h-full rounded-chip bg-pending" style={{ width: `${flow.overPct}%` }} />
+        <div
+          ref={overRef}
+          data-testid={`${testId}-flow-over`}
+          className="h-full origin-left rounded-chip bg-pending"
+          style={{ width: `${flow.overPct}%` }}
+        />
       ) : null}
       {flow.keptPct > 0 ? (
-        <div data-testid={`${testId}-flow-kept`} className="h-full rounded-chip bg-credit" style={{ width: `${flow.keptPct}%` }} />
+        <div
+          ref={keptRef}
+          data-testid={`${testId}-flow-kept`}
+          className="h-full origin-left rounded-chip bg-credit"
+          style={{ width: `${flow.keptPct}%` }}
+        />
       ) : null}
-      {flow.outPct > 0 ? <div data-testid={`${testId}-flow-out`} className="h-full flex-1 rounded-chip bg-ink" /> : null}
+      {flow.outPct > 0 ? (
+        <div
+          ref={outRef}
+          data-testid={`${testId}-flow-out`}
+          data-month-bar="moves"
+          className="h-full flex-1 origin-left rounded-chip bg-ink"
+        />
+      ) : null}
     </div>
   ) : null;
 
@@ -91,19 +162,30 @@ export function MonthFlow({ testId, inFigure, outFigure, note, flow, flowLabel, 
       data-previous={compare.shape.previousPct}
       className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2.5 gap-y-2.5"
     >
-      <span className="caption text-ink-2">{compare.currentMonth}</span>
+      <span data-month-fade className="caption text-ink-2">{compare.currentMonth}</span>
       <span className="flex items-center gap-2 min-w-0">
         <span className="flex-1 min-w-0">
-          <span className="block h-2.5 rounded-chip bg-ink" style={{ width: `${compare.shape.currentPct}%` }} />
+          <span
+            ref={currentRef}
+            data-testid={`${testId}-compare-current`}
+            data-month-bar="moves"
+            className="block h-2.5 origin-left rounded-chip bg-ink"
+            style={{ width: `${compare.shape.currentPct}%` }}
+          />
         </span>
-        <span className="amount text-ink whitespace-nowrap">{compare.current}</span>
+        <span data-month-fade className="amount text-ink whitespace-nowrap">{compare.current}</span>
       </span>
-      <span className="caption text-ink-2">{compare.previousMonth}</span>
+      <span data-month-fade className="caption text-ink-2">{compare.previousMonth}</span>
       <span className="flex items-center gap-2 min-w-0">
         <span className="flex-1 min-w-0">
-          <span className="block h-2.5 rounded-chip bg-ink-3" style={{ width: `${compare.shape.previousPct}%` }} />
+          <span
+            ref={previousRef}
+            data-testid={`${testId}-compare-previous`}
+            className="block h-2.5 origin-left rounded-chip bg-ink-3"
+            style={{ width: `${compare.shape.previousPct}%` }}
+          />
         </span>
-        <span className="amount text-ink-2 whitespace-nowrap">{compare.previous}</span>
+        <span data-month-fade className="amount text-ink-2 whitespace-nowrap">{compare.previous}</span>
       </span>
     </div>
   ) : null;
@@ -214,7 +296,7 @@ export function MonthFlow({ testId, inFigure, outFigure, note, flow, flowLabel, 
         {view(
           'flow',
           <>
-            {figures}
+            <div data-month-fade>{figures}</div>
             {flowBar}
           </>,
         )}
