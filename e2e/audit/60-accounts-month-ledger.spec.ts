@@ -112,8 +112,14 @@ test.describe.serial('Cuentas: libreta del mes (componente 2)', () => {
     await expect(out).toHaveAttribute('data-value', '38450')
     await expect(inn).toHaveAttribute('data-value', '65000')
     // "Entró" at the left, "Salió" at the right, over the end of the bar that stands for it.
-    const [inBox, outBox] = [(await inn.boundingBox())!, (await out.boundingBox())!]
-    expect(inBox.x).toBeLessThan(outBox.x)
+    // boundingBox() does not wait: read the boxes once both figures are on screen (dev CI on
+    // 2026-12-25 read one while the panel was still coming in and got null).
+    await expect(inn).toBeVisible()
+    await expect(out).toBeVisible()
+    await expect.poll(async () => {
+      const [inBox, outBox] = [await inn.boundingBox(), await out.boundingBox()]
+      return inBox && outBox ? inBox.x < outBox.x : null
+    }).toBe(true)
     // The bar is the 65,000 that came in; the 38,450 that went out is 59.2 % of it, at the right.
     const flow = phone.getByTestId('month-ledger-flow')
     await expect(flow).toHaveAttribute('data-out', '59.2')
@@ -123,6 +129,7 @@ test.describe.serial('Cuentas: libreta del mes (componente 2)', () => {
     // keeps its height when it switches (owner, 2026-12-25).
     const views = phone.getByTestId('month-ledger-views')
     await expect(views).toHaveAttribute('data-active-view', 'flow')
+    await expect(views).toBeVisible()
     const before = (await views.boundingBox())!.height
     await phone.getByTestId('month-ledger-view-compare').click()
     await expect(views).toHaveAttribute('data-active-view', 'compare')
