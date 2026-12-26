@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { monthCompareShape, monthFlowShape, monthViews } from './month-flow'
+import { barTravel, monthCompareShape, monthFlowShape, monthViews } from './month-flow'
 
 describe('monthFlowShape', () => {
   it('cuts what went out from the right end of what came in', () => {
@@ -54,5 +54,21 @@ describe('monthViews', () => {
     expect(monthViews(true, false)).toEqual(['flow'])
     expect(monthViews(false, true)).toEqual(['compare'])
     expect(monthViews(false, false)).toEqual([])
+  })
+})
+
+describe('barTravel', () => {
+  it('starts the bar where its twin was and at its width', () => {
+    // "Salió" at the right end of the flow bar; December's bar lower left and wider.
+    expect(barTravel({ left: 300, top: 120, width: 70 }, { left: 66, top: 100, width: 210 })).toEqual({
+      x: 234,
+      y: 20,
+      scaleX: 0.333,
+    })
+  })
+
+  it('moves nothing when one of the two bars has no width', () => {
+    expect(barTravel({ left: 0, top: 0, width: 0 }, { left: 10, top: 10, width: 100 })).toBeNull()
+    expect(barTravel({ left: 0, top: 0, width: 50 }, { left: 10, top: 10, width: 0 })).toBeNull()
   })
 })

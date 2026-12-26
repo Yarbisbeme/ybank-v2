@@ -233,6 +233,9 @@ test.describe.serial('Bloque 4A: Rediseño de Inicio (/dashboard)', () => {
     await page.mouse.move(viewsBox.x + viewsBox.width * 0.2, viewsBox.y + viewsBox.height / 2, { steps: 5 })
     await page.mouse.up()
     await expect(views).toHaveAttribute('data-active-view', 'compare')
+    // "La barra crece" (owner, 2026-12-25): this month's bar travels from where "Salió" was.
+    const currentBar = monthBlock.getByTestId('home-month-compare-current')
+    expect(await currentBar.evaluate((el) => el.getAnimations().length)).toBeGreaterThan(0)
     const compare = monthBlock.getByTestId('home-month-compare')
     await expect(compare).toBeVisible()
     await expect(compare).toHaveAttribute('data-previous', '100')
@@ -307,6 +310,11 @@ test.describe.serial('Bloque 4A: Rediseño de Inicio (/dashboard)', () => {
 
     // Cuándo NO debe animarse: reduced motion suppresses animations.
     await page.emulateMedia({ reducedMotion: 'reduce' })
+    // With reduced motion the month's views just swap: no bar travels.
+    const darkMonth = page.getByTestId('home-month')
+    await darkMonth.getByTestId('home-month-view-compare').click()
+    await expect(darkMonth.getByTestId('home-month-views')).toHaveAttribute('data-active-view', 'compare')
+    expect(await darkMonth.getByTestId('home-month-compare-current').evaluate((el) => el.getAnimations().length)).toBe(0)
     const btnDuration = await page
       .locator('.y2-stack button')
       .first()
