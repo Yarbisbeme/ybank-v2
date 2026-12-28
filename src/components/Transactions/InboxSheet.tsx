@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CreditCard } from 'lucide-react';
 import { AchievementBadge, Button, Money, Skeleton, TOUCH_AREA, YMark, toast, type CurrencyCode } from '@/components/atoms';
 import { Field, SearchSelect } from '@/components/molecules';
 import { Sheet } from '@/components/organisms';
@@ -208,15 +208,16 @@ function CardLinkPanel({ emailId, last4, currency, choice, busy, onLink, onCreat
       </div>
 
       {hasTargets ? (
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           data-testid="inbox-link-card-new"
           disabled={busy}
           onClick={onCreateWithCard}
-          className={cn(QUIET_ACTION, 'self-start -ml-2')}
+          className="w-full sm:w-auto sm:self-start"
         >
           {t('linkNew')}
-        </button>
+        </Button>
       ) : null}
     </div>
   );
@@ -430,7 +431,7 @@ function ReceiptCard({
             ) : (
               <>
                 {offer ? (
-                  <div className="flex flex-col gap-1.5">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                     <Button
                       variant="primary"
                       size="sm"
@@ -450,15 +451,18 @@ function ReceiptCard({
                           : t('missingAccount.retry', { name: offer.accountName })}
                     </Button>
                     {linkable ? (
-                      <button
-                        type="button"
+                      // The other answer to the same question: a button of its own, second to the blue one.
+                      <Button
+                        variant="secondary"
+                        size="sm"
                         data-testid="inbox-link-card-start"
                         disabled={offerBusy}
                         onClick={() => setLinking(true)}
-                        className={cn(QUIET_ACTION, 'self-start -ml-2')}
+                        className="w-full sm:w-auto"
                       >
+                        <CreditCard size={14} strokeWidth={2} aria-hidden="true" />
                         {t('missingAccount.linkStart')}
-                      </button>
+                      </Button>
                     ) : null}
                   </div>
                 ) : null}
