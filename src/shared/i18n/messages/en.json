@@ -1185,6 +1185,8 @@
     "creditLimit": "Credit limit *",
     "available": "Available balance",
     "hasDollars": "{currency, select, USD {Has a balance in dollars} other {Has a balance in pesos}}",
+    "overLimit": "I'm over the limit",
+    "overLimitBy": "Over by",
     "dollarSide": "Dollar side",
     "linkExisting": "I already added it",
     "addNow": "Add it now",
@@ -1197,7 +1199,8 @@
       "debtAtRate": "You owe ≈ {amount} · at a rate of {rate}",
       "debtAtSave": "What you owe in pesos is computed with the day's rate when you save.",
       "debtOnLink": "When joined, what you owe in pesos is computed from its balance.",
-      "debt": "Debt: {amount}"
+      "debt": "Debt: {amount}",
+      "overLimit": "You owe {debt}; your limit is {limit}"
     },
     "balanceCurrent": "Current balance",
     "balanceInitial": "Opening balance",

@@ -1185,6 +1185,8 @@
     "creditLimit": "Límite de crédito *",
     "available": "Saldo disponible",
     "hasDollars": "{currency, select, USD {Tiene saldo en dólares} other {Tiene saldo en pesos}}",
+    "overLimit": "Me pasé del límite",
+    "overLimitBy": "Me pasé por",
     "dollarSide": "Parte en dólares",
     "linkExisting": "Ya la tengo registrada",
     "addNow": "Agregarla ahora",
@@ -1197,7 +1199,8 @@
       "debtAtRate": "Debes ≈ {amount} · calculado con tasa {rate}",
       "debtAtSave": "Lo que debes en pesos se calcula con la tasa del día al guardar.",
       "debtOnLink": "Al unirla, lo que debes en pesos se calcula con su saldo.",
-      "debt": "Deuda: {amount}"
+      "debt": "Deuda: {amount}",
+      "overLimit": "Debes {debt}; tu límite es {limit}"
     },
     "balanceCurrent": "Saldo actual",
     "balanceInitial": "Saldo inicial",
