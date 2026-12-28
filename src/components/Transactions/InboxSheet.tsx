@@ -6,10 +6,18 @@ import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { AchievementBadge, Button, Money, Skeleton, TOUCH_AREA, YMark, toast, type CurrencyCode } from '@/components/atoms';
+import { Field, SearchSelect } from '@/components/molecules';
 import { Sheet } from '@/components/organisms';
 import { useAccounts, useInstitutions } from '@/hooks/useCatalogs';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
-import { useDigitAliases, useDismissInboundEmail, useInboxMatches, usePendingReviews, useRetryInboundEmail } from '@/hooks/useIngestion';
+import {
+  useDigitAliases,
+  useDismissInboundEmail,
+  useInboxMatches,
+  usePendingReviews,
+  useRetryInboundEmail,
+  useSaveAccountCard,
+} from '@/hooks/useIngestion';
 import { useReactivateAccount } from '@/hooks/useArchivedAccounts';
 import { useConfirmOccurrence, usePendingScheduled, useSkipDate, useUndoOccurrence } from '@/hooks/useSchedules';
 import { ScheduledReceiptCard } from '@/components/Scheduled/ScheduledReceiptCard';
@@ -19,6 +27,7 @@ import { StatementCardMark } from '@/components/statements/StatementCardMark';
 import { canReadStatementFrom } from '@/features/statements/core/mail-statement';
 import { rdDateOf } from '@/lib/rd-date';
 import { missingAccountOffer, type MissingAccountOffer } from '@/lib/missing-account-offer';
+import { cardLinkChoice, type CardLinkChoice } from '@/lib/card-link';
 import { ingestionKeys } from '@/lib/ingestion-keys';
 import { withAnswered, withoutPairedOutgoing, type AnsweredNotice } from '@/lib/inbox-matches';
 import {
@@ -108,6 +117,109 @@ interface ReceiptCardProps {
   offer?: MissingAccountOffer | null;
   offerBusy?: boolean;
   onOffer?: () => void;
+  /** The digits are a debit card's: the accounts it can be linked to (Buzón, owner 2026-12-27). */
+  cardLink?: CardLinkChoice | null;
+  onLinkCard?: (accountId: string) => void;
+  onCreateWithCard?: () => void;
+}
+
+interface CardLinkPanelProps {
+  emailId: string;
+  last4: string;
+  currency: string;
+  choice: CardLinkChoice;
+  busy: boolean;
+  onLink: (accountId: string) => void;
+  onCreateWithCard: () => void;
+  onBack: () => void;
+}
+
+/**
+ * "¿De qué cuenta es la tarjeta?": inside the same receipt (one layer), the person picks the
+ * savings or checking account the card belongs to. Linking makes the digits that account's debit
+ * card, so this email and the next ones with them are recorded there.
+ */
+function CardLinkPanel({ emailId, last4, currency, choice, busy, onLink, onCreateWithCard, onBack }: CardLinkPanelProps) {
+  const t = useTranslations('inbox.missingAccount');
+  const [accountId, setAccountId] = useState(choice.suggestedId ?? '');
+  const chosen = choice.targets.find((target) => target.accountId === accountId) ?? null;
+  const hasTargets = choice.targets.length > 0;
+  const options = choice.targets.map((target) => ({
+    id: target.accountId,
+    label: target.name,
+    subLabel: [target.bankName, target.currentCard ? `•••• ${target.currentCard}` : null].filter(Boolean).join(' '),
+    color: target.color,
+  }));
+  const fieldId = `inbox-link-card-account-${emailId}`;
+
+  return (
+    <div data-testid="inbox-link-card" className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1">
+        <p className="body-strong text-ink" data-testid="inbox-link-card-question">
+          {t('linkQuestion', { last4 })}
+        </p>
+        <p className="small text-ink-2">{t('linkBody')}</p>
+      </div>
+
+      {hasTargets ? (
+        <Field label={t('linkAccount')} htmlFor={fieldId}>
+          <SearchSelect
+            id={fieldId}
+            options={options}
+            value={accountId}
+            onChange={setAccountId}
+            placeholder={t('linkChoose')}
+            disabled={busy}
+          />
+        </Field>
+      ) : (
+        <p className="small text-ink-2" data-testid="inbox-link-card-none">
+          {t('linkNone', { currency })}
+        </p>
+      )}
+
+      {chosen?.currentCard ? (
+        <p className="small text-ink-2" data-testid="inbox-link-card-replaces">
+          {t('linkReplaces', { name: chosen.name, old: chosen.currentCard })}
+        </p>
+      ) : null}
+
+      <div className="flex items-center justify-between gap-2">
+        {hasTargets ? (
+          <Button
+            variant="primary"
+            size="sm"
+            data-testid="inbox-link-card-confirm"
+            disabled={!accountId || busy}
+            loading={busy}
+            loadingLabel={t('busy')}
+            onClick={() => onLink(accountId)}
+          >
+            {t('linkConfirm')}
+          </Button>
+        ) : (
+          <Button variant="primary" size="sm" data-testid="inbox-link-card-new" onClick={onCreateWithCard}>
+            {t('linkNew')}
+          </Button>
+        )}
+        <button type="button" data-testid="inbox-link-card-back" disabled={busy} onClick={onBack} className={QUIET_ACTION}>
+          {t('linkBack')}
+        </button>
+      </div>
+
+      {hasTargets ? (
+        <button
+          type="button"
+          data-testid="inbox-link-card-new"
+          disabled={busy}
+          onClick={onCreateWithCard}
+          className={cn(QUIET_ACTION, 'self-start -ml-2')}
+        >
+          {t('linkNew')}
+        </button>
+      ) : null}
+    </div>
+  );
 }
 
 function ReceiptCard({
@@ -122,6 +234,9 @@ function ReceiptCard({
   offer = null,
   offerBusy = false,
   onOffer,
+  cardLink = null,
+  onLinkCard,
+  onCreateWithCard,
 }: ReceiptCardProps) {
   const t = useTranslations('inbox');
   const reasonText = useReasonText();
@@ -129,6 +244,8 @@ function ReceiptCard({
   const cardRef = useRef<HTMLElement>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [drag, setDrag] = useState<DragState>(IDLE_DRAG);
+  const [linking, setLinking] = useState(false);
+  const linkable = offer?.kind === 'create' && offer.last4 && cardLink && onLinkCard && onCreateWithCard ? offer : null;
 
   useEffect(() => {
     return () => {
@@ -138,6 +255,8 @@ function ReceiptCard({
 
   const handlePointerDown = (e: React.PointerEvent<HTMLElement>) => {
     if (e.button !== 0) return;
+    // Choosing an account is a decision about where money goes: the receipt does not swipe away meanwhile.
+    if (linking) return;
     const target = e.target as HTMLElement;
     if (target.closest('button, a, input, select')) return;
     if (timerRef.current) {
@@ -297,40 +416,68 @@ function ReceiptCard({
               {reasonText(item.reason)}
             </p>
 
-            {offer ? (
-              <Button
-                variant="primary"
-                size="sm"
-                data-testid="inbox-missing-account-action"
-                data-offer={offer.kind}
-                loading={offerBusy}
-                loadingLabel={t('missingAccount.busy')}
-                onClick={onOffer}
-                className="w-full sm:w-auto sm:self-start"
-              >
-                {offer.kind === 'create'
-                  ? offer.last4
-                    ? t('missingAccount.create', { bank: offer.bankName, last4: offer.last4 })
-                    : t('missingAccount.createNoDigits', { bank: offer.bankName })
-                  : offer.kind === 'reactivate'
-                    ? t('missingAccount.reactivate', { name: offer.accountName })
-                    : t('missingAccount.retry', { name: offer.accountName })}
-              </Button>
-            ) : null}
+            {linkable && linking && cardLink ? (
+              <CardLinkPanel
+                emailId={row.id}
+                last4={linkable.last4 ?? ''}
+                currency={linkable.currency}
+                choice={cardLink}
+                busy={offerBusy}
+                onLink={(accountId) => onLinkCard?.(accountId)}
+                onCreateWithCard={() => onCreateWithCard?.()}
+                onBack={() => setLinking(false)}
+              />
+            ) : (
+              <>
+                {offer ? (
+                  <div className="flex flex-col gap-1.5">
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      data-testid="inbox-missing-account-action"
+                      data-offer={offer.kind}
+                      loading={offerBusy}
+                      loadingLabel={t('missingAccount.busy')}
+                      onClick={onOffer}
+                      className="w-full sm:w-auto sm:self-start"
+                    >
+                      {offer.kind === 'create'
+                        ? offer.last4
+                          ? t('missingAccount.create', { bank: offer.bankName, last4: offer.last4 })
+                          : t('missingAccount.createNoDigits', { bank: offer.bankName })
+                        : offer.kind === 'reactivate'
+                          ? t('missingAccount.reactivate', { name: offer.accountName })
+                          : t('missingAccount.retry', { name: offer.accountName })}
+                    </Button>
+                    {linkable ? (
+                      <button
+                        type="button"
+                        data-testid="inbox-link-card-start"
+                        disabled={offerBusy}
+                        onClick={() => setLinking(true)}
+                        className={cn(QUIET_ACTION, 'self-start -ml-2')}
+                      >
+                        {t('missingAccount.linkStart')}
+                      </button>
+                    ) : null}
+                  </div>
+                ) : null}
 
-            <div className="flex items-center justify-between gap-2">
-              <Button variant={offer ? 'ghost' : 'primary'} size="sm" data-testid="inbox-review" onClick={onReview}>
-                {t('receipt.review')}
-              </Button>
-              <button
-                type="button"
-                data-testid="inbox-dismiss"
-                onClick={onDismiss}
-                className={QUIET_ACTION}
-              >
-                {t('receipt.dismiss')}
-              </button>
-            </div>
+                <div className="flex items-center justify-between gap-2">
+                  <Button variant={offer ? 'ghost' : 'primary'} size="sm" data-testid="inbox-review" onClick={onReview}>
+                    {t('receipt.review')}
+                  </Button>
+                  <button
+                    type="button"
+                    data-testid="inbox-dismiss"
+                    onClick={onDismiss}
+                    className={QUIET_ACTION}
+                  >
+                    {t('receipt.dismiss')}
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </article>
       </div>
@@ -643,6 +790,7 @@ export default function InboxSheet() {
   const openModal = useModalStore((s) => s.openModal);
   const reactivateAccount = useReactivateAccount();
   const retryEmail = useRetryInboundEmail();
+  const saveCard = useSaveAccountCard();
   const [offerBusyId, setOfferBusyId] = useState<string | null>(null);
   const viewEmail = useViewEmailState();
   const closeEmail = viewEmail.close;
@@ -857,7 +1005,8 @@ export default function InboxSheet() {
   const isSearching = searchId !== null && search.isLoading && search.fetchStatus === 'fetching';
   const questionUp = isSearching || matches.length > 0 || outgoing !== null;
   const hasExplicitChoiceCard = questionUp || Boolean(ownTransfer || ownAccount || unknownDestination);
-  const offer = activeDraft && !hasExplicitChoiceCard ? missingAccountOffer(activeDraft, accounts) : null;
+  const offer = activeDraft && !hasExplicitChoiceCard ? missingAccountOffer(activeDraft, accounts, aliases) : null;
+  const cardLink = offer?.kind === 'create' && offer.last4 ? cardLinkChoice(offer, accounts, aliases) : null;
   const markClearedIfEmpty = useCallback(
     (resolvedCount = 1) => {
       if (visibleRows.length <= resolvedCount) {
@@ -894,6 +1043,34 @@ export default function InboxSheet() {
         setOfferBusyId(null);
       }
     })();
+  };
+  /** The email's digits become that account's debit card; then the email is read again and recorded there. */
+  const handleLinkCard = (emailId: string, chosen: MissingAccountOffer, accountId: string) => {
+    if (chosen.kind !== 'create' || !chosen.last4) return;
+    const last4 = chosen.last4;
+    const name = accounts.find((a) => a.id === accountId)?.name ?? '';
+    setOfferBusyId(emailId);
+    void (async () => {
+      try {
+        await saveCard.mutateAsync({ accountId, last4, network: null, expiry: null });
+        await retryEmail.mutateAsync(emailId);
+        toast.success(t('missingAccount.linked', { last4, name }), { testId: 'inbox-offer-done-link' });
+        markClearedIfEmpty(1);
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : String(error), { testId: errorTestId(error) });
+      } finally {
+        setOfferBusyId(null);
+      }
+    })();
+  };
+  /** A new account whose debit card is the email's: its own number is left for the person to write. */
+  const handleCreateWithCard = (emailId: string, chosen: MissingAccountOffer) => {
+    if (chosen.kind !== 'create') return;
+    handleClose();
+    openModal('account', {
+      accountPrefill: { institutionId: chosen.institutionId, last4: chosen.last4, currency: chosen.currency, asCard: true },
+      retryEmailId: emailId,
+    });
   };
   const stepDeck = (delta: number) => {
     // The answered one leaves now: what came after it takes its place.
@@ -1015,7 +1192,7 @@ export default function InboxSheet() {
               onSkip={() => resolveScheduled(activeScheduled, 'skip')}
             />
           ) : isSearching ? (
-            <div className="mx-auto flex w-full max-w-[330px] flex-col gap-4 md:max-w-[380px]">
+            <div data-testid="inbox-searching" className="mx-auto flex w-full max-w-[330px] flex-col gap-4 md:max-w-[380px]">
               <Skeleton variant="card" label={t('already.searching')} />
               <Skeleton variant="panel" />
             </div>
@@ -1100,6 +1277,9 @@ export default function InboxSheet() {
               offer={offer}
               offerBusy={offerBusyId === activeDraft.id}
               onOffer={offer ? () => handleOffer(activeDraft.id, offer) : undefined}
+              cardLink={cardLink}
+              onLinkCard={offer ? (accountId) => handleLinkCard(activeDraft.id, offer, accountId) : undefined}
+              onCreateWithCard={offer ? () => handleCreateWithCard(activeDraft.id, offer) : undefined}
             />
           ) : null}
 

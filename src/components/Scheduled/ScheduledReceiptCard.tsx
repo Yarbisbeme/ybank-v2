@@ -170,6 +170,7 @@ export function ScheduledReceiptCard({
                   type="button"
                   disabled={index === 0}
                   onClick={() => onStep(-1)}
+                  data-testid="inbox-previous"
                   aria-label={tr('previous')}
                   className="inline-flex h-9 w-9 items-center justify-center rounded-control text-ink-2 hover:bg-surface-sunk hover:text-ink disabled:opacity-35 cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
                 >
@@ -180,6 +181,7 @@ export function ScheduledReceiptCard({
                   type="button"
                   disabled={index === total - 1}
                   onClick={() => onStep(1)}
+                  data-testid="inbox-next"
                   aria-label={tr('next')}
                   className="inline-flex h-9 w-9 items-center justify-center rounded-control text-ink-2 hover:bg-surface-sunk hover:text-ink disabled:opacity-35 cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
                 >

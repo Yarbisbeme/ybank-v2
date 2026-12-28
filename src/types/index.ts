@@ -397,7 +397,13 @@ export interface ModalState {
     /** A scheduled rule opened from Programados to change it (the + form, prefilled). */
     editSchedule?: import('@/lib/schedules').ScheduleRule | null;
     /** New account filled from a bank email naming an account YBank does not have (Buzón). */
-    accountPrefill?: { institutionId: string; last4: string | null; currency: string } | null;
+    accountPrefill?: {
+      institutionId: string;
+      last4: string | null;
+      currency: string;
+      /** The digits are the new account's debit card, not its own number. */
+      asCard?: boolean;
+    } | null;
     /** The card editor opens on this tab (an earned finish or colour to try, audit M13). */
     accountTab?: 'acabado' | 'color' | null;
     /** That email: read again once the new account is saved. */

@@ -134,6 +134,8 @@ export interface AccountFormWrapperProps {
   onSuccess?: () => void;
   /** Opens on this tab instead of Datos (an earned finish or colour to try). */
   initialTab?: 'acabado' | 'color' | null;
+  /** A new account opened from a debit card's email (Buzón): it starts with that card. */
+  initialDebitLast4?: string | null;
 }
 
 /** Five-tab YBank 2.0 card designer ("Datos · Base · Color · Forma · Acabado"). */
@@ -142,6 +144,7 @@ export default function AccountFormWrapper({
   institutions,
   onSuccess,
   initialTab = null,
+  initialDebitLast4 = null,
 }: AccountFormWrapperProps) {
   const isEditing = Boolean(initialData?.id);
   const t = useTranslations('accountForm');
@@ -244,7 +247,11 @@ export default function AccountFormWrapper({
     () => (accountData.id ? debitCardOf(aliases, accountData.id) : NO_DEBIT_VIEW),
     [aliases, accountData.id],
   );
-  const [debitEdit, setDebitEdit] = useState<DebitCard | null | undefined>(undefined);
+  const [debitEdit, setDebitEdit] = useState<DebitCard | null | undefined>(() =>
+    !initialData?.id && initialDebitLast4 && /^\d{4}$/.test(initialDebitLast4)
+      ? { last4: initialDebitLast4, network: '', expiry: '' }
+      : undefined,
+  );
   const debit = fields.debitCard ? (debitEdit === undefined ? debitView.card : debitEdit) : null;
   const [slot, setSlot] = useState<'account' | 'debit'>('account');
   const onDebit = slot === 'debit' && debit !== null;

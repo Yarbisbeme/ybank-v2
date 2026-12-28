@@ -1670,7 +1670,18 @@
       "createNoDigits": "Create {bank} account",
       "busy": "Recording…",
       "reactivated": "{name} is active again. The movement shows up in your movements in a moment.",
-      "recording": "We're recording it: it shows up in your movements in a moment."
+      "recording": "We're recording it: it shows up in your movements in a moment.",
+      "linkStart": "It's the debit card of one of my accounts",
+      "linkQuestion": "Which account is the card •••• {last4} from?",
+      "linkBody": "What you pay with it will be recorded in that account, starting with this purchase.",
+      "linkAccount": "Account",
+      "linkChoose": "Choose the account",
+      "linkConfirm": "Link and record",
+      "linkReplaces": "{name} already has the card •••• {old}. Linking this one moves that one to its history, and its emails keep reaching the account.",
+      "linkNone": "You have no savings or checking accounts in {currency} to link it to.",
+      "linkNew": "Create an account with this card",
+      "linkBack": "Back",
+      "linked": "We linked the card •••• {last4} to {name}. The purchase shows up in your movements in a moment."
     },
     "statement": {
       "groupTitle": "Statements",

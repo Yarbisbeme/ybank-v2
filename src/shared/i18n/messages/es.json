@@ -1670,7 +1670,18 @@
       "createNoDigits": "Crear cuenta {bank}",
       "busy": "Anotando…",
       "reactivated": "Reactivamos {name}. En un momento el movimiento aparece en tus movimientos.",
-      "recording": "Lo estamos anotando: en un momento aparece en tus movimientos."
+      "recording": "Lo estamos anotando: en un momento aparece en tus movimientos.",
+      "linkStart": "Es la tarjeta de débito de una cuenta mía",
+      "linkQuestion": "¿De qué cuenta es la tarjeta •••• {last4}?",
+      "linkBody": "Lo que pagues con ella se anotará en esa cuenta, empezando por este gasto.",
+      "linkAccount": "Cuenta",
+      "linkChoose": "Elige la cuenta",
+      "linkConfirm": "Enlazar y anotar",
+      "linkReplaces": "{name} ya tiene la tarjeta •••• {old}. Al enlazar esta, aquella pasa al historial y sus correos siguen llegando a la cuenta.",
+      "linkNone": "No tienes cuentas de ahorro ni corrientes en {currency} para enlazarla.",
+      "linkNew": "Crear una cuenta con esta tarjeta",
+      "linkBack": "Volver",
+      "linked": "Enlazamos la tarjeta •••• {last4} a {name}. En un momento el gasto aparece en tus movimientos."
     },
     "statement": {
       "groupTitle": "Estados de cuenta",
