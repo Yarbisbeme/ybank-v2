@@ -3,18 +3,18 @@ import {
   detectFileFormat,
   readSpreadsheetFile,
 } from '@/features/statements/browser/read-spreadsheet';
-import { extractAccountImportRows } from '../core/parse-rows';
-import { AccountImportParseError, type ImportAccountRowInput } from '../core/types';
+import { extractWorkbookImport } from '../core/parse-rows';
+import { AccountImportParseError, type WorkbookImportInput } from '../core/types';
 
-/** Reads an uploaded .xlsx accounts workbook completely in memory using SheetJS CE. */
-export async function readAccountsImportFile(file: File): Promise<ImportAccountRowInput[]> {
+/** Reads both sheets of an uploaded template (Cuentas and Movimientos) in memory, with SheetJS CE. */
+export async function readWorkbookImportFile(file: File): Promise<WorkbookImportInput> {
   if (detectFileFormat(file.name) !== 'xlsx') {
     throw new AccountImportParseError('unsupported_format');
   }
 
   try {
     const workbook = await readSpreadsheetFile(file);
-    return extractAccountImportRows(workbook.sheets);
+    return extractWorkbookImport(workbook.sheets);
   } catch (error) {
     if (error instanceof AccountImportParseError) {
       throw error;

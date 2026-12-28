@@ -6,9 +6,10 @@ import { getSupabaseBrowserClient } from '@/shared/supabase/browser';
 import { dbErrorRef, type ErrorRef } from '@/shared/i18n/errors';
 import { accountKeys } from '@/lib/account-keys';
 import { metricsKeys } from '@/lib/metrics-keys';
+import { transactionKeys } from '@/lib/transaction-keys';
 import type {
-  ImportAccountRowInput,
-  ImportAccountsRpcResult,
+  ImportWorkbookRpcResult,
+  WorkbookImportInput,
 } from '@/features/account-import/core/types';
 
 export class ImportAccountsRpcError extends Error {
@@ -18,13 +19,14 @@ export class ImportAccountsRpcError extends Error {
   }
 }
 
-async function callImportAccountsRpc(
-  rows: ImportAccountRowInput[],
+async function callImportWorkbookRpc(
+  input: WorkbookImportInput,
   dryRun: boolean,
-): Promise<ImportAccountsRpcResult> {
+): Promise<ImportWorkbookRpcResult> {
   const supabase = getSupabaseBrowserClient();
-  const { data, error } = await supabase.rpc('import_accounts', {
-    p_rows: rows as unknown as Json,
+  const { data, error } = await supabase.rpc('import_workbook', {
+    p_accounts: input.accounts as unknown as Json,
+    p_movements: input.movements as unknown as Json,
     p_dry_run: dryRun,
   });
 
@@ -32,26 +34,27 @@ async function callImportAccountsRpc(
     throw new ImportAccountsRpcError(dbErrorRef(error));
   }
 
-  return data as unknown as ImportAccountsRpcResult;
+  return data as unknown as ImportWorkbookRpcResult;
 }
 
-/** Validates spreadsheet rows against Postgres rules without writing any accounts. */
-export function useValidateAccountsImport() {
+/** Validates both sheets against Postgres rules and says what each row would do, writing nothing. */
+export function useValidateWorkbookImport() {
   return useMutation({
-    mutationFn: (rows: ImportAccountRowInput[]) => callImportAccountsRpc(rows, true),
+    mutationFn: (input: WorkbookImportInput) => callImportWorkbookRpc(input, true),
   });
 }
 
-/** Creates all validated accounts atomically via `import_accounts` and refreshes cached catalogs. */
-export function useCommitAccountsImport() {
+/** Creates the accounts and movements atomically via `import_workbook` and refreshes the caches. */
+export function useCommitWorkbookImport() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (rows: ImportAccountRowInput[]) => callImportAccountsRpc(rows, false),
+    mutationFn: (input: WorkbookImportInput) => callImportWorkbookRpc(input, false),
     onSuccess: (result) => {
       if (result.ok) {
         queryClient.invalidateQueries({ queryKey: accountKeys.all });
         queryClient.invalidateQueries({ queryKey: metricsKeys.all });
+        queryClient.invalidateQueries({ queryKey: transactionKeys.all });
       }
     },
   });

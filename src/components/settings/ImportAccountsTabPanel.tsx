@@ -2,17 +2,18 @@
 
 import { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Check, Download, Upload } from 'lucide-react';
+import { Check, Download, FileSpreadsheet, Upload } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import type { Locale } from '@/shared/i18n/locales';
 import { isKnownDbErrorKey } from '@/shared/i18n/error-lookup';
-import { useInstitutions } from '@/hooks/useCatalogs';
+import { useAccounts, useCategories, useInstitutions } from '@/hooks/useCatalogs';
 import {
   ImportAccountsRpcError,
-  useCommitAccountsImport,
-  useValidateAccountsImport,
+  useCommitWorkbookImport,
+  useValidateWorkbookImport,
 } from '@/hooks/useImportAccounts';
+import { useExportWorkbook } from '@/hooks/useExportWorkbook';
 import {
   formatPreviewMoney,
   normalizeLookupKey,
@@ -21,15 +22,25 @@ import {
 import {
   AccountImportParseError,
   IMPORT_ACCOUNT_FIELDS,
+  IMPORT_MOVEMENT_FIELDS,
   type ImportAccountError,
   type ImportAccountField,
   type ImportAccountRowInput,
+  type ImportMovementField,
+  type ImportWorkbookError,
+  type ImportWorkbookRpcResult,
+  type WorkbookImportInput,
 } from '@/features/account-import/core/types';
+import {
+  failingRowCount,
+  movementGroups,
+  workbookSaveCounts,
+} from '@/features/account-import/core/workbook-view';
 import {
   downloadAccountsTemplate,
   extractTemplateBankNames,
 } from '@/features/account-import/browser/build-template';
-import { readAccountsImportFile } from '@/features/account-import/browser/read-accounts-file';
+import { readWorkbookImportFile } from '@/features/account-import/browser/read-accounts-file';
 import { cn } from '@/lib/utils';
 import { AchievementBadge, Button, YMark } from '@/components/atoms';
 import { Segmented } from '@/components/molecules';
@@ -37,17 +48,28 @@ import { resolveCardHex } from '@/components/organisms';
 
 type PanelPhase =
   | { kind: 'idle'; fileError?: string; fileErrorCode?: string }
-  | { kind: 'valid'; fileName: string; rows: ImportAccountRowInput[] }
+  | { kind: 'valid'; fileName: string; input: WorkbookImportInput; result: ImportWorkbookRpcResult }
   | {
       kind: 'errors';
       fileName: string;
-      rows: ImportAccountRowInput[];
-      errors: ImportAccountError[];
+      input: WorkbookImportInput;
+      errors: ImportWorkbookError[];
     }
-  | { kind: 'network-error'; fileName: string; rows: ImportAccountRowInput[] }
-  | { kind: 'done'; count: number };
+  | { kind: 'network-error'; fileName: string; input: WorkbookImportInput; result: ImportWorkbookRpcResult }
+  | { kind: 'done'; accounts: number; movements: number };
+
+interface AccountRow {
+  name?: string | null;
+  is_active?: boolean | null;
+}
+
+interface CategoryRow {
+  name?: string | null;
+  subcategories?: CategoryRow[] | null;
+}
 
 interface InstitutionRow {
+  id?: string | null;
   name?: string | null;
   brand_color_primary?: string | null;
 }
@@ -61,6 +83,7 @@ const KNOWN_TYPES = new Set([
 ]);
 
 const KNOWN_FIELDS = new Set<string>(IMPORT_ACCOUNT_FIELDS);
+const KNOWN_MOVEMENT_FIELDS = new Set<string>(IMPORT_MOVEMENT_FIELDS);
 
 const ROW_LEVEL_ERROR_CODES = new Set([
   'import_account_exists',
@@ -72,8 +95,9 @@ function lastFourSpan(digits: string) {
 }
 
 /**
- * Ajustes → "Importar cuentas": downloads a live-bank Excel template and previews/imports
- * up to 100 accounts atomically through Postgres (`import_accounts`).
+ * Cuentas → "Importar cuentas": downloads a live Excel template (accounts and movements), previews
+ * what each row will do, and imports up to 100 accounts and 2000 movements atomically through
+ * Postgres (`import_workbook`). Also exports everything the person has to Excel.
  */
 /**
  * `titled={false}` when the page around it already carries the heading (its id must be
@@ -88,7 +112,7 @@ export function ImportAccountsTabPanel({ titled = true }: { titled?: boolean } =
   const institutions = useMemo(
     () =>
       (rawInstitutions as InstitutionRow[]).filter(
-        (inst): inst is { name: string; brand_color_primary?: string | null } =>
+        (inst): inst is { id?: string | null; name: string; brand_color_primary?: string | null } =>
           typeof inst.name === 'string' && inst.name.trim().length > 0,
       ),
     [rawInstitutions],
@@ -109,8 +133,38 @@ export function ImportAccountsTabPanel({ titled = true }: { titled?: boolean } =
     return map;
   }, [institutions]);
 
-  const validateImport = useValidateAccountsImport();
-  const commitImport = useCommitAccountsImport();
+  const { data: rawAccounts = [] } = useAccounts();
+  const { data: rawCategories = [] } = useCategories();
+  const accountNames = useMemo(
+    () =>
+      (rawAccounts as AccountRow[])
+        .filter((acc) => acc.is_active !== false && typeof acc.name === 'string')
+        .map((acc) => acc.name as string),
+    [rawAccounts],
+  );
+  const categoryNames = useMemo(() => {
+    const names: string[] = [];
+    for (const parent of rawCategories as CategoryRow[]) {
+      if (parent.name) names.push(parent.name);
+      for (const child of parent.subcategories ?? []) {
+        if (child.name) names.push(child.name);
+      }
+    }
+    return names;
+  }, [rawCategories]);
+
+  // An account already in YBank shows its own card colour beside its movements.
+  const existingColorByName = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const acc of rawAccounts as (AccountRow & { color?: string | null })[]) {
+      if (acc.name && acc.color) map.set(acc.name.trim().toLowerCase(), resolveCardHex(acc.color));
+    }
+    return map;
+  }, [rawAccounts]);
+
+  const validateImport = useValidateWorkbookImport();
+  const commitImport = useCommitWorkbookImport();
+  const exportWorkbook = useExportWorkbook();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [phase, setPhase] = useState<PanelPhase>({ kind: 'idle' });
@@ -129,6 +183,15 @@ export function ImportAccountsTabPanel({ titled = true }: { titled?: boolean } =
     return te(`db.${cleanCode}` as Parameters<typeof te>[0], stringParams);
   };
 
+  const formatMovementErrorLine = (err: ImportWorkbookError): string => {
+    const message = formatDbMessage(err.code, err.params);
+    if (!KNOWN_MOVEMENT_FIELDS.has(err.field)) {
+      return t('movementRowErrorNoColumn', { row: err.row, message });
+    }
+    const column = t(`movementFields.${err.field as ImportMovementField}`);
+    return t('movementRowError', { row: err.row, column, message });
+  };
+
   const formatRowErrorLine = (err: ImportAccountError): string => {
     const message = formatDbMessage(err.code, err.params);
     const cleanCode = stripYbankPrefix(err.code);
@@ -142,7 +205,12 @@ export function ImportAccountsTabPanel({ titled = true }: { titled?: boolean } =
   const handleDownloadTemplate = async () => {
     setIsDownloading(true);
     try {
-      const fileName = await downloadAccountsTemplate({ institutions, locale });
+      const fileName = await downloadAccountsTemplate({
+        institutions,
+        locale,
+        accountNames,
+        categoryNames,
+      });
       toast.success(t('downloadedToast', { file: fileName }));
     } catch {
       toast.error(t('downloadError'));
@@ -151,23 +219,32 @@ export function ImportAccountsTabPanel({ titled = true }: { titled?: boolean } =
     }
   };
 
+  const handleExport = async () => {
+    try {
+      const fileName = await exportWorkbook.mutateAsync({ locale, institutions });
+      toast.success(t('exportedToast', { file: fileName }));
+    } catch {
+      toast.error(t('exportError'));
+    }
+  };
+
   const processSelectedFile = async (file: File) => {
     try {
-      const rows = await readAccountsImportFile(file);
-      const result = await validateImport.mutateAsync(rows);
+      const input = await readWorkbookImportFile(file);
+      const result = await validateImport.mutateAsync(input);
       setErrorFilter('all');
 
       if (!result.ok || result.errors.length > 0) {
         setPhase({
           kind: 'errors',
           fileName: file.name,
-          rows,
+          input,
           errors: result.errors,
         });
         return;
       }
 
-      setPhase({ kind: 'valid', fileName: file.name, rows });
+      setPhase({ kind: 'valid', fileName: file.name, input, result });
     } catch (error) {
       if (error instanceof AccountImportParseError) {
         setPhase({
@@ -186,23 +263,36 @@ export function ImportAccountsTabPanel({ titled = true }: { titled?: boolean } =
     }
   };
 
-  const handleConfirmImport = async (fileName: string, rows: ImportAccountRowInput[]) => {
+  const handleConfirmImport = async (
+    fileName: string,
+    input: WorkbookImportInput,
+    preview: ImportWorkbookRpcResult,
+  ) => {
     try {
-      const result = await commitImport.mutateAsync(rows);
+      const result = await commitImport.mutateAsync(input);
       if (!result.ok || result.errors.length > 0) {
         setErrorFilter('all');
         setPhase({
           kind: 'errors',
           fileName,
-          rows,
+          input,
           errors: result.errors,
         });
         return;
       }
-      setPhase({ kind: 'done', count: result.count || rows.length });
+      setPhase({
+        kind: 'done',
+        accounts: result.accounts.count,
+        movements: result.movements.created,
+      });
     } catch (error) {
       if (error instanceof ImportAccountsRpcError && error.ref.key) {
-        if (error.ref.key === 'db.import_rows_invalid') {
+        if (
+          error.ref.key === 'db.import_rows_invalid' ||
+          error.ref.key === 'db.import_workbook_empty' ||
+          error.ref.key === 'db.import_movements_too_many' ||
+          error.ref.key === 'db.import_changed'
+        ) {
           setPhase({
             kind: 'idle',
             fileError: te(error.ref.key as Parameters<typeof te>[0], error.ref.params),
@@ -210,7 +300,7 @@ export function ImportAccountsTabPanel({ titled = true }: { titled?: boolean } =
           return;
         }
       }
-      setPhase({ kind: 'network-error', fileName, rows });
+      setPhase({ kind: 'network-error', fileName, input, result: preview });
     }
   };
 
@@ -388,7 +478,129 @@ export function ImportAccountsTabPanel({ titled = true }: { titled?: boolean } =
     );
   };
 
+  const accountChipColor = (name: string | null, institution: string | null, type: string | null) => {
+    if (type === 'cash') return undefined;
+    if (institution) return bankColorByName.get(normalizeLookupKey(institution));
+    return name ? existingColorByName.get(name.trim().toLowerCase()) : undefined;
+  };
+
+  const confirmLabel = (input: WorkbookImportInput, result: ImportWorkbookRpcResult | null) => {
+    const counts = workbookSaveCounts(input, result);
+    if (counts.accounts > 0 && counts.movements > 0) {
+      return t('createBoth', { accounts: counts.accounts, movements: counts.movements });
+    }
+    if (counts.accounts > 0) return t('createButton', { count: counts.accounts });
+    return t('createMovements', { count: counts.movements });
+  };
+
+  const renderMovementGroups = (input: WorkbookImportInput, result: ImportWorkbookRpcResult) => {
+    const groups = movementGroups(input, result);
+    if (groups.length === 0) return null;
+    return (
+      <section aria-labelledby="import-movements-title" data-testid="import-movements" className="flex flex-col gap-2">
+        <h3 id="import-movements-title" className="title-s text-ink">
+          {t('movementsTitle')}
+        </h3>
+        <ul aria-label={t('movementsAria')} className="flex flex-col">
+          {groups.map((group) => {
+            const file = group.fileAccount;
+            const effect = group.effect;
+            const chipColor = accountChipColor(group.name, file?.institution ?? null, file?.type ?? effect?.type ?? null);
+            const isCredit = (file?.type ?? effect?.type) === 'credit_card';
+            const notes: string[] = [];
+            if (file) {
+              const typed = formatPreviewMoney(isCredit ? file.available : file.balance, file.currency);
+              if (typed) notes.push(t('movementNewAccount', { amount: typed }));
+            } else if (effect) {
+              if (effect.newCount > 0) {
+                notes.push(
+                  isCredit && effect.availableBefore && effect.availableAfter
+                    ? t('movementAvailableChange', {
+                        before: formatPreviewMoney(effect.availableBefore, effect.currency) ?? '',
+                        after: formatPreviewMoney(effect.availableAfter, effect.currency) ?? '',
+                      })
+                    : t('movementBalanceChange', {
+                        before: formatPreviewMoney(effect.balanceBefore, effect.currency) ?? '',
+                        after: formatPreviewMoney(effect.balanceAfter, effect.currency) ?? '',
+                      }),
+                );
+              } else {
+                notes.push(t('movementBalanceSame'));
+              }
+              if (group.history > 0) notes.push(t('movementHistory', { count: group.history }));
+            }
+            if (group.exists > 0) notes.push(t('movementExists', { count: group.exists }));
+
+            return (
+              <li
+                key={group.key}
+                data-testid="import-movement-group"
+                data-account={group.name}
+                data-count={group.count}
+                data-history={group.history}
+                data-new={group.new}
+                data-exists={group.exists}
+                data-balance-before={effect?.balanceBefore ?? undefined}
+                data-balance-after={effect?.balanceAfter ?? undefined}
+                className="flex items-start justify-between gap-3 sm:gap-4 border-b border-line py-3.5 first:border-t"
+              >
+                <div className="flex min-w-0 flex-1 items-start gap-3">
+                  <span
+                    aria-hidden="true"
+                    style={chipColor ? { backgroundColor: chipColor } : undefined}
+                    className={cn(
+                      'mt-0.5 h-4 w-6 shrink-0 rounded-chip border border-line-strong',
+                      !chipColor && 'bg-surface-sunk',
+                    )}
+                  />
+                  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="body-strong text-ink">{group.name}</span>
+                    {notes.map((note, idx) => (
+                      <p key={idx} className="small text-ink-2">
+                        {note}
+                      </p>
+                    ))}
+                  </div>
+                </div>
+                <span className="shrink-0 small text-ink-2 tabular-nums">
+                  {t('movementCount', { count: group.count })}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    );
+  };
+
+  const renderMovementErrors = (errors: ImportWorkbookError[]) => {
+    const movementErrors = errors.filter((e) => e.sheet === 'movements');
+    if (movementErrors.length === 0) return null;
+    return (
+      <section aria-labelledby="import-movement-errors-title" className="flex flex-col gap-2">
+        <h3 id="import-movement-errors-title" className="title-s text-ink">
+          {t('movementsTitle')}
+        </h3>
+        <ul aria-label={t('movementErrorsAria')} className="flex flex-col border-y border-line py-2.5 gap-1">
+          {movementErrors.map((err, idx) => (
+            <li
+              key={`${err.row}-${err.field}-${err.code}-${idx}`}
+              data-testid="import-movement-error"
+              data-row={err.row}
+              data-field={err.field}
+              data-code={stripYbankPrefix(err.code)}
+              className="small text-debit"
+            >
+              {formatMovementErrorLine(err)}
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+  };
+
   if (phase.kind === 'done') {
+    const onlyMovements = phase.accounts === 0;
     return (
       <div className="mx-auto w-full max-w-3xl px-5 md:px-6 lg:px-10 pt-5 pb-24 sm:py-8">
         {hiddenFileInput}
@@ -396,20 +608,36 @@ export function ImportAccountsTabPanel({ titled = true }: { titled?: boolean } =
           <YMark tone="ink" size={28} />
           <AchievementBadge
             data-testid="import-done"
-            data-count={phase.count}
-            label={t('doneBadge', { count: phase.count })}
+            data-count={phase.accounts}
+            data-movements={phase.movements}
+            label={
+              onlyMovements
+                ? t('doneMovementsBadge', { count: phase.movements })
+                : t('doneBadge', { count: phase.accounts })
+            }
             icon={<Check size={13} strokeWidth={2} />}
           />
-          <h2 className="title text-ink">{t('doneTitle')}</h2>
-          <p className="body text-ink-2 max-w-lg">{t('doneBody', { count: phase.count })}</p>
+          <h2 className="title text-ink">{onlyMovements ? t('doneMovementsTitle') : t('doneTitle')}</h2>
+          {onlyMovements ? null : (
+            <p className="body text-ink-2 max-w-lg">{t('doneBody', { count: phase.accounts })}</p>
+          )}
+          {phase.movements > 0 ? (
+            <p className="body text-ink-2 max-w-lg">{t('doneMovementsBody', { count: phase.movements })}</p>
+          ) : null}
           <div className="flex flex-col sm:flex-row w-full sm:w-auto items-stretch sm:items-center gap-2.5 pt-1">
             <Link
-              href="/accounts"
+              href={onlyMovements ? '/transactions' : '/accounts'}
+              data-testid="import-done-link"
               className="inline-flex h-10 items-center justify-center rounded-control bg-action px-4 body-strong text-action-ink hover:bg-action-press focus-visible:outline-2 focus-visible:outline-action focus-visible:outline-offset-2"
             >
-              {t('goToAccounts')}
+              {onlyMovements ? t('goToMovements') : t('goToAccounts')}
             </Link>
-            <Button variant="secondary" onClick={resetToIdle} className="w-full sm:w-auto">
+            <Button
+              variant="secondary"
+              data-testid="import-another-button"
+              onClick={resetToIdle}
+              className="w-full sm:w-auto"
+            >
               {t('importAnother')}
             </Button>
           </div>
@@ -420,26 +648,47 @@ export function ImportAccountsTabPanel({ titled = true }: { titled?: boolean } =
 
   if (phase.kind === 'valid') {
     const isCommitting = commitImport.isPending;
+    const counts = workbookSaveCounts(phase.input, phase.result);
     return (
       <div className="mx-auto w-full max-w-3xl px-5 md:px-6 lg:px-10 pt-6 pb-24 sm:pb-10 flex flex-col gap-5">
         {hiddenFileInput}
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-line pb-4">
           <div className="flex flex-col gap-1 min-w-0">
-            <h2 data-testid="import-ready-title" data-count={phase.rows.length} className="title-s text-ink">
-              {t('readyTitle', { count: phase.rows.length })}
+            <h2
+              data-testid="import-ready-title"
+              data-count={counts.accounts}
+              data-movements={counts.movements}
+              className="title-s text-ink"
+            >
+              {counts.accounts > 0
+                ? t('readyTitle', { count: counts.accounts })
+                : t('readyMovementsTitle', { count: counts.movements })}
             </h2>
-            <p className="small text-ink-2">{t('readySub', { file: phase.fileName })}</p>
+            <p className="small text-ink-2">
+              {phase.input.movements.length > 0
+                ? t('readySubMovements', { file: phase.fileName, count: phase.input.movements.length })
+                : t('readySub', { file: phase.fileName })}
+            </p>
+            {counts.nothingToSave ? (
+              <p data-testid="import-nothing-new" className="small text-ink-2">
+                {t('nothingNew')}
+              </p>
+            ) : null}
           </div>
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
             <Button
               variant="primary"
               size="sm"
+              data-testid="import-create-button"
+              data-accounts={counts.accounts}
+              data-movements={counts.movements}
               loading={isCommitting}
               loadingLabel={t('creating')}
-              onClick={() => void handleConfirmImport(phase.fileName, phase.rows)}
+              disabled={counts.nothingToSave}
+              onClick={() => void handleConfirmImport(phase.fileName, phase.input, phase.result)}
               className="w-full sm:w-auto"
             >
-              {t('createButton', { count: phase.rows.length })}
+              {confirmLabel(phase.input, phase.result)}
             </Button>
             <Button
               variant="ghost"
@@ -453,7 +702,8 @@ export function ImportAccountsTabPanel({ titled = true }: { titled?: boolean } =
           </div>
         </div>
 
-        {renderPreviewRows(phase.rows)}
+        {phase.input.accounts.length > 0 ? renderPreviewRows(phase.input.accounts) : null}
+        {renderMovementGroups(phase.input, phase.result)}
       </div>
     );
   }
@@ -461,19 +711,21 @@ export function ImportAccountsTabPanel({ titled = true }: { titled?: boolean } =
   if (phase.kind === 'errors') {
     const errorsByRow = new Map<number, ImportAccountError[]>();
     for (const err of phase.errors) {
+      if (err.sheet !== 'accounts') continue;
       const list = errorsByRow.get(err.row) ?? [];
       list.push(err);
       errorsByRow.set(err.row, list);
     }
-    const failingRowCount = errorsByRow.size;
+    const failingRows = failingRowCount(phase.errors);
+    const accountFailingRows = errorsByRow.size;
 
     return (
       <div className="mx-auto w-full max-w-3xl px-5 md:px-6 lg:px-10 pt-6 pb-24 sm:pb-10 flex flex-col gap-5">
         {hiddenFileInput}
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-line pb-4">
           <div className="flex flex-col gap-1 min-w-0">
-            <h2 data-testid="import-errors-title" data-count={failingRowCount} className="title-s text-debit">
-              {t('errorsTitle', { count: failingRowCount })}
+            <h2 data-testid="import-errors-title" data-count={failingRows} className="title-s text-debit">
+              {t('errorsTitle', { count: failingRows })}
             </h2>
             <p className="small text-ink-2">{t('errorsSub', { file: phase.fileName })}</p>
           </div>
@@ -490,27 +742,40 @@ export function ImportAccountsTabPanel({ titled = true }: { titled?: boolean } =
           </Button>
         </div>
 
-        <div className="flex">
-          <Segmented<'all' | 'only'>
-            aria-label={t('filterAria')}
-            size="sm"
-            fullWidth
-            className="sm:w-auto"
-            options={[
-              { value: 'all', label: t('filterAll', { count: phase.rows.length }) },
-              { value: 'only', label: t('filterOnlyErrors', { count: failingRowCount }) },
-            ]}
-            value={errorFilter}
-            onChange={setErrorFilter}
-          />
-        </div>
+        {phase.input.accounts.length > 0 ? (
+          <>
+            <div className="flex">
+              <Segmented<'all' | 'only'>
+                aria-label={t('filterAria')}
+                size="sm"
+                fullWidth
+                className="sm:w-auto"
+                options={[
+                  { value: 'all', label: t('filterAll', { count: phase.input.accounts.length }) },
+                  { value: 'only', label: t('filterOnlyErrors', { count: accountFailingRows }) },
+                ]}
+                value={errorFilter}
+                onChange={setErrorFilter}
+              />
+            </div>
 
-        {renderPreviewRows(phase.rows, errorsByRow)}
+            {renderPreviewRows(phase.input.accounts, errorsByRow)}
+          </>
+        ) : null}
+
+        {renderMovementErrors(phase.errors)}
 
         <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 pt-1">
-          <p className="small text-ink-2">{t('fixRowsHint', { count: failingRowCount })}</p>
-          <Button variant="secondary" disabled className="w-full sm:w-auto shrink-0">
-            {t('createButton', { count: phase.rows.length })}
+          <p className="small text-ink-2">{t('fixRowsHint', { count: failingRows })}</p>
+          <Button
+            variant="secondary"
+            disabled
+            data-testid="import-create-button"
+            data-accounts={phase.input.accounts.length}
+            data-movements={phase.input.movements.length}
+            className="w-full sm:w-auto shrink-0"
+          >
+            {confirmLabel(phase.input, null)}
           </Button>
         </div>
       </div>
@@ -518,21 +783,23 @@ export function ImportAccountsTabPanel({ titled = true }: { titled?: boolean } =
   }
 
   if (phase.kind === 'network-error') {
+    const rowCount = phase.input.accounts.length + phase.input.movements.length;
     return (
       <div className="mx-auto w-full max-w-3xl px-5 md:px-6 lg:px-10 pt-6 pb-24 sm:pb-10 flex flex-col gap-5">
         {hiddenFileInput}
         <div role="alert" className="border-y border-line py-4 flex flex-col gap-3">
           <div className="flex flex-col gap-1">
             <h2 data-testid="import-network-error" className="title-s text-debit">{t('networkTitle')}</h2>
-            <p className="small text-ink-2">{t('networkBody', { count: phase.rows.length })}</p>
+            <p className="small text-ink-2">{t('networkBody', { count: rowCount })}</p>
           </div>
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
             <Button
               variant="primary"
               size="sm"
+              data-testid="import-retry-button"
               loading={commitImport.isPending}
               loadingLabel={t('creating')}
-              onClick={() => void handleConfirmImport(phase.fileName, phase.rows)}
+              onClick={() => void handleConfirmImport(phase.fileName, phase.input, phase.result)}
               className="w-full sm:w-auto"
             >
               {t('retry')}
@@ -549,7 +816,8 @@ export function ImportAccountsTabPanel({ titled = true }: { titled?: boolean } =
           </div>
         </div>
 
-        {renderPreviewRows(phase.rows)}
+        {phase.input.accounts.length > 0 ? renderPreviewRows(phase.input.accounts) : null}
+        {renderMovementGroups(phase.input, phase.result)}
       </div>
     );
   }
@@ -590,6 +858,7 @@ export function ImportAccountsTabPanel({ titled = true }: { titled?: boolean } =
                 variant="secondary"
                 size="sm"
                 loading={isDownloading}
+                data-testid="import-template-button"
                 loadingLabel={t('downloading')}
                 leftIcon={<Download size={15} strokeWidth={2} />}
                 onClick={() => void handleDownloadTemplate()}
@@ -648,6 +917,30 @@ export function ImportAccountsTabPanel({ titled = true }: { titled?: boolean } =
           </div>
         </li>
       </ol>
+
+      <section
+        aria-labelledby="export-workbook-title"
+        className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-line pt-5"
+      >
+        <div className="flex flex-col gap-1">
+          <h3 id="export-workbook-title" className="title-s text-ink">
+            {t('exportTitle')}
+          </h3>
+          <p className="small text-ink-2">{t('exportBody')}</p>
+        </div>
+        <Button
+          variant="secondary"
+          size="sm"
+          data-testid="export-workbook-button"
+          loading={exportWorkbook.isPending}
+          loadingLabel={t('exporting')}
+          leftIcon={<FileSpreadsheet size={15} strokeWidth={2} />}
+          onClick={() => void handleExport()}
+          className="w-full sm:w-auto shrink-0"
+        >
+          {t('exportButton')}
+        </Button>
+      </section>
     </div>
   );
 }

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   extractAccountImportRows,
+  extractWorkbookImport,
   formatPreviewMoney,
   normalizeAccountType,
+  normalizeMovementType,
   stripYbankPrefix,
 } from './parse-rows';
 import { AccountImportParseError } from './types';
@@ -142,5 +144,73 @@ describe('formatPreviewMoney & stripYbankPrefix', () => {
   it('strips ybank. prefix cleanly', () => {
     expect(stripYbankPrefix('ybank.import_bank_unknown')).toBe('import_bank_unknown');
     expect(stripYbankPrefix('name_required')).toBe('name_required');
+  });
+});
+
+const MOVEMENT_HEADERS_ES = ['Cuenta', 'Fecha', 'Tipo', 'Monto', 'Descripción', 'Categoría'];
+
+describe('normalizeMovementType', () => {
+  it('maps Gasto / Ingreso in either language and leaves anything else for the database to report', () => {
+    expect(normalizeMovementType('Gasto')).toBe('expense');
+    expect(normalizeMovementType(' ingreso ')).toBe('income');
+    expect(normalizeMovementType('Expense')).toBe('expense');
+    expect(normalizeMovementType('Transferencia')).toBe('Transferencia');
+    expect(normalizeMovementType(null)).toBeNull();
+  });
+});
+
+describe('extractWorkbookImport', () => {
+  it('reads both sheets, keeps the Excel row numbers and makes dates and amounts readable', () => {
+    const result = extractWorkbookImport([
+      { name: 'Cuentas', rows: [HEADERS_ES, ['Nómina', 'Ahorro', 'Banco Popular', 'DOP', '', 1000, '', '', '', '', '']] },
+      {
+        name: 'Movimientos',
+        rows: [
+          MOVEMENT_HEADERS_ES,
+          ['Nómina', 46021, 'Gasto', 1350.75, 'Colmado', 'Supermercado'],
+          ['', '', '', '', '', ''],
+          ['Nómina', '05/12/2026', 'Ingreso', '25,000.00', 'Salario', ''],
+          ['Vieja', 'ayer', 'Gasto', 'mil', '', ''],
+        ],
+      },
+    ]);
+    expect(result.accounts).toHaveLength(1);
+    expect(result.movements).toEqual([
+      { row: 2, account: 'Nómina', date: '2025-12-30', type: 'expense', amount: '1350.75', description: 'Colmado', category: 'Supermercado' },
+      { row: 4, account: 'Nómina', date: '2026-12-05', type: 'income', amount: '25000.00', description: 'Salario', category: null },
+      { row: 5, account: 'Vieja', date: 'ayer', type: 'expense', amount: 'mil', description: null, category: null },
+    ]);
+  });
+
+  it('accepts a file with only movements (for accounts already in YBank)', () => {
+    const result = extractWorkbookImport([
+      { name: 'Cuentas', rows: [HEADERS_ES] },
+      { name: 'Movimientos', rows: [MOVEMENT_HEADERS_ES, ['Vieja', '2026-12-01', 'Gasto', -50, '', '']] },
+    ]);
+    expect(result.accounts).toEqual([]);
+    expect(result.movements[0]).toMatchObject({ account: 'Vieja', date: '2026-12-01', amount: '-50.00' });
+  });
+
+  it('refuses a file where both sheets are empty', () => {
+    expect(() =>
+      extractWorkbookImport([
+        { name: 'Cuentas', rows: [HEADERS_ES] },
+        { name: 'Movimientos', rows: [MOVEMENT_HEADERS_ES] },
+      ]),
+    ).toThrow(new AccountImportParseError('empty_rows'));
+  });
+
+  it('asks for the columns a Movimientos sheet needs', () => {
+    expect(() =>
+      extractWorkbookImport([{ name: 'Movimientos', rows: [['Cuenta', 'Tipo']] }]),
+    ).toThrow(new AccountImportParseError('missing_headers'));
+  });
+
+  it('stops at 2000 movements', () => {
+    const rows: unknown[][] = [MOVEMENT_HEADERS_ES];
+    for (let i = 0; i < 2001; i += 1) rows.push(['Vieja', '2026-12-01', 'Gasto', 1, '', '']);
+    expect(() => extractWorkbookImport([{ name: 'Movimientos', rows }])).toThrow(
+      new AccountImportParseError('too_many_movements'),
+    );
   });
 });

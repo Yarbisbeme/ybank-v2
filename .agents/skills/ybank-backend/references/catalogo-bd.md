@@ -1,6 +1,6 @@
 # Catálogo de la base de datos
 
-Estado a 2026-12-15 (última migración revisada: `20261215100000`; más `20261216100000` `20261216200000`, `20261216300000` y `20261216400000`). **Verifica antes de confiar**: la definición viva manda
+Estado a 2026-12-15 (última migración revisada: `20261215100000`; más `20261216100000` `20261216200000`, `20261216300000`, `20261216400000` y `20261228100000`). **Verifica antes de confiar**: la definición viva manda
 (`select pg_get_functiondef('public.<fn>(<args>)'::regprocedure)`). Esquema: `supabase/migrations/`.
 `*` = `SECURITY DEFINER`.
 
@@ -11,7 +11,7 @@ Estado a 2026-12-15 (última migración revisada: `20261215100000`; más `202612
 | `profiles` | perfil (nombre, idioma, moneda principal, tema, `monthly_savings_goal`). `card_unlocks` (acabados ganados → fecha) solo lo escribe `refresh_card_unlocks()`: el trigger `guard_card_unlocks` lo rechaza desde la API (`ybank.card_unlocks_readonly`). Nunca `select('*')`: `PROFILE_COLUMNS` |
 | `institutions` | bancos de referencia; `bank_code` = `bankId` del adaptador; márgenes de tasa (`exchange_rate_adjustment` venta, `exchange_rate_buy_adjustment` compra) |
 | `accounts` | cuentas y tarjetas; `current_balance` lo mueve el trigger; `last_4_digits`; `linked_card_id` (tarjeta bimoneda); `include_in_net_worth` |
-| `transactions` | movimientos. `amount` incluye el impuesto en transferencias; `target_amount` = lo que llega (otra moneda o sin impuesto); `exchange_rate`; `transfer_kind`; `is_balance_adjustment`; `origin` (manual, email_auto, email_reviewed, adjustment, statement, scheduled); `client_id` (idempotencia de `save_transaction`); `covered_side` (lado de una transferencia que no mueve su cuenta) |
+| `transactions` | movimientos. `amount` incluye el impuesto en transferencias; `target_amount` = lo que llega (otra moneda o sin impuesto); `exchange_rate`; `transfer_kind`; `is_balance_adjustment`; `origin` (manual, email_auto, email_reviewed, adjustment, statement, scheduled, import); `client_id` (idempotencia de `save_transaction`); `covered_side` (lado de una transferencia que no mueve su cuenta) |
 | `statement_imports` | estados de cuenta aplicados (RLS solo lectura; se escribe por `statement_apply`); `current_balance` + `current_balance_date` = el saldo de hoy que la persona confirmó |
 | `suggestions`, `suggestion_messages` | Ideas y mejoras: fichas y sus notas. RLS de solo lectura (las propias, o todas si es admin); se escriben por funciones. Las columnas `ai_*` existen, pero nada las llena |
 | `app_admins` | quién es admin de la app. Nadie la lee ni la escribe por la API; se llena con SQL en cada entorno, con autorización del dueño. Va aparte de `profiles` porque cada persona puede editar su perfil |
@@ -34,7 +34,7 @@ Estado a 2026-12-15 (última migración revisada: `20261215100000`; más `202612
 - `save_transaction(jsonb)`: crear o editar (con `id`); clasifica la transferencia, impuesto, items, tags, desglose; deriva el lado que falta entre monedas con `bank_rate`. Lee `ybank.origin`.
 - `delete_transaction(id)`, `set_account_balance(account, target)` (ajuste), `set_account_available`, `account_balance_at`, `account_balance_check()` (auditoría: diferencias contra el historial).
 - Cuentas: `save_account(jsonb)` crea o edita en una sola llamada (campos enviados, lado en dólares, saldos solo si se envió un monto) → `{id, adjusted}`; `archive_account(id)` / `reactivate_account(id)` (con su lado en dólares), `delete_account*(id)` (solo sin movimientos; si no, `ybank.account_has_movements`). **No hay DELETE directo sobre `accounts`** (revocado): borrar una cuenta borraba sus movimientos en cascada y movía los saldos de las otras.
-- `list_transactions` (lectura con filtros, partidas por categoría, tipos de libro), `import_accounts(rows, dry_run)` (varias cuentas en una transacción; la vista previa usa la misma función), `account_family`, `account_balance_anchor`.
+- `list_transactions` (lectura con filtros, partidas por categoría, tipos de libro), `import_accounts(rows, dry_run)` (varias cuentas en una transacción; la vista previa usa la misma función), `import_workbook(accounts, movements, dry_run)` (hojas Cuentas y Movimientos de la plantilla en una transacción: cuentas por `import_accounts`, movimientos por `save_transaction`; lo fechado hasta `account_balance_anchor` es historial y mueve el saldo inicial con `import_shift_opening*`, lo posterior mueve el saldo, lo igual se omite; `docs/propuestas/importar-movimientos.md`), `account_family`, `account_balance_anchor`.
 - Trigger `handle_transaction_before_changes` (saldos + `transfer_kind`, respeta `covered_side`), `handle_transaction_after_insert` (items), `enforce_transaction_account_ownership`, `set_updated_at`, `keep_transaction_origin`.
 - `classify_transfer`, `transfer_tax_rule(date, kind)`, `rebuild_transfer_items`.
 
@@ -74,7 +74,8 @@ Estado a 2026-12-15 (última migración revisada: `20261215100000`; más `202612
 `set_config('<nombre>', valor, true)`: viven hasta el fin de la transacción y se revierten con la subtransacción.
 - `ybank.amounts_final = on`: `save_transaction` ya calculó importes; el trigger no los recalcula.
 - `ybank.ingest_paired = on`: la ingesta reutilizó un movimiento existente (→ `paired_with_existing_movement`); `deleted`: el aviso repite uno que la persona borró (→ `ignored`, `repeat_of_deleted_movement`).
-- `ybank.origin`: `email_auto` / `email_reviewed` / `scheduled` para el `origin` del movimiento; solo la ponen funciones del backend.
+- `ybank.origin`: `email_auto` / `email_reviewed` / `scheduled` / `statement` / `import` para el `origin` del movimiento; solo la ponen funciones del backend.
+- `ybank.import_history = on`: `import_workbook` deja que `import_shift_opening` mueva el saldo inicial de una cuenta propia (historial importado que ya estaba dentro del saldo).
 - `request.jwt.claims`: la ingesta actúa como el dueño para `save_transaction` y la limpia al terminar.
 
 ## Contrato de errores

@@ -1,9 +1,14 @@
 import type { ParsedWorkbookSheet } from '@/features/statements/browser/read-spreadsheet';
+import { parseDecimalString, parseSpreadsheetDate } from '@/features/statements/core/spreadsheet';
 import {
   AccountImportParseError,
+  MAX_IMPORT_MOVEMENTS,
   MAX_IMPORT_ROWS,
   type ImportAccountField,
   type ImportAccountRowInput,
+  type ImportMovementField,
+  type ImportMovementRowInput,
+  type WorkbookImportInput,
 } from './types';
 
 const HEADER_TO_FIELD: Record<string, ImportAccountField> = {
@@ -82,6 +87,40 @@ const TYPE_LABEL_TO_CODE: Record<string, string> = {
 };
 
 const PREFERRED_SHEET_NAMES = new Set(['cuentas', 'accounts']);
+const MOVEMENT_SHEET_NAMES = new Set(['movimientos', 'movements', 'transacciones', 'transactions']);
+
+const MOVEMENT_HEADER_TO_FIELD: Record<string, ImportMovementField> = {
+  // Spanish
+  cuenta: 'account',
+  fecha: 'date',
+  tipo: 'type',
+  monto: 'amount',
+  importe: 'amount',
+  valor: 'amount',
+  descripcion: 'description',
+  concepto: 'description',
+  detalle: 'description',
+  categoria: 'category',
+  // English
+  account: 'account',
+  date: 'date',
+  type: 'type',
+  amount: 'amount',
+  description: 'description',
+  category: 'category',
+};
+
+const MOVEMENT_TYPE_TO_CODE: Record<string, string> = {
+  ingreso: 'income',
+  ingresos: 'income',
+  entrada: 'income',
+  income: 'income',
+  gasto: 'expense',
+  gastos: 'expense',
+  egreso: 'expense',
+  salida: 'expense',
+  expense: 'expense',
+};
 const IGNORED_SHEET_NAMES = new Set([
   'como llenarla',
   'how to fill',
@@ -161,12 +200,10 @@ function pickAccountsSheet(sheets: ParsedWorkbookSheet[]): {
   );
 }
 
-/**
- * Extracts raw account rows from parsed workbook sheets, preserving exact 1-based Excel row numbers.
- * Never performs financial calculations: every monetary cell stays verbatim for Postgres.
- */
-export function extractAccountImportRows(sheets: ParsedWorkbookSheet[]): ImportAccountRowInput[] {
-  const { sheet, columns } = pickAccountsSheet(sheets);
+function accountRowsFromSheet(
+  sheet: ParsedWorkbookSheet,
+  columns: Map<ImportAccountField, number>,
+): ImportAccountRowInput[] {
   const rows: ImportAccountRowInput[] = [];
 
   for (let i = 1; i < sheet.rows.length; i += 1) {
@@ -204,11 +241,170 @@ export function extractAccountImportRows(sheets: ParsedWorkbookSheet[]): ImportA
     }
   }
 
+  return rows;
+}
+
+/**
+ * Extracts raw account rows from parsed workbook sheets, preserving exact 1-based Excel row numbers.
+ * Never performs financial calculations: every monetary cell stays verbatim for Postgres.
+ */
+export function extractAccountImportRows(sheets: ParsedWorkbookSheet[]): ImportAccountRowInput[] {
+  const { sheet, columns } = pickAccountsSheet(sheets);
+  const rows = accountRowsFromSheet(sheet, columns);
   if (rows.length === 0) {
     throw new AccountImportParseError('empty_rows');
   }
+  return rows;
+}
+
+/** "Ingreso"/"Gasto" (any case, either language) to the DB type; anything else goes verbatim. */
+export function normalizeMovementType(raw: string | null): string | null {
+  if (!raw) return null;
+  return MOVEMENT_TYPE_TO_CODE[normalizeLookupKey(raw)] ?? raw;
+}
+
+function mapMovementHeaderRow(headerRow: unknown[]): Map<ImportMovementField, number> {
+  const columns = new Map<ImportMovementField, number>();
+  for (let col = 0; col < headerRow.length; col += 1) {
+    const field = MOVEMENT_HEADER_TO_FIELD[normalizeLookupKey(headerRow[col])];
+    if (field && !columns.has(field)) {
+      columns.set(field, col);
+    }
+  }
+  return columns;
+}
+
+function hasMovementHeaders(columns: Map<ImportMovementField, number>): boolean {
+  return columns.has('account') && columns.has('date') && columns.has('amount');
+}
+
+/**
+ * The cell as the person wrote it, made readable for Postgres: a date (Excel serial or day/month/
+ * year) becomes YYYY-MM-DD and an amount loses its thousands separators. What cannot be read goes
+ * verbatim, so the database reports it on its row. No arithmetic: the amount stays a string.
+ */
+function movementDate(raw: unknown): string | null {
+  return parseSpreadsheetDate(raw, 'DD/MM/YYYY') ?? cellToTrimmedString(raw);
+}
+
+function movementAmount(raw: unknown): string | null {
+  const parsed = parseDecimalString(raw);
+  if (!parsed) return cellToTrimmedString(raw);
+  return parsed.sign < 0 ? `-${parsed.positiveDecimal}` : parsed.positiveDecimal;
+}
+
+function movementRowsFromSheet(
+  sheet: ParsedWorkbookSheet,
+  columns: Map<ImportMovementField, number>,
+): ImportMovementRowInput[] {
+  const rows: ImportMovementRowInput[] = [];
+
+  for (let i = 1; i < sheet.rows.length; i += 1) {
+    const rawRow = sheet.rows[i];
+    if (!Array.isArray(rawRow)) continue;
+
+    const raw = (field: ImportMovementField): unknown => {
+      const idx = columns.get(field);
+      return idx === undefined ? null : rawRow[idx];
+    };
+    const text = (field: ImportMovementField) => cellToTrimmedString(raw(field));
+
+    const rowData: ImportMovementRowInput = {
+      row: i + 1,
+      account: text('account'),
+      date: movementDate(raw('date')),
+      type: normalizeMovementType(text('type')),
+      amount: movementAmount(raw('amount')),
+      description: text('description'),
+      category: text('category'),
+    };
+
+    const hasAnyValue = Object.entries(rowData).some(
+      ([key, value]) => key !== 'row' && value !== null,
+    );
+    if (!hasAnyValue) continue;
+
+    rows.push(rowData);
+    if (rows.length > MAX_IMPORT_MOVEMENTS) {
+      throw new AccountImportParseError('too_many_movements');
+    }
+  }
 
   return rows;
+}
+
+function findAccountsSheet(
+  sheets: ParsedWorkbookSheet[],
+): { sheet: ParsedWorkbookSheet; columns: Map<ImportAccountField, number> } | null {
+  const preferred = sheets.find((s) => PREFERRED_SHEET_NAMES.has(normalizeLookupKey(s.name)));
+  if (preferred) {
+    const cols = mapHeaderRow(preferred.rows[0] ?? []);
+    if (!cols.has('name') || !cols.has('type') || !cols.has('currency')) {
+      throw new AccountImportParseError('missing_headers');
+    }
+    return { sheet: preferred, columns: cols };
+  }
+  for (const sheet of sheets) {
+    const key = normalizeLookupKey(sheet.name);
+    if (IGNORED_SHEET_NAMES.has(key) || MOVEMENT_SHEET_NAMES.has(key)) continue;
+    const cols = mapHeaderRow(sheet.rows[0] ?? []);
+    if (cols.has('name') && cols.has('type') && cols.has('currency')) {
+      return { sheet, columns: cols };
+    }
+  }
+  return null;
+}
+
+function findMovementsSheet(
+  sheets: ParsedWorkbookSheet[],
+  accountsSheet: ParsedWorkbookSheet | null,
+): { sheet: ParsedWorkbookSheet; columns: Map<ImportMovementField, number> } | null {
+  const preferred = sheets.find((s) => MOVEMENT_SHEET_NAMES.has(normalizeLookupKey(s.name)));
+  if (preferred) {
+    const cols = mapMovementHeaderRow(preferred.rows[0] ?? []);
+    if (!hasMovementHeaders(cols)) {
+      throw new AccountImportParseError('missing_headers');
+    }
+    return { sheet: preferred, columns: cols };
+  }
+  for (const sheet of sheets) {
+    if (sheet === accountsSheet || IGNORED_SHEET_NAMES.has(normalizeLookupKey(sheet.name))) continue;
+    const cols = mapMovementHeaderRow(sheet.rows[0] ?? []);
+    if (hasMovementHeaders(cols)) {
+      return { sheet, columns: cols };
+    }
+  }
+  return null;
+}
+
+/**
+ * Reads both sheets of the template: "Cuentas" and "Movimientos". Either may be empty or missing
+ * (movements of accounts already in YBank need no Cuentas sheet), but the file must bring something.
+ */
+export function extractWorkbookImport(sheets: ParsedWorkbookSheet[]): WorkbookImportInput {
+  if (sheets.length === 0) {
+    throw new AccountImportParseError('missing_sheet');
+  }
+  const accountsSheet = findAccountsSheet(sheets);
+  const movementsSheet = findMovementsSheet(sheets, accountsSheet?.sheet ?? null);
+
+  if (!accountsSheet && !movementsSheet) {
+    throw new AccountImportParseError(
+      sheets.some((s) => !IGNORED_SHEET_NAMES.has(normalizeLookupKey(s.name)))
+        ? 'missing_headers'
+        : 'missing_sheet',
+    );
+  }
+
+  const accounts = accountsSheet ? accountRowsFromSheet(accountsSheet.sheet, accountsSheet.columns) : [];
+  const movements = movementsSheet
+    ? movementRowsFromSheet(movementsSheet.sheet, movementsSheet.columns)
+    : [];
+
+  if (accounts.length === 0 && movements.length === 0) {
+    throw new AccountImportParseError('empty_rows');
+  }
+  return { accounts, movements };
 }
 
 /** Display-only formatter for preview cells; falls back cleanly to raw input without computing sums. */

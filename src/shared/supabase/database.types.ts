@@ -981,6 +981,10 @@ export type Database = {
         Args: { p_dry_run?: boolean; p_rows: Json }
         Returns: Json
       }
+      import_workbook: {
+        Args: { p_accounts: Json; p_dry_run?: boolean; p_movements: Json }
+        Returns: Json
+      }
       save_account: { Args: { p: Json }; Returns: Json }
       save_account_card: {
         Args: {
