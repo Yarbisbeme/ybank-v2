@@ -1192,7 +1192,7 @@ export default function InboxSheet() {
               onSkip={() => resolveScheduled(activeScheduled, 'skip')}
             />
           ) : isSearching ? (
-            <div className="mx-auto flex w-full max-w-[330px] flex-col gap-4 md:max-w-[380px]">
+            <div data-testid="inbox-searching" className="mx-auto flex w-full max-w-[330px] flex-col gap-4 md:max-w-[380px]">
               <Skeleton variant="card" label={t('already.searching')} />
               <Skeleton variant="panel" />
             </div>

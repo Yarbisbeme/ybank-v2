@@ -43,11 +43,21 @@ async function openInbox(page: Page) {
   await expect(page.getByTestId('sheet-panel')).toBeVisible()
 }
 
-/** Steps through the pile until the receipt of that email is the one on top. */
+/**
+ * Steps through the pile until the receipt of that email is the one on top. While the Buzón looks
+ * for a movement that may already be this one, the top card is a placeholder: it waits for that to
+ * end before deciding, or it would step past the receipt (CI run of 2026-12-28).
+ */
 async function showReceipt(page: Page, emailId: string) {
   const receipt = page.locator(`[data-review-id="${emailId}"]`)
-  for (let i = 0; i < 20 && !(await receipt.isVisible()); i++) {
-    await page.getByTestId('inbox-next').click()
+  const panel = page.getByTestId('sheet-panel')
+  for (let i = 0; i < 20; i++) {
+    await expect(panel.getByTestId('inbox-searching')).toHaveCount(0)
+    // The seeded emails make a pile of three or more, so the card on top always has its arrows.
+    const next = panel.getByTestId('inbox-next').first()
+    await expect(next).toBeVisible()
+    if (await receipt.isVisible()) return receipt
+    await next.click()
   }
   await expect(receipt).toBeVisible()
   return receipt
