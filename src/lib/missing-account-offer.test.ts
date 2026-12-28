@@ -67,4 +67,35 @@ describe('missingAccountOffer', () => {
   it('nothing to offer for any other reason', () => {
     expect(missingAccountOffer(row('amount_missing', { ...bank, ...archived }), [])).toBeNull()
   })
+
+  it('once its card is linked to an account, an email from that card offers to record it there', () => {
+    const accounts = [
+      { id: 'a-1', name: 'Ahorro Popular', is_active: true, currency: 'DOP', last_4_digits: '9001' },
+      { id: 'a-2', name: 'Corriente', is_active: true, currency: 'DOP', last_4_digits: '9002' },
+    ]
+    const aliases = [{ account_id: 'a-1', last4: '1234', is_current: true }]
+    expect(missingAccountOffer(row('account_not_found_by_digits', bank), accounts, aliases)).toEqual({
+      kind: 'retry',
+      accountId: 'a-1',
+      accountName: 'Ahorro Popular',
+    })
+  })
+
+  it('digits in another currency, or on two accounts, still offer to create it', () => {
+    const accounts = [
+      { id: 'a-1', name: 'Dólares', is_active: true, currency: 'USD', last_4_digits: null },
+      { id: 'a-2', name: 'Ahorro', is_active: true, currency: 'DOP', last_4_digits: '1234' },
+      { id: 'a-3', name: 'Corriente', is_active: true, currency: 'DOP', last_4_digits: null },
+    ]
+    expect(
+      missingAccountOffer(row('account_not_found_by_digits', bank), accounts.slice(0, 1), [
+        { account_id: 'a-1', last4: '1234', is_current: true },
+      ]),
+    ).toMatchObject({ kind: 'create' })
+    expect(
+      missingAccountOffer(row('account_not_found_by_digits', bank), accounts, [
+        { account_id: 'a-3', last4: '1234', is_current: true },
+      ]),
+    ).toMatchObject({ kind: 'create' })
+  })
 })

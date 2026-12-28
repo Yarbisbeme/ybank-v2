@@ -32,7 +32,7 @@ interface ShownModal {
 
 /** A new account filled from a bank email: its bank, digits and currency. The balance is the person's. */
 function accountFromEmail(
-  prefill: { institutionId: string; last4: string | null; currency: string },
+  prefill: { institutionId: string; last4: string | null; currency: string; asCard?: boolean },
   institutions: Institution[],
 ): EditCreateAccount {
   const institution = institutions.find((i) => i.id === prefill.institutionId) ?? null;
@@ -42,7 +42,8 @@ function accountFromEmail(
     currency: prefill.currency as CurrencyCode,
     current_balance: 0,
     initial_balance: 0,
-    last_4_digits: prefill.last4 ?? '',
+    // A debit card's digits are not the account's number: they go on its card (initialDebitLast4).
+    last_4_digits: prefill.asCard ? '' : (prefill.last4 ?? ''),
     institution,
     institution_id: institution?.id ?? null,
     is_active: true,
@@ -142,6 +143,9 @@ export default function ModalProvider() {
             institutions={institutions}
             onSuccess={onAccountSaved}
             initialTab={shownPayload?.accountTab ?? null}
+            initialDebitLast4={
+              !shownPayload?.accountId && shownPayload?.accountPrefill?.asCard ? shownPayload.accountPrefill.last4 : null
+            }
             initialData={
               shownPayload?.accountId
                 ? accounts.find((acc) => acc.id === shownPayload.accountId)
