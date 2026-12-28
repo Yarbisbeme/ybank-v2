@@ -458,9 +458,11 @@ function ReceiptCard({
                         data-testid="inbox-link-card-start"
                         disabled={offerBusy}
                         onClick={() => setLinking(true)}
-                        className="w-full sm:w-auto"
+                        // The icon goes through leftIcon: inside the label span an svg (display: block)
+                        // sat on its own line above the text (owner's screenshot, 28 dic).
+                        leftIcon={<CreditCard size={14} strokeWidth={2} aria-hidden="true" />}
+                        className="w-full sm:w-auto sm:self-start"
                       >
-                        <CreditCard size={14} strokeWidth={2} aria-hidden="true" />
                         {t('missingAccount.linkStart')}
                       </Button>
                     ) : null}
