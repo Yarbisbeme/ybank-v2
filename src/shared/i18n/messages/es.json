@@ -1671,7 +1671,7 @@
       "busy": "Anotando…",
       "reactivated": "Reactivamos {name}. En un momento el movimiento aparece en tus movimientos.",
       "recording": "Lo estamos anotando: en un momento aparece en tus movimientos.",
-      "linkStart": "Es la tarjeta de débito de una cuenta mía",
+      "linkStart": "Enlazar a una cuenta",
       "linkQuestion": "¿De qué cuenta es la tarjeta •••• {last4}?",
       "linkBody": "Lo que pagues con ella se anotará en esa cuenta, empezando por este gasto.",
       "linkAccount": "Cuenta",
