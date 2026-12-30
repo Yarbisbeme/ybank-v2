@@ -3,7 +3,7 @@ import { auditUser, signIn, snap, sql, watch } from './helpers'
 
 // Buzón (owner 2026-12-27): a debit card purchase whose card YBank does not know.
 //
-//   Escenario: es la tarjeta de una cuenta que ya tengo → "Es la tarjeta de débito de una cuenta mía",
+//   Escenario: es la tarjeta de una cuenta que ya tengo → "Es mi tarjeta de débito",
 //              elijo la cuenta y "Enlazar y anotar": los dígitos pasan a ser su tarjeta de débito y el
 //              correo se vuelve a leer
 //   Escenario: otro correo de la misma tarjeta que esperaba → ahora ofrece "Anotar en {cuenta}"

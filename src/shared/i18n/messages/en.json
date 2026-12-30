@@ -1674,7 +1674,7 @@
       "busy": "Recording…",
       "reactivated": "{name} is active again. The movement shows up in your movements in a moment.",
       "recording": "We're recording it: it shows up in your movements in a moment.",
-      "linkStart": "It's the debit card of one of my accounts",
+      "linkStart": "It's my debit card",
       "linkQuestion": "Which account is the card •••• {last4} from?",
       "linkBody": "What you pay with it will be recorded in that account, starting with this purchase.",
       "linkAccount": "Account",
