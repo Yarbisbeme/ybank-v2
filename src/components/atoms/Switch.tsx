@@ -9,6 +9,7 @@ export interface SwitchProps {
   id?: string;
   'aria-label'?: string;
   'aria-labelledby'?: string;
+  'data-testid'?: string;
   className?: string;
 }
 
@@ -20,6 +21,7 @@ export function Switch({
   id,
   'aria-label': ariaLabel,
   'aria-labelledby': ariaLabelledBy,
+  'data-testid': testId,
   className,
 }: SwitchProps) {
   return (
@@ -30,6 +32,7 @@ export function Switch({
       aria-checked={checked}
       aria-label={ariaLabel}
       aria-labelledby={ariaLabelledBy}
+      data-testid={testId}
       disabled={disabled}
       onClick={() => onCheckedChange(!checked)}
       className={cn(

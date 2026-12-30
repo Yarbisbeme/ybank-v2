@@ -1233,6 +1233,8 @@
     "creditLimit": "Límite de crédito *",
     "available": "Saldo disponible",
     "hasDollars": "{currency, select, USD {Tiene saldo en dólares} other {Tiene saldo en pesos}}",
+    "overLimit": "Me pasé del límite",
+    "overLimitBy": "Me pasé por",
     "dollarSide": "Parte en dólares",
     "linkExisting": "Ya la tengo registrada",
     "addNow": "Agregarla ahora",
@@ -1245,7 +1247,8 @@
       "debtAtRate": "Debes ≈ {amount} · calculado con tasa {rate}",
       "debtAtSave": "Lo que debes en pesos se calcula con la tasa del día al guardar.",
       "debtOnLink": "Al unirla, lo que debes en pesos se calcula con su saldo.",
-      "debt": "Deuda: {amount}"
+      "debt": "Deuda: {amount}",
+      "overLimit": "Debes {debt}; tu límite es {limit}"
     },
     "balanceCurrent": "Saldo actual",
     "balanceInitial": "Saldo inicial",
@@ -1719,7 +1722,7 @@
       "busy": "Anotando…",
       "reactivated": "Reactivamos {name}. En un momento el movimiento aparece en tus movimientos.",
       "recording": "Lo estamos anotando: en un momento aparece en tus movimientos.",
-      "linkStart": "Es la tarjeta de débito de una cuenta mía",
+      "linkStart": "Es mi tarjeta de débito",
       "linkQuestion": "¿De qué cuenta es la tarjeta •••• {last4}?",
       "linkBody": "Lo que pagues con ella se anotará en esa cuenta, empezando por este gasto.",
       "linkAccount": "Cuenta",
