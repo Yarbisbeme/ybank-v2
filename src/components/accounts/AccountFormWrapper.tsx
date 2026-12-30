@@ -30,6 +30,7 @@ import {
   type CardUnlockKey,
 } from '@/lib/card-unlocks';
 import { availableCredit, cardDebt, previewCreditFace } from '@/lib/credit-card';
+import { availableFieldText, opensOverLimit, signedAvailableText } from '@/lib/card-available-field';
 import { estimatedPrimaryDebt, linkableDollarCards } from '@/lib/dual-card-form';
 import { accountFormFields } from '@/lib/account-form-fields';
 import {
@@ -223,6 +224,8 @@ export default function AccountFormWrapper({
   // untouched: the field shows the stored value and saving does not write the balance, so
   // saving only the style never creates an adjustment.
   const [availableText, setAvailableText] = useState<string | null>(null);
+  // «Me pasé del límite»: null until the person flips it, then the card's stored state stops deciding.
+  const [overLimitChoice, setOverLimitChoice] = useState<boolean | null>(null);
 
   // Dual-currency card (doc 09 §3.1, T4d): its dollar side lives inside it.
   const { data: allAccounts = [] } = useAccounts();
@@ -385,7 +388,7 @@ export default function AccountFormWrapper({
   };
 
   const handleAvailableChange = (raw: string) => {
-    setAvailableText(sanitizeAmountInput(raw));
+    setAvailableText(signedAvailableText(sanitizeAmountInput(raw), overLimit));
   };
 
   const cardLimit = Number(accountData.credit_limit) || 0;
@@ -398,6 +401,15 @@ export default function AccountFormWrapper({
       : null
     : availableCredit(Number(initialData?.current_balance || 0), cardLimit);
   const shownAvailable = availableText ?? (defaultAvailable === null ? '' : String(defaultAvailable));
+  const storedOverLimit = opensOverLimit(defaultAvailable);
+  const overLimit = overLimitChoice ?? storedOverLimit;
+  // Flipping it back to how the card is stored shows the stored amount again; otherwise the field
+  // starts empty, so a number typed for one meaning is never read with the other.
+  const handleOverLimitChange = (next: boolean) => {
+    setOverLimitChoice(next);
+    setAvailableText(next === storedOverLimit ? null : '');
+  };
+  const shownAvailableNumber = Number(shownAvailable) || 0;
   // A dual card's preview shows both debts, like its face in Cuentas, and follows the edited field.
   const storedFace = initialData?.id ? dualFaces.get(initialData.id) ?? null : null;
   const previewFace =
@@ -948,11 +960,11 @@ export default function AccountFormWrapper({
                               </Field>
                             </div>
                             <div data-motion-id="credit-available">
-                              <Field label={t('available')} htmlFor="acc-available">
+                              <Field label={overLimit ? t('overLimitBy') : t('available')} htmlFor="acc-available">
                                 <AmountInput
                                   id="acc-available"
                                   currency={accountData.currency}
-                                  value={shownAvailable}
+                                  value={availableFieldText(shownAvailable, overLimit)}
                                   placeholder="0.00"
                                   onChange={handleAvailableChange}
                                 />
@@ -961,7 +973,10 @@ export default function AccountFormWrapper({
 
                             <div data-motion-id="credit-dollars" className="col-span-full flex flex-col gap-3">
                               <p
-                                className="-mt-2 small text-ink-2 tabular-nums"
+                                className={cn(
+                                  '-mt-2 small tabular-nums',
+                                  cardLimit > 0 && !withDollars && !linking && shownAvailableNumber < 0 ? 'text-pending' : 'text-ink-2',
+                                )}
                                 aria-live="polite"
                                 data-testid="credit-debt-hint"
                                 data-kind={
@@ -969,7 +984,7 @@ export default function AccountFormWrapper({
                                     ? 'enter-limit'
                                     : withDollars && !linking
                                       ? primaryDebtHint !== null ? 'debt-at-rate' : 'debt-at-save'
-                                      : linking ? 'debt-on-link' : 'debt'
+                                      : linking ? 'debt-on-link' : shownAvailableNumber < 0 ? 'over-limit' : 'debt'
                                 }
                               >
                                 {cardLimit <= 0
@@ -980,8 +995,28 @@ export default function AccountFormWrapper({
                                       : t('hint.debtAtSave')
                                     : linking
                                       ? t('hint.debtOnLink')
-                                      : t('hint.debt', { amount: formatMoney(cardDebt((Number(shownAvailable) || 0) - cardLimit), { currency: accountData.currency }) })}
+                                      : shownAvailableNumber < 0
+                                        ? t('hint.overLimit', {
+                                            debt: formatMoney(cardDebt(shownAvailableNumber - cardLimit), { currency: accountData.currency }),
+                                            limit: formatMoney(cardLimit, { currency: accountData.currency }),
+                                          })
+                                        : t('hint.debt', { amount: formatMoney(cardDebt(shownAvailableNumber - cardLimit), { currency: accountData.currency }) })}
                               </p>
+
+                              {cardLimit > 0 ? (
+                                <div className="flex items-center justify-between gap-3">
+                                  <label htmlFor="acc-over-limit" className="body text-ink">
+                                    {t('overLimit')}
+                                  </label>
+                                  <Switch
+                                    id="acc-over-limit"
+                                    data-testid="acc-over-limit"
+                                    checked={overLimit}
+                                    onCheckedChange={handleOverLimitChange}
+                                    aria-label={t('overLimit')}
+                                  />
+                                </div>
+                              ) : null}
 
                               <div className="flex items-center justify-between gap-3">
                                 <label htmlFor="acc-has-dollars" className="body text-ink">
