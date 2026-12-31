@@ -97,7 +97,7 @@ test.describe.serial('Ajustes → Importar cuentas', () => {
     }
 
     const downloadPromise = page.waitForEvent('download')
-    await page.getByRole('button', { name: 'Descargar plantilla (.xlsx)' }).click()
+    await page.getByTestId('import-template-button').click()
     const download = await downloadPromise
     expect(download.suggestedFilename()).toBe('plantilla-cuentas-ybank.xlsx')
 
@@ -111,7 +111,7 @@ test.describe.serial('Ajustes → Importar cuentas', () => {
     const wb = new ExcelJS.Workbook()
     await wb.xlsx.load(buffer as unknown as ArrayBuffer)
 
-    expect(wb.worksheets.map((w) => w.name)).toEqual(['Cuentas', 'Cómo llenarla', 'Listas'])
+    expect(wb.worksheets.map((w) => w.name)).toEqual(['Cuentas', 'Movimientos', 'Cómo llenarla', 'Listas'])
     const listas = wb.getWorksheet('Listas')
     expect(listas?.state).toBe('hidden')
 
@@ -173,11 +173,12 @@ test.describe.serial('Ajustes → Importar cuentas', () => {
       await saveCapture(page, '04-mobile-390-dark-valid.png')
     }
 
-    await page.getByRole('button', { name: 'Crear 6 cuentas' }).click()
+    await expect(page.getByTestId('import-create-button')).toHaveAttribute('data-accounts', '6')
+    await page.getByTestId('import-create-button').click()
     await expect(page.getByTestId('import-done')).toHaveAttribute('data-count', '6', { timeout: 15_000 })
 
     if (CAPTURE_DIR) {
-      await page.getByRole('button', { name: 'Importar otro archivo' }).scrollIntoViewIfNeeded()
+      await page.getByTestId('import-another-button').scrollIntoViewIfNeeded()
       await saveCapture(page, '05-mobile-390-dark-done.png')
       await page.evaluate(() => document.documentElement.classList.remove('dark'))
       await page.setViewportSize({ width: 1440, height: 900 })
@@ -202,11 +203,12 @@ test.describe.serial('Ajustes → Importar cuentas', () => {
     ).toBe('0')
 
     // Re-uploading the exact same file flags every row as existing and creates nothing
-    await page.getByRole('button', { name: 'Importar otro archivo' }).click()
+    await page.getByTestId('import-another-button').click()
     await setUploadedWorkbook(page, 'mis-cuentas-qa.xlsx', workbook)
     await expect(page.getByTestId('import-errors-title')).toHaveAttribute('data-count', '6', { timeout: 15_000 })
     await expect(page.locator('[data-testid="import-row-error"][data-code="import_account_exists"]')).toHaveCount(6)
-    await expect(page.getByRole('button', { name: 'Crear 6 cuentas' })).toBeDisabled()
+    await expect(page.getByTestId('import-create-button')).toBeDisabled()
+    await expect(page.getByTestId('import-create-button')).toHaveAttribute('data-accounts', '6')
     expect(sql(`select count(*) from accounts where user_id = '${userId}' and name like '${PREFIX} %'`)).toBe('6')
     expect(errors).toEqual([])
   })
@@ -235,7 +237,8 @@ test.describe.serial('Ajustes → Importar cuentas', () => {
     await expect(bankError).toContainText('Banco Inventado')
     const limitError = page.getByTestId('import-preview-row-4').locator('[data-testid="import-row-error"][data-field="credit_limit"]')
     await expect(limitError).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Crear 3 cuentas' })).toBeDisabled()
+    await expect(page.getByTestId('import-create-button')).toBeDisabled()
+    await expect(page.getByTestId('import-create-button')).toHaveAttribute('data-accounts', '3')
 
     if (CAPTURE_DIR) {
       await page.setViewportSize({ width: 390, height: 844 })
@@ -258,7 +261,7 @@ test.describe.serial('Ajustes → Importar cuentas', () => {
 
     let failOnce = true
     expect(errors).toEqual([])
-    await page.route('**/rest/v1/rpc/import_accounts', (route) => {
+    await page.route('**/rest/v1/rpc/import_workbook', (route) => {
       if (failOnce) {
         failOnce = false
         return route.abort('failed')
@@ -266,12 +269,12 @@ test.describe.serial('Ajustes → Importar cuentas', () => {
       return route.fallback()
     })
 
-    await page.getByRole('button', { name: 'Crear 1 cuenta' }).click()
+    await page.getByTestId('import-create-button').click()
     await expect(page.getByTestId('import-network-error')).toBeVisible({ timeout: 10_000 })
     await expect(page.getByTestId('import-preview-row-2')).toBeVisible()
     expect(sql(`select count(*) from accounts where user_id = '${userId}' and name = '${PREFIX} Recuperada'`)).toBe('0')
 
-    await page.getByRole('button', { name: 'Reintentar' }).click()
+    await page.getByTestId('import-retry-button').click()
     await expect(page.getByTestId('import-done')).toHaveAttribute('data-count', '1', { timeout: 15_000 })
     expect(sql(`select count(*) from accounts where user_id = '${userId}' and name = '${PREFIX} Recuperada'`)).toBe('1')
     expect(errors.filter((e) => !e.includes('net::ERR_FAILED'))).toEqual([])
